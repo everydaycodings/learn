@@ -1,0 +1,48 @@
+/* Field guide: bottle-green bookcloth, pale paper ink, one brass foil. */
+.fg-root {
+  --fg-cloth: #1c5039;
+  --fg-deep: #153f2d;
+  --fg-ink: #f3ebd2;
+  --fg-dim: #bcd5c3;
+  --fg-brass: #e8c675;
+  --fg-rule: rgb(188 213 195 / 0.4);
+  --fg-tab: #f3ebd2;
+  --fg-tab-ink: #14392a;
+  background: var(--fg-cloth);
+  color: var(--fg-ink);
+  font-family: var(--font-fg-body), system-ui, sans-serif;
+  font-size: 1.0625rem;
+  line-height: 1.6;
+  caret-color: var(--fg-brass);
+  scrollbar-color: var(--fg-brass) var(--fg-deep);
+  min-height: 100vh;
+}
+.dark .fg-root {
+  --fg-cloth: #0c2a1e;
+  --fg-deep: #081f16;
+  --fg-ink: #f6f0dc;
+  --fg-dim: #a9c8b2;
+  --fg-brass: #e9c97b;
+  --fg-rule: rgb(169 200 178 / 0.4);
+  --fg-tab: #f6f0dc;
+  --fg-tab-ink: #0c2a1e;
+}
+.fg-root ::selection { background: var(--fg-brass); color: var(--fg-deep); }
+.fg-root :focus-visible { outline: 2px solid var(--fg-brass); outline-offset: 3px; border-radius: 2px; }
+.fg-display { font-family: var(--font-fg-display), Georgia, serif; font-weight: 400; letter-spacing: -0.01em; text-wrap: balance; }
+.fg-dim { color: var(--fg-dim); }
+.fg-brass { color: var(--fg-brass); }
+.fg-deep { background: var(--fg-deep); }
+.fg-hair { border-color: var(--fg-rule); }
+.fg-num { font-variant-numeric: tabular-nums; }
+.fg-mono { font-family: var(--font-mono), ui-monospace, monospace; font-variant-numeric: tabular-nums; }
+.fg-dots { flex: 1 1 1.5rem; min-width: 1rem; align-self: end; margin-bottom: 0.4em; border-bottom: 2px dotted var(--fg-rule); }
+.fg-entry { text-decoration: underline transparent; text-underline-offset: 0.2em; text-decoration-thickness: 1px; }
+a.fg-entry:hover, button.fg-entry:hover { text-decoration-color: var(--fg-brass); }
+.fg-row:hover, .fg-row[aria-selected="true"] { background: var(--fg-deep); }
+.fg-tab { background: var(--fg-deep); color: var(--fg-ink); border: 1px solid var(--fg-rule); }
+.fg-tab[aria-selected="true"] { background: var(--fg-tab); color: var(--fg-tab-ink); border-color: var(--fg-tab); }
+.fg-tab:hover:not([aria-selected="true"]) { border-color: var(--fg-brass); }
+.fg-wheel-inner { transform-origin: 150px 150px; transition: transform 700ms cubic-bezier(0.16, 1, 0.3, 1); }
+@media (prefers-reduced-motion: reduce) { .fg-wheel-inner { transition: none; } }
+.fg-range { accent-color: var(--fg-brass); }
