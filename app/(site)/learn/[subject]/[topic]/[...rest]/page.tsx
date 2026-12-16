@@ -7,7 +7,6 @@ import { LANG } from "@/components/home/sections"
 import { duration, plural } from "@/components/subjects/format"
 import { subjectStyle, topicStyle } from "@/components/subjects/identity"
 import { SubjectMotif, hasMotif } from "@/components/subjects/motif"
-import { SUBTOPIC_ICONS } from "@/components/subjects/subtopic-icons"
 
 type Props = { params: Promise<{ subject: string; topic: string; rest: string[] }> }
 
@@ -67,7 +66,6 @@ export default async function LearnPage({ params }: Props) {
 function SubtopicPage({ entry, lessons }: { entry: Entry; lessons: Entry[] }) {
   const s = entry.subject
   const [, topicSlug, slug] = entry.id.split("/")
-  const Icon = SUBTOPIC_ICONS[slug]
   const minutes = lessons.reduce((n, l) => n + l.lesson!.minutes, 0)
 
   return (
@@ -83,14 +81,8 @@ function SubtopicPage({ entry, lessons }: { entry: Entry; lessons: Entry[] }) {
                 : `${plural(lessons.length, "lesson")}, about ${duration(minutes)} of reading.`}
             </p>
           </div>
-          <div className="sj-art sj-art-sm">
-            {Icon ? (
-              <span className="s-card-icon">
-                <Icon weight="duotone" aria-hidden />
-              </span>
-            ) : (
-              <SubjectMotif slug={hasMotif(topicSlug) ? topicSlug : s.slug} live />
-            )}
+          <div className="sj-art">
+            <SubjectMotif slug={hasMotif(slug) ? slug : hasMotif(topicSlug) ? topicSlug : s.slug} live />
           </div>
         </div>
       </section>

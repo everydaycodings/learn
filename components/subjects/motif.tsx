@@ -2,6 +2,8 @@
 // Used at card size on the home grid and large on the subject page, where `live` adds one quiet loop
 // (disabled under prefers-reduced-motion; the static drawing is the complete picture).
 
+import { SUBTOPIC_ART } from "./subtopic-motifs"
+
 type Props = { slug: string; live?: boolean; className?: string }
 
 export function SubjectMotif({ slug, live = false, className }: Props) {
@@ -206,6 +208,7 @@ const ART: Record<string, () => React.JSX.Element> = {
   probability: Probability,
   science: Science,
   signals: Science,
+  ...SUBTOPIC_ART,
 }
 
 /** Whether a slug has its own drawing (topics without one get no illustration rather than the generic fallback). */

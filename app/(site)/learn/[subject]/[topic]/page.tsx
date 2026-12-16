@@ -4,7 +4,6 @@ import { notFound } from "next/navigation"
 import { subjects } from "@/lib/catalog"
 import { topicLessonCount } from "@/components/home/sections"
 import { CatalogCard } from "@/components/subjects/catalog-card"
-import { SUBTOPIC_ICONS } from "@/components/subjects/subtopic-icons"
 import { duration, plural } from "@/components/subjects/format"
 import { subjectStyle, topicStyle } from "@/components/subjects/identity"
 import { SubjectMotif, hasMotif } from "@/components/subjects/motif"
@@ -71,11 +70,10 @@ export default async function TopicPage({ params }: Props) {
                 <CatalogCard
                   key={st.slug}
                   href={`/learn/${s.slug}/${t.slug}/${st.slug}`}
-                  slug={hasMotif(t.slug) ? t.slug : s.slug}
+                  slug={hasMotif(st.slug) ? st.slug : hasMotif(t.slug) ? t.slug : s.slug}
                   title={st.title}
                   contents={st.lessons.map((l) => l.title)}
                   lessons={st.lessons.length}
-                  icon={SUBTOPIC_ICONS[st.slug]}
                 />
               ))}
             </ul>

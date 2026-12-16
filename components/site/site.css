@@ -155,8 +155,6 @@
 .s-card:hover { border-color: color-mix(in oklab, var(--subj) 55%, var(--line)); box-shadow: var(--shadow); }
 .s-card-art { display: block; padding: 1.25rem 1.5rem; background: var(--subj-soft); border-bottom: 1px solid var(--line); }
 .s-card-art svg { display: block; width: 100%; height: auto; }
-.s-card-icon { display: grid; place-items: center; aspect-ratio: 280 / 150; color: var(--subj); box-sizing: content-box; }
-.s-card-art.s-card-icon svg { width: 34%; height: auto; }
 .s-card-body { display: flex; flex-direction: column; flex: 1; gap: 0.3rem; padding: 1.15rem 1.25rem 1.25rem; }
 .s-card-title { font-weight: 650; font-size: 1.125rem; letter-spacing: -0.015em; transition: color 0.2s; }
 .s-card:hover .s-card-title { color: var(--subj); }
@@ -171,7 +169,7 @@
 .mf-soft { fill: color-mix(in oklab, var(--subj) 30%, var(--surface)); }
 .mf-line { fill: none; stroke: color-mix(in oklab, var(--subj) 45%, var(--surface)); stroke-width: 2; }
 .mf-stroke { fill: none; stroke: var(--subj); stroke-width: 2.5; stroke-linecap: round; }
-.mf-soft-stroke { stroke: color-mix(in oklab, var(--subj) 35%, var(--surface)); stroke-width: 1.5; }
+.mf-soft-stroke { fill: none; stroke: color-mix(in oklab, var(--subj) 35%, var(--surface)); stroke-width: 1.5; }
 .mf-mono { fill: var(--ink); font-family: var(--font-mono), ui-monospace, monospace; font-size: 12px; }
 .mf-on-fill { fill: var(--surface); }
 .mf-strong { fill: var(--subj); font-weight: 700; }
@@ -253,7 +251,7 @@
 }
 .s-btn:hover { filter: brightness(1.08); }
 
-/* subtopic page: lessons as numbered rows, icon as the hero art */
+/* subtopic page: lessons as numbered rows */
 .s-lessons a { grid-template-columns: 2rem minmax(0, 1fr) auto; }
 .s-lessons .s-l-date { font-weight: 600; color: var(--subj); }
 .s-lessons .s-l-path { margin-top: 0.2rem; font-size: 0.9375rem; max-width: 60ch; }
@@ -261,13 +259,6 @@
   .s-lessons a { grid-template-columns: 1.5rem minmax(0, 1fr) auto; gap: 0.25rem 0.75rem; padding-inline: 0.25rem; }
   .s-lessons .s-l-date { grid-column: auto; }
 }
-.sj-art-sm { background: var(--subj-soft); }
-.sj-art-sm .s-card-icon svg { width: 30%; height: auto; }
-@media (max-width: 899px) { .sj-art-sm { display: none; } }
 
-/* small screens: crumbs get a finger-sized hit area; icon cards don't need a tall art band */
+/* small screens: crumbs get a finger-sized hit area */
 .s-crumbs a { padding-block: 0.6rem; }
-@media (max-width: 639px) {
-  .s-card-icon { aspect-ratio: 280 / 100; }
-  .s-card-art.s-card-icon svg { width: 24%; }
-}

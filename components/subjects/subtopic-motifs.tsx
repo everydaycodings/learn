@@ -1,0 +1,329 @@
+// One drawing per subtopic, in the same 280×150 world as motif.tsx, so sibling cards are told apart
+// by what they teach. Shapes use the mf-* classes; mf-pulse / mf-travel only move on `live` motifs.
+
+const r2 = (n: number) => Math.round(n * 100) / 100
+
+function Key({ x, y, solid = true }: { x: number; y: number; solid?: boolean }) {
+  return (
+    <g transform={`translate(${x} ${y})`}>
+      <circle cx="7" cy="7" r="7" className={solid ? "mf-fill" : "mf-cell"} />
+      <path d="M15 7 H32 M28 7 V13 M22 7 V12" className="mf-stroke" />
+    </g>
+  )
+}
+
+function Lock({ x, y, scale = 1 }: { x: number; y: number; scale?: number }) {
+  return (
+    <g transform={`translate(${x} ${y}) scale(${scale})`}>
+      <path d="M7 12 V6 a8 8 0 0 1 16 0 V12" className="mf-stroke" />
+      <rect y="12" width="30" height="24" rx="5" className="mf-fill" />
+    </g>
+  )
+}
+
+const Arrow = ({ from, to, y }: { from: number; to: number; y: number }) => {
+  const d = Math.sign(to - from) * 6
+  return <path d={`M${from} ${y} H${to} M${to - d} ${y - 5} L${to} ${y} L${to - d} ${y + 5}`} className="mf-line" />
+}
+
+function Symmetric() {
+  const boxes = [
+    { x: 14, text: "Hi" },
+    { x: 112, text: "9f c2", locked: true },
+    { x: 210, text: "Hi" },
+  ]
+  return (
+    <>
+      <Key x={66} y={40} />
+      <text x="140" y="51" textAnchor="middle" className="mf-mono">same key</text>
+      <Key x={182} y={40} />
+      <Arrow from={74} to={108} y={102} />
+      <Arrow from={172} to={206} y={102} />
+      {boxes.map((b) => (
+        <g key={b.x} className={b.locked ? "mf-pulse" : undefined}>
+          <rect x={b.x} y="84" width="56" height="36" rx="6" className={b.locked ? "mf-fill" : "mf-cell"} />
+          <text x={b.x + 28} y="106" textAnchor="middle" className={`mf-mono ${b.locked ? "mf-on-fill" : ""}`}>{b.text}</text>
+        </g>
+      ))}
+    </>
+  )
+}
+
+function PublicKey() {
+  return (
+    <>
+      <Key x={22} y={58} solid={false} />
+      <text x="40" y="100" textAnchor="middle" className="mf-mono">public</text>
+      <Arrow from={64} to={104} y={65} />
+      <g className="mf-pulse">
+        <Lock x={119} y={38} scale={1.4} />
+      </g>
+      <Arrow from={174} to={214} y={65} />
+      <Key x={224} y={58} />
+      <text x="241" y="100" textAnchor="middle" className="mf-mono">private</text>
+    </>
+  )
+}
+
+function Hashing() {
+  const rows = [100, 100, 100, 100, 46]
+  return (
+    <>
+      {rows.map((w, i) => (
+        <rect key={i} x="18" y={36 + i * 17} width={w} height="9" rx="3" className="mf-soft" />
+      ))}
+      <path d="M130 32 L168 62 M130 118 L168 88" className="mf-line" />
+      <Arrow from={140} to={172} y={75} />
+      {["a3", "f1", "9c"].map((h, i) => (
+        <g key={h} className="mf-pulse" style={{ animationDelay: `${i * 0.2}s` }}>
+          <rect x={180 + i * 32} y="61" width="28" height="28" rx="6" className="mf-fill" />
+          <text x={194 + i * 32} y="79" textAnchor="middle" className="mf-mono mf-on-fill">{h}</text>
+        </g>
+      ))}
+    </>
+  )
+}
+
+function Cenc() {
+  return (
+    <>
+      <rect x="16" y="26" width="96" height="98" rx="8" className="mf-cell" />
+      <text x="26" y="44" className="mf-mono">moov</text>
+      <rect x="26" y="54" width="76" height="26" rx="5" className="mf-fill mf-pulse" />
+      <text x="64" y="71" textAnchor="middle" className="mf-mono mf-on-fill">pssh</text>
+      <rect x="26" y="88" width="76" height="26" rx="5" className="mf-soft" />
+      <text x="64" y="105" textAnchor="middle" className="mf-mono">tenc</text>
+      <rect x="124" y="26" width="140" height="98" rx="8" className="mf-cell" />
+      <text x="134" y="44" className="mf-mono">mdat</text>
+      {Array.from({ length: 10 }, (_, i) => (
+        <rect key={i} x={134 + (i % 5) * 25} y={i < 5 ? 54 : 88} width="20" height="26" rx="4" className={i % 3 === 0 ? "mf-soft" : "mf-fill"} />
+      ))}
+    </>
+  )
+}
+
+function LicenseFlow() {
+  return (
+    <>
+      <rect x="16" y="44" width="84" height="62" rx="8" className="mf-cell" />
+      <rect x="24" y="52" width="68" height="40" rx="4" className="mf-soft" />
+      <Lock x={49} y={56} scale={0.6} />
+      {[40, 64, 88].map((y) => (
+        <g key={y}>
+          <rect x="196" y={y} width="68" height="18" rx="4" className="mf-cell" />
+          <circle cx="207" cy={y + 9} r="3" className="mf-fill" />
+        </g>
+      ))}
+      <Arrow from={108} to={186} y={58} />
+      <text x="147" y="49" textAnchor="middle" className="mf-mono">challenge</text>
+      <Arrow from={186} to={108} y={98} />
+      <Key x={130} y={108} />
+      <circle r="5" className="mf-fill mf-travel">
+        <animateMotion dur="4s" repeatCount="indefinite" path="M108 58 H186 V98 H108" />
+      </circle>
+    </>
+  )
+}
+
+function AdaptiveStreaming() {
+  const rows = ["1080", "720", "480"]
+  const pick = [2, 2, 1, 0, 0, 1, 0]
+  const cx = (i: number) => 72 + i * 30
+  const cy = (r: number) => 40 + r * 36
+  return (
+    <>
+      <path d={pick.map((r, i) => `${i ? "L" : "M"}${cx(i)} ${cy(r)}`).join(" ")} className="mf-stroke" />
+      {rows.map((label, r) => (
+        <g key={label}>
+          <text x="14" y={cy(r) + 4} className="mf-mono">{label}</text>
+          {pick.map((p, i) => (
+            <rect key={i} x={cx(i) - 12} y={cy(r) - 10} width="24" height="20" rx="4" className={p === r ? "mf-fill" : "mf-cell"} />
+          ))}
+        </g>
+      ))}
+    </>
+  )
+}
+
+function Tls() {
+  return (
+    <>
+      <text x="50" y="24" textAnchor="middle" className="mf-mono">client</text>
+      <text x="230" y="24" textAnchor="middle" className="mf-mono">server</text>
+      <path d="M50 32 V136 M230 32 V136" className="mf-line" />
+      <path d="M50 44 L230 60 M221.6 64.3 L230 60 L222.5 54.3" className="mf-stroke" />
+      <text x="140" y="44" textAnchor="middle" className="mf-mono">ClientHello</text>
+      <path d="M230 72 L50 88 M58.4 92.3 L50 88 L57.5 82.3" className="mf-stroke" />
+      <text x="140" y="74" textAnchor="middle" className="mf-mono">ServerHello</text>
+      <rect x="58" y="104" width="164" height="22" rx="5" className="mf-fill mf-pulse" />
+      <text x="140" y="119" textAnchor="middle" className="mf-mono mf-on-fill">encrypted</text>
+    </>
+  )
+}
+
+function Dns() {
+  const nodes = [
+    { cx: 140, cy: 28, w: 36, text: ".", on: true },
+    { cx: 80, cy: 75, w: 56, text: "com", on: true },
+    { cx: 200, cy: 75, w: 56, text: "org" },
+    { cx: 80, cy: 122, w: 76, text: "example", on: true },
+    { cx: 200, cy: 122, w: 56, text: "wiki" },
+  ]
+  const edges: [number, number, boolean][] = [[0, 1, true], [0, 2, false], [1, 3, true], [2, 4, false]]
+  return (
+    <>
+      {edges.map(([a, b, on]) => (
+        <line key={b} x1={nodes[a].cx} y1={nodes[a].cy + 12} x2={nodes[b].cx} y2={nodes[b].cy - 12} className={on ? "mf-stroke" : "mf-line"} />
+      ))}
+      {nodes.map((n) => (
+        <g key={n.text}>
+          <rect x={n.cx - n.w / 2} y={n.cy - 12} width={n.w} height="24" rx="6" className={n.on ? "mf-fill" : "mf-cell"} />
+          <text x={n.cx} y={n.cy + 4} textAnchor="middle" className={`mf-mono ${n.on ? "mf-on-fill" : ""}`}>{n.text}</text>
+        </g>
+      ))}
+    </>
+  )
+}
+
+function VirtualMemory() {
+  const y = (i: number) => 16 + i * 23
+  const map: [number, number][] = [[0, 3], [1, 0], [2, 4], [3, 1]]
+  const hot = 2
+  return (
+    <>
+      {map.map(([v, p]) => (
+        <line key={v} x1="90" y1={y(v) + 9} x2="190" y2={y(p) + 9} className={v === hot ? "mf-stroke" : "mf-line"} />
+      ))}
+      {[0, 1, 2, 3, 4].map((i) => (
+        <g key={i}>
+          <rect x="30" y={y(i)} width="60" height="18" rx="4" className={i === hot ? "mf-fill" : i === 4 ? "mf-soft" : "mf-cell"} />
+          <rect x="190" y={y(i)} width="60" height="18" rx="4" className={i === 4 ? "mf-fill" : i === 2 ? "mf-soft" : "mf-cell"} />
+        </g>
+      ))}
+      <text x="60" y="143" textAnchor="middle" className="mf-mono">virtual</text>
+      <text x="220" y="143" textAnchor="middle" className="mf-mono">physical</text>
+    </>
+  )
+}
+
+function MemoryBugs() {
+  return (
+    <>
+      <path d="M24 50 V44 H190 V50" className="mf-line" />
+      <text x="107" y="36" textAnchor="middle" className="mf-mono">buf[5]</text>
+      {[0, 1, 2, 3, 4].map((i) => (
+        <g key={i}>
+          <rect x={24 + i * 34} y="58" width="30" height="34" rx="5" className="mf-soft" />
+          <text x={39 + i * 34} y="79" textAnchor="middle" className="mf-mono">41</text>
+        </g>
+      ))}
+      <rect x="200" y="58" width="58" height="34" rx="5" className="mf-fill mf-pulse" />
+      <text x="229" y="79" textAnchor="middle" className="mf-mono mf-on-fill">4141</text>
+      <text x="229" y="114" textAnchor="middle" className="mf-mono">ret</text>
+      <Arrow from={24} to={190} y={108} />
+    </>
+  )
+}
+
+function Modular() {
+  return (
+    <>
+      {Array.from({ length: 14 }, (_, n) => {
+        const x = 14 + (n % 7) * 36
+        const y = n < 7 ? 26 : 76
+        const on = n % 7 === 2
+        return (
+          <g key={n}>
+            <rect x={x} y={y} width="30" height="30" rx="6" className={on ? "mf-fill" : "mf-cell"} />
+            <text x={x + 15} y={y + 20} textAnchor="middle" className={`mf-mono ${on ? "mf-on-fill" : ""}`}>{n}</text>
+          </g>
+        )
+      })}
+      <text x="140" y="134" textAnchor="middle" className="mf-mono mf-strong">9 ≡ 2 (mod 7)</text>
+    </>
+  )
+}
+
+function Collisions() {
+  const iy = (i: number) => 27 + i * 24
+  const by = (j: number) => 30 + j * 26
+  const to = [3, 1, 0, 2, 1]
+  return (
+    <>
+      {to.map((b, i) => (
+        <line key={i} x1="46" y1={iy(i)} x2="200" y2={by(b) + 10} className={b === 1 ? "mf-stroke" : "mf-line"} />
+      ))}
+      {to.map((b, i) => (
+        <circle key={i} cx="40" cy={iy(i)} r="7" className={b === 1 ? "mf-fill" : "mf-cell"} />
+      ))}
+      {[0, 1, 2, 3].map((j) => (
+        <rect key={j} x="200" y={by(j)} width="58" height="20" rx="4" className={j === 1 ? "mf-fill mf-pulse" : "mf-cell"} />
+      ))}
+    </>
+  )
+}
+
+// A 9-cycle wave sampled 10 times reads as a 1-cycle wave: the samples sit exactly on the alias.
+const FAST = "M" + Array.from({ length: 241 }, (_, i) => `${20 + i} ${r2(75 - 38 * Math.sin((i / 240) * Math.PI * 18))}`).join(" L")
+const ALIAS = "M" + Array.from({ length: 121 }, (_, i) => `${20 + i * 2} ${r2(75 + 38 * Math.sin((i / 120) * Math.PI * 2))}`).join(" L")
+
+function Sampling() {
+  return (
+    <>
+      <line x1="16" y1="75" x2="264" y2="75" className="mf-line" />
+      <path d={FAST} className="mf-soft-stroke" />
+      <path d={ALIAS} className="mf-stroke" />
+      {Array.from({ length: 11 }, (_, k) => (
+        <circle key={k} cx={20 + k * 24} cy={r2(75 + 38 * Math.sin((k / 10) * Math.PI * 2))} r="4.5" className="mf-fill" />
+      ))}
+    </>
+  )
+}
+
+// Three epicycles (harmonics 1, 3, 5 of a square wave) and the trace they draw.
+const TH = 0.9
+const HARM: [number, number][] = [[1, 40], [3, 40 / 3], [5, 8]]
+const sq = (t: number) => HARM.reduce((y, [k, r]) => y + r * Math.sin(k * t), 0)
+const CIRCLES = HARM.reduce<{ x: number; y: number; r: number }[]>((acc, [, r], i) => {
+  const prev = i ? acc[i - 1] : null
+  const x = prev ? prev.x + prev.r * Math.cos(HARM[i - 1][0] * TH) : 64
+  const y = prev ? prev.y - prev.r * Math.sin(HARM[i - 1][0] * TH) : 75
+  return [...acc, { x: r2(x), y: r2(y), r: r2(r) }]
+}, [])
+const TIP_Y = r2(75 - sq(TH))
+const TRACE = "M" + Array.from({ length: 117 }, (_, i) => `${150 + i} ${r2(75 - sq(TH - (i / 116) * Math.PI * 2))}`).join(" L")
+
+function Fourier() {
+  const last = CIRCLES[2]
+  const tipX = r2(last.x + last.r * Math.cos(5 * TH))
+  return (
+    <>
+      {CIRCLES.map((c, i) => (
+        <g key={i}>
+          <circle cx={c.x} cy={c.y} r={c.r} className="mf-soft-stroke" />
+          <line x1={c.x} y1={c.y} x2={i < 2 ? CIRCLES[i + 1].x : tipX} y2={i < 2 ? CIRCLES[i + 1].y : TIP_Y} className="mf-stroke" />
+        </g>
+      ))}
+      <line x1={tipX} y1={TIP_Y} x2="150" y2={TIP_Y} className="mf-line" />
+      <path d={TRACE} className="mf-stroke" />
+      <circle cx={tipX} cy={TIP_Y} r="4" className="mf-fill" />
+    </>
+  )
+}
+
+export const SUBTOPIC_ART: Record<string, () => React.JSX.Element> = {
+  symmetric: Symmetric,
+  "public-key": PublicKey,
+  hashing: Hashing,
+  cenc: Cenc,
+  "license-flow": LicenseFlow,
+  "adaptive-streaming": AdaptiveStreaming,
+  tls: Tls,
+  dns: Dns,
+  "virtual-memory": VirtualMemory,
+  "memory-bugs": MemoryBugs,
+  modular: Modular,
+  collisions: Collisions,
+  sampling: Sampling,
+  fourier: Fourier,
+}
