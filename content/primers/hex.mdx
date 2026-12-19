@@ -1,0 +1,32 @@
+import { HexFigure } from "@/components/lesson/primers/figures"
+
+You know a byte is eight switches. Writing eight 0s and 1s for every byte gets long and hard to check by eye, so programmers use a shorter spelling called **hexadecimal**, or hex.
+
+The trick is to cut the byte in half. Four switches make a **nibble**, and four switches can be set in exactly 16 ways. So give each of the 16 settings its own single character: the digits 0 to 9, then A to F for ten to fifteen.
+
+```
+0 1 2 3 4 5 6 7 8 9 A  B  C  D  E  F
+0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15
+```
+
+One hex digit is one nibble. A byte is two nibbles, so a byte is always exactly **two hex digits**. That is why you see bytes written as `4F` or `0A`, with a zero in front when the number is small. Capital and small letters mean the same: `4F` and `4f` are one byte.
+
+**A small example.** Take the byte `01001111`. Split it in half: `0100` is 4 and `1111` is 15, which is F. So the byte is `4F`. As an ordinary number that is 4 × 16 + 15 = 79, because the left digit counts in sixteens.
+
+Code needs a way to say "this is hex, not a normal number". Most languages write `0x` in front: `0x4F`. The `0x` is only a label and adds no value. Without it, `10` means ten. With it, `0x10` means sixteen.
+
+<HexFigure />
+
+Try it: switch on all four switches in one nibble and see which digit appears. Then type `FF` and find the biggest value a byte can hold.
+
+```python
+0x4F          # 79
+hex(79)       # '0x4f'
+```
+
+```ts
+0x4F          // 79
+(79).toString(16)  // "4f"
+```
+
+<p className="l-primer-why"><strong>Why programmers use this.</strong> Two characters per byte lines up neatly, so you can read colours, keys and memory dumps without counting switches.</p>

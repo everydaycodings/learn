@@ -87,3 +87,40 @@ function subscribeDone(cb: () => void) {
 export function useCompleted(id: string): boolean {
   return useSyncExternalStore(subscribeDone, () => readDone().includes(id), () => false)
 }
+
+// Finished levels: ids "<lessonId>#<levelId>" in localStorage, same pattern as learn:done.
+const LEVELS_KEY = "learn:levels"
+const LEVELS_EVENT = "learn:levels-change"
+
+function readLevels(): string[] {
+  try {
+    return JSON.parse(localStorage.getItem(LEVELS_KEY) ?? "[]")
+  } catch {
+    return []
+  }
+}
+
+/** Mark a level (id "<lessonId>#<levelId>") finished or not. */
+export function setLevelFinished(id: string, done: boolean) {
+  try {
+    const rest = readLevels().filter((x) => x !== id)
+    localStorage.setItem(LEVELS_KEY, JSON.stringify(done ? [...rest, id] : rest))
+    window.dispatchEvent(new Event(LEVELS_EVENT))
+  } catch {
+    // storage blocked: the mark just isn't remembered
+  }
+}
+
+function subscribeLevels(cb: () => void) {
+  window.addEventListener(LEVELS_EVENT, cb)
+  window.addEventListener("storage", cb)
+  return () => {
+    window.removeEventListener(LEVELS_EVENT, cb)
+    window.removeEventListener("storage", cb)
+  }
+}
+
+/** Whether this level is marked finished; false on the server. */
+export function useLevelFinished(id: string): boolean {
+  return useSyncExternalStore(subscribeLevels, () => readLevels().includes(id), () => false)
+}

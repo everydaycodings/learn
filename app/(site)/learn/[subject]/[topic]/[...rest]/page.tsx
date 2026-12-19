@@ -10,6 +10,7 @@ import { SubjectMotif, hasMotif } from "@/components/subjects/motif"
 import { LessonLayout } from "@/components/lesson/lesson-layout"
 import { lessonRegistry } from "@/lib/lessons"
 import { loadListings } from "@/lib/lesson-code"
+import { loadExercises } from "@/lib/lesson-exercises"
 
 type Props = { params: Promise<{ subject: string; topic: string; rest: string[] }> }
 
@@ -57,11 +58,15 @@ export default async function LearnPage({ params }: Props) {
 
   const def = lessonRegistry[entry.id]
   if (def) {
-    const [{ default: Lesson }, ...sets] = await Promise.all([def.load(), ...def.meta.code.map((base) => loadListings(def.dir, def.meta.langs, base))])
+    const [{ default: Lesson }, exercises, ...sets] = await Promise.all([
+      def.load(),
+      loadExercises(def.dir, def.meta.exercises ?? []),
+      ...def.meta.code.map((base) => loadListings(def.dir, def.meta.langs, base)),
+    ])
     const code = Object.fromEntries(def.meta.code.map((base, i) => [base, sets[i]]))
     return (
       <LessonLayout entry={entry} meta={def.meta} Hero={def.Hero} crumbs={<Crumbs entry={entry} />}>
-        <Lesson code={code} />
+        <Lesson code={code} exercises={exercises} />
       </LessonLayout>
     )
   }

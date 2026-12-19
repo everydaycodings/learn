@@ -10,7 +10,7 @@
     "lint": "eslint",
     "format": "prettier --write \"**/*.{ts,tsx}\"",
     "typecheck": "tsc --noEmit",
-    "test": "node lib/__checks__/aes.check.ts && node lib/__checks__/modes.check.ts && node lib/__checks__/listings.check.ts"
+    "test": "node lib/__checks__/aes.check.ts && node lib/__checks__/modes.check.ts && node lib/__checks__/review.check.ts && node lib/__checks__/lessons.check.ts && node lib/__checks__/exercises.check.ts && node lib/__checks__/listings.check.ts"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",
@@ -28,6 +28,7 @@
     "react-dom": "19.3.1",
     "shadcn": "^4.24.1",
     "shiki": "^4.6.1",
+    "sucrase": "^3.35.1",
     "tw-animate-css": "^1.5.0"
   },
   "devDependencies": {

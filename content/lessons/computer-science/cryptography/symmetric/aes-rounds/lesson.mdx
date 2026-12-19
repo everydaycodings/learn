@@ -1,4 +1,5 @@
 import { Avalanche } from "@/components/lesson/aes/avalanche"
+import { IntroLock } from "@/components/lesson/aes/intro-lock"
 import { AesScrolly } from "@/components/lesson/aes/scrolly"
 import { ScrollyStep } from "@/components/lesson/scrolly"
 import { AesStepper } from "@/components/lesson/aes/stepper"
@@ -10,89 +11,195 @@ import { Term } from "@/components/lesson/term"
 import { Check } from "@/components/lesson/check"
 import { Deeper } from "@/components/lesson/deeper"
 import { PullQuote } from "@/components/lesson/pull-quote"
+import { Level } from "@/components/lesson/level"
+import { Primer } from "@/components/lesson/primer"
+import { Exercise } from "@/components/lesson/exercise"
+import { ExplainBack } from "@/components/lesson/explain-back"
+import { Recap } from "@/components/lesson/recap"
 
-## Introduction
+<Level id="idea">
 
-Here are sixteen bytes. Nothing special about them: they count up in steps of 0x11.
+### Someone is listening
+
+You send a message to a friend. It does not fly straight to them. It passes through your router, your internet provider and many machines you will never see. Any of them can copy what goes by. If the message says "my bank code is 4821", everyone on the way can read it.
+
+You need a way to make the message unreadable to everyone except your friend. That is what encryption does. The message you start with is the <Term id="plaintext">plaintext</Term>. The scrambled version is the <Term id="ciphertext">ciphertext</Term>. The recipe that scrambles it is a <Term id="cipher">cipher</Term>.
+
+### A lock and a key
+
+Think of a padlock. You put the message in a box, snap the lock shut and send the box. Anyone on the way can carry it, but nobody can open it. Your friend has the <Term id="key">key</Term>, so they can.
+
+A cipher works the same way, with three differences. This is where the picture stops being true.
+
+- **The lock is not an object, and it is not secret.** It is a recipe: a fixed list of scrambling steps that everybody knows, including the attacker. That is on purpose. A secret recipe can leak and nobody can test it. A public one is attacked by experts for years, and it is trusted only if it survives.
+- **The key is not metal. It is a number.** A long one: the size we use here can run to 39 digits when written the ordinary way. The thief cannot copy it by looking at the box. They can only guess, and there are far too many numbers to try.
+- **One key does both jobs.** The same key locks and unlocks, so you and your friend both need it. How to hand it over safely is a separate problem, and a separate lesson.
+
+The recipe in this lesson is AES, the Advanced Encryption Standard. Your browser runs it when a page loads over HTTPS (the secure version of HTTP, the *Hypertext Transfer Protocol*). Your phone runs it on everything in storage. By the end of this lesson you will be able to explain it, follow it byte by byte, write it yourself and use it safely.
+
+<PullQuote>The recipe is public. Only the key is secret.</PullQuote>
+
+### Everything is bytes
+
+To see what AES does, you need to see what it works on. A computer stores everything, text and photos and keys alike, as <Term id="byte">bytes</Term>. A byte is one small number from 0 to 255. A message is a long row of them.
+
+<Primer id="bits-and-bytes" />
+
+Writing a byte in ordinary decimal takes one to three digits, which makes rows of them ragged. So programmers write each byte in <Term id="hex">hex</Term>, always as two characters, like `48`.
+
+<Primer id="hex" />
+
+### The simplest lock: XOR
+
+To lock a byte with a key byte, the simplest tool is <Term id="xor">XOR</Term>, short for *exclusive or*, written ⊕. It mixes two bytes into one. Mix a message byte with a key byte and you get a scrambled byte. Mix that with the same key byte again and the original comes back.
+
+<Primer id="xor" />
+
+Here it is on one letter. The letter H is stored as the byte `48`. Pick `5a` as the key byte.
+
+```
+48 ⊕ 5a = 12     lock
+12 ⊕ 5a = 48     unlock
+```
+
+That is a working cipher. It is also a very weak one.
+
+### Why XOR alone is not enough
+
+Lock the word HELLO by XORing every letter with `5a`.
+
+```
+H  E  L  L  O
+48 45 4c 4c 4f     the message
+12 1f 16 16 15     locked with 5a
+```
+
+Three things go wrong at once.
+
+- **Patterns survive.** The two L's become the same locked byte, `16 16`. Anyone can see the double letter.
+- **Damage never spreads.** Change one letter and only one locked byte changes. Nothing about the other letters is hidden by it.
+- **One known letter gives away the key.** If the attacker knows the message starts with H, they XOR `48` with `12` and get `5a`. Now they can unlock everything.
+
+A cipher needs to scramble a message so thoroughly that none of this works. XOR with the key is still part of AES, but it is one of four steps, and the other three do the scrambling.
+
+### The lock, running
+
+Here is a real lock. Type any 16 characters. The panel locks them with AES and a key, and shows what a listener on the wire would see in each case.
+
+<IntroLock />
+
+Notice the two rows. Without the lock the listener reads your words. With it they see sixteen bytes that look random. Change one letter and watch how many of the sixteen change.
+
+### Sixteen bytes in, sixteen out
+
+AES always works on exactly 16 bytes at a time. That fixed-size piece is called a <Term id="block">block</Term>. Give AES a block and a key and it gives back a new block.
+
+Here is a block that does nothing special: the bytes count up in steps of `11`.
 
 `00 11 22 33 44 55 66 77 88 99 aa bb cc dd ee ff`
 
-Lock them with the key `00 01 02 03 04 05 06 07 08 09 0a 0b 0c 0d 0e 0f` and sixteen new bytes come out.
+Lock it with this 16-byte key:
+
+`00 01 02 03 04 05 06 07 08 09 0a 0b 0c 0d 0e 0f`
+
+and sixteen new bytes come out.
 
 `69 c4 e0 d8 6a 7b 04 30 d8 cd b7 80 70 b4 c5 5a`
 
-Nothing in that output counts, repeats or hints at where it came from. Change one bit of the input, the lowest bit of the very first byte, and 62 of the 128 output bits flip. Give the same sixteen bytes the same key a year from now and you get the same sixteen bytes back, so it is not luck. It is a procedure, and it fits on a page.
+Nothing in that output counts, repeats or hints at where it came from. Give the same block the same key a year from now and you get the same output, so it is not luck. It is a procedure that fits on a page.
 
-That procedure is AES, the Advanced Encryption Standard. Your browser runs it when a page loads over HTTPS (the secure version of HTTP, the web's *Hypertext Transfer Protocol*). Your phone runs it on everything in storage. By the end of this lesson you will be able to follow those sixteen bytes through it, one byte at a time, and write it yourself in five languages. Then you will do something just as important: learn how it is shipped in real software, because the version you write from scratch is the one you should never deploy.
+Now change a single bit of the input, the smallest change there is, and look at what happens. A byte is eight <Term id="bit">bits</Term>, so this block is 128 of them.
 
-<PullQuote>Ten weak steps, repeated, make one strong cipher.</PullQuote>
-
-AES is a **block cipher**: exactly 16 bytes in, exactly 16 bytes out, under a secret key. Run it backwards with the same key and the 16 bytes come back. Anything longer than one block is handled by a *mode* that calls the cipher many times. We get to modes near the end of this lesson, and in full in the next one.
-
-The key comes in three sizes: 16, 24 or 32 bytes, giving AES-128, AES-192 and AES-256. They differ only in how many rounds they run (10, 12 or 14) and how the key is stretched. We follow AES-128; the others are the same machine with more turns of the crank.
-
-The machine is simple to state. Treat the block as a 4×4 grid of bytes, called the <Term id="state">state</Term>. Mix the key in once. Then repeat a *round* ten times, where each round scrambles the grid with a few small, fixed steps. Each step alone is weak enough that a schoolchild with a pencil could undo it. The strength comes from stacking them.
-
-In this lesson you will:
-
-- see why a few weak steps make a strong cipher,
-- follow one byte, the first one, through a whole round with the real numbers from the standard,
-- watch the 16-byte key become eleven round keys,
-- read and run a complete AES-128 block encryption in five languages,
-- then use AES the way professionals do, with a library and an authenticated mode,
-- and finally break it on purpose, to see what each piece was protecting.
-
-<Check
-  question="How many bytes does AES process in one block, regardless of key size?"
-  options={["8", "16", "The same as the key length", "As many as the message has"]}
-  answer={1}
->
-  Always 16 bytes (128 bits). The key length changes the number of rounds, not the block size. Longer messages are split into blocks by a mode of operation.
-</Check>
-
-## In a nutshell
-
-One experiment before any mechanics. Change a single bit of the input below and watch the output. Not one bit changes in the output, but about half of them.
+Each column of squares below is one byte, and each square in it is one bit. The top grid is the input, the middle grid is the locked output, and the bottom grid is the output you get after flipping the one input bit that is outlined in blue. Every blue square in the bottom grid is an output bit that changed. Click a different input bit, or type a number from 0 to 127, to flip another.
 
 <Avalanche />
 
-That is the **avalanche effect**, and it is the whole point of the design. With the plaintext above, flipping the lowest bit of the first byte (`00` becomes `01`) turns the ciphertext into `a556156c 72876577 f67f95a9 d9e640a7`, and 62 of its 128 bits are different from before.
+It opens on bit 0, the first bit of the first byte, and 65 of the 128 output bits change. Type 7 to flip the last bit of the first byte, which changes the byte `00` to `01`. Then the output becomes `a5 56 15 6c 72 87 65 77 f6 7f 95 a9 d9 e6 40 a7`, and 62 of its 128 bits are different. Whichever bit you pick, about half of the output bits flip: between 47 and 79 for any of the 128 bits.
 
-Claude Shannon named the two properties a good cipher needs back in 1949:
+That is the **avalanche effect**. One tiny change at the input becomes a completely different output, and it is the main thing a good cipher must do.
 
-- <Term id="confusion">Confusion</Term>: the relationship between the key and the ciphertext should be too tangled to untangle. If an attacker could say "this output bit came from that key bit", they could solve for the key one piece at a time.
-- <Term id="diffusion">Diffusion</Term>: each input bit should influence many output bits. If flipping one plaintext bit only flipped one ciphertext bit, patterns in the message would show straight through.
+### Confusion and diffusion
 
-AES gets both from four tiny operations on the grid. One round does this:
+Claude Shannon named the two things a good cipher needs back in 1949.
 
-1. **SubBytes** replaces every byte using a lookup table. This is the confusion.
-2. **ShiftRows** slides each row of the grid sideways by a different amount.
-3. **MixColumns** blends the four bytes of each column together. With ShiftRows, this is the diffusion.
-4. **AddRoundKey** XORs the grid with a slice of the key. XOR, *exclusive or*, compares two bits and gives 1 only if they differ. This is where the secret enters.
+- <Term id="confusion">Confusion</Term>: the link between the key and the output should be hopelessly tangled. If an attacker could say "this output bit came from that key bit", they could solve for the key one piece at a time.
+- <Term id="diffusion">Diffusion</Term>: every input bit should spread into many output bits. Our XOR lock had none. One letter changed one byte.
 
-You will see how fast this spreads. After one round, our flipped bit has changed 4 bytes, all in one column. After two rounds it has changed all 16. By round 2 the ciphertext is already about half different (64 bits), and the remaining rounds are the margin that keeps attackers' shortcuts out of reach.
+AES gets both from four tiny steps. Picture the 16 bytes laid out as a 4×4 grid. One round does this, in this order:
 
-<Callout kind="note" title="Why not one big scramble?">
-  A cipher built from small, regular steps is easy to implement in hardware, easy to analyse, and fast. Modern CPUs even have dedicated AES instructions that perform a whole round in a single instruction. Simple parts, repeated, make AES both strong and cheap.
-</Callout>
+1. **SubBytes** swaps every byte for a different one using a fixed lookup table, like a code book that everyone owns a copy of. This is the confusion.
+2. **ShiftRows** slides each row of the grid sideways, a different amount for each row.
+3. **MixColumns** blends the four bytes of every column together. With ShiftRows, this is the diffusion.
+4. **AddRoundKey** XORs the grid with a slice of the key. This is where the secret enters.
+
+AES repeats that round ten times. Each step alone is weak enough that a schoolchild with a pencil could undo it. The strength comes from stacking them.
+
+<PullQuote>Ten weak steps, repeated, make one strong cipher.</PullQuote>
 
 <Check
-  question="Flip one bit of the plaintext. About how many ciphertext bits should change in a good cipher?"
-  options={["Exactly one", "About half of them", "None, if the key is secret", "All of them, every time"]}
+  question="Why does AES need steps other than XOR with the key?"
+  options={[
+    "XOR is too slow for large messages",
+    "XOR alone keeps patterns, never spreads a change, and gives the key away from one known letter",
+    "XOR cannot be undone",
+    "Computers cannot XOR 16 bytes at once",
+  ]}
+  whys={[
+    "XOR is one of the fastest operations a processor has. Speed is not the problem.",
+    null,
+    "It can: the same XOR undoes it. Every cipher has to be undoable with its key, so that is not the weakness.",
+    "A processor XORs 16 bytes with ease. The issue is what XOR does, not whether it fits.",
+  ]}
+  hints={["Think back to HELLO with the key 5a.", "Which of the three problems did XOR have: patterns, spreading, one known letter?"]}
   answer={1}
 >
-  About half. If it were always all of them, flipping every bit would be an exploitable pattern too. Each output bit should behave like a fair coin flip that depends on the change.
+  Those are the three failures of XOR alone. SubBytes, ShiftRows and MixColumns exist to fix them, and AddRoundKey keeps the key in the mix.
 </Check>
 
-## Deep dive
+<Check
+  question="You flip one bit of the 128-bit input. About how many output bits should change in a good cipher?"
+  options={["About half of them", "Exactly one", "None, if the key is secret", "All of them, every time"]}
+  whys={[
+    null,
+    "That is the XOR lock, where one letter changes one byte. It leaks patterns.",
+    "The key is secret but the output still depends on every input bit. A change must show up.",
+    "Always flipping every bit would be a pattern too, and an attacker could use it. A good cipher looks like coin flips.",
+  ]}
+  hints={["Look at the number under the grid in the figure.", "It was 65, then 62, and never far from 64."]}
+  answer={0}
+>
+  About half. Each output bit should behave like a fair coin flip that depends on the change.
+</Check>
 
-Now the machinery, one screen at a time. First, five terms. They look intimidating once and then never appear again without a picture beside them.
+<ExplainBack
+  prompt="In your own words: how do you lock a message with AES, and why is a lock made of XOR alone not safe?"
+  points={[
+    "The recipe is public and only the key is secret.",
+    "XOR with a key locks a byte, and the same XOR unlocks it.",
+    "XOR alone keeps patterns, spreads nothing, and one known letter gives away the key.",
+    "AES scrambles with swaps, shifts and blends first, so a one-bit change spreads over about half the output.",
+  ]}
+>
+  AES locks 16 bytes at a time with a secret key. The steps are public, so the key is the only secret. XOR with a key can lock and unlock a byte, but on its own it leaves patterns, changes only the byte you touch, and hands over the key if you know one letter. So AES also swaps bytes with a table, slides rows, and blends columns, ten times over, until flipping one input bit changes about half of the output bits.
+</ExplainBack>
+
+</Level>
+
+<Level id="how">
+
+Level 1 gave you the four steps in a sentence each. Now we run them on real bytes, one screen at a time, and follow a single byte all the way through. If you jumped straight here: bytes are written in hex, two characters per byte, and ⊕ is XOR, which compares two bits and gives 1 only if they differ. Both have two-minute primers in [level 1](#level-idea).
 
 ### The vocabulary
 
+Five terms, then they come with a picture every time.
+
+AES is a **block cipher**: exactly 16 bytes in, exactly 16 bytes out, under a secret key. Run it backwards with the same key and the 16 bytes come back. Anything longer than one block is handled by a <Term id="mode">mode</Term> that calls the cipher many times. Modes come near the end of this lesson, and in full in the next one.
+
+The key comes in three sizes: 16, 24 or 32 bytes, giving AES-128, AES-192 and AES-256. They differ only in how many rounds they run (10, 12 or 14) and how the key is stretched. We follow AES-128. The others are the same machine with more turns of the crank.
+
 The <Term id="state">state</Term> is the 4×4 grid. The 16 input bytes fill it **column by column**: bytes 0 to 3 go down the first column, 4 to 7 down the second, and so on. This matters, because ShiftRows works on rows and MixColumns on columns, and the layout decides which bytes meet which.
 
-The <Term id="sbox">S-box</Term> is a 256-entry table that maps each byte to a different byte. For example, 0x53 becomes 0xED.
+The <Term id="sbox">S-box</Term> is a 256-entry table that maps each byte to a different byte. For example, `53` becomes `ed`.
 
 <Term id="gf256">GF(2⁸)</Term>, the *Galois field* with 256 elements, is the arithmetic AES uses on bytes. Addition is XOR. Multiplication treats each byte as a polynomial and reduces the result so it fits back into one byte. We only ever need to multiply by 2 and 3.
 
@@ -100,16 +207,16 @@ A <Term id="roundkey">round key</Term> is 16 bytes of the expanded key, XORed in
 
 ### Our byte
 
-Follow just one byte. We pick the very first plaintext byte, index 0, value `00`. In every grid in this lesson, **our byte is the one with the blue outline**. It sits in the top-left corner, which is a lucky seat: it is in row 0, so ShiftRows will never move it, and in column 0, so MixColumns will blend it with the next three bytes down. Everything else in the grid moves around it, and we will watch what happens to this one value.
+Follow just one byte: the very first plaintext byte, index 0, value `00`. In every grid in this lesson, **our byte is the one with the blue outline**. It sits in the top-left corner, which is a lucky seat. It is in row 0, so ShiftRows will never move it, and in column 0, so MixColumns will blend it with the next three bytes down.
 
-Scroll through the steps. The grid on the right is the real state from the standard's own example in Appendix C.1. Blue marks bytes a step moved or changed.
+Scroll through the steps. The grid on the right is the real state from the standard's own example in Appendix C.1, using the block and key from level 1. Blue marks bytes a step moved or changed.
 
 <div className="l-wide">
 <AesScrolly>
 
 <ScrollyStep show="add-round-key/0">
 
-Round zero is just a key mix. Each state byte is XORed with the matching byte of the original key. Our byte: `00 ⊕ 00 = 00`. Nothing visible happens to it, because the first key byte is also 00. The second byte is more telling: `11 ⊕ 01 = 10`.
+Round zero is only a key mix. Each state byte is XORed with the matching byte of the original key. Our byte: `00 ⊕ 00 = 00`. Nothing visible happens, because the first key byte is also `00`. The second byte is more telling: `11 ⊕ 01 = 10`.
 
 XOR is its own inverse, so applying the same key again undoes it. And it is the only step that uses the secret. Everything else in AES is public and identical for every key. That is deliberate: the security has to rest on the key and nothing else.
 
@@ -131,7 +238,7 @@ This is the only non-linear step. Without it the whole cipher would be a large s
 
 Each entry is made in two moves. First, replace the byte by its multiplicative inverse in <Term id="gf256">GF(2⁸)</Term>, the byte that multiplies with it to give 1 (and 0 stays 0). For 0x53 the inverse is 0xCA. Second, scramble the bits of that result with a fixed affine map: each output bit is the XOR of five input bits plus a bit of the constant 0x63. For 0xCA this gives 0xED.
 
-Why the inverse? Taking an inverse is about as non-linear as a byte-to-byte function can get, so no good linear or differential shortcut exists. Why the second move? The inverse alone has bad fixed points (0 maps to 0, and 1 to 1) and a tidy algebraic form. The affine map removes both: the result has no byte that maps to itself, and none that maps to its complement. Zero is the clearest case. It inverts to 0, and the affine map then adds 0x63, which is exactly the 63 you just saw.
+Why the inverse? Taking an inverse is about as non-linear as a byte-to-byte function can get, so no good linear or differential shortcut exists. Why the second move? The inverse alone has bad fixed points (0 maps to 0, and 1 to 1) and a tidy algebraic form. The affine map removes both: the result has no byte that maps to itself, and none that maps to its complement. Zero is the clearest case. It inverts to 0, and the affine map then adds 0x63, which is exactly the `63` you just saw.
 
 </Deeper>
 
@@ -139,7 +246,7 @@ Why the inverse? Taking an inverse is about as non-linear as a byte-to-byte func
 
 <ScrollyStep show="shift-rows/1">
 
-ShiftRows rotates each row of the grid to the left: row 0 by zero places, row 1 by one, row 2 by two, row 3 by three. No byte changes value; they only move.
+ShiftRows rotates each row of the grid to the left: row 0 by zero places, row 1 by one, row 2 by two, row 3 by three. No byte changes value. They only move.
 
 <AesPredict op="shift-rows">Row 1 slides left by one place. The 53 in the second row, second column is about to move. Click the cell where it lands.</AesPredict>
 
@@ -149,7 +256,7 @@ Because the state is filled column by column, a column holds four consecutive in
 
 <Deeper title="Why do we need ShiftRows at all?">
 
-Without it, MixColumns would only ever blend each column with itself. The four columns would be four separate little ciphers, and a bit flipped in one would never reach the others, however many rounds you ran. At most 32 bits of the output could ever differ. You will test this yourself in the last section.
+Without it, MixColumns would only ever blend each column with itself. The four columns would be four separate little ciphers, and a bit flipped in one would never reach the others, however many rounds you ran. At most 32 bits of the output could ever differ. You will test this yourself in the last level.
 
 With ShiftRows in place, the picture changes: the four bytes of a column, after the shift, come from four different columns. Run MixColumns and every one of them is mixed with bytes from the other three columns. That is how a change spreads sideways.
 
@@ -179,7 +286,7 @@ Two examples. 0x57 · 2 = 0xAE, no bit fell off. Then 0xAE · 2 = 0x5C ⊕ 0x1B 
 
 The matrix is chosen so that a column's input and output always differ in at least five bytes in total, counting both sides. That number is the branch number, and 5 is the best possible for a 4×4 byte matrix. One changed input byte therefore changes all four output bytes (1 + 4 = 5). Two changed inputs change at least three outputs.
 
-Together with ShiftRows, this gives full diffusion in two rounds. We measured it: flip one input bit and, after round 1, four bytes differ, all in column 0. After round 2, all sixteen do. The same property bounds how well attackers can track differences. Any four consecutive rounds contain at least 25 S-boxes that see a changed input, and each S-box passes a given difference with probability at most 2⁻⁶, so a differential path through them has probability at most 2⁻¹⁵⁰, below the 2⁻¹²⁸ that guessing the key would cost.
+Together with ShiftRows, this gives full diffusion in two rounds. We measured it: flip one input bit and, after round 1, four bytes of the state differ, all in column 0. After round 2, all sixteen do. The same property bounds how well attackers can track differences. Any four consecutive rounds contain at least 25 S-boxes that see a changed input, and each S-box passes a given difference with probability at most 2⁻⁶, so a differential path through them has probability at most 2⁻¹⁵⁰, below the 2⁻¹²⁸ that guessing the key would cost.
 
 </Deeper>
 
@@ -217,7 +324,7 @@ Rcon adds a different constant each round, to the first byte of the word only. T
 
 Round two does the same four steps again, on a state that looks nothing like the input. Our byte went into round 2 as `89`. SubBytes turns it into `a7`, MixColumns into `ff`, and round key 2 into `49`.
 
-The pattern repeats. After round 9 our byte is `bd`. The picture of what each round does stays the same; only the bytes differ.
+The pattern repeats. After round 9 our byte is `bd`. The picture of what each round does stays the same. Only the bytes differ.
 
 <Deeper title="Why ten rounds for AES-128?">
 
@@ -233,7 +340,7 @@ AES-192 and AES-256 use 12 and 14 rounds for the same reason: a longer key needs
 
 The last round, round 10, skips MixColumns. Our byte goes `bd` into SubBytes, comes out `7a`, passes ShiftRows untouched, and is XORed with the last round key's first byte to become `69`.
 
-That `69` is the first byte of the ciphertext. Compare it with the opening of this lesson: `69 c4 e0 d8 ...`. Same sixteen bytes, now explained.
+That `69` is the first byte of the ciphertext. Compare it with level 1: `69 c4 e0 d8 ...`. Same sixteen bytes, now explained.
 
 MixColumns is left out because it adds nothing here. It is keyless and invertible, and the only thing after it would be the final key mix, so an attacker holding the ciphertext could peel off the key and undo it. Leaving it out costs no security and keeps decryption's structure close to encryption's.
 
@@ -246,12 +353,10 @@ MixColumns is left out because it adds nothing here. It is keyless and invertibl
 
 Initial step: AddRoundKey with round key 0. Then rounds 1 to 9: SubBytes, ShiftRows, MixColumns, AddRoundKey. Then round 10: SubBytes, ShiftRows, AddRoundKey, with no MixColumns. That is AES-128 encryption in full. Decryption runs the inverse of each step in reverse order.
 
-<Callout kind="security" title="Do not build with this directly">
-  Knowing how a round works does not make it safe to use AES by hand. Three rules, all learned the hard way:
+In our measurement, a flipped input bit has touched all 16 bytes of the state by the end of round 2, and about half of its bits (64) differ. The remaining rounds are the margin that keeps attackers' shortcuts out of reach.
 
-  - Never use AES in ECB mode (*electronic codebook*: encrypting each block independently). Identical plaintext blocks give identical ciphertext blocks, so patterns survive; the famous ECB-encrypted penguin is still recognisably a penguin.
-  - Use an authenticated mode such as AES-GCM (*Galois/counter mode*) from a vetted library. Encryption alone does not stop an attacker tampering with the data. The section "Use it in real code" shows how.
-  - The table lookups in the code below are fast but data-dependent: memory access time can leak which byte was looked up, and that has been used to recover keys from other processes. Production implementations use the CPU's AES instructions or constant-time code.
+<Callout kind="note" title="Why not one big scramble?">
+  A cipher built from small, regular steps is easy to implement in hardware, easy to analyse, and fast. Modern CPUs even have dedicated AES instructions that perform a whole round in a single instruction. Simple parts, repeated, make AES both strong and cheap.
 </Callout>
 
 <Check
@@ -262,20 +367,90 @@ Initial step: AddRoundKey with round key 0. Then rounds 1 to 9: SubBytes, ShiftR
     "The last round key already does the same job",
     "MixColumns only works nine times",
   ]}
+  whys={[
+    "Leaving it out costs no strength, and that is exactly why it is left out.",
+    null,
+    "AddRoundKey mixes in the key. It does not blend columns, so it cannot replace MixColumns.",
+    "MixColumns has no usage limit. It is a fixed matrix that could run any number of times.",
+  ]}
+  hints={["What comes right after MixColumns in the last round?", "Is MixColumns secret? Does it use the key?"]}
   answer={1}
 >
   MixColumns is a fixed, keyless, invertible step. After it comes only AddRoundKey, so an attacker who has the ciphertext could undo MixColumns directly after peeling off the last round key. Skipping it costs nothing and keeps the decryption structure symmetrical.
 </Check>
 
-## Implement it yourself
+<Check
+  question="Which single step uses the secret key?"
+  options={["SubBytes", "ShiftRows", "MixColumns", "AddRoundKey"]}
+  whys={[
+    "SubBytes uses a fixed public table, the same for every key.",
+    "ShiftRows is a fixed rotation of rows, the same for every key.",
+    "MixColumns multiplies by a fixed public matrix, the same for every key.",
+    null,
+  ]}
+  hints={["Three of the four steps never look at the key.", "Which step XORs in a round key?"]}
+  answer={3}
+>
+  AddRoundKey is the only step that takes a key. The other three are public and identical for every key, so the security rests on the key and nothing else.
+</Check>
 
-Below is a complete AES-128 block encryption, kept readable instead of fast. The stepper runs it on the standard's test input: pick a language, press play or use the arrow keys, and each step highlights the lines that perform it, next to the state grid they produce. As in the deep dive, blue marks the bytes a step moved or changed, and the outline marks our byte, the first one.
+<ExplainBack
+  prompt="Explain one round of AES to a friend, using our byte as the example."
+  points={[
+    "SubBytes renames each byte with the S-box (our byte 00 becomes 63).",
+    "ShiftRows moves bytes sideways so columns mix with other columns.",
+    "MixColumns blends the four bytes of a column (our column became 5f 72 64 15).",
+    "AddRoundKey XORs in a round key from the key schedule (5f became 89).",
+  ]}
+>
+  A round does four things to the 4×4 grid. SubBytes swaps each byte using a lookup table, so our 00 became 63. ShiftRows slides the rows by different amounts, so each column now holds bytes from four old columns. MixColumns blends every column, so our byte, now 5f, carries traces of three neighbours. AddRoundKey XORs in a round key from the key schedule, and our byte became 89. Round 10 skips MixColumns, because nothing secret would follow it.
+</ExplainBack>
+
+</Level>
+
+<Level id="build">
+
+You now know the steps. (If you skipped ahead: a round is SubBytes, ShiftRows, MixColumns and AddRoundKey, and level 2 shows each one on real bytes.) Writing them is the surest way to know them. Below are seven small exercises, each a function of AES. They run in this page, in TypeScript or Python, and they are checked against the standard's own numbers. Each exercise gives you the earlier functions, so you can start at any of them. Hints go from small to large, and the solution is there if you get stuck.
+
+### Step by step
+
+First, the key mix. AddRoundKey is just XOR applied to two blocks of 16 bytes, byte by byte. It is also the only step that uses the secret.
+
+<Exercise data={props.exercises["xor-blocks"]}>Write a function that XORs two lists of 16 bytes and returns a new list.</Exercise>
+
+SubBytes swaps every byte for its S-box entry. It is the confusion, and it only needs a lookup.
+
+<Exercise data={props.exercises["sub-bytes"]}>Replace every byte of the state with its S-box entry.</Exercise>
+
+ShiftRows moves bytes without changing them. Remember the state is stored column by column, so a row is every fourth byte.
+
+<Exercise data={props.exercises["shift-rows"]}>Rotate row r of the state left by r places and return the new state.</Exercise>
+
+Before MixColumns we need one tool, multiplying a byte by 2 in GF(2⁸). Shift left, and if the top bit fell off, XOR with 0x1b.
+
+<Exercise data={props.exercises["xtime"]}>Multiply a byte by 2 in GF(2⁸): shift left and reduce with 0x1b when the top bit was set.</Exercise>
+
+Now MixColumns, for one column. Use xtime for the 2s and XOR for the 3s, since 3·b is xtime(b) ⊕ b.
+
+<Exercise data={props.exercises["mix-column"]}>Mix one column of four bytes. For our column 63 53 e0 8c the answer is 5f 72 64 15.</Exercise>
+
+The key schedule turns the 16-byte key into eleven round keys. It reuses the S-box and Rcon from the lesson.
+
+<Exercise data={props.exercises["key-expansion"]}>Stretch a 16-byte key into 11 round keys of 16 bytes each.</Exercise>
+
+Finally, join them. One initial key mix, nine full rounds, and one last round without MixColumns.
+
+<Exercise data={props.exercises["encrypt"]}>Encrypt one 16-byte block with AES-128. The standard's input must give 69c4e0d86a7b0430d8cdb78070b4c55a.</Exercise>
+
+### See it run
+
+Below is a complete AES-128 block encryption, kept readable instead of fast. The stepper runs it on the standard's test input: pick a language, press play or use the arrow keys, and each step highlights the lines that perform it, next to the state grid they produce. As before, blue marks the bytes a step moved or changed, and the outline marks our byte.
 
 <div className="l-wide">
   <AesStepper listings={props.code.aes} />
 </div>
 
-You can also change the plaintext and key to watch your own data move through the rounds, and each line of code carries a short explanation. Try setting the plaintext to all zeros and see how little time it takes for the output to look random.
+You can also change the plaintext and key to watch your own data move through the rounds, and each line of code carries a short explanation. Try setting the plaintext to all zeros and see how quickly the output looks random.
 
 All five listings were compiled or run here against the test vector in Appendix C.1 of FIPS 197 (*Federal Information Processing Standard* 197, the document that defines AES): key `00010203 04050607 08090a0b 0c0d0e0f`, plaintext `00112233 44556677 8899aabb ccddeeff`, ciphertext `69c4e0d8 6a7b0430 d8cdb780 70b4c55a`. If your own version produces those 16 bytes, it is correct.
 
@@ -297,20 +472,37 @@ All five listings were compiled or run here against the test vector in Appendix 
     "The first AddRoundKey was skipped",
     "The key was too long",
   ]}
+  whys={[
+    "A wrong S-box would already break round 1.",
+    null,
+    "A skipped first AddRoundKey would also break round 1.",
+    "A wrong key length would fail immediately, not only at the end.",
+  ]}
+  hints={["What breaks round 1 would also break the end. What differs only at the end?", "Which step does round 10 leave out?"]}
   answer={1}
 >
   A wrong S-box or a skipped initial AddRoundKey would break everything from round 1. Running MixColumns in round 10 corrupts only the final result.
 </Check>
 
-## Use it in real code
+<Callout kind="security" title="Do not ship your own AES">
+  You have built a working AES. That is the point of this level, and also the reason to put it away. Your code is slow and uses table lookups whose timing can leak the key to another process. It encrypts exactly 16 bytes, so it has no safe way to handle a longer message, and it cannot tell if someone changed the data. A tested library does all of that for you. The next level shows how to use one.
+</Callout>
 
-You now have working AES in your hands. This is the moment to put it away. The code above is for understanding, and there are three separate reasons not to ship it.
+</Level>
+
+<Level id="expert">
+
+This level stands alone. A quick refresher if you came straight here. AES (the Advanced Encryption Standard) is a *block cipher*: it locks exactly 16 bytes at a time with a secret key. The <Term id="plaintext">plaintext</Term> is the message before locking and the <Term id="ciphertext">ciphertext</Term> is the locked result. A <Term id="mode">mode</Term> is the rule for using AES on a message longer than 16 bytes. XOR (*exclusive or*, ⊕) mixes two bytes and undoes itself when you apply it twice.
+
+### Use it in real code
+
+You have working AES in your hands. This is the moment to put it away. The code from the last level is for understanding, and there are three separate reasons not to ship it.
 
 First, **side channels**. Table lookups take slightly different times depending on which entry you read and whether it was in the CPU cache. Attackers have recovered AES keys by measuring that, even from another process on the same machine. Real libraries use the CPU's built-in AES instructions, which run in constant time, or carefully written constant-time code.
 
-Second, **no mode**. The code encrypts exactly 16 bytes. A real message is longer, and how you chain blocks decides whether the result is secure. Encrypt each block on its own (ECB) and equal blocks give equal ciphertext, so structure leaks. A *mode of operation* is the rule for chaining calls to the block cipher. CBC (*cipher block chaining*), CTR (*counter*) and GCM (*Galois/counter mode*) are the common ones, and the next lesson compares them.
+Second, **no mode**. The code encrypts exactly 16 bytes. A real message is longer, and how you chain blocks decides whether the result is secure. Encrypt each block on its own (ECB, *electronic codebook*) and equal blocks give equal ciphertext, so structure leaks. The famous ECB-encrypted penguin is still recognisably a penguin. CBC (*cipher block chaining*), CTR (*counter*) and GCM (*Galois/counter mode*) are the common ones, and the next lesson compares them.
 
-Third, **no integrity**. Plain encryption hides data but does not detect changes. An attacker who cannot read your message can often still flip bits in it, and the decryption will happily produce altered plaintext. What you want is <Term id="aead">authenticated encryption</Term>: confidentiality and integrity in one operation.
+Third, **no integrity**. Plain encryption hides data but does not detect changes. An attacker who cannot read your message can often still flip bits in it, and decryption will happily produce altered plaintext. What you want is <Term id="aead">authenticated encryption</Term>: confidentiality and integrity in one operation.
 
 ### What to use: AES-GCM
 
@@ -328,14 +520,14 @@ Associated data (AAD, *additional authenticated data*) is information that trave
 
 GCM needs a <Term id="nonce">nonce</Term>, 12 bytes that must be unique for every message under the same key. It does not need to be secret, and you store it right alongside the ciphertext. It must never repeat.
 
-Here is why, concretely. Under the hood, GCM turns the key and nonce into a keystream and XORs it into your data. If two messages use the same key and nonce, they use the same keystream `k`. Take one byte from each: `c1 = p1 ⊕ k` and `c2 = p2 ⊕ k`. The attacker XORs the ciphertexts and the key stream cancels: `c1 ⊕ c2 = p1 ⊕ p2`. If `p1` is `41` ("A") and `p2` is `42` ("B"), they learn `03` without ever touching the key. Knowing any part of one message, such as a predictable header, hands them the same bytes of the other. Worse, a repeated nonce also leaks the internal value GCM uses to compute tags, so the attacker can forge messages that pass authentication.
+Here is why, concretely. Under the hood, GCM turns the key and nonce into a keystream and XORs it into your data. If two messages use the same key and nonce, they use the same keystream `k`. Take one byte from each: `c1 = p1 ⊕ k` and `c2 = p2 ⊕ k`. The attacker XORs the ciphertexts and the keystream cancels: `c1 ⊕ c2 = p1 ⊕ p2`. If `p1` is `41` ("A") and `p2` is `42` ("B"), they learn `03` without ever touching the key. Knowing any part of one message, such as a predictable header, hands them the same bytes of the other. Worse, a repeated nonce also leaks the internal value GCM uses to compute tags, so the attacker can forge messages that pass authentication.
 
 The simple way to meet the rule is to generate a fresh 12-byte nonce from the system's secure random generator for each message. Random nonces are safe up to about 2³² messages (roughly four billion) under one key. Beyond that, rotate the key.
 
 ### The rest of the checklist
 
 - **Generate keys with a cryptographically secure random generator**, never from a password directly, a timestamp or `random()`. For new code, use a 256-bit key (32 bytes). It costs almost nothing and removes the question.
-- **Store the nonce with the ciphertext.** The usual layout is `nonce ‖ ciphertext ‖ tag`: 12 bytes, then the encrypted data, then 16 bytes. Most libraries append the tag for you; OpenSSL hands it over separately.
+- **Store the nonce with the ciphertext.** The usual layout is `nonce ‖ ciphertext ‖ tag`: 12 bytes, then the encrypted data, then 16 bytes. Most libraries append the tag for you. OpenSSL hands it over separately.
 - **Treat decryption failure as a feature.** If anything was changed (ciphertext, tag, nonce or associated data), decryption does not return garbled plaintext. It fails loudly, and your code must not use any output.
 
 Here is the whole thing in five languages. Every listing does the same five things.
@@ -350,7 +542,7 @@ Whichever language you pick, the steps are the same:
 
 1. **Generate a key.** 32 random bytes from the operating system's secure generator, once, stored safely (more on that below).
 2. **Pick a fresh nonce.** 12 random bytes for this message, generated every time you encrypt.
-3. **Encrypt, with associated data.** Plaintext, nonce, key and AAD go in; ciphertext and tag come out. The nonce is kept next to the ciphertext.
+3. **Encrypt, with associated data.** Plaintext, nonce, key and AAD go in. Ciphertext and tag come out. The nonce is kept next to the ciphertext.
 4. **Decrypt.** The same key, nonce and AAD go back in with the ciphertext and tag. If all of it matches, you get the plaintext back.
 5. **Tamper, and watch it fail.** The last lines flip one bit of the ciphertext and try again. Decryption raises an error instead of returning anything. That error is the integrity half of the deal.
 
@@ -368,25 +560,111 @@ Notice what is not in the code: S-boxes, rounds, round keys. All of that is insi
     "An attacker can XOR the ciphertexts to learn about both plaintexts, and can forge authenticated messages",
     "The second message fails to encrypt",
   ]}
+  whys={[
+    "The nonce is public, but its uniqueness is what keeps the keystream fresh. Public does not mean reusable.",
+    "Speed is unaffected. The damage is to secrecy and authenticity.",
+    null,
+    "Encryption succeeds silently. That is what makes the mistake dangerous.",
+  ]}
+  hints={["Think of the c1 ⊕ c2 trick above.", "What else does GCM compute from the key and nonce?"]}
   answer={2}
 >
   The nonce is public, but its uniqueness is what keeps the keystream fresh. Reuse means the same keystream hides both messages, so their XOR leaks, and the secret value used for authentication tags leaks too.
 </Check>
 
-## Try to break it
+### Try to break it
 
-You have read why each step is there. Now check the claim by taking pieces away. The panel below runs real AES on the standard's example, flips one bit of the input, and counts how many bits of the ciphertext change. A good cipher gives about 64 out of 128.
+You have read why each step is there. Now check the claim by taking pieces away. The panel below runs real AES on the standard's example, flips each input bit in turn, and counts how many bits of the ciphertext change. A good cipher gives about 64 out of 128.
 
 <BreakIt />
 
-Try these in order. First, switch off ShiftRows. Without it, MixColumns only ever mixes within a column, so a bit flipped in column 0 can never leave column 0. At most 32 of the 128 bits can differ, however many rounds you keep. In the lab, flipping bit 0 (the top bit of the first byte) changes 19. Then switch it back on and switch off MixColumns instead: each byte is renamed by the S-box and moved by ShiftRows, but nothing blends, so a single flipped bit changes at most one byte, which is 8 bits. In the lab it changes 3, all inside one byte.
+Try these in order. First, switch off ShiftRows. Without it, MixColumns only ever mixes within a column, so a bit flipped in column 0 can never leave column 0. At most 32 of the 128 bits can differ, however many rounds you keep. In the lab, flipping bit 0 (the top bit of the first byte) changes 19, and no flipped bit changes more than 24. Then switch it back on and switch off MixColumns instead: each byte is renamed by the S-box and moved by ShiftRows, but nothing blends, so a single flipped bit changes at most one byte, which is 8 bits. In the lab bit 0 changes 3, all inside one byte.
 
-Last, cut the number of rounds. With the full cipher, one bit flipped in the first byte changes 17 bits after round 1 and 64 after round 2. Look for the round at which the count settles near half, and keep an eye on how much of the state is touched on the way there.
+Last, cut the number of rounds. In the lab a shortened cipher still ends with a round that skips MixColumns, so it is a little different from the first rounds of full AES. With bit 0 flipped it changes 5 bits after 1 round and 16 after 2. At 3 rounds the average, over all 128 flipped bits, reaches 64.8, and it stays near 64 from there on. Look for the round at which the count settles near half, and how little of the output is touched on the way there.
 
 Look for the same thing each time: it is not that the output becomes obviously wrong. It is that it becomes *predictable*. A cipher with a pattern is a cipher with a shortcut.
+
+### Interview questions
+
+Questions people really get asked, each with a short answer to compare yours against. Try answering out loud first, then open it.
+
+<Deeper title="Explain AES in a minute.">
+
+AES is a block cipher. It takes a 16-byte block and a key and gives back 16 bytes, and the same key reverses it. The 16 bytes sit in a 4×4 grid. The key is expanded into round keys. A round swaps each byte using a lookup table called the S-box, shifts the rows, mixes each column and XORs a round key. There are 10 rounds for a 128-bit key, and the last one skips the column mix. The result is that flipping one input bit changes about half the output bits.
+
+</Deeper>
+
+<Deeper title="What are confusion and diffusion, and which AES steps give them?">
+
+Confusion hides the relationship between key and ciphertext. In AES the S-box in SubBytes provides it, and it is the only non-linear step. Diffusion spreads each input bit over many output bits. ShiftRows and MixColumns provide it: after two rounds every byte of the state depends on every input byte.
+
+</Deeper>
+
+<Deeper title="Why is ECB mode bad?">
+
+ECB encrypts every block on its own with the same key, so equal plaintext blocks give equal ciphertext blocks. Patterns in the data survive, and an image encrypted this way is still recognisable. It also gives no integrity. Use an authenticated mode such as GCM.
+
+</Deeper>
+
+<Deeper title="What does AES-GCM give you that plain AES does not?">
+
+Plain AES handles one block and says nothing about longer messages or tampering. GCM is a mode that encrypts any length with CTR and adds a 16-byte tag. The tag authenticates the ciphertext and any associated data, so decryption fails if either was changed. That is authenticated encryption: secrecy and integrity together.
+
+</Deeper>
+
+<Deeper title="What happens if you reuse a nonce with the same key in GCM?">
+
+Both messages share one keystream, so XORing the two ciphertexts gives the XOR of the two plaintexts, and known text in one reveals the other. Reuse also leaks the internal value used for tags, so an attacker can forge messages. Use a fresh random 12-byte nonce each time, and rotate the key before about 2³² messages.
+
+</Deeper>
+
+<Deeper title="What is the difference between AES-128 and AES-256?">
+
+The block is 16 bytes in both. AES-256 has a 32-byte key and runs 14 rounds instead of 10, with a longer key schedule. Both are considered secure today. AES-256 is often chosen for long-lived data, because it keeps a larger safety margin, including against future quantum attacks that would roughly halve a key's strength.
+
+</Deeper>
+
+<Deeper title="Why not implement AES yourself?">
+
+Correct output is only the start. A textbook version uses table lookups whose timing can leak the key, it lacks a safe mode and authentication, and it has not been reviewed. Production code should call a vetted library that uses the CPU's AES instructions or constant-time code.
+
+</Deeper>
+
+<Recap title="AES on one page">
+
+#### The idea
+
+- A cipher is a public recipe. The key is the only secret.
+- AES locks one 16-byte block at a time. XOR with the key locks and unlocks a byte, but XOR alone leaves patterns, so AES scrambles first.
+- Flip one input bit and about half of the 128 output bits change.
+
+#### One round (ten of them)
+
+1. SubBytes: swap each byte with the S-box (confusion).
+2. ShiftRows: rotate row r left by r.
+3. MixColumns: blend each column with a fixed matrix in GF(2⁸).
+4. AddRoundKey: XOR the round key. Round 10 skips MixColumns.
+
+#### The numbers to remember
+
+- 16-byte block, 4×4 state filled column by column.
+- Key 16, 24 or 32 bytes gives 10, 12 or 14 rounds.
+- 11 round keys for AES-128, built from 44 words.
+- Standard test: key 000102...0f, plaintext 00112233...ff, ciphertext 69c4e0d8...c55a.
+
+#### In real code
+
+- Use a library and AES-GCM. Never your own AES, never ECB.
+- A fresh random 12-byte nonce per message. Never repeat it under one key.
+- Store `nonce ‖ ciphertext ‖ tag`. If decryption fails, discard everything.
+- Keys come from a secure random generator and live in a secrets manager.
+
+</Recap>
+
+</Level>
 
 ## What's next
 
 AES by itself encrypts one block. The next lesson, [ECB, CBC, CTR and GCM](/learn/computer-science/cryptography/symmetric/block-modes), is about everything around it: why the ECB penguin leaks, how CBC chains blocks, how CTR turns AES into a stream, and how GCM adds its authenticator.
 
-One challenge before you go. Take your own implementation from the stepper section and turn off MixColumns. Encrypt the standard's plaintext, then encrypt it again with the lowest bit of the first byte flipped. Before you run it, write down how many bytes of the ciphertext you expect to differ, and why. Then check. If your answer was one byte, you understood the lesson.
+One challenge before you go. Take the `encrypt` function you wrote in level 3 and turn off MixColumns in every round. Encrypt the standard's plaintext, then encrypt it again with the lowest bit of the first byte flipped. Before you run it, write down how many bytes of the ciphertext you expect to differ, and why. Then check. If your answer was one byte, you understood the lesson.

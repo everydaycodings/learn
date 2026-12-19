@@ -1,0 +1,13 @@
+.lesson .il { display: grid; gap: 1rem; }
+.il-ctl { display: flex; flex-wrap: wrap; align-items: end; gap: 0.5rem 1.5rem; }
+.il-msg { width: min(100%, 17rem); }
+.il-msg input { font-family: var(--font-mono), ui-monospace, monospace; }
+.il-row { display: grid; gap: 0.4rem; --c: var(--blue); }
+.il-key { --c: var(--amber); }
+.il-lock { --c: var(--red); }
+.il-label { margin: 0; font-size: var(--t-sm); font-weight: 550; color: var(--ink-2); }
+.lesson .il-row ol { padding: 0; list-style: none; }
+.il-row ol { display: grid; grid-template-columns: repeat(16, minmax(0, 1fr)); gap: 3px; margin: 0; padding: 0; list-style: none; max-width: 36rem; }
+.lesson .il-row li { margin: 0; }
+.il-row li { display: grid; place-items: center; aspect-ratio: 1 / 1.1; border: 1px solid var(--c); border-radius: var(--r-xs); background: color-mix(in oklab, var(--c) 12%, transparent); color: var(--ink); font-family: var(--font-mono), ui-monospace, monospace; font-size: var(--t-xs); font-variant-numeric: tabular-nums; }
+@media (max-width: 640px) { .il-row ol { grid-template-columns: repeat(8, minmax(0, 1fr)); } }

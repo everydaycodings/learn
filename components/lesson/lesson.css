@@ -8,7 +8,8 @@
 }
 @keyframes l-progress { to { transform: scaleX(1); } }
 
-/* body: one full-width column. Prose is centred at a reading measure; figures marked .l-wide use the whole width. */
+/* body: one column. Prose is centred at a reading measure and .l-wide figures use the whole width.
+   From 1200px the lesson is wider and has a sidebar: see "wide screens" at the end of this file. */
 .l-body { overflow-x: clip; padding-block: clamp(2rem, 5vw, 3.5rem) clamp(3rem, 6vw, 5rem); }
 
 /* toc: a sticky "On this page" control, collapsed by default; the list opens over the content */
@@ -149,3 +150,29 @@
 
 /* hero demo: panel, then one caption row with its pause control */
 .l-hero-cap { display: flex; align-items: flex-start; justify-content: space-between; gap: 0.75rem; margin-top: 1rem; }
+
+/* wide screens: wider than the rest of the site but with clear space on both sides, and the contents list as a permanent
+   sidebar (owner decision, 2026-12-19). The header and footer widen with it so the edges line up. The max-width is the one knob. */
+@media screen and (min-width: 1200px) {
+  .site:has(.l-body) .s-wrap { max-width: 84rem; }
+  .lesson :is(.l-body, .l-foot) { --measure: 100%; }
+  .l-foot-inner { margin-left: 17rem; }
+  .lesson .l-body { display: grid; grid-template-columns: 14rem minmax(0, 1fr); gap: 3rem; align-items: start; }
+  .l-body .l-prose { --t-lg: 1.125rem; line-height: 1.7; }
+  .l-body .scr { grid-template-columns: minmax(0, 1.4fr) minmax(24rem, 1fr); gap: 2.5rem; }
+  .l-prose > .l-level:first-child, .l-prose > h2:first-child { margin-top: 0; }
+}
+/* the sidebar shows the native <details> content without opening it; browsers without ::details-content keep the pill */
+@supports selector(::details-content) {
+  @media screen and (min-width: 1200px) {
+    .l-rail { top: 1.5rem; margin: 0; }
+    .l-rail::before { display: none; }
+    .l-toc, .l-toc[data-hidden] { width: auto; opacity: 1; visibility: visible; }
+    .l-toc::details-content { content-visibility: visible; display: block; }
+    .l-toc summary { display: none; }
+    .l-toc nav { position: static; width: auto; scrollbar-width: thin; max-height: calc(100dvh - 3rem); padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; }
+    .l-toc a { padding-block: 0.4rem; }
+    .l-toc li:not(.is-sub) a { padding-top: 0.75rem; color: var(--ink); font-weight: 600; }
+    .l-prose :is(h2, h3), .l-level summary { scroll-margin-top: 1.5rem; }
+  }
+}

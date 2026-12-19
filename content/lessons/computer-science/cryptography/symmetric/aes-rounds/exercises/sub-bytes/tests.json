@@ -1,0 +1,186 @@
+{
+  "title": "SubBytes: swap every byte through the S-box",
+  "entry": {
+    "ts": "subBytes",
+    "python": "sub_bytes"
+  },
+  "hints": [
+    "The S-box is a list of 256 bytes, already written for you as SBOX. A byte's value is the position to look up: SBOX[0x00] is the first entry.",
+    "Do the lookup for every byte of the state, and build a new list from the answers. map (TypeScript) or a list comprehension (Python) is made for this.",
+    "TypeScript: state.map((b) => SBOX[b]). Python: [SBOX[b] for b in state]. Use the byte itself, b, as the position."
+  ],
+  "tests": [
+    {
+      "name": "all zeros: every byte becomes 0x63",
+      "args": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      ],
+      "expected": [
+        99,
+        99,
+        99,
+        99,
+        99,
+        99,
+        99,
+        99,
+        99,
+        99,
+        99,
+        99,
+        99,
+        99,
+        99,
+        99
+      ]
+    },
+    {
+      "name": "round 1, state after the first key mix",
+      "args": [
+        [
+          0,
+          16,
+          32,
+          48,
+          64,
+          80,
+          96,
+          112,
+          128,
+          144,
+          160,
+          176,
+          192,
+          208,
+          224,
+          240
+        ]
+      ],
+      "expected": [
+        99,
+        202,
+        183,
+        4,
+        9,
+        83,
+        208,
+        81,
+        205,
+        96,
+        224,
+        231,
+        186,
+        112,
+        225,
+        140
+      ]
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 0,
+      "output": [
+        99,
+        124,
+        119,
+        123,
+        242,
+        107,
+        111,
+        197,
+        48,
+        1,
+        103,
+        43,
+        254,
+        215,
+        171,
+        118
+      ],
+      "why": "The answer is the first 16 entries of the S-box in order, as if the bytes themselves were never read. The position to look up is the byte's value, not its place in the list. Look at what goes inside SBOX[...]."
+    },
+    {
+      "test": 1,
+      "output": [
+        99,
+        124,
+        119,
+        123,
+        242,
+        107,
+        111,
+        197,
+        48,
+        1,
+        103,
+        43,
+        254,
+        215,
+        171,
+        118
+      ],
+      "why": "The answer is the first 16 entries of the S-box in order, as if the bytes themselves were never read. The position to look up is the byte's value, not its place in the list. Look at what goes inside SBOX[...]."
+    },
+    {
+      "test": 0,
+      "output": [
+        251,
+        251,
+        251,
+        251,
+        251,
+        251,
+        251,
+        251,
+        251,
+        251,
+        251,
+        251,
+        251,
+        251,
+        251,
+        251
+      ],
+      "why": "This went through the S-box twice. One lookup per byte is enough: look at how many times SBOX appears in your line."
+    },
+    {
+      "test": 1,
+      "output": [
+        251,
+        116,
+        169,
+        242,
+        1,
+        237,
+        112,
+        209,
+        189,
+        208,
+        225,
+        148,
+        244,
+        81,
+        248,
+        100
+      ],
+      "why": "This went through the S-box twice. One lookup per byte is enough: look at how many times SBOX appears in your line."
+    }
+  ]
+}

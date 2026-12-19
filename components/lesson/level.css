@@ -1,0 +1,44 @@
+/* Level: a native disclosure that holds a lesson's h3 sections. Never overflow, transform or contain here: sticky figures sit inside. */
+.l-prose > .l-level { max-width: none; margin-top: 2.5rem; border-top: 1px solid var(--line); }
+/* the level is full width so .l-wide figures inside it have room; its heading keeps the text width */
+.l-level > summary { max-width: var(--measure); margin-inline: auto; }
+.l-level summary { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: start; gap: 0.5rem 1rem; padding-block: 1.25rem; list-style: none; cursor: pointer; scroll-margin-top: 4.5rem; }
+.l-level summary::-webkit-details-marker { display: none; }
+.l-level summary:focus-visible { outline: 2px solid var(--subj); outline-offset: 2px; border-radius: var(--r-sm); }
+.l-level-n { display: grid; place-items: center; width: 2.25rem; height: 2.25rem; border: 1px solid var(--line-strong); border-radius: 50%; font-size: var(--t-md); font-weight: 600; font-variant-numeric: tabular-nums; }
+.l-level-main { display: grid; gap: 0.35rem; min-width: 0; }
+.l-prose .l-level summary h2 { margin: 0; padding: 0; border: 0; font-size: var(--t-2xl); line-height: 1.15; letter-spacing: -0.025em; font-weight: 650; scroll-margin-top: 4.5rem; }
+.l-level-promise { font-size: var(--t-md); line-height: 1.5; color: var(--ink-2); }
+.l-level-meta { display: grid; justify-items: end; gap: 0.35rem; font-size: var(--t-sm); color: var(--ink-2); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.l-level-meta::after { content: ""; width: 0.45rem; height: 0.45rem; margin-right: 0.2rem; border: solid var(--ink-2); border-width: 0 1.5px 1.5px 0; transform: translateY(-2px) rotate(45deg); transition: transform 0.2s; }
+.l-level[open] > summary .l-level-meta::after { transform: translateY(2px) rotate(-135deg); }
+.l-level-done { display: inline-flex; align-items: center; gap: 0.3rem; color: var(--blue); font-weight: 550; }
+@media (max-width: 29.99rem) { .l-level summary { grid-template-columns: auto minmax(0, 1fr); } .l-level-meta { grid-column: 2; justify-items: start; grid-auto-flow: column; gap: 0.75rem; } .l-level-meta::after { display: none; } }
+
+/* the body behaves like .l-prose: same measure, rhythm and block margins for its direct children */
+.l-level-body { padding-bottom: 1rem; }
+.l-level-body > * { max-width: var(--measure); margin-inline: auto; }
+.l-level-body > .l-wide { max-width: none; }
+.l-level-body > * + * { margin-top: 1.1em; }
+.lesson .l-level-body > :is(.u-panel, .l-wide, .l-callout) { margin-block: 1.75rem; }
+.l-level-body > .l-pull { margin-block: 3rem; padding-block: 1.4rem; border-block: 1px solid var(--line); color: var(--ink); font-size: var(--t-2xl); line-height: 1.2; letter-spacing: -0.025em; font-weight: 620; text-wrap: balance; }
+/* a small plain code block in the text; full listings use CodeBlock */
+.l-level-body > pre { overflow-x: auto; padding: 0.75rem 1rem; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); font-family: var(--font-mono), ui-monospace, monospace; font-size: var(--t-sm); line-height: 1.7; }
+.l-level-body > h3:first-child { margin-top: 0.5em; }
+
+/* end of level */
+.l-level-stop { margin: 0 0 0.5rem; font-weight: 650; }
+.l-level-end ul { padding-left: 1.2em; list-style: disc; font-size: var(--t-md); color: var(--ink-2); }
+.l-level-end li + li { margin-top: 0.3em; }
+.l-level-act { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-top: 1rem; }
+
+/* h4: a subsection inside an h3 section */
+.l-prose h4 { margin-top: 1.8em; font-size: var(--t-lg); line-height: 1.3; letter-spacing: -0.01em; font-weight: 620; }
+.l-prose h4 + * { margin-top: 0.5em; }
+
+@media (prefers-reduced-motion: reduce) { .l-level-meta::after { transition: none; } }
+@media print {
+  .l-level::details-content { content-visibility: visible; }
+  .l-level-meta::after, .l-level-end { display: none; }
+  .l-level summary { cursor: auto; }
+}

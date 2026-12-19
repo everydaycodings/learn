@@ -3,7 +3,10 @@
 import { useId, useRef, useState } from "react"
 import { MagnifyingGlassIcon } from "@phosphor-icons/react"
 import { useGoTo } from "@/components/search-command"
+import Link from "next/link"
 import { useContinueLearning } from "@/hooks/use-continue-learning"
+import { useReviewState } from "@/hooks/use-review"
+import { dueIds } from "@/lib/review"
 import { searchCatalog, type Entry } from "@/lib/catalog"
 import { EntryLink } from "./entry-link"
 
@@ -97,6 +100,18 @@ export function Resume() {
           {" "}or <EntryLink entry={recent[1]}>{recent[1].title}</EntryLink>
         </>
       )}
+    </p>
+  )
+}
+
+/** "3 questions to review", only when some are due. `known` filters out stored ids whose question no longer exists. */
+export function ReviewDue({ known }: { known: string[] }) {
+  const state = useReviewState()
+  const n = dueIds(state, new Date()).filter((id) => known.includes(id)).length
+  if (!n) return null
+  return (
+    <p className="s-resume">
+      <Link href="/review">{n} {n === 1 ? "question" : "questions"} to review</Link>
     </p>
   )
 }

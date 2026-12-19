@@ -1,0 +1,186 @@
+{
+  "title": "ShiftRows: slide each row to the left",
+  "entry": {
+    "ts": "shiftRows",
+    "python": "shift_rows"
+  },
+  "hints": [
+    "The state is 16 bytes, column by column: byte i is in row i % 4 and column floor(i / 4), so the byte at row r, column c sits at index 4 * c + r. Row 0 stays, row 1 moves one column left, row 2 two, row 3 three.",
+    "For the slot at row, col, read the byte that is row columns to the right of it, wrapping around after column 3: its column is (col + row) % 4, in the same row.",
+    "The line to write: out[4 * col + row] = state[4 * ((col + row) % 4) + row]. In Python it is the same with out and state as lists."
+  ],
+  "tests": [
+    {
+      "name": "bytes numbered 0 to 15, to see where each one goes",
+      "args": [
+        [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14,
+          15
+        ]
+      ],
+      "expected": [
+        0,
+        5,
+        10,
+        15,
+        4,
+        9,
+        14,
+        3,
+        8,
+        13,
+        2,
+        7,
+        12,
+        1,
+        6,
+        11
+      ]
+    },
+    {
+      "name": "round 1, state after SubBytes",
+      "args": [
+        [
+          99,
+          202,
+          183,
+          4,
+          9,
+          83,
+          208,
+          81,
+          205,
+          96,
+          224,
+          231,
+          186,
+          112,
+          225,
+          140
+        ]
+      ],
+      "expected": [
+        99,
+        83,
+        224,
+        140,
+        9,
+        96,
+        225,
+        4,
+        205,
+        112,
+        183,
+        81,
+        186,
+        202,
+        208,
+        231
+      ]
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 0,
+      "output": [
+        0,
+        13,
+        10,
+        7,
+        4,
+        1,
+        14,
+        11,
+        8,
+        5,
+        2,
+        15,
+        12,
+        9,
+        6,
+        3
+      ],
+      "why": "The rows do slide, but to the right. Each slot should take its byte from the column to its right, so the rows move left. Look at the plus and minus in the column part."
+    },
+    {
+      "test": 1,
+      "output": [
+        99,
+        112,
+        224,
+        81,
+        9,
+        202,
+        225,
+        231,
+        205,
+        83,
+        183,
+        140,
+        186,
+        96,
+        208,
+        4
+      ],
+      "why": "The rows do slide, but to the right. Each slot should take its byte from the column to its right, so the rows move left. Look at the plus and minus in the column part."
+    },
+    {
+      "test": 0,
+      "output": [
+        0,
+        1,
+        2,
+        3,
+        5,
+        6,
+        7,
+        4,
+        10,
+        11,
+        8,
+        9,
+        15,
+        12,
+        13,
+        14
+      ],
+      "why": "This treats the state as rows laid end to end (row-major). The lesson's state goes down each column first, so the byte at row r, column c is at 4 * c + r. Look at where you multiply by 4."
+    },
+    {
+      "test": 1,
+      "output": [
+        99,
+        202,
+        183,
+        4,
+        83,
+        208,
+        81,
+        9,
+        224,
+        231,
+        205,
+        96,
+        140,
+        186,
+        112,
+        225
+      ],
+      "why": "This treats the state as rows laid end to end (row-major). The lesson's state goes down each column first, so the byte at row r, column c is at 4 * c + r. Look at where you multiply by 4."
+    }
+  ]
+}

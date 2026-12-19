@@ -1,5 +1,6 @@
 import { CutawayFigure } from "@/components/home/cutaway-figure"
-import { HeroSearch, Resume } from "@/components/home/hero"
+import { HeroSearch, Resume, ReviewDue } from "@/components/home/hero"
+import { allReviewQuestions } from "@/components/review/questions"
 import { LatestLessons, SubjectGrid } from "@/components/home/sections"
 
 export default function HomePage() {
@@ -15,6 +16,7 @@ export default function HomePage() {
             </p>
             <HeroSearch />
             <Resume />
+            <ReviewDue known={allReviewQuestions().map((q) => q.id)} />
           </div>
           <CutawayFigure />
         </div>

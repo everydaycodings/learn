@@ -260,6 +260,7 @@ Each subject has a light/dark pair (cryptography #1d4fd8/#86abff, DRM #7a3fd1/#c
 - **Site grid:** a 72rem wrap with a fluid gutter (clamp(1.25rem, 4vw, 2.5rem)). Sections are separated by a hairline and clamp(3.5rem, 7vw, 5.5rem) of padding.
 - **Heroes:** a two-column split at ≥1024px on the home page (text 1fr, diagram 1.05fr) and at ≥900px on subject and lesson pages (1.1fr / 1fr). The lesson hero holds the title, lede and meta (minutes and languages) on the left and the Nutshell demo on the right.
 - **Lesson body:** one full-width column. Every direct child of the prose is centred at the 42rem measure. Elements wrapped in `.l-wide` drop the measure and use the full wrap, which is how the Scrolly figure, the Stepper and the full code listing break out. Prose rhythm is 1.1em between blocks, h2 at 3.5em above, and h3 at 2.4em above.
+- **Wide screens (≥1200px):** lessons are wider than the rest of the site, with clear space on both sides (owner decision, 2026-12-19: 72rem was too narrow, edge to edge too wide). The header, hero, body and footer share an 84rem cap, the contents list becomes a permanent 14rem sidebar, and text and figures share the rest. The cap in the "wide screens" block of `lesson.css` is the one knob. The column, pill and measure rules around this one describe narrower screens.
 - **On this page:** a sticky (top 0.75rem) collapsed pill, aligned to the prose column. It names the current section. When opened, its list floats over the content (up to 22rem wide, max height min(70dvh, 32rem)) and gives a reading time for each main section. It fades out while the Stepper fills more than half the viewport and comes back after.
 - **Scrolly:** at ≥1024px the prose (at the measure) sits beside a sticky figure panel (top 6rem). Below that width, the figure sticks to the top of the viewport (3.5rem) on a ground-coloured strip, and the steps scroll under it.
 - **Stepper:** at ≥64rem, code on the left and the diagram on the right (1.6fr / minmax(17rem, 1fr)), both sticky at 1.5rem. Below that, the diagram comes first, then a code pane capped at 15rem, and the controls dock to the bottom of the viewport with safe-area padding.
@@ -316,6 +317,20 @@ One card everywhere: a drawing on the soft subject tint, then title, summary, de
 | `u-verdict` | the sentence a lab concludes with |
 | `u-cap`, `u-why` | small caption, and explanation text |
 
+### Level
+A native disclosure that holds one 10 to 15 minute part of a lesson: a numbered circle, the title (h2), a one-line promise and the minutes. The first is open, the rest are closed, none is locked, and any link into a closed level opens it. It ends in a "You can stop here" panel with what the reader now knows, "Finish this level" and "Continue to …". Never put overflow, transform or contain on it: sticky figures sit inside.
+
+### Primer
+A two-minute explainer of one basic (bits and bytes, hex, XOR) in a closed disclosure, with one small figure the reader can operate. A primer may rely only on the ones listed before it in `components/lesson/primers/ids.ts`.
+
+### Exercise
+The reader writes one small function and runs it in the page, in TypeScript/JavaScript or Python. Code sits on the left and results on the right from 1200px, stacked below that. Each failed test shows what came back, what was expected and, for a known mistake, why. Hints come one at a time; the solution is always available. Code runs in a worker that is stopped after 3 seconds. Python (Pyodide, from a CDN) downloads on the first Python run only, in its own worker, `public/exercise-python.js`, because the bundler cannot emit the module worker it needs.
+
+### Explain it back, recap and review
+- **Explain it back:** a text area, then a model answer and a checklist beside it. Nothing is stored, sent or graded.
+- **Recap:** one page, with a button that prints only the recap.
+- **Review:** finishing a level schedules its questions for 1, 3 and 7 days later (`lib/review.ts`). The home page mentions them only when some are due.
+
 ### Reading progress bar
 A 3px bar in the subject colour, stuck to the top of the page and scaled by a scroll-driven animation. It is hidden where `animation-timeline` is unsupported.
 
@@ -363,27 +378,34 @@ One large line (620, section size) between two hairlines, for the sentence worth
 A quiet panel tinted with 7% of the subject colour, with a hairline border and a 12px radius. It holds a 22px duotone icon, a title (650) and explanation-size text. Note icons use the subject colour. Pitfall and security icons use ink. There is no side stripe.
 
 ### Self-check quiz
-A panel with a fieldset of radio rows and a primary "Check answer" button. After checking, the right answer gets the blue-soft fill. A wrong pick gets a neutral ink tint and a line-through, never red, and the reader can try again. The explanation follows once the answer is right.
+A panel with a fieldset of radio rows and a primary "Check answer" button. Once solved or shown, the right answer gets the blue-soft fill; a question with hints never marks it after a wrong pick. A wrong pick gets a neutral ink tint and a line-through, never red, and the reader can try again. The explanation follows once the answer is right.
 
 ### Glossary term
 Terms are inline, underlined with a dotted subject-colour line. Clicking, tapping or pressing Enter opens a popover on the panel colour (12px radius, raised shadow) with a title and definition.
 
 ### Authoring architecture
 - **Generic parts** live in `components/lesson/`: step-player, scrolly, predict, code-block, state-grid, check, callout, deeper, term, toc and pull-quote. They know nothing about a subject.
+- **Lesson format parts**, also generic: level, primer, exercise, explain-back and recap. Nothing in `components/lesson/` outside a subject folder may import from a subject folder or from `lib/<subject>.ts`.
+- **Primers** live in `content/primers/<id>.mdx`. A basic that a second subject could need goes there, not in a lesson.
 - **Subject parts** live in their own folder, `components/lesson/aes/` and `components/lesson/modes/`: the hero, the Scrolly figure, the Stepper wrapper, the lab and any CSS only they need.
-- **Lessons** live in `content/lessons/<subject>/<topic>/<subtopic>/<slug>/`: `lesson.mdx` (prose and figures), `meta.ts` (languages, code sets, glossary, references) and `code/<set>.<ext>` for each language. `npm test` writes `code/<set>.verified.json`.
+- **Lessons** live in `content/lessons/<subject>/<topic>/<subtopic>/<slug>/`: `lesson.mdx` (prose and figures), `meta.ts` (languages, code sets, levels with their review questions, exercises, glossary, references; `import type` only, because a check loads it), `code/<set>.<ext>` for each language, and `exercises/<name>/`. `npm test` writes `code/<set>.verified.json`.
 - **Code markers:** `@step <name>` … `@end` marks a region and a trailing `@note <text>` explains a line. `lib/lesson-code.ts` removes them, records the line maps and highlights with Shiki at build time.
 
 ### Writing rules
 - **Spell out every acronym at first use**, in the text or the hero caption: "ECB (electronic codebook)". If a title uses initials, its summary gives the full names.
 - **Compute every number.** Values shown come from `lib/*.ts` (`lib/aes.ts`, `lib/modes.ts`), and figures call those functions directly. A number typed into prose must be copied from their output, never from memory.
 - **Use the same running example** through the hero, figures, code and lab, so the reader can match the bytes.
-- **Keep the order:** Introduction, In a nutshell, Deep dive, Implement it yourself, Use it in real code, Try to break it, What's next.
+- **Keep the order:** four levels, 10 to 15 minutes each: the idea, how it works, build it, use it and break it. Then What's next, outside the levels. Titles can change with the subject ("Try it" when there is no code). Sections inside a level are h3. The block modes lesson still uses the older flat order.
+- **Start from zero.** The reader knows variables, loops and functions. No term, symbol, hex value or acronym appears before it is explained; basics get one sentence and a Primer.
+- **Open with whatever fits the idea:** an everyday analogy, a tiny real example or a problem. If it is an analogy, say where it stops being true.
+- **Make each level an end.** Anything a reader must not miss, such as a safety warning, belongs in the level where they could stop.
+- **Explain the mistake, not just the answer.** Every Check has a reason per wrong option and hints. Every exercise lists its likely wrong outputs.
 
 ### How to add a lesson
 1. Add the lesson to `lib/catalog.ts` if it is not there: slug, title, summary, minutes, date, languages.
 2. Put the real computation in `lib/<subject>.ts`, with a check in `lib/__checks__/` against published test values. Add the check to the `test` script in `package.json`.
-3. Create the content folder with `lesson.mdx`, `meta.ts` and `code/<set>.*`. Use the same `@step` names in every language.
+3. Create the content folder with `lesson.mdx`, `meta.ts` and `code/<set>.*`. Use the same `@step` names in every language. A subject without code leaves `langs` and `code` empty.
+   For each exercise add `exercises/<name>/` with `starter` and `solution` in `.ts` and `.py`, an optional `prelude`, and `tests.json` (`ExerciseSpec` in `lib/lesson-types.ts`).
 4. Add each code set and its expected output to `SETS` in `lib/__checks__/listings.check.ts`. Its `LESSONS` path covers only `cryptography/symmetric`, so widen it for a lesson elsewhere.
 5. Build the hero, figure, stepper and lab in `components/lesson/<subject>/`, using the generic parts and the shared classes.
 6. Register the lesson in `lib/lessons.ts` (`dir`, `meta`, `Hero`, `load`). Until then its card says "Coming soon".
@@ -409,4 +431,5 @@ Terms are inline, underlined with a dotted subject-colour line. Clicking, tappin
 - **Don't** add a SaaS hero (gradient, stat strip, feature-card grid) or metaphor costumes (maps, tables, notebooks).
 - **Don't** add side-stripe callouts, hard offset shadows, coloured glows, or uppercase tracked kickers above headings.
 - **Don't** set labels or prose numbers in mono. Mono is for bytes and code only.
+- **Don't** lock a level, count streaks or scold a reader for a missed review.
 - **Don't** wrap a list in cards when hairline rows will do. Cards are for subjects, topics and lessons, each with its own drawing.

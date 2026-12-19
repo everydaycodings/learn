@@ -1,0 +1,369 @@
+{
+  "title": "Put the rounds together",
+  "entry": {
+    "ts": "encrypt",
+    "python": "encrypt"
+  },
+  "hints": [
+    "Everything you need is already written above: keyExpansion, addRoundKey, subBytes, shiftRows and mixColumns. The job is to call them in the right order.",
+    "Round 0 is just addRoundKey (done for you). Rounds 1 to 9 each do subBytes, shiftRows, mixColumns, then addRoundKey with that round's key. Round 10 does the same without mixColumns.",
+    "In the loop for r from 1 to 9: state = subBytes(state); state = shiftRows(state); state = mixColumns(state); state = addRoundKey(state, roundKeys[r]). After the loop: subBytes, shiftRows, addRoundKey with roundKeys[10]."
+  ],
+  "tests": [
+    {
+      "name": "the lesson's example (FIPS-197 C.1)",
+      "args": [
+        [
+          0,
+          17,
+          34,
+          51,
+          68,
+          85,
+          102,
+          119,
+          136,
+          153,
+          170,
+          187,
+          204,
+          221,
+          238,
+          255
+        ],
+        [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14,
+          15
+        ]
+      ],
+      "expected": [
+        105,
+        196,
+        224,
+        216,
+        106,
+        123,
+        4,
+        48,
+        216,
+        205,
+        183,
+        128,
+        112,
+        180,
+        197,
+        90
+      ]
+    },
+    {
+      "name": "FIPS-197 Appendix B",
+      "args": [
+        [
+          50,
+          67,
+          246,
+          168,
+          136,
+          90,
+          48,
+          141,
+          49,
+          49,
+          152,
+          162,
+          224,
+          55,
+          7,
+          52
+        ],
+        [
+          43,
+          126,
+          21,
+          22,
+          40,
+          174,
+          210,
+          166,
+          171,
+          247,
+          21,
+          136,
+          9,
+          207,
+          79,
+          60
+        ]
+      ],
+      "expected": [
+        57,
+        37,
+        132,
+        29,
+        2,
+        220,
+        9,
+        251,
+        220,
+        17,
+        133,
+        151,
+        25,
+        106,
+        11,
+        50
+      ]
+    },
+    {
+      "name": "all zeros with an all-zero key",
+      "args": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      ],
+      "expected": [
+        102,
+        233,
+        75,
+        212,
+        239,
+        138,
+        44,
+        59,
+        136,
+        76,
+        250,
+        89,
+        202,
+        52,
+        43,
+        46
+      ]
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 0,
+      "output": [
+        217,
+        97,
+        161,
+        140,
+        169,
+        45,
+        217,
+        120,
+        251,
+        152,
+        123,
+        58,
+        231,
+        168,
+        217,
+        205
+      ],
+      "why": "MixColumns was also run in the last round. The final round only substitutes, shifts and adds its key. Look at what comes after the loop."
+    },
+    {
+      "test": 1,
+      "output": [
+        130,
+        173,
+        31,
+        181,
+        76,
+        71,
+        18,
+        53,
+        63,
+        129,
+        247,
+        150,
+        123,
+        67,
+        3,
+        113
+      ],
+      "why": "MixColumns was also run in the last round. The final round only substitutes, shifts and adds its key. Look at what comes after the loop."
+    },
+    {
+      "test": 2,
+      "output": [
+        14,
+        30,
+        142,
+        142,
+        75,
+        16,
+        210,
+        251,
+        167,
+        99,
+        179,
+        16,
+        123,
+        178,
+        155,
+        169
+      ],
+      "why": "MixColumns was also run in the last round. The final round only substitutes, shifts and adds its key. Look at what comes after the loop."
+    },
+    {
+      "test": 0,
+      "output": [
+        118,
+        208,
+        98,
+        125,
+        161,
+        210,
+        144,
+        67,
+        110,
+        33,
+        164,
+        175,
+        127,
+        202,
+        148,
+        183
+      ],
+      "why": "The very first key mix is missing. Before any round starts, the block is XORed with round key 0. Look at the line before the loop."
+    },
+    {
+      "test": 1,
+      "output": [
+        62,
+        157,
+        153,
+        215,
+        214,
+        92,
+        11,
+        166,
+        50,
+        133,
+        182,
+        136,
+        106,
+        0,
+        78,
+        181
+      ],
+      "why": "The very first key mix is missing. Before any round starts, the block is XORed with round key 0. Look at the line before the loop."
+    },
+    {
+      "test": 0,
+      "output": [
+        53,
+        216,
+        33,
+        189,
+        211,
+        70,
+        53,
+        100,
+        15,
+        194,
+        50,
+        188,
+        148,
+        239,
+        53,
+        128
+      ],
+      "why": "The loop ran one round too many (it should stop after round 9) and the last round key was never added. Check where the loop ends and what follows it."
+    },
+    {
+      "test": 1,
+      "output": [
+        19,
+        160,
+        104,
+        163,
+        41,
+        12,
+        123,
+        213,
+        117,
+        26,
+        192,
+        150,
+        33,
+        149,
+        201,
+        144
+      ],
+      "why": "The loop ran one round too many (it should stop after round 9) and the last round key was never added. Check where the loop ends and what follows it."
+    },
+    {
+      "test": 2,
+      "output": [
+        171,
+        202,
+        109,
+        211,
+        179,
+        251,
+        20,
+        25,
+        92,
+        55,
+        25,
+        15,
+        33,
+        114,
+        181,
+        202
+      ],
+      "why": "The loop ran one round too many (it should stop after round 9) and the last round key was never added. Check where the loop ends and what follows it."
+    }
+  ]
+}

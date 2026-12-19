@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Reader exercises: starters are unfinished on purpose.
+    "content/**/exercises/**",
   ]),
 ]);
 

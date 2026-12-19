@@ -1,0 +1,32 @@
+import { BitsFigure } from "@/components/lesson/primers/figures"
+
+Picture a row of light switches. Each one is either off or on, and that is all a computer ever has: off is written 0, on is written 1. One switch is called a **bit**.
+
+One switch tells you very little, but a row of them tells you a lot. Give each switch a worth, doubling as you move left: 1, 2, 4, 8, 16, 32, 64, 128. The number is the sum of the worths of the switches that are on.
+
+A row of eight switches is a **byte**. It is the unit that memory and files are counted in.
+
+**A small example.** Which switches make 65? Take the biggest worth that fits (64), then what is left (1). So the 64 switch and the 1 switch are on, and the rest are off:
+
+```
+128  64  32  16   8   4   2   1
+  0   1   0   0   0   0   0   1   = 64 + 1 = 65
+```
+
+All eight off is 0. All eight on is 128 + 64 + 32 + 16 + 8 + 4 + 2 + 1 = 255. So one byte can hold 256 different values, from 0 to 255.
+
+Letters fit too. Everyone agrees on a table that gives each character a number, and in that table 65 is the letter A. Text is just numbers with an agreed table.
+
+<BitsFigure />
+
+Try it: switch on 64 and 2 and 1, then read the letter. Then find the letter B.
+
+```python
+bin(65)       # '0b1000001'   (the leading 0 switch is dropped)
+```
+
+```ts
+(65).toString(2)  // "1000001"
+```
+
+<p className="l-primer-why"><strong>Why programmers use this.</strong> Every file, image and network message is bytes underneath, so reading a byte is how you see what your variables really hold.</p>

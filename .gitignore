@@ -41,7 +41,8 @@ next-env.d.ts
 # local tool output
 /.impeccable/
 /.playwright-mcp/
-/.claude/
+/.claude/*
+!/.claude/skills/
 
 # python bytecode (lesson listings)
 __pycache__/

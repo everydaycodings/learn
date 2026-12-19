@@ -1,0 +1,10 @@
+/* /review: reuses the lesson panel, button and answer styling (ui.css, lesson.css). */
+.rv-wrap { max-width: var(--measure); margin-inline: auto; padding: clamp(2rem, 5vw, 3.5rem) var(--gutter) clamp(3rem, 6vw, 5rem); }
+.rv-wrap h1 { margin-bottom: 1.5rem; font-size: var(--t-2xl); font-weight: 650; letter-spacing: -0.025em; line-height: 1.15; }
+.lesson .rv-count { margin-bottom: 0.75rem; }
+.rv-count:focus-visible { outline: 2px solid var(--blue); outline-offset: 4px; }
+.l-check-result p.rv-why { display: block; min-height: 0; margin-top: 0.4rem; font-weight: 450; }
+.rv-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1.25rem; margin-top: 1rem; }
+.rv-rest { display: grid; gap: 0.6rem; justify-items: start; }
+.rv-rest h2 { margin: 0; font-size: var(--t-xl); font-weight: 650; letter-spacing: -0.015em; }
+.rv-rest .u-why { margin: 0; }

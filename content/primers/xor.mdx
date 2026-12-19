@@ -1,0 +1,46 @@
+import { XorFigure } from "@/components/lesson/primers/figures"
+
+XOR (pronounced "ex-or", short for exclusive or) is a way of combining two bits. The rule is one sentence: the result is 1 only when the two bits are different.
+
+```
+0 XOR 0 = 0     same, so 0
+1 XOR 1 = 0     same, so 0
+0 XOR 1 = 1     different, so 1
+1 XOR 0 = 1     different, so 1
+```
+
+Think of two light switches wired so that the lamp is on only when exactly one of them is up.
+
+To XOR two bytes, line them up and do this to each pair of bits on its own, with no carrying like in addition. For example, 6 and 3:
+
+```
+0110   (6)
+0011   (3)
+----
+0101   (5)
+```
+
+Reading down each column: 0 and 0 gives 0, 1 and 0 gives 1, 1 and 1 gives 0, and 0 and 1 gives 1.
+
+Programmers write XOR as `^` in both TypeScript and Python:
+
+```ts
+6 ^ 3    // 5
+```
+
+```python
+6 ^ 3    # 5
+```
+
+<XorFigure />
+
+Now the useful part. Press "Apply the key again" in the figure. XOR the result with the same key and you get the original value back. The key flips some bits, and applying it a second time flips the same bits back.
+
+```python
+65 ^ 42           # 107
+(65 ^ 42) ^ 42    # 65
+```
+
+That is the seed of encryption: mix a message with a secret key to scramble it, then mix with the same key to unscramble it. Real ciphers do much more, but this idea sits underneath many of them.
+
+<p className="l-primer-why"><strong>Why programmers use this.</strong> XOR flips chosen bits, and applying it twice undoes it, so it is a cheap way to mix data with a key and to undo the mix.</p>

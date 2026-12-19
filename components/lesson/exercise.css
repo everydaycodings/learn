@@ -1,0 +1,63 @@
+/* Exercise panel (a u-panel). Wrong is neutral ink, right is blue, never red or amber. */
+.lesson .ex { display: grid; gap: 1rem; }
+.lesson .ex > * { margin: 0; min-width: 0; }
+.ex-title { font-size: var(--t-lg); font-weight: 650; line-height: 1.3; }
+.ex-prompt > * { margin: 0; }
+.ex-prompt > * + * { margin-top: 0.5em; }
+.ex-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; }
+.ex-bar p { margin: 0; flex: 1 1 14rem; }
+.ex-langs { display: flex; gap: 0.5rem; }
+
+.ex-pre summary { cursor: pointer; font-size: var(--t-sm); font-weight: 550; color: var(--ink-2); min-height: 2.75rem; display: flex; align-items: center; }
+.ex-pre summary::-webkit-details-marker { display: none; }
+.ex-pre summary::after { content: ""; width: 0.45rem; height: 0.45rem; margin-left: 0.6rem; border: solid var(--ink-2); border-width: 0 1.5px 1.5px 0; transform: translateY(-2px) rotate(45deg); }
+.ex-pre[open] summary::after { transform: translateY(2px) rotate(-135deg); }
+.ex-pre summary:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+.ex :is(.ex-pre, .ex-out) pre { margin: 0; padding: 0.75rem 1rem; max-height: 20rem; overflow: auto; border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--bg); font-family: var(--font-mono), ui-monospace, monospace; font-size: var(--t-sm); line-height: 1.6; }
+
+.ex-field { display: grid; gap: 0.4rem; }
+.ex-field label { font-size: var(--t-sm); font-weight: 550; color: var(--ink-2); }
+.ex-field textarea {
+  width: 100%; padding: 0.75rem 1rem; border: 1px solid var(--line-strong); border-radius: var(--r-sm); background: var(--bg); color: var(--ink);
+  font-family: var(--font-mono), ui-monospace, monospace; font-size: var(--t-sm); line-height: 1.6; tab-size: 4; resize: vertical; overflow: auto; white-space: pre;
+}
+.ex-field textarea:hover { border-color: var(--ink-2); }
+.ex-field textarea:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+.ex-field p { margin: 0; }
+@media (pointer: coarse) { .ex-field textarea { font-size: var(--t-lg); } } /* 16px or more, so touch browsers do not zoom in */
+
+.ex-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 1rem; }
+.ex-actions .u-btn, .ex-actions .u-btn-quiet { margin-right: -0.25rem; }
+.ex-status:empty { display: none; }
+
+.ex-tests, .ex-hints { margin: 0; padding: 0; list-style: none; display: grid; gap: 0.75rem; }
+.lesson .ex-tests { padding: 0; list-style: none; }
+.lesson .ex-tests > li { margin: 0; }
+.ex-tests > li { padding: 0.75rem 1rem; border: 1px solid var(--line); border-radius: var(--r-sm); display: grid; gap: 0.5rem; }
+.ex-tests > li.is-right { border-color: var(--blue); background: var(--blue-soft); }
+.ex-tests > li.is-wrong { border-color: var(--line-strong); }
+.ex-name { margin: 0; display: flex; align-items: center; gap: 0.4rem; font-size: var(--t-md); }
+.ex-name svg { flex: none; }
+.ex-name span { color: var(--ink-2); font-size: var(--t-sm); }
+.is-right .ex-name svg { color: var(--blue); }
+.ex-tests dl { margin: 0; display: grid; grid-template-columns: max-content 1fr; gap: 0.25rem 1rem; font-size: var(--t-sm); }
+.ex-tests dt { color: var(--ink-2); font-weight: 550; }
+.ex-tests dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+.ex-tests code { font-family: var(--font-mono), ui-monospace, monospace; font-size: var(--t-sm); }
+.ex-hex { display: block; font-family: var(--font-mono), ui-monospace, monospace; overflow-wrap: anywhere; font-size: var(--t-xs); color: var(--ink-2); }
+.ex-tests .ex-hex code { font-size: inherit; }
+.ex-hints { list-style: decimal; padding-left: 1.25rem; font-size: var(--t-md); line-height: 1.55; }
+.ex-hints > li { padding-left: 0.25rem; }
+.ex-out { display: grid; gap: 0.4rem; }
+.ex-out p { margin: 0; }
+
+/* room for both: code on the left, results on the right */
+.lesson :is(.ex-work, .ex-results) { display: grid; gap: 1rem; align-content: start; min-width: 0; }
+.ex-empty { display: none; }
+.lesson .ex { grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 1200px) {
+  .lesson .ex { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); column-gap: 1.5rem; }
+  .ex > :not(.ex-work, .ex-results) { grid-column: 1 / -1; }
+  .ex-results { padding-left: 1.5rem; border-left: 1px solid var(--line); }
+  .ex-empty { display: block; margin: 0; }
+}

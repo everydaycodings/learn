@@ -1,0 +1,48 @@
+/* Primer: a quiet native disclosure like .l-deeper, with room for one small figure. Blue = data, amber = key, only inside .pf. */
+.l-primer { margin-block: 1.75rem; border: 1px solid var(--line); border-radius: var(--radius); font-size: var(--t-md); line-height: 1.6; color: var(--ink-2); }
+.l-primer summary { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 2.75rem; padding: 0.55rem 1rem; list-style: none; cursor: pointer; color: var(--ink); font-weight: 580; border-radius: var(--radius); transition: background-color 0.2s; }
+.l-primer summary::-webkit-details-marker { display: none; }
+.l-primer summary::after { content: ""; flex: none; width: 0.45rem; height: 0.45rem; border: solid var(--ink-2); border-width: 0 1.5px 1.5px 0; transform: translateY(-2px) rotate(45deg); transition: transform 0.2s; }
+.l-primer[open] summary::after { transform: translateY(2px) rotate(-135deg); }
+.l-primer summary:hover { background: color-mix(in oklab, var(--ink) 4%, transparent); }
+.l-primer summary:focus-visible { outline: 2px solid var(--subj, var(--blue)); outline-offset: 2px; }
+.l-primer-body { padding: 0.9rem 1rem 1.1rem; border-top: 1px solid var(--line); }
+.l-primer-body > * + * { margin-top: 0.8em; }
+.l-primer-body strong { color: var(--ink); font-weight: 620; }
+.l-primer-body :not(pre) > code { font-family: var(--font-mono), ui-monospace, monospace; font-size: 0.875em; padding: 0.12em 0.4em; background: color-mix(in oklab, var(--ink) 7%, var(--bg)); border-radius: var(--r-xs); }
+.l-primer-body pre { overflow-x: auto; padding: 0.75rem 1rem; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); color: var(--ink); font-family: var(--font-mono), ui-monospace, monospace; font-size: var(--t-sm); line-height: 1.7; }
+.l-primer-why { padding-top: 0.8rem; border-top: 1px solid var(--line); color: var(--ink); }
+
+/* figure: 8 bit cells, 4 per row on phones so each stays a 44px target */
+.pf { margin: 1rem 0; padding: 1rem; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); color: var(--ink); }
+.lesson .pf > * + * { margin-top: 0.9rem; }
+.pf-cap { margin: 0; font-size: var(--t-sm); line-height: 1.45; color: var(--ink-2); }
+.pf-row { display: grid; gap: 0.35rem; }
+.pf-row > b { font-size: var(--t-sm); font-weight: 550; color: var(--ink-2); }
+.pf-bits { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.35rem; }
+@media (min-width: 30rem) { .pf-bits { grid-template-columns: repeat(8, minmax(0, 1fr)); } }
+.lesson .pf-bit { display: grid; place-items: center; align-content: center; min-height: 2.75rem; padding: 0.15rem; border: 1px solid var(--line-strong); border-radius: var(--r-xs); background: transparent; color: var(--ink-2); font-family: var(--font-mono), ui-monospace, monospace; font-size: var(--t-md); line-height: 1.2; font-variant-numeric: tabular-nums; transition: background-color 0.2s, border-color 0.2s; }
+.pf-bit small { font-family: var(--font-sans, inherit); font-size: var(--t-xs); color: var(--ink-2); }
+button.pf-bit { cursor: pointer; }
+.lesson button.pf-bit:hover { border-color: var(--ink-2); }
+button.pf-bit:focus-visible, .pf input:focus-visible, .pf-act:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+.lesson .pf-bit[data-on], .lesson .pf-bit[aria-pressed="true"] { border-color: var(--blue); background: var(--blue-soft); color: var(--ink); font-weight: 650; }
+.lesson .pf-key .pf-bit[data-on], .lesson .pf-key .pf-bit[aria-pressed="true"] { border-color: var(--amber); background: color-mix(in oklab, var(--amber) 18%, var(--surface)); color: var(--amber-ink); }
+.lesson .pf-bit.is-static { min-height: 2rem; }
+.pf-val { margin: 0; font-size: var(--t-md); line-height: 1.5; font-variant-numeric: tabular-nums; }
+.pf-val code { font-family: var(--font-mono), ui-monospace, monospace; }
+.pf-nibbles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.6rem; }
+.pf-nibbles > div { display: grid; gap: 0.35rem; }
+.pf-nibbles .pf-bits { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.pf-nibbles .pf-hexdigit { font-family: var(--font-mono), ui-monospace, monospace; font-size: var(--t-2xl); font-weight: 650; line-height: 1.1; color: var(--blue); }
+.pf-nibbles > div > span:not(.pf-hexdigit) { font-size: var(--t-sm); color: var(--ink-2); }
+.pf-field { display: grid; gap: 0.4rem; max-width: 12rem; }
+.pf-field label { font-size: var(--t-sm); font-weight: 550; color: var(--ink-2); }
+.pf-field input { width: 100%; min-width: 0; height: 2.75rem; padding: 0 0.85rem; border: 1px solid var(--line-strong); border-radius: var(--r-sm); background: var(--bg); color: var(--ink); font-family: var(--font-mono), ui-monospace, monospace; font-size: var(--t-md); }
+.pf-field input[aria-invalid="true"] { border-color: var(--ink); }
+.pf-err { margin: 0; font-size: var(--t-sm); color: var(--ink); }
+.lesson .pf-act { display: inline-flex; align-items: center; min-height: 2.75rem; padding: 0.4rem 1rem; border: 1px solid var(--line-strong); border-radius: var(--r-sm); background: transparent; color: var(--ink); font-size: var(--t-md); font-weight: 500; cursor: pointer; transition: background-color 0.2s, border-color 0.2s; }
+.lesson .pf-act:hover { border-color: var(--blue); background: var(--blue-soft); }
+.lesson .pf-act[aria-pressed="true"] { border-color: var(--blue); background: var(--blue-soft); }
+@media (prefers-reduced-motion: reduce) { .l-primer summary, .l-primer summary::after, .pf-bit, .pf-act { transition: none; } }
+@media print { .l-primer::details-content { content-visibility: visible; } .l-primer summary::after { display: none; } }

@@ -1,0 +1,67 @@
+/* Feedback and memory: Check extras, ExplainBack, Recap. Sizes and radii come from the ui.css tokens. */
+.mem-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; margin-top: 0.9rem; }
+.l-check-result p.mem-why { display: block; min-height: 0; margin-top: 0.4rem; font-weight: 450; }
+.mem-hints { margin: 0.4rem 0 0; padding-left: 1.25rem; list-style: decimal; }
+.mem-hints li + li { margin-top: 0.25rem; }
+
+/* explain back */
+.mem-eb { display: grid; gap: 0.6rem; }
+.mem-prompt { font-weight: 620; line-height: 1.4; }
+.mem-text {
+  width: 100%; min-height: 6rem; padding: 0.6rem 0.8rem; border: 1px solid var(--line-strong); border-radius: var(--r-sm); background: var(--bg);
+  color: var(--ink); font: inherit; font-size: var(--t-md); line-height: 1.5; resize: vertical;
+}
+.mem-text:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+.mem-eb .u-cap { margin: 0; }
+.mem-eb .mem-actions { margin-top: 0.2rem; }
+.mem-compare { display: grid; gap: 1rem; margin-top: 0.4rem; padding-top: 1rem; border-top: 1px solid var(--line); }
+.mem-cols { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); }
+.mem-cols > div { min-width: 0; padding: 0.75rem 0.9rem; border: 1px solid var(--line); border-radius: var(--r-sm); font-size: var(--t-md); line-height: 1.55; }
+.mem-cols > div:last-child { background: var(--blue-soft); border-color: var(--blue); }
+.mem-cols h4 { margin: 0 0 0.35rem; font-size: var(--t-sm); font-weight: 650; color: var(--ink-2); }
+.mem-cols p { margin: 0; }
+.mem-mine { white-space: pre-wrap; overflow-wrap: anywhere; }
+.mem-model > * + * { margin-top: 0.6em; }
+.mem-points { margin: 0; padding: 0; border: 0; min-width: 0; }
+.mem-points legend { margin-bottom: 0.4rem; padding: 0; font-weight: 620; }
+.mem-points label { display: flex; align-items: flex-start; gap: 0.7rem; padding: 0.45rem 0.2rem; line-height: 1.4; cursor: pointer; }
+.mem-points input { flex: none; width: 1.1rem; height: 1.1rem; margin-top: 0.2rem; accent-color: var(--blue); }
+.mem-points input:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+
+/* recap */
+.mem-recap-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 1rem; padding-bottom: 0.75rem; border-bottom: 1px solid var(--line); }
+.mem-recap-head h3 { margin: 0; font-size: var(--t-lg); font-weight: 650; letter-spacing: -0.01em; }
+.mem-recap-body { padding-top: 0.9rem; font-size: var(--t-md); line-height: 1.55; }
+.mem-recap-body > * + * { margin-top: 0.7em; }
+.mem-recap-body h4 { margin-top: 1.1em; font-size: var(--t-md); font-weight: 650; }
+.mem-recap-body :is(ul, ol) { padding-left: 1.25rem; }
+.mem-recap-body ul { list-style: disc; }
+.mem-recap-body ol { list-style: decimal; }
+.mem-recap-body table { display: block; max-width: 100%; overflow-x: auto; border-collapse: collapse; font-size: var(--t-sm); }
+.mem-recap-body :is(th, td) { padding: 0.35rem 0.7rem; border-bottom: 1px solid var(--line); text-align: left; }
+.mem-recap-body pre { overflow-x: auto; padding: 0.6rem 0.8rem; border: 1px solid var(--line); border-radius: var(--r-sm); font-size: var(--t-sm); }
+.mem-recap-body :not(pre) > code { font-family: var(--font-mono), ui-monospace, monospace; font-size: 0.875em; }
+
+/* The print copy exists only while printing: light, no chrome. */
+.mem-print { display: none; }
+@media print {
+  .mem-recap-head button, .mem-actions { display: none; }
+  html[data-print-recap] body > :not(.mem-print) { display: none !important; }
+  html[data-print-recap] .mem-print {
+    display: block; max-width: 44rem; margin: 0 auto; padding: 0; background: #fff; color: #14181f;
+    font-size: var(--t-md); line-height: 1.5;
+  }
+  html[data-print-recap], html[data-print-recap] body { background: #fff; }
+  .mem-print h1 { margin: 0 0 0.75rem; padding-bottom: 0.5rem; border-bottom: 1px solid #cdc8be; font-size: var(--t-2xl); font-weight: 650; }
+  .mem-print > * + * { margin-top: 0.6em; }
+  .mem-print h4 { margin-top: 1em; font-size: var(--t-md); font-weight: 650; break-after: avoid; }
+  .mem-print :is(ul, ol) { padding-left: 1.25rem; }
+  .mem-print ul { list-style: disc; }
+  .mem-print ol { list-style: decimal; }
+  .mem-print table { border-collapse: collapse; font-size: var(--t-sm); }
+  .mem-print :is(th, td) { padding: 0.3rem 0.6rem; border-bottom: 1px solid #cdc8be; text-align: left; }
+  .mem-print :is(pre, code) { font-family: var(--font-mono), ui-monospace, monospace; font-size: var(--t-sm); color: #14181f; background: none; }
+  .mem-print pre span { color: #14181f !important; }
+  .mem-print pre { padding: 0.5rem 0.7rem; border: 1px solid #cdc8be; border-radius: var(--r-sm); white-space: pre-wrap; break-inside: avoid; }
+  .mem-print-foot { color: #4a5363; font-size: var(--t-xs); }
+}

@@ -2,19 +2,20 @@ import type { ComponentType } from "react"
 import Link from "next/link"
 import { ArrowLeftIcon, ArrowRightIcon } from "@phosphor-icons/react/dist/ssr"
 import { entries, type Entry } from "@/lib/catalog"
-import type { GlossaryEntry, LangId, Reference } from "@/lib/lesson-types"
+import { reviewId, type GlossaryEntry, type LangId, type LevelMeta, type Reference } from "@/lib/lesson-types"
 import { subjectStyle, topicStyle } from "@/components/subjects/identity"
 import { EntryLink } from "@/components/home/entry-link"
 import { Progress } from "./progress"
 import { Toc } from "./toc"
 import { GlossaryProvider } from "./term"
+import { LevelsProvider } from "./level"
 import { CompleteToggle } from "./lesson-footer"
 import "./ui.css"
 import "./lesson.css"
 
 const LANG_NAME: Record<LangId, string> = { python: "Python", c: "C", rust: "Rust", go: "Go", ts: "TypeScript" }
 
-type Meta = { langs: LangId[]; glossary: Record<string, GlossaryEntry>; references: Reference[] }
+type Meta = { langs: LangId[]; levels?: LevelMeta[]; glossary: Record<string, GlossaryEntry>; references: Reference[] }
 
 export function LessonLayout({ entry, meta, Hero, crumbs, children }: { entry: Entry; meta: Meta; Hero: ComponentType; crumbs: React.ReactNode; children: React.ReactNode }) {
   const [, topicSlug] = entry.id.split("/")
@@ -34,7 +35,7 @@ export function LessonLayout({ entry, meta, Hero, crumbs, children }: { entry: E
             <h1>{entry.title}</h1>
             {entry.summary && <p className="sj-lede">{entry.summary}</p>}
             <p className="sj-meta">
-              <span className="num">{entry.lesson!.minutes} min</span> · {meta.langs.map((l) => LANG_NAME[l]).join(", ")}
+              <span className="num">{entry.lesson!.minutes} min</span>{meta.langs.length > 0 && ` · ${meta.langs.map((l) => LANG_NAME[l]).join(", ")}`}
             </p>
           </div>
           <div className="sj-art">
@@ -48,7 +49,9 @@ export function LessonLayout({ entry, meta, Hero, crumbs, children }: { entry: E
           <Toc />
         </aside>
         <GlossaryProvider glossary={meta.glossary}>
-          <article className="l-prose">{children}</article>
+          <LevelsProvider lessonId={entry.id} levels={(meta.levels ?? []).map((l) => ({ id: l.id, title: l.title, promise: l.promise, minutes: l.minutes, learned: l.learned, reviewIds: l.review.map((q) => reviewId(entry.id, l.id, q.id)) }))}>
+            <article className="l-prose">{children}</article>
+          </LevelsProvider>
         </GlossaryProvider>
       </div>
 

@@ -1,0 +1,47 @@
+{
+  "title": "xtime: multiply a byte by 2",
+  "entry": {
+    "ts": "xtime",
+    "python": "xtime"
+  },
+  "hints": [
+    "Multiplying by 2 shifts the bits one place left: b << 1. A byte has only 8 bits, so if the top bit (0x80) was set, the shifted value no longer fits.",
+    "In AES's arithmetic, when the top bit was set you also XOR with 0x1b, and the answer must stay below 256 (mask with & 0xff).",
+    "TypeScript: ((b << 1) ^ (b & 0x80 ? 0x1b : 0)) & 0xff. Python: ((b << 1) ^ (0x1B if b & 0x80 else 0)) & 0xFF."
+  ],
+  "tests": [
+    {
+      "name": "small byte: 0x01 doubles to 0x02",
+      "args": [
+        1
+      ],
+      "expected": 2
+    },
+    {
+      "name": "FIPS-197 example: 0x57 times 2 is 0xae",
+      "args": [
+        87
+      ],
+      "expected": 174
+    },
+    {
+      "name": "top bit set: 0xae times 2 wraps to 0x47",
+      "args": [
+        174
+      ],
+      "expected": 71
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 2,
+      "output": 92,
+      "why": "This works until the top bit is set, then the byte is only shifted and the 0x1b fold-back is missing. Look at what happens when b is 0x80 or more."
+    },
+    {
+      "test": 2,
+      "output": 327,
+      "why": "The 0x1b is folded in, but the result is more than one byte: the bit that fell off the top is still there. A byte is 0 to 255, so cut it back with & 0xff."
+    }
+  ]
+}
