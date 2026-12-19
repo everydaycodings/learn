@@ -1,0 +1,12 @@
+.lesson .bk { display: grid; gap: 1.25rem; }
+.bk-ctl { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1.5rem; margin: 0; padding: 0; border: 0; min-width: 0; }
+.bk-rounds { width: min(100%, 16rem); }
+.bk-field { margin: 0; display: grid; gap: 0.6rem; }
+.bk-bits { display: grid; grid-template-columns: repeat(16, minmax(0, 1fr)); grid-template-rows: repeat(8, 1fr); gap: 2px; max-width: 24rem; }
+.bk-bits i { aspect-ratio: 1; border-radius: var(--r-xs); background: color-mix(in oklab, var(--ink-2) 18%, transparent); transition: background-color 0.3s cubic-bezier(0.16, 1, 0.3, 1); }
+.bk-bits i.is-on { background: var(--blue); }
+.bk-field figcaption { max-width: 36rem; }
+.bk-lin { overflow-wrap: anywhere; line-height: 1.6; }
+.bk-lin b { color: var(--ink); font-weight: 600; }
+.bk-lin b.is-yes { color: var(--blue); }
+@media (prefers-reduced-motion: reduce) { .bk-bits i { transition: none; } }

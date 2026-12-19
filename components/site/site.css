@@ -251,14 +251,5 @@
 }
 .s-btn:hover { filter: brightness(1.08); }
 
-/* subtopic page: lessons as numbered rows */
-.s-lessons a { grid-template-columns: 2rem minmax(0, 1fr) auto; }
-.s-lessons .s-l-date { font-weight: 600; color: var(--subj); }
-.s-lessons .s-l-path { margin-top: 0.2rem; font-size: 0.9375rem; max-width: 60ch; }
-@media (max-width: 639px) {
-  .s-lessons a { grid-template-columns: 1.5rem minmax(0, 1fr) auto; gap: 0.25rem 0.75rem; padding-inline: 0.25rem; }
-  .s-lessons .s-l-date { grid-column: auto; }
-}
-
 /* small screens: crumbs get a finger-sized hit area */
 .s-crumbs a { padding-block: 0.6rem; }

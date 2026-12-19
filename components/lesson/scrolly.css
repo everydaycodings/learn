@@ -1,0 +1,27 @@
+/* Scrollytelling frame. Figure markup: <figure class="scr-f" role="group" aria-label>, <figcaption>, then the diagram. */
+.scr { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; align-items: start; }
+.scr-prose { max-width: var(--measure, 42rem); }
+.scr-step { padding: 0 0 clamp(2.5rem, 14vh, 7rem); color: var(--ink-2); transition: color 0.4s cubic-bezier(0.16, 1, 0.3, 1); }
+.scr-step:last-child { padding-bottom: 2rem; }
+.scr-step[data-active] { color: var(--ink); }
+.scr-step :where(h2, h3, h4) { color: var(--ink); }
+.scr-step > * + * { margin-top: 1.1em; }
+.scr-step .l-deeper { margin-top: 1.1rem; }
+/* phones: a strip pinned under the top edge; desktop: a panel beside the prose */
+.lesson .scr-fig.u-panel { order: -1; position: sticky; top: 3.5rem; z-index: 5; padding: 0.75rem 0; border-width: 0 0 1px; border-radius: 0; background: var(--bg); }
+.scr-f { margin: 0; animation: scr-in 0.4s cubic-bezier(0.16, 1, 0.3, 1); }
+.scr-f figcaption { margin-bottom: 0.6rem; font-size: var(--t-sm); font-weight: 500; color: var(--ink-2); }
+@keyframes scr-in { from { opacity: 0; } }
+
+/* A question on screen in the step being read: cover the figure so it cannot give the answer away. The panel stays,
+   so nothing jumps. Phones also unpin it (until the question is out of view), because pinned it would cover the question.
+   Predict sets data-predict="open" until it is answered, then "revealed" while it stays in view. */
+.scr[data-predict="open"]:has(.scr-step[data-active] .pd) .scr-f { visibility: hidden; }
+.scr[data-predict="open"]:has(.scr-step[data-active] .pd) .scr-fig::after { content: "Make your guess, then the diagram appears here."; position: absolute; inset: 0; display: grid; place-items: center; padding: 1.5rem; text-align: center; font-size: var(--t-md); color: var(--ink-2); }
+@media (max-width: 1023px) { .lesson .scr[data-predict]:has(.scr-step[data-active] .pd) .scr-fig.u-panel { position: relative; top: 0; } }
+
+@media (min-width: 1024px) {
+  .scr { grid-template-columns: minmax(0, 1fr) minmax(20rem, 26rem); gap: clamp(2.5rem, 4vw, 4rem); }
+  .lesson .scr-fig.u-panel { order: 0; top: 6rem; padding: clamp(1rem, 2.5vw, 1.375rem); border-width: 1px; border-radius: var(--radius); background: var(--surface); }
+}
+@media (prefers-reduced-motion: reduce) { .scr-f { animation: none; } .scr-step { transition: none; } }

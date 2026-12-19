@@ -37,3 +37,11 @@ pnpm-debug.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# local tool output
+/.impeccable/
+/.playwright-mcp/
+/.claude/
+
+# python bytecode (lesson listings)
+__pycache__/

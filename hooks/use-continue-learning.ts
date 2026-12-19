@@ -50,3 +50,40 @@ const empty: Entry[] = []
 export function useContinueLearning(): Entry[] {
   return useSyncExternalStore(subscribe, snapshot, () => empty)
 }
+
+// Completed lessons: a set of ids in localStorage.
+const DONE_KEY = "learn:done"
+const DONE_EVENT = "learn:done-change"
+
+function readDone(): string[] {
+  try {
+    return JSON.parse(localStorage.getItem(DONE_KEY) ?? "[]")
+  } catch {
+    return []
+  }
+}
+
+/** Mark a lesson complete or not. */
+export function setCompleted(id: string, done: boolean) {
+  try {
+    const rest = readDone().filter((x) => x !== id)
+    localStorage.setItem(DONE_KEY, JSON.stringify(done ? [...rest, id] : rest))
+    window.dispatchEvent(new Event(DONE_EVENT))
+  } catch {
+    // storage blocked: completion just isn't remembered
+  }
+}
+
+function subscribeDone(cb: () => void) {
+  window.addEventListener(DONE_EVENT, cb)
+  window.addEventListener("storage", cb)
+  return () => {
+    window.removeEventListener(DONE_EVENT, cb)
+    window.removeEventListener("storage", cb)
+  }
+}
+
+/** Whether this lesson is marked complete; false on the server. */
+export function useCompleted(id: string): boolean {
+  return useSyncExternalStore(subscribeDone, () => readDone().includes(id), () => false)
+}

@@ -13,7 +13,7 @@ export default function SiteLayout({ children }: { children: React.ReactNode }) 
       <footer className="s-foot">
         <div className="s-wrap">
           <span>learn.everydaycodings</span>
-          <span>Lessons shown here are sample content while the first real ones are written.</span>
+          <span>Some lessons listed are placeholders while they are written.</span>
         </div>
       </footer>
       <SearchCommand />

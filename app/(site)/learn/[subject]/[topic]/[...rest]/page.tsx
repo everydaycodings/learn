@@ -7,6 +7,9 @@ import { LANG } from "@/components/home/sections"
 import { duration, plural } from "@/components/subjects/format"
 import { subjectStyle, topicStyle } from "@/components/subjects/identity"
 import { SubjectMotif, hasMotif } from "@/components/subjects/motif"
+import { LessonLayout } from "@/components/lesson/lesson-layout"
+import { lessonRegistry } from "@/lib/lessons"
+import { loadListings } from "@/lib/lesson-code"
 
 type Props = { params: Promise<{ subject: string; topic: string; rest: string[] }> }
 
@@ -24,7 +27,10 @@ export function generateStaticParams() {
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const entry = find(await params)
-  return entry ? { title: entry.title, description: entry.summary ?? `${entry.title} in ${entry.path.join(" › ")}` } : {}
+  if (!entry) return {}
+  const description = entry.summary ?? `${entry.title} in ${entry.path.join(" › ")}`
+  const images = [{ url: `/og/${entry.id}`, width: 1200, height: 630, alt: entry.title }]
+  return { title: entry.title, description, openGraph: { type: "article", title: entry.title, description, url: entry.href, images }, twitter: { card: "summary_large_image", title: entry.title, description, images } }
 }
 
 function Crumbs({ entry }: { entry: Entry }) {
@@ -49,7 +55,18 @@ export default async function LearnPage({ params }: Props) {
   const children = entries.filter((e) => e.path.length === entry.path.length + 1 && e.id.startsWith(`${entry.id}/`))
   if (entry.kind === "subtopic") return <SubtopicPage entry={entry} lessons={children} />
 
-  // Placeholder until real lesson pages exist.
+  const def = lessonRegistry[entry.id]
+  if (def) {
+    const [{ default: Lesson }, ...sets] = await Promise.all([def.load(), ...def.meta.code.map((base) => loadListings(def.dir, def.meta.langs, base))])
+    const code = Object.fromEntries(def.meta.code.map((base, i) => [base, sets[i]]))
+    return (
+      <LessonLayout entry={entry} meta={def.meta} Hero={def.Hero} crumbs={<Crumbs entry={entry} />}>
+        <Lesson code={code} />
+      </LessonLayout>
+    )
+  }
+
+  // Placeholder until this lesson is written.
   return (
     <div className="s-wrap s-page">
       <Crumbs entry={entry} />
@@ -67,6 +84,7 @@ function SubtopicPage({ entry, lessons }: { entry: Entry; lessons: Entry[] }) {
   const s = entry.subject
   const [, topicSlug, slug] = entry.id.split("/")
   const minutes = lessons.reduce((n, l) => n + l.lesson!.minutes, 0)
+  const motif = hasMotif(slug) ? slug : hasMotif(topicSlug) ? topicSlug : s.slug
 
   return (
     <div className="subj sj" style={{ ...subjectStyle(s.slug), ...topicStyle(topicSlug) }}>
@@ -82,7 +100,7 @@ function SubtopicPage({ entry, lessons }: { entry: Entry; lessons: Entry[] }) {
             </p>
           </div>
           <div className="sj-art">
-            <SubjectMotif slug={hasMotif(slug) ? slug : hasMotif(topicSlug) ? topicSlug : s.slug} live />
+            <SubjectMotif slug={motif} live />
           </div>
         </div>
       </section>
@@ -98,24 +116,23 @@ function SubtopicPage({ entry, lessons }: { entry: Entry; lessons: Entry[] }) {
               Lessons for this subtopic are being written. Search for something nearby with <kbd>/</kbd>.
             </p>
           ) : (
-            <ol className="s-latest s-lessons">
-              {lessons.map((e, i) => (
-                <li key={e.id}>
-                  <EntryLink entry={e}>
-                    <span className="s-l-date num" aria-hidden>{i + 1}</span>
-                    <span>
-                      <span className="s-l-title">{e.title}</span>
-                      {e.summary && <span className="s-l-path">{e.summary}</span>}
-                    </span>
-                    <span className="s-l-meta">
-                      <span className="num">{e.lesson!.minutes} min</span>
-                      <span className="s-langs">
-                        {e.lesson!.langs.map((l) => <span key={l}>{LANG[l] ?? l}</span>)}
+            <ol className="s-grid">
+              {lessons.map((e) => {
+                const lessonSlug = e.id.split("/").at(-1)!
+                return (
+                  <li key={e.id} className="subj">
+                    <EntryLink entry={e} className="s-card">
+                      <span className="s-card-art"><SubjectMotif slug={hasMotif(lessonSlug) ? lessonSlug : motif} /></span>
+                      <span className="s-card-body">
+                        <span className="s-card-title">{e.title}</span>
+                        {e.summary && <span className="s-card-blurb">{e.summary}</span>}
+                        <span className="s-card-topics">{e.lesson!.langs.map((l) => LANG[l] ?? l).join(", ")}</span>
+                        <span className="s-card-count num">{lessonRegistry[e.id] ? `${e.lesson!.minutes} min` : "Coming soon"}</span>
                       </span>
-                    </span>
-                  </EntryLink>
-                </li>
-              ))}
+                    </EntryLink>
+                  </li>
+                )
+              })}
             </ol>
           )}
         </div>

@@ -1,0 +1,369 @@
+import { ModesScrolly } from "@/components/lesson/modes/figure"
+import { ScrollyStep } from "@/components/lesson/scrolly"
+import { ModesStepper } from "@/components/lesson/modes/stepper"
+import { TamperLab } from "@/components/lesson/modes/lab"
+import { CodeBlock } from "@/components/lesson/code-block"
+import { Callout } from "@/components/lesson/callout"
+import { Term } from "@/components/lesson/term"
+import { Check } from "@/components/lesson/check"
+import { Deeper } from "@/components/lesson/deeper"
+import { PullQuote } from "@/components/lesson/pull-quote"
+import { Predict } from "@/components/lesson/predict"
+
+## Introduction
+
+The picture above is 49,152 bytes: 256 by 192 pixels, one byte per pixel. It was encrypted twice in your browser with real AES-128 and the same key. Under one mode the penguin is still obviously a penguin. Under the other it is noise.
+
+Nothing is wrong with AES. The difference is the **mode**: the rule for what happens when your data is longer than the 16 bytes AES can take at once. Your data is almost always longer. A name is a few bytes, a JSON record a few hundred, a file a few million, and AES takes exactly 16.
+
+A <Term id="mode">mode of operation</Term> is how you call a <Term id="block">block cipher</Term> over and over to cover a whole message. This is the part of cryptography that programmers get wrong most often, because every mode "works": it encrypts, it decrypts, the round trip passes your tests. The failures are quieter. Some modes leak the shape of your data. Some let an attacker edit a message they cannot read. One of them is the right default, and you will see exactly why.
+
+There are four modes to know, and everyone calls them by their initials:
+
+- **ECB** is *electronic codebook*: encrypt each block on its own.
+- **CBC** is *cipher block chaining*: mix each block with the one before it.
+- **CTR** is *counter* mode: encrypt a counter, and use the result to hide the data.
+- **GCM** is *Galois/counter mode*: counter mode plus a check that nobody changed the data. It is named after Évariste Galois, whose number systems do the checking.
+
+In this lesson you will:
+
+- see why encrypting each block on its own (ECB) draws a penguin,
+- follow the same three blocks through ECB, CBC and CTR with the real bytes,
+- see what GCM adds on top of CTR, and what a repeated nonce costs,
+- write ECB, CBC and CTR yourself on top of one AES call, in five languages,
+- then do what professionals do: pick AES-GCM from a library and handle nonces and keys properly,
+- and finally flip bits in ciphertext to see what each mode does to the plaintext.
+
+<Check
+  question="Why does a mode of operation exist at all?"
+  options={[
+    "AES is too weak to be used alone",
+    "AES takes exactly 16 bytes, and messages are rarely that long",
+    "To make AES faster",
+    "To avoid needing a key",
+  ]}
+  answer={1}
+>
+  AES is a block cipher: 16 bytes in, 16 bytes out. A mode is the rule for chaining those calls over a longer message, and it decides what leaks and whether tampering is noticed.
+</Check>
+
+## In a nutshell
+
+Take a message of three 16-byte blocks, with the first two the same:
+
+`PAY 100 TO ALICE`, `PAY 100 TO ALICE`, `PAY 900 TO MALLO`
+
+Encrypt it with the key `00 01 02 … 0f` and compare the first two output blocks.
+
+- **ECB** gives `b14a5e49…` twice. Equal blocks in, equal blocks out.
+- **CBC** gives `13a7e068…` and then `1c7f2ada…`. Different, because each block was mixed with the one before it.
+- **CTR** gives `69204df5…` and then `90b44b84…`. Different again, because each block was XORed with a different piece of keystream.
+- **GCM** encrypts like CTR and attaches an authentication tag, so any change to the ciphertext is detected.
+
+That is the whole lesson in four lines. ECB leaks equality. CBC and CTR hide it. Only GCM also notices if someone changes the data.
+
+<PullQuote>Hiding a message and protecting it are two different jobs.</PullQuote>
+
+The two jobs deserve names. **Confidentiality** means an attacker cannot read the data. **Integrity** means an attacker cannot change it without you noticing. ECB, CBC and CTR give you the first and nothing of the second. An attacker who cannot read your encrypted bank transfer can often still edit it, and decryption will happily return the edited version. <Term id="aead">Authenticated encryption</Term> gives you both, and GCM is the usual way to get it.
+
+<Callout kind="note" title="The same key, in every example">
+  Every hex string in this lesson comes from the key `000102030405060708090a0b0c0d0e0f`, the IV `101112…1f` (CBC only) and the nonce `202122232425262728292a2b` (CTR and GCM), run through the same code you will read below. An IV is an *initialisation vector* and a nonce is a *number used once*: both are extra, public input that makes each encryption different. Change nothing and you get the same bytes.
+</Callout>
+
+<Check
+  question="Two plaintext blocks are identical. In which mode are the two ciphertext blocks identical too?"
+  options={["CBC", "CTR", "ECB", "GCM"]}
+  answer={2}
+>
+  Only ECB, because it encrypts every block with the same function and nothing else. CBC mixes in the previous ciphertext block, and CTR and GCM use a different counter for every block.
+</Check>
+
+## Deep dive
+
+### Padding: filling the last block
+
+ECB and CBC feed whole blocks into AES, so a 31-byte message has to grow to 32. The standard way is **PKCS#7** (number 7 of the *Public-Key Cryptography Standards*) <Term id="padding">padding</Term>: add N bytes that all have the value N, where N is however many you need. Thirty-one bytes need one byte of `01`. Thirty bytes need two bytes of `02 02`.
+
+A message that already fills its blocks gets a whole extra block of sixteen `10` bytes. That looks wasteful but it is what makes the rule reversible: the last byte of the plaintext always says how much to strip, so there is never any doubt about whether the final byte is data or padding.
+
+CTR and GCM turn AES into a stream of bytes, so they use only as many keystream bytes as the message has and need no padding at all.
+
+### One mode at a time
+
+Scroll through the steps. The diagram on the right uses the real bytes of our three-block message. Boxes are blue for data, amber for keys and anything made from them, and red for ciphertext.
+
+<div className="l-wide">
+<ModesScrolly>
+
+<ScrollyStep show="ecb">
+
+**ECB**, electronic codebook, is the obvious idea: cut the message into blocks and encrypt each with the key. Block *i* of ciphertext is `AES(block i of plaintext)`, and nothing else.
+
+<Predict
+  answer="same"
+  choices={[
+    { value: "same", label: "The same 16 bytes" },
+    { value: "different", label: "Different, because it is a later block" },
+  ]}
+  hint="AES is a function: the same key and the same 16 bytes always give the same output. What else goes into an ECB block?"
+  why="Nothing else goes in. Position, neighbours and history are not inputs, so equal plaintext blocks give equal ciphertext blocks."
+  reveal={<p>Both blocks come out as <code>b14a5e49 118131e5 b738fa03 e3d57985</code>.</p>}
+>
+  Blocks 1 and 2 of our message are the same 16 characters. What will their ciphertext blocks be under ECB?
+</Predict>
+
+An eavesdropper never learns the key, but they learn that the first two payments are identical. Now scale it up. Our penguin is 3,072 blocks of 16 pixels, and only 182 of them are different: a flat patch of background is the same 16 bytes over and over. ECB maps each of those 182 blocks to one ciphertext block, so the picture is redrawn with scrambled colours but the same outline.
+
+ECB also lets an attacker delete, repeat or swap blocks, and decryption cannot tell. It has no place in new code, and every library that offers it should be treated as a trap.
+
+</ScrollyStep>
+
+<ScrollyStep show="cbc">
+
+**CBC**, cipher block chaining, fixes the repeats by mixing the previous ciphertext block into each plaintext block before encrypting: `C₁ = AES(P₁ ⊕ IV)`, then `C₂ = AES(P₂ ⊕ C₁)`, and so on. The first block has no predecessor, so it uses an <Term id="iv">IV</Term>, 16 bytes that are public but must be unpredictable: generate them randomly and store them next to the ciphertext.
+
+Our blocks 1 and 2 are the same text, yet they meet AES as different inputs. Block 2 goes in as `P₂ ⊕ C₁`, which starts `43e6b948…`, and comes out as `1c7f2ada…` instead of `13a7e068…`.
+
+The price is that encrypting is sequential, because block *i* needs the finished block *i* − 1. And you need the padding from the last section.
+
+<Predict
+  answer="noise-and-flip"
+  choices={[
+    { value: "one", label: "One bit of plaintext block 1" },
+    { value: "noise-and-flip", label: "Block 1 turns to noise, and one bit of block 2 flips" },
+    { value: "all", label: "Every block from 1 onwards turns to noise" },
+    { value: "fail", label: "Decryption fails" },
+  ]}
+  hint="Look at the formula for decryption on the next step before you commit: each plaintext block uses its own ciphertext block and the one before it."
+  why="Block 1 is AES run backwards on a changed input, so it is unrecognisable. Block 2 is AES⁻¹(C₂) ⊕ C₁, and C₁ changed by one bit, so exactly that bit flips in block 2."
+>
+  You flip one bit of ciphertext block 1 and decrypt. What changed in the plaintext?
+</Predict>
+
+</ScrollyStep>
+
+<ScrollyStep show="cbc-decrypt">
+
+Decryption runs the picture upside down: `Pᵢ = AES⁻¹(Cᵢ) ⊕ Cᵢ₋₁`. Every block needs only its own ciphertext and the one before it, and both are already in your hands. So, unlike encryption, **CBC decryption can run on all blocks at once**.
+
+It also explains the answer above. Change a bit in `C₁` and `AES⁻¹(C₁)` avalanches into noise, which wrecks block 1. But `C₁` also appears once more, as the value XORed into block 2, and a XOR passes a one-bit change straight through. An attacker pays one block of garbage to flip any bit they like in the next block.
+
+</ScrollyStep>
+
+<ScrollyStep show="ctr">
+
+**CTR**, counter mode, stops using AES on the data at all. It encrypts a counter instead: the 12-byte <Term id="nonce">nonce</Term> followed by a 32-bit block number, `20 21 … 2b 00 00 00 01`, then `… 02`, and so on. The result is a <Term id="keystream">keystream</Term>, and you XOR it into the plaintext: `Cᵢ = Pᵢ ⊕ AES(nonce ‖ i)`.
+
+Decryption is the same call, because XOR twice returns the original. That means AES only ever runs forwards, any block can be done independently and in any order, and a message of 31 bytes uses 31 keystream bytes with no padding. Equal plaintext blocks differ because each sits on a different keystream block: `69204df5…`, then `90b44b84…`.
+
+CTR is fast, simple and fully parallel. It is also dangerous in a particular way: the ciphertext is just plaintext XOR keystream, so flipping a ciphertext bit flips exactly the same plaintext bit. We will use that at the end of the lesson.
+
+</ScrollyStep>
+
+<ScrollyStep show="ctr-reuse">
+
+CTR's one rule is that the keystream is never used twice. Here the same key and nonce encrypt two messages, so both are hidden by the same keystream `k`. XOR the two ciphertexts and `k` cancels: `(P₁ ⊕ k) ⊕ (P₂ ⊕ k) = P₁ ⊕ P₂`.
+
+<Predict
+  answer="xor"
+  choices={[
+    { value: "noise", label: "Random-looking bytes" },
+    { value: "xor", label: "The two plaintexts XORed together" },
+    { value: "key", label: "The AES key" },
+  ]}
+  hint="The keystream is the same for both messages. What happens when you XOR two things that each contain it?"
+  why="The keystream appears in both ciphertexts, so it cancels. The attacker holds P₁ ⊕ P₂, with no key involved. It starts 00 00 00 00 08, which says the first four characters match and the fifth differs by 08."
+>
+  An attacker has two ciphertexts made with the same key, nonce and counter. They XOR them. What do they have?
+</Predict>
+
+The diagram shows it: `PAY 100 TO ALICE` and `PAY 900 TO MALLO` first differ at byte 4 (`1` against `9`, which is `31 ⊕ 39 = 08`), and the XOR of the ciphertexts is `00 00 00 00 08 …`. If the attacker knows or can guess one message, such as a standard header, they read the other for free. Keystream reuse of this kind helped sink WEP (Wired Equivalent Privacy), the first Wi-Fi encryption. AES is not weak here. The mode was misused.
+
+</ScrollyStep>
+
+<ScrollyStep show="gcm">
+
+**GCM**, Galois/counter mode, is CTR with an authenticator bolted on. The message is encrypted exactly as in CTR, except that counter 1 is reserved for the tag, so the message starts at counter 2. Then the ciphertext (and any <Term id="aad">associated data</Term>) are fed to <Term id="ghash">GHASH</Term> (Galois hash), a fast keyed hash. Its output is XORed with `AES(counter 1)` to give the 16-byte <Term id="tag">tag</Term>.
+
+Our message gets the tag `46380782 aa164156 faa4d7de 3089b490`. Decryption recomputes the tag first and compares. If one bit of the ciphertext, the tag, the nonce or the associated data is off, the comparison fails and no plaintext is returned at all.
+
+That one check closes the gap CTR left open. An attacker can still flip a bit, but they cannot make the tag match, because producing a valid tag needs the key.
+
+</ScrollyStep>
+
+</ModesScrolly>
+</div>
+
+<Check
+  question="What makes CBC decryption parallel while CBC encryption is not?"
+  options={[
+    "Decryption skips the XOR",
+    "Each decrypted block needs only ciphertext blocks, which you already have",
+    "AES runs faster backwards",
+    "The IV is not needed for decryption",
+  ]}
+  answer={1}
+>
+  Encryption needs the finished ciphertext block before it can start the next. Decryption's inputs, `Cᵢ` and `Cᵢ₋₁`, are all known up front.
+</Check>
+
+### Some depth
+
+<Deeper title="How GHASH works">
+  GHASH treats each 16-byte block as a number in the Galois field GF(2¹²⁸), the same kind of structure that AES uses on single bytes but with 128 bits. The secret point is `H = AES(0)`, the encryption of sixteen zero bytes. For our key that is `c6a13b37 878f5b82 6f4f8162 a1c8d879`.
+
+  The blocks fed in are the associated data (zero-padded), then the ciphertext (zero-padded), then one block holding the two lengths in bits. Start with `Y = 0`, and for each block compute `Y = (Y ⊕ block) · H`, where the product is field multiplication, reduced by `x¹²⁸ + x⁷ + x² + x + 1`. The final `Y` is a polynomial in `H` whose coefficients are your data. The tag is `Y ⊕ AES(counter 1)`: for our message `Y` is `7f591357 6488a3c3 223f2e1d b81cf1eb` and `AES(counter 1)` is `396114d5 ce9ee295 d89bf9c3 8895457b`, which XOR to the tag above.
+
+  It is fast because a field multiplication is cheap in hardware. It is also exactly why a repeated nonce is catastrophic in GCM and not merely leaky: two tags made with the same counter-1 mask subtract to a polynomial in `H` alone, whose roots reveal `H`, and with `H` an attacker can forge tags for any message under that nonce.
+</Deeper>
+
+<Deeper title="Padding oracles: why CBC without a tag goes wrong">
+  Suppose a server decrypts a CBC message and answers differently when the padding is invalid than when it is valid but the content is nonsense. That difference, an error code or even a response time, is an oracle. The attacker takes a ciphertext block `C` they want to read, places a forged block in front of it, and tries all 256 values for the forged block's last byte. Exactly one value (give or take a rare ambiguity) produces valid padding `01` after decryption, and that value reveals the last byte of `AES⁻¹(C)`, hence of the plaintext. Then they set that byte to `02` and repeat for the next one.
+
+  So each byte of plaintext costs at most 256 requests, and no key is ever recovered. The fix is not hiding the error message. It is authenticated encryption: verify the tag before touching the padding, and the attacker's forged blocks all fail the same way. Serge Vaudenay described this attack in 2002, and it is a large part of why TLS 1.3 allows only authenticated suites.
+</Deeper>
+
+<Deeper title="How much can one key and nonce carry?">
+  Two limits apply to GCM, and both come from the counter and the nonce being fixed-size.
+
+  **Per message.** The block counter is 32 bits, so a single message can use at most 2³² − 2 blocks of 16 bytes, just under 2³⁶ bytes, which is 64 GiB. SP 800-38D states it as 2³⁹ − 256 bits of plaintext. Any more and the counter would wrap round to counter 1, which is reserved for the tag.
+
+  **Per key, with random nonces.** A 96-bit random nonce collides by the birthday bound: after *n* messages the chance of at least one repeat is about *n*² / 2⁹⁷. At *n* = 2³² that is 2⁶⁴ / 2⁹⁷ = 2⁻³³, about one in 8.6 billion. SP 800-38D uses this to cap random 96-bit nonces at 2³² messages per key, which keeps the collision probability below 2⁻³². The margin is deliberate because a collision costs you forgeries. Past it you need a different key, a counter-based nonce, or a different algorithm.
+</Deeper>
+
+<Callout kind="pitfall" title="Mistakes that every mode invites">
+  - Reusing a CTR or GCM nonce with the same key. Everything else on this page assumes you do not.
+  - Using CBC with a predictable IV, such as a counter or the last ciphertext of the previous message. CBC wants an unpredictable IV.
+  - Trusting decrypted output before checking an authenticator. Without a tag, bit flips and padding errors are both usable by an attacker.
+  - Encrypting and then treating "decrypts without an error" as proof the data is intact. In ECB, CBC and CTR it proves nothing.
+</Callout>
+
+## Implement it yourself
+
+Here are ECB, CBC and CTR, each a few lines on top of one call to the cipher. The last lesson was about what happens inside that call, so these listings borrow a library's single-block AES and write only the modes. In the stepper, type any message of up to 48 bytes. The default is our three-block message, and the stepper shows each block of ECB, then CBC, then CTR, with the actual bytes beside the lines that produce them. As before, blue marks data, amber the keystream and red ciphertext.
+
+<div className="l-wide">
+  <ModesStepper listings={props.code.modes} />
+</div>
+
+Some things to try. Leave the default and step through ECB: blocks 1 and 2 give the same grid. Move to CBC and watch the same two blocks diverge at the XOR, before AES ever runs. Then change the message to 20 characters. ECB and CBC now have two blocks and PKCS#7 pads the last one, while CTR keeps its 20 bytes and the second block uses only four keystream bytes.
+
+The Python, C, Rust, Go and TypeScript listings were run, and each prints the same three lines, `ecb …`, `cbc …` and `ctr …`, which are the full outputs for the default message; the last step of each mode shows the same hex. They take whole blocks for ECB and CBC, so for the default 48-byte message there is no padding step; with real PKCS#7 you would add a fourth block of `10`s first.
+
+### The full listing
+
+<div className="l-wide">
+  <CodeBlock listings={props.code.modes} checkedLabel="Run here: prints the ecb, cbc and ctr lines for the default message" />
+</div>
+
+<Callout kind="pitfall" title="Where first implementations go wrong">
+  In CBC, XOR with the previous **ciphertext** block, not the previous plaintext block. In CTR, the counter is encrypted, never the data, and the counter bytes are big-endian. If CTR decryption gives garbage, you probably encrypted with one starting counter and decrypted with another: this lesson starts at 1, as GCM's message does at 2.
+</Callout>
+
+<Check
+  question="In CBC, what goes into AES for block 2?"
+  options={[
+    "Plaintext block 2",
+    "Plaintext block 2 XOR ciphertext block 1",
+    "Plaintext block 2 XOR plaintext block 1",
+    "Ciphertext block 1",
+  ]}
+  answer={1}
+>
+  The mixing uses the previous *ciphertext* block (the IV for block 1). That is what lets the decryptor undo it, since it already has all of the ciphertext.
+</Check>
+
+## Use it in real code
+
+You now know what the modes do, so this is the moment to put your own away. Three reasons not to ship it: it has no authentication, nobody but you has reviewed it, and the details around it (nonces, limits, key handling) are where real systems fail. Use AES-256-GCM from a vetted library.
+
+<div className="l-wide">
+  <CodeBlock listings={props.code.safe} checkedLabel="Run here: opens its own message and rejects tampering" />
+</div>
+
+### How to read this code
+
+1. **The key** is 32 random bytes from the system's secure generator, made once and stored safely (more below). A 256-bit key costs almost nothing over a 128-bit one and removes the question.
+2. **`seal`** picks a fresh random 12-byte nonce, encrypts, and returns `nonce ‖ ciphertext ‖ tag`. The record ID goes in as <Term id="aad">associated data</Term>: not encrypted, but part of what the tag covers.
+3. **`open`** splits the blob again, checks it is long enough to hold a nonce and a tag, and decrypts. If the tag does not match, it returns an error and no plaintext.
+4. **The last lines** try two attacks: a flipped ciphertext bit, and a perfectly valid blob presented under another record's ID. Both print `tampered: rejected`. Moving a valid ciphertext into a different context is a real attack, and it is what the associated data is for.
+
+Notice what is absent: no padding, no IV, no block loop. The library has all of that, written and tested by people who do nothing else.
+
+### The nonce rules
+
+Reusing a nonce under one key breaks both secrecy and authenticity, as the last section showed. Pick one of two safe strategies and stick to it.
+
+- **Random nonces**, as the listing does. Simple, needs no coordination between servers, and safe up to 2³² messages per key (see the depth note). Count your messages. A service sealing a thousand records a second reaches 2³² in about 50 days.
+- **Counter nonces**: an incrementing number, stored durably. No chance collisions at all, but only if the counter can never go backwards. Restoring a snapshot, a crashed process that forgot its state, or two machines sharing a key and counting separately can all repeat a value.
+
+Store the nonce with the ciphertext either way. It is not a secret.
+
+### Keys in the real world: envelope encryption
+
+The cleanest way to stay below nonce limits and keep your key safe is to never use one key for everything. In **envelope encryption** each file, record or object gets its own random data key. You encrypt the data with it, then encrypt (wrap) that data key with a long-lived key held in a key management service (KMS) such as AWS KMS, Google Cloud KMS or Vault, and store the wrapped key next to the data.
+
+- The service holds the key and does the wrapping, so the key that guards everything never sits in your application's memory or your repository.
+- Each data key encrypts few messages, so the 2³² limit is far away.
+- To rotate, you re-wrap the small data keys under a new key. You do not re-encrypt terabytes.
+- Revoking access is a policy change in the service, with an audit log.
+
+<Callout kind="security" title="Never put keys where code is">
+  Treat a key that has been in a source repository, a log line or a container image as leaked. Load it from a secrets manager or KMS at start-up, and treat its rotation as part of the design rather than an emergency.
+</Callout>
+
+### When GCM is not the right answer
+
+- **No AES hardware, or you want simplicity.** ChaCha20-Poly1305 (RFC 8439) is AEAD, *authenticated encryption with associated data*, just like GCM, with the same interface and the same nonce rules. It is fast in plain software and easy to implement without timing leaks, which is why it suits phones without AES instructions. It is the next lesson.
+- **You cannot guarantee unique nonces.** AES-GCM-SIV (RFC 8452) is built for this: SIV is *synthetic initialisation vector*, one computed from the message itself. If a nonce repeats, an attacker learns only whether two identical messages were encrypted, not their XOR and not an authentication key. It costs a second pass over the data. Where random nonces would run past 2³² messages, XChaCha20-Poly1305 with its 24-byte nonce is also common.
+- **Disk or storage encryption.** A disk sector has no spare room for a nonce or a tag, and it must be overwritten in place. Tools such as dm-crypt and LUKS, FileVault and BitLocker default to **XTS-AES** (SP 800-38E), short for *XEX-based tweaked-codebook mode with ciphertext stealing*, a mode where the sector number acts as the nonce. It encrypts each 16-byte block differently by position, so there is no ECB penguin, but it cannot detect tampering: changing a ciphertext block garbles that one block and nothing complains. That is acceptable for a disk and wrong for anything that crosses a network.
+
+<Check
+  question="You must encrypt a record in a database and store it. Which design is right?"
+  options={[
+    "AES-CBC with a counter as the IV, and no tag",
+    "AES-ECB, since each record fits in one block",
+    "AES-256-GCM with a random nonce stored beside the ciphertext, and the record ID as associated data",
+    "AES-CTR with the same nonce for the whole table, so lookups stay fast",
+  ]}
+  answer={2}
+>
+  GCM gives confidentiality and integrity, the random nonce is safe far below 2³² records per key, and binding the record ID stops one row's ciphertext from being pasted into another. The other options leak equality, repeat a nonce, or skip authentication.
+</Check>
+
+<Check
+  question="A service seals 4,000 messages per second under one key with random 96-bit GCM nonces. Roughly how long until it reaches NIST's cap of 2³² messages?"
+  options={["About 12 hours", "About 12 days", "About 12 years", "Never, 96-bit nonces cannot collide"]}
+  answer={1}
+>
+  2³² is about 4.29 billion messages. At 4,000 a second that is about 1.07 million seconds, or 12.4 days. A 96-bit nonce can collide, just rarely, and the cap keeps that rare enough. Rotating earlier is always fine.
+</Check>
+
+## Try to break it
+
+Everything above says that without a tag an attacker can edit what they cannot read. Now do it. The message is `PAY 100 TO ALICE` followed by `FOR LUNCH SPLIT`. Pick a mode, choose any byte and bit of the ciphertext, and see what decryption returns. A highlighted cell is a plaintext byte that is not what was sealed.
+
+<TamperLab />
+
+Try these in order.
+
+1. **CTR, byte 4, bit 3.** It is already set: use the button if you moved. Ciphertext byte 4 is XORed with `08`, and `PAY 100` decrypts as `PAY 900`. One bit, one byte, and the rest of the message is untouched. The character `1` is `0x31` and `9` is `0x39`, and the only difference is bit 3. An attacker needs no key to do this, only to know where the amount sits in the message.
+2. **ECB, same byte.** Now the whole first block is garbled, and the second block is perfect. Noise is at least noticeable, but nothing in ECB tells the receiver that anything went wrong.
+3. **CBC, same byte.** The first block is noise and the second block reads `FOR DUNCH SPLIT`: byte 4 of the second block went from `L` to `D`, one bit, as predicted. Slide the byte into the last block and only that block is damaged. If an attacker can also change the IV, it is simpler: flipping bit 3 of IV byte 4 turns `PAY 100` into `PAY 900` with no garbage anywhere. The IV needs protecting as much as the ciphertext does.
+4. **GCM, any byte, any bit.** Nothing comes out. The tag does not match, and no part of the plaintext is released. You can flip the same bit you used on CTR, and the attack does not work.
+
+Last, notice the cost of the protection: a 16-byte tag, next to the nonce you were storing anyway. That small price is why "just use GCM" is the right default advice.
+
+<Check
+  question="You flip one bit of a CTR ciphertext. How many plaintext bits change?"
+  options={["None, decryption fails", "Exactly one", "Eight, the whole byte", "The whole 16-byte block"]}
+  answer={1}
+>
+  Exactly one, the same position. Plaintext is ciphertext XOR keystream, and the keystream did not change. That is why CTR needs a tag next to it.
+</Check>
+
+## What's next
+
+You now know why you reach for AES-GCM and what is in it. Next comes the other family of AEAD you will meet in production: [ChaCha20 in a nutshell](/learn/computer-science/cryptography/symmetric/chacha20), which gets a keystream from simple additions, rotations and XORs, with no S-box and no lookup tables. That lesson is still being written and will land here soon.
+
+One challenge before then. Encrypt two different 16-byte names with CTR, XOR the two ciphertexts, and compare the result with the XOR of the two names. Do it once with the same nonce and once with different nonces. Before you run it, predict which case gives you the XOR of the names.

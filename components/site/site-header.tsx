@@ -14,7 +14,7 @@ export function SiteHeader() {
           learn<span>.everydaycodings</span>
         </Link>
         <div className="s-tools">
-          <button type="button" className="s-iconbtn" onClick={() => openSearch()} aria-keyshortcuts="Control+K Meta+K /">
+          <button type="button" className="s-iconbtn" onClick={() => openSearch()} aria-label="Search" aria-keyshortcuts="Control+K Meta+K /">
             <MagnifyingGlassIcon size={16} aria-hidden />
             <span className="s-hide-sm">Search</span>
             <kbd className="s-hide-sm" aria-hidden>⌘K</kbd>

@@ -1,0 +1,32 @@
+/* AES scrolly figure: state grids sized to the pinned panel, plus the matrix and key-schedule readouts. */
+.scr-f .sg svg { max-width: 5.5rem; }
+.scr-row { display: flex; align-items: center; justify-content: center; gap: 0.5rem; }
+.scr-row .sg { flex: 1 1 0; min-width: 0; }
+.scr-op { color: var(--ink-2); font-size: var(--t-lg); }
+.scr-calc { margin: 0.6rem 0 0; font-size: var(--t-sm); color: var(--ink-2); text-align: center; }
+.scr-calc b { color: var(--blue); font-weight: 600; }
+.scr-shift { position: relative; width: min(100%, 11rem); margin-inline: auto; }
+.scr-shift .sg svg { max-width: none; }
+.scr-rows span { position: absolute; left: calc(100% + 0.5rem); transform: translateY(-50%); font-size: var(--t-sm); color: var(--ink-2); white-space: nowrap; }
+.scr-mat { display: flex; align-items: center; justify-content: center; gap: 0.5rem; margin-top: 0.6rem; font-size: var(--t-sm); font-variant-numeric: tabular-nums; }
+.scr-m { display: grid; gap: 2px; color: var(--ink-2); }
+.scr-m div, .scr-v { display: flex; gap: 0.5rem; }
+.scr-m span { width: 1ch; text-align: right; }
+.scr-v { flex-direction: column; gap: 2px; color: var(--blue); }
+.scr-v.out { color: var(--ink); font-weight: 600; }
+.scr-kx { margin: 0; display: grid; gap: 2px; font-size: var(--t-sm); }
+.scr-kx div { display: flex; justify-content: space-between; gap: 1rem; }
+.scr-kx dt { color: var(--ink-2); }
+.scr-kx dd { margin: 0; color: var(--amber-ink); }
+.scr-kx .is-hot dt { color: var(--ink); }
+.scr-keys { display: none; overflow-x: auto; margin: 0.75rem 0 0; padding: 0; list-style: none; font-size: var(--t-xs); color: var(--ink-2); }
+.scr-keys li { display: flex; gap: 0.5rem; padding: 1px 0.4rem; border-radius: var(--r-xs); white-space: nowrap; }
+.scr-keys li span { width: 3ch; flex: none; color: var(--amber-ink); }
+.scr-keys li.is-hot { background: color-mix(in oklab, var(--amber) 16%, transparent); color: var(--ink); }
+.scr-our { margin: 0.5rem 0 0; font-size: var(--t-sm); color: var(--ink-2); text-align: center; font-variant-numeric: tabular-nums; }
+
+@media (min-width: 1024px) {
+  .scr-f .sg svg { max-width: 8.5rem; }
+  .scr-shift .sg svg { max-width: none; }
+  .scr-keys { display: block; }
+}

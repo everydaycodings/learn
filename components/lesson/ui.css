@@ -1,0 +1,93 @@
+/* Shared patterns for every lesson. A lesson component uses these before writing CSS of its own.
+   Size and radius come only from the tokens below; SVG <text> sizes are the one exception (they are in viewBox units). */
+:root {
+  --t-xs: 0.75rem;    /* captions inside figures, ticks, line numbers */
+  --t-sm: 0.8125rem;  /* labels, code, secondary text */
+  --t-md: 0.9375rem;  /* explanations, controls, callouts */
+  --t-lg: 1.0625rem;  /* prose, panel titles */
+  --t-xl: 1.3125rem;  /* h3 */
+  --t-2xl: clamp(1.625rem, 3vw, 2.125rem); /* h2, pull quotes, big numbers */
+  --r-xs: 4px;        /* cells, marks, inline code */
+  --r-sm: 8px;        /* buttons, inputs, choices */
+  --r-full: 999px;    /* pills, round controls. Panels use --radius (12px) */
+}
+@media (min-width: 1280px) { :root { --t-lg: 1.125rem; } }
+
+/* One panel: quiz, prediction, lab, figure. */
+.lesson .u-panel { padding: clamp(1rem, 2.5vw, 1.375rem); border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+/* space around a panel or wide figure that sits in the prose */
+.lesson :is(.l-prose, .scr-step) > :is(.u-panel, .l-wide, .l-callout) { margin-block: 1.75rem; }
+
+/* One primary button, one quiet button, one text link-button, one round icon control. */
+.lesson .u-btn, .lesson .u-btn-quiet {
+  display: inline-flex; align-items: center; justify-content: center; gap: 0.4rem; min-height: 2.75rem; padding: 0.4rem 1rem; border: 1px solid transparent;
+  border-radius: var(--r-sm); font-size: var(--t-md); font-weight: 600; line-height: 1.3; transition: background-color 0.2s, border-color 0.2s, filter 0.2s, opacity 0.2s;
+}
+.lesson .u-btn { background: var(--blue); color: var(--bg); }
+.lesson .u-btn:hover:not(:disabled) { filter: brightness(1.08); }
+.lesson .u-btn-quiet { border-color: var(--line-strong); color: var(--ink); font-weight: 500; }
+.lesson .u-btn-quiet:hover:not(:disabled) { border-color: var(--blue); background: var(--blue-soft); }
+.lesson .u-btn-quiet[aria-pressed="true"] { border-color: var(--blue); background: var(--blue-soft); }
+.lesson .u-link { display: inline-flex; align-items: center; gap: 0.4rem; min-height: 2.75rem; font-size: var(--t-sm); color: var(--blue); text-underline-offset: 3px; }
+.lesson .u-link:hover:not(:disabled) { text-decoration: underline; }
+.lesson .u-icon {
+  flex: none; display: inline-grid; place-items: center; width: 2.75rem; height: 2.75rem; border: 1px solid var(--line-strong); border-radius: var(--r-full); color: var(--ink);
+  transition: background-color 0.2s, border-color 0.2s, color 0.2s;
+}
+.lesson .u-icon svg { width: 1.125rem; height: 1.125rem; }
+.lesson .u-icon:hover:not(:disabled) { background: var(--blue-soft); border-color: var(--blue); }
+.lesson :is(.u-btn, .u-btn-quiet, .u-link, .u-icon):disabled { opacity: 0.45; cursor: not-allowed; }
+.lesson :is(.u-btn, .u-btn-quiet, .u-link, .u-icon):focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+
+/* Answer choice: a quiz or prediction option. States: is-right (blue), is-wrong (neutral ink, never red). */
+.lesson .u-choice {
+  min-height: 2.75rem; padding: 0.5rem 1rem; border: 1px solid var(--line-strong); border-radius: var(--r-sm); color: var(--ink);
+  font-size: var(--t-md); line-height: 1.3; text-align: left; font-variant-numeric: tabular-nums; transition: background-color 0.2s, border-color 0.2s;
+}
+.lesson .u-choice:hover:not(:disabled) { border-color: var(--ink-2); background: color-mix(in oklab, var(--ink) 5%, transparent); }
+.lesson .u-choice.is-right { background: var(--blue-soft); border-color: var(--blue); }
+.lesson .u-choice.is-wrong { background: color-mix(in oklab, var(--ink) 7%, transparent); text-decoration: line-through; text-decoration-color: var(--ink-2); color: var(--ink-2); }
+.lesson .u-choice:disabled:not(.is-right) { opacity: 0.55; cursor: default; }
+.lesson .u-choice:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+
+/* Text roles */
+.lesson .u-cap { margin: 0; font-size: var(--t-sm); line-height: 1.45; color: var(--ink-2); }
+.lesson .u-why { margin: 0; font-size: var(--t-md); line-height: 1.55; color: var(--ink-2); text-wrap: pretty; }
+
+/* What a lab or quiz concludes */
+.lesson .u-verdict { margin: 0; font-size: var(--t-md); font-weight: 600; line-height: 1.45; text-wrap: pretty; }
+
+/* Form field: label above input */
+.lesson .u-field { display: grid; gap: 0.4rem; min-width: 0; }
+.lesson .u-field > label { font-size: var(--t-sm); font-weight: 550; color: var(--ink-2); }
+.lesson .u-field > :is(input:not(.u-range), select) { height: 2.75rem; padding: 0 0.85rem; border: 1px solid var(--line-strong); border-radius: var(--r-sm); background: var(--bg); color: var(--ink); font-size: var(--t-md); transition: border-color 0.2s; }
+.lesson .u-field > :is(input:not(.u-range), select):hover { border-color: var(--ink-2); }
+.lesson .u-field > :is(input:not(.u-range), select):focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+
+/* Field error: ink text with an icon, never red. Put aria-invalid on the input. */
+.lesson .u-err { display: flex; align-items: flex-start; gap: 0.4rem; margin: 0; font-size: var(--t-sm); line-height: 1.4; color: var(--ink); }
+.lesson .u-err svg { flex: none; margin-top: 0.1rem; }
+.lesson .u-field > :is(input:not(.u-range), select)[aria-invalid="true"] { border-color: var(--ink); }
+
+/* One slider */
+.lesson .u-range { width: 100%; height: 1.5rem; margin: 0; appearance: none; background: transparent; cursor: pointer; }
+.lesson .u-range::-webkit-slider-runnable-track { height: 4px; border-radius: var(--r-xs); background: var(--line-strong); }
+.lesson .u-range::-moz-range-track { height: 4px; border-radius: var(--r-xs); background: var(--line-strong); }
+.lesson .u-range::-webkit-slider-thumb { appearance: none; width: 16px; height: 16px; margin-top: -6px; border-radius: 50%; background: var(--blue); border: 3px solid var(--bg); box-shadow: 0 0 0 1px var(--blue); }
+.lesson .u-range::-moz-range-thumb { width: 10px; height: 10px; border-radius: 50%; background: var(--blue); border: 3px solid var(--bg); box-shadow: 0 0 0 1px var(--blue); }
+.lesson .u-range:focus-visible { outline: none; }
+.lesson .u-range:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 1px var(--blue), 0 0 0 5px var(--blue-soft); }
+.lesson .u-range:focus-visible::-moz-range-thumb { box-shadow: 0 0 0 1px var(--blue), 0 0 0 5px var(--blue-soft); }
+
+/* Checkbox toggle: <label class="u-toggle"><input type="checkbox"> Name</label> */
+.lesson .u-toggle { display: inline-flex; align-items: center; gap: 0.6rem; min-height: 2.75rem; font-size: var(--t-md); font-weight: 550; cursor: pointer; }
+.lesson .u-toggle input { width: 1.25rem; height: 1.25rem; accent-color: var(--blue); }
+
+/* Big numbers: <div class="u-stats"><p><b>64</b><span>label</span></p>…</div> */
+.lesson .u-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; }
+.lesson .u-stats p { margin: 0; display: grid; gap: 0.15rem; align-content: start; }
+.lesson .u-stats b { font-size: var(--t-2xl); font-weight: 650; line-height: 1.1; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.lesson .u-stats p:first-child b { color: var(--blue); }
+.lesson .u-stats span { font-size: var(--t-sm); line-height: 1.35; color: var(--ink-2); }
+
+@media (prefers-reduced-motion: reduce) { .lesson [class*="u-"] { transition: none; } }

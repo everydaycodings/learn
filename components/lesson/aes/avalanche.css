@@ -1,0 +1,10 @@
+.lesson .av { display: grid; gap: 1.25rem 2rem; grid-template-columns: minmax(0, 18.5rem) minmax(0, 1fr); align-items: start; }
+.av-cv { min-width: 0; }
+.av canvas { display: block; max-width: 100%; border-radius: var(--r-xs); cursor: pointer; touch-action: manipulation; }
+.av canvas:focus-visible { outline: 2px solid var(--blue); outline-offset: 4px; }
+.av .u-stats { grid-template-columns: minmax(0, 1fr); }
+.av .u-stats p { grid-auto-flow: column; justify-content: start; align-items: baseline; gap: 0.5rem; }
+.av-bit { margin-top: 1rem; max-width: 8rem; }
+.av .av-bit input { font-variant-numeric: tabular-nums; }
+.av-hint { margin-top: 1rem; max-width: 24rem; }
+@media (max-width: 640px) { .lesson .av { grid-template-columns: minmax(0, 1fr); } }

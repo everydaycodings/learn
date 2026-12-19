@@ -1,0 +1,4 @@
+/* AES stepper: the ciphertext readout under the inputs, and the grids sized to the player's figure area. */
+.st-result { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.4rem 1rem; }
+.st-result output { font-size: var(--t-md); color: var(--ink); overflow-wrap: anywhere; }
+.st-result .u-link { margin-left: auto; }

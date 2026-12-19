@@ -1,0 +1,56 @@
+/* Block-modes lesson. Panels, buttons, fields and stats come from ui.css; this file only holds what is specific to
+   chaining diagrams, the image hero and the byte grids. SVG text sizes are in viewBox units. */
+
+/* Hero */
+.md-hero { margin: 0; }
+.md-pic { display: block; width: 100%; height: auto; aspect-ratio: 4 / 3; image-rendering: pixelated; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+.md-loop { display: grid; gap: 0.75rem; }
+.md-three { display: none; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.5rem; }
+@media (prefers-reduced-motion: reduce) { .md-loop, .lesson .md-pause { display: none; } .md-three { display: grid; } }
+.md-three > div { display: grid; gap: 0.35rem; }
+.md-ctl { display: flex; gap: 0.25rem; flex-wrap: wrap; }
+.lesson .md-ctl .u-btn-quiet { min-width: 2.75rem; padding-inline: 0.75rem; font-size: var(--t-sm); }
+
+/* Chaining diagrams */
+.md-svg { display: block; width: 100%; height: auto; max-height: 44vh; margin-inline: auto; }
+.md-b rect { fill: var(--surface); stroke-width: 1.5; }
+.md-d rect { stroke: var(--blue); fill: color-mix(in oklab, var(--blue) 9%, var(--surface)); }
+.md-k rect { stroke: var(--key); fill: color-mix(in oklab, var(--key) 10%, var(--surface)); }
+.md-l rect { stroke: var(--lock); fill: color-mix(in oklab, var(--lock) 9%, var(--surface)); }
+.md-hot rect { stroke-width: 3; }
+.md-cap { font-size: 11px; fill: var(--ink-2); }
+.md-hex { font-size: 12px; fill: var(--ink); font-family: var(--font-mono), ui-monospace, monospace; }
+.md-note { font-size: 11px; fill: var(--ink-2); }
+.md-pill rect { fill: var(--bg); stroke: var(--key); stroke-width: 1.5; }
+.md-pill text { font-size: 11px; font-weight: 600; fill: var(--ink); }
+.md-xor circle { fill: var(--bg); stroke: var(--ink-2); stroke-width: 1.5; }
+.md-xor path { stroke: var(--ink-2); stroke-width: 1.5; fill: none; }
+.md-line { fill: none; stroke: var(--ink-2); stroke-width: 1.5; stroke-linejoin: round; }
+.md-line-d { stroke: var(--blue); }
+.md-line-k { stroke: var(--key); }
+.md-line-l { stroke: var(--lock); }
+.md-head { fill: var(--ink-2); }
+.md-brace { fill: none; stroke: var(--lock); stroke-width: 1.5; }
+@media (prefers-reduced-motion: no-preference) { .md-hot rect { animation: md-pulse 2.4s ease-in-out 3; } }
+@keyframes md-pulse { 50% { stroke-width: 1.5; } }
+
+/* Stepper figure and output line */
+.md-stack { display: grid; gap: 0.75rem; justify-items: center; }
+.md-stack > .sp-row, .md-one { flex-wrap: nowrap; justify-content: center; width: 100%; }
+.md-one { display: flex; align-items: center; gap: 0.5rem; }
+.md-all { overflow-wrap: anywhere; }
+
+/* Tamper lab */
+.md-lab { display: grid; gap: 1rem; }
+.md-modes { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.md-sliders { display: grid; gap: 0.75rem 1.5rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); }
+.md-grid { display: grid; grid-template-columns: repeat(16, minmax(0, 1fr)); gap: 2px; font-size: var(--t-xs); text-align: center; color: var(--ink-2); }
+.md-grid > span { padding: 0.2rem 0; border-radius: var(--r-xs); }
+.md-grid > .is-sel { background: var(--blue); color: var(--bg); font-weight: 650; }
+.md-text { font-size: var(--t-sm); color: var(--ink); }
+.md-grid > .is-diff { background: var(--blue-soft); outline: 1px solid var(--blue); font-weight: 650; }
+.md-result { display: grid; gap: 0.75rem; }
+.md-result .u-stats { margin-block: 0.5rem; }
+.md-result > p { margin: 0; }
+.md-reject svg { flex: none; }
+.md-reject { display: flex; align-items: center; gap: 0.5rem; font-size: var(--t-lg); font-weight: 650; color: var(--ink); }

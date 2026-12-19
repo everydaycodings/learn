@@ -46,8 +46,8 @@ export const subjects: Subject[] = [
             slug: "symmetric",
             title: "Symmetric ciphers",
             lessons: [
-              L("aes-rounds", "How AES rounds work", "SubBytes, ShiftRows, MixColumns, AddRoundKey, animated byte by byte.", 18, "2026-12-10", ["python", "c", "rust", "go"]),
-              L("block-modes", "ECB, CBC, CTR, GCM", "Why the penguin leaks through ECB and how modes fix it.", 14, "2026-12-02"),
+              L("aes-rounds", "How AES rounds work", "SubBytes, ShiftRows, MixColumns, AddRoundKey, animated byte by byte.", 18, "2026-12-10", ["python", "c", "rust", "go", "ts"]),
+              L("block-modes", "ECB, CBC, CTR, GCM", "Electronic codebook, cipher block chaining, counter and Galois/counter mode: why a penguin leaks through the first, and how the others fix it.", 18, "2026-12-02", ["python", "c", "rust", "go", "ts"]),
               L("chacha20", "ChaCha20 in a nutshell", "Quarter-rounds, counters and why phones love it.", 12, "2026-11-21"),
             ],
           },

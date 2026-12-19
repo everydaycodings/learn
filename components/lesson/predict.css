@@ -1,0 +1,17 @@
+/* Predict-then-reveal panel (a u-panel). Wrong answers are neutral ink, never red. */
+.lesson .pd { display: grid; gap: 1rem; }
+.pd-q { font-weight: 620; line-height: 1.4; }
+.pd-q > * { margin: 0; }
+.pd-q > * + * { margin-top: 0.5em; }
+.pd-choices { display: flex; flex-wrap: wrap; gap: 0.6rem; }
+.pd-verdict { display: flex; align-items: flex-start; gap: 0.4rem; margin: 0; font-weight: 600; line-height: 1.4; }
+.pd-verdict svg { flex: none; margin-top: 0.1rem; }
+.pd-reveal { display: grid; gap: 0.75rem; }
+.pd-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1.25rem; }
+.pd-foot:empty { display: none; }
+
+/* Working shown with a reveal (subject wrappers use these). */
+.pd-calc { margin: 0; font-size: var(--t-sm); line-height: 1.6; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.pd-calc b, .pd-xor b { color: var(--blue); font-weight: 600; }
+.pd-xor { margin: 0; overflow-x: auto; font-size: var(--t-md); line-height: 1.6; letter-spacing: 0.04em; }
+.pd-result:empty { margin-top: -1rem; } /* keep the live region, drop its grid gap */

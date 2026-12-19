@@ -1,0 +1,4 @@
+/* Bits shared by the AES components. */
+.aes-our { display: inline-flex; align-items: center; gap: 0.4rem; color: var(--ink); font-variant-numeric: tabular-nums; }
+.aes-our i { flex: none; width: 0.8rem; height: 0.8rem; border: 2px solid var(--blue); border-radius: var(--r-xs); }
+.aes-our b { font-weight: 500; }

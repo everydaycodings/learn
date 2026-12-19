@@ -1,0 +1,28 @@
+/* Shiki CSS-variables theme tokens for lesson code. Dark is the default; light follows the
+   site's `.dark` class switch (see app/globals.css). Every colour is >= 4.5:1 on its code
+   background (dark #151a22, light #ffffff). Amber and red are reserved for diagram meaning. */
+.site, .dark .site {
+  --shiki-foreground: #e9edf3;
+  --shiki-token-keyword: #86abff;
+  --shiki-token-string: #7fd1c4;
+  --shiki-token-string-expression: #7fd1c4;
+  --shiki-token-comment: #8a96aa;
+  --shiki-token-function: #b8a6f5;
+  --shiki-token-constant: #a8c3ff;
+  --shiki-token-parameter: #c3cbd8;
+  --shiki-token-punctuation: #9aa5b8;
+  --shiki-token-link: #86abff;
+}
+
+:root:not(.dark) .site {
+  --shiki-foreground: #14181f;
+  --shiki-token-keyword: #1d4fd8;
+  --shiki-token-string: #0b6b5e;
+  --shiki-token-string-expression: #0b6b5e;
+  --shiki-token-comment: #5b6577;
+  --shiki-token-function: #6240b8;
+  --shiki-token-constant: #2a4aa8;
+  --shiki-token-parameter: #3a4455;
+  --shiki-token-punctuation: #4a5363;
+  --shiki-token-link: #1d4fd8;
+}
