@@ -1,0 +1,524 @@
+import { HideLab } from "@/components/lesson/stego/hide-lab"
+import { StegoScrolly } from "@/components/lesson/stego/figure"
+import { StegoStepper } from "@/components/lesson/stego/stepper"
+import { DamageLab } from "@/components/lesson/stego/damage-lab"
+import { SealView } from "@/components/lesson/stego/seal-view"
+import { ScrollyStep } from "@/components/lesson/scrolly"
+import { Predict } from "@/components/lesson/predict"
+import { CodeBlock } from "@/components/lesson/code-block"
+import { Callout } from "@/components/lesson/callout"
+import { Term } from "@/components/lesson/term"
+import { Check } from "@/components/lesson/check"
+import { Deeper } from "@/components/lesson/deeper"
+import { PullQuote } from "@/components/lesson/pull-quote"
+import { Level } from "@/components/lesson/level"
+import { Primer } from "@/components/lesson/primer"
+import { Exercise } from "@/components/lesson/exercise"
+import { ExplainBack } from "@/components/lesson/explain-back"
+import { Recap } from "@/components/lesson/recap"
+
+<Level id="idea">
+
+### A locked box and a plain postcard
+
+Two ways to keep a message private. The first is to lock it. Put the message in a box with a lock, and let anyone carry the box. They can see that you sent something, and that it is locked. That is **encryption**: it hides *what you said*.
+
+The second is to make the message look like nothing. Write it in tiny dots under the stamp of an ordinary postcard about the weather. Nobody opens the postcard looking for a message, so nobody reads it. That is <Term id="stego">steganography</Term>: it hides *that you said anything*.
+
+The two answer different worries. If somebody who finds the locked box is dangerous to you, a locked box is already too much. If somebody who finds the message can read it, the postcard fails. Where it matters, people do both: they lock the message, then hide the locked message. This lesson builds the hiding, and level 4 adds the lock.
+
+This is where the postcard picture stops being true. A real hidden message is not under a stamp. It is inside the data of a file, mixed into numbers that already mean something else, and the same numbers still show the picture.
+
+### Where the word comes from
+
+The word is Greek: *steganos* means covered and *graphein* means to write. Its first recorded use is as a book title: in 1499 Johannes Trithemius wrote a work called *Steganographia*. The practice is much older. Herodotus tells of Histiaeus, who wanted to tell Aristagoras to revolt but had no safe road for a letter. He shaved the head of his most trusted slave, branded it with the message, and waited until the hair had grown back. The slave was sent with no letter at all, only the order to tell Aristagoras to shave his head and look at it. Herodotus also tells of Demaratus, who scraped the wax off a writing tablet, wrote the king's plan on the wood underneath, and melted the wax back, so that the tablet looked blank.
+
+Both stories do the same two things we will do with a picture. They put the message inside something ordinary, and they rely on nobody looking there.
+
+### Three names
+
+- The <Term id="cover">cover</Term> is the ordinary thing: the slave's hair, the tablet, here a picture.
+- The <Term id="payload">payload</Term> is the secret you want to send. Our payload is the nine characters `MEET AT 6`.
+- The <Term id="stegoobject">stego object</Term> is the cover with the payload inside. Here it is a picture that shows the same sky and hills, with the message in it.
+
+### A picture is a list of numbers
+
+To hide something in a picture, we first need to know how a computer stores one. It cuts the picture into tiny dots called <Term id="pixel">pixels</Term>. Each pixel is three numbers: how much red, how much green and how much blue light to show. Each number is one <Term id="byte">byte</Term>, so it is a whole number from 0 to 255. Zero is none of that colour and 255 is the most.
+
+<Primer id="bits-and-bytes" />
+
+The picture used all through this lesson is small, 48 pixels wide and 32 high, drawn by a few lines of code: sky, a sun and two rows of hills, with a little noise added to every value, as a camera would. It has 48 × 32 = 1536 pixels, so 4608 numbers. Our message goes into the first of them. One pixel near the start has the three numbers 72, 122 and 202: a medium blue, as the sky is.
+
+### Why the last bit does not show
+
+Each of those numbers is eight bits, and the bits are not worth the same. In 202, written as eight bits `11001010`, the first bit is worth 128 and the last is worth 1. The first bit is the **most significant**: flip it and 202 becomes 74, a different colour. The last bit is the <Term id="lsb">least significant bit</Term>, or LSB: flip it and 202 becomes 203. The pixel changes by one step out of 255.
+
+Nobody can tell 202 from 203, any more than they can tell a room at 21.0 degrees from one at 21.1. So the last bit of every number is a free place to put something. One number holds one hidden <Term id="bit">bit</Term>. That is the whole trick, and the lab below does it live.
+
+<PullQuote>Change the last bit of a colour, and no eye can tell.</PullQuote>
+
+### Try it
+
+Type a message. The panel hides it in the picture and shows both pictures, the cover on the left and the stego picture on the right. They are the same to the eye. Move the slider, or click either picture, to look at the three numbers of one pixel before and after: the last bit of each is underlined. Then switch on "Show only the lowest bit of every value". That view draws every last bit as black (0) or white (1) and nothing else. It is the picture's hidden layer, and your message sits in the first rows of it, looking just as noisy as the rest.
+
+<div className="l-wide">
+  <HideLab />
+</div>
+
+Two things to notice. About half of the values the message touches do not change at all, because they already held the right bit. And no value moved by more than 1.
+
+<Check
+  question="You hide a message in the last bits of a picture. What is the biggest change to any single colour value?"
+  options={["1", "128", "255", "It depends on the message"]}
+  whys={[
+    null,
+    "128 is the worth of the first bit. We only touch the last, which is worth 1.",
+    "255 is the largest value a colour can hold, not a change.",
+    "Whatever the message, each value only has its last bit replaced, so it moves by 0 or 1.",
+  ]}
+  hints={["Which bit is worth 1?", "Replacing the last bit with a 0 or a 1 moves a value by at most how much?"]}
+  answer={0}
+>
+  Each value is changed only in its last bit, which is worth 1, so it moves by 0 or 1. In our run, 43 values changed, none by more than 1.
+</Check>
+
+<Check
+  question="Encryption and steganography. Which one hides that a message exists?"
+  options={["Encryption", "Steganography", "Both, equally", "Neither"]}
+  whys={[
+    "An encrypted message is plainly there. It is a locked box that everyone can see.",
+    null,
+    "Encryption protects what a message says. It makes no attempt to hide the box.",
+    "Steganography does exactly this.",
+  ]}
+  hints={["Think of the locked box and the postcard."]}
+  answer={1}
+>
+  Steganography. Encryption hides what you said, steganography hides that you said it, and serious uses combine them.
+</Check>
+
+<ExplainBack
+  prompt="In your own words: how can a picture carry a message that nobody sees?"
+  points={[
+    "A picture is rows of numbers, three per pixel, each 0 to 255.",
+    "Changing the last bit of a number moves it by 1 at most, which nobody can see.",
+    "So one hidden bit goes in the last bit of each number.",
+    "It hides that a message exists, which is different from encryption.",
+  ]}
+>
+  A picture is a long list of numbers, three for each pixel. The last bit of a number is worth only 1, so flipping it changes a colour by one step in 255. I can write one message bit in the last bit of each number, and the picture looks the same. Anyone who knows to read the last bits gets the message out. Encryption hides what is said, and this hides that anything was said.
+</ExplainBack>
+
+</Level>
+
+<Level id="how">
+
+Level 1 showed that a picture is a list of numbers and that the last bit of each is free. If you jumped here: a pixel is three numbers from 0 to 255, a bit is a 0 or a 1, and every number is eight bits. Now we follow the message `MEET AT 6` all the way in and all the way out.
+
+### One step at a time
+
+Scroll through the steps. The panel shows the real numbers from the picture of level 1.
+
+<div className="l-wide">
+<StegoScrolly>
+
+<ScrollyStep show="pixel">
+
+A pixel is three numbers. The picture is a long list of them, row by row: red, green, blue of the first pixel, then of the second, and so on. Call each number a *value*. Our picture has 4608 values. The pixel shown here, number 6, is 72, 122 and 202.
+
+</ScrollyStep>
+
+<ScrollyStep show="tiny">
+
+Flip the last bit of each of those three values and you get 73, 123 and 203. Put both colours side by side and you will not find the difference. This is why the last bit can carry a message: it is cheap to change and nobody sees it.
+
+<Predict
+  answer="b"
+  hint="The last bit is worth 1. Look at what happens to an even number such as 72."
+  why={<>Flipping 72 gives 73, because 72 ends in a 0 and 73 ends in a 1. Flipping 73 gives 72. An even number goes up by 1 and an odd number goes down by 1.</>}
+  choices={[
+    { value: "a", label: "72 becomes 71" },
+    { value: "b", label: "72 becomes 73" },
+    { value: "c", label: "72 becomes 200" },
+  ]}
+>
+Flip the last bit of 72. What do you get?
+</Predict>
+
+</ScrollyStep>
+
+<ScrollyStep show="bits">
+
+Now the message. Every character has a number in an agreed table: `M` is 77, `E` is 69, and a space is 32. A number is eight bits, written with the first bit, the one worth 128, on the left. So `M` is `01001101`. Nine characters make 72 bits.
+
+</ScrollyStep>
+
+<ScrollyStep show="header">
+
+There is a problem. Every value in the picture has a last bit, hidden or not, and the reader cannot see which are ours. So the message must say how long it is. We put a **length** in front, as 16 bits. The <Term id="lengthfield">length field</Term> for our nine bytes is `0000 0000 0000 1001`, which is 9. That is 16 + 72 = 88 bits to hide.
+
+Sixteen bits can count up to 65535 bytes, far more than our picture can hold.
+
+</ScrollyStep>
+
+<ScrollyStep show="overwrite">
+
+Hiding is one replacement per bit. Take the first value and replace its last bit with the first of the 88 bits. Take the second value and its second bit, and so on. Values 16 to 27 here receive the bits of the letter `M` and the start of `E`. Compare the two rows: only the underlined bits can differ, and some of them are the same as before.
+
+Of the 88 values that carry a bit, 43 changed. A value changes only when its old last bit was not the bit we want to store, and that is true about half the time.
+
+</ScrollyStep>
+
+<ScrollyStep show="read">
+
+Reading is hiding backwards. Take the last bit of the first 16 values and read them as the length. Then take the last bits of the next length × 8 values, and cut them into groups of eight. Each group is one byte. The first group is `01001101`, which is 77, which is `M`.
+
+<Predict
+  answer="b"
+  hint="Count how many bits there are: eight per byte."
+  why={<>Each byte is eight bits, one per value, so 9 bytes need 72 values after the 16 length values. The reader stops there and ignores the rest.</>}
+  choices={[
+    { value: "a", label: "9 values" },
+    { value: "b", label: "72 values, after the 16 for the length" },
+    { value: "c", label: "All 4608 values" },
+  ]}
+>
+The length says 9. How many values does the reader look at for the message itself?
+</Predict>
+
+</ScrollyStep>
+
+<ScrollyStep show="capacity">
+
+A picture can only hold as many bits as it has values. Ours has 4608 values, less 16 for the length, so 4592 bits, which is 574 bytes. That is about a paragraph, in a picture the size of a small icon. A phone photo of 12 million pixels has 36 million values, and holds about 4.5 million bytes. Our message uses 88 of the 4608 bits, under 2%.
+
+</ScrollyStep>
+
+<ScrollyStep show="spread">
+
+So far the bits went in from the top, so the message sits in the first rows. Anyone who looks at those rows closely finds a run of values that were changed. A **key** helps. Instead of using values in order, use the key to shuffle all 4608 places into a secret order, and put bit *i* at place number *i* of that order. Then the message is spread over the whole picture, and only a reader who has the key knows which places to read.
+
+On the left, the 30 pixels holding the message when it is filled in from the top. On the right, the 86 pixels when a key picks the places. In both, 88 values carry a bit, and about half of those change. Only the places differ.
+
+</ScrollyStep>
+
+</StegoScrolly>
+</div>
+
+### Other places to hide
+
+A picture is only one carrier. The same idea works wherever there is slack that the viewer does not notice.
+
+- **Text with invisible characters.** Unicode has characters that take no space on screen, such as the zero-width space, `U+200B`, which is the three bytes `e2 80 8b`. A sentence with some of them in it looks the same, and the pattern of where they sit can carry bits. Copy the sentence and the hidden characters usually come with it.
+- **Sound.** A recording is a list of numbers, one per tiny slice of time. Their last bits can be replaced just as pixels' can, and small changes in loudness are as hard to hear as one colour step is to see.
+- **File metadata.** Picture and music files have labelled fields for camera model, date or comments. Programs that show the picture ignore most of them, and anyone can put text there. It is easy to find, and it is not protected.
+- **Bytes after the end.** A JPEG file ends with a marker, `FFD9`, that the standard calls the end of image. Viewers stop there, so bytes put after it do not change the picture. File size gives them away, and re-saving the picture throws them out.
+- **Timing.** A program that has no way to send data can still change *when* it sends something else, and a listener reads the gaps. This is called a covert timing channel. It hides in the pauses between packets.
+
+Each has the same two questions as our picture: how much fits, and what throws it away. Our picture is the best one to learn from, because its numbers are easy to see.
+
+<Check
+  question="A picture has 100 colour values. You hide a message with a 16-bit length in front, one bit per value. How many whole bytes of message fit?"
+  options={["10", "12", "84", "100"]}
+  whys={[
+    null,
+    "12 bytes would be 96 bits, plus 16 for the length makes 112, more than 100.",
+    "84 is how many bits remain after the length, not bytes. Divide by 8.",
+    "That would be one byte per value, but we store one bit per value.",
+  ]}
+  hints={["How many bits are left after the 16 for the length?", "Divide by 8 bits per byte and round down."]}
+  answer={0}
+>
+100 values give 100 bits. The length takes 16, which leaves 84 bits. 84 ÷ 8 is 10 and a half, so 10 whole bytes fit. For our 4608 values the same sum gives 574.
+</Check>
+
+<Check
+  question="Why is a message filled in from the first value risky, and what does a key change?"
+  options={[
+    "Nothing, the first value is as good as any",
+    "All the changed values are together at the start, and a key spreads them so nobody knows where to look",
+    "The key encrypts the bits",
+    "The key makes the picture larger",
+  ]}
+  whys={[
+    "A run of changed values at a fixed place is exactly what a reader or an analyst checks first.",
+    null,
+    "The key only picks places. It does not change a bit.",
+    "The picture stays the same size.",
+  ]}
+  hints={["Look at the two small pictures in the last step."]}
+  answer={1}
+>
+With a key, the bits sit in places that look random to anyone without it. That helps against someone who knows the method, but it does not hide that the picture was altered, as the next lesson shows.
+</Check>
+
+<ExplainBack
+  prompt="Describe, step by step, how the message MEET AT 6 gets into the picture and out again."
+  points={[
+    "Each letter is a byte, each byte eight bits, top bit first.",
+    "A 16-bit length goes in front, so the reader knows where to stop.",
+    "Each bit replaces the last bit of one colour value, one value per bit.",
+    "The reader takes the last bit of the first 16 values as the length, then reads that many bytes.",
+    "A key can shuffle which values are used.",
+  ]}
+>
+I turn each letter into eight bits and put a 16-bit length in front: 88 bits for nine letters. I replace the last bit of the first 88 colour values with them. To read, I take the last bits of the first 16 values as the length, then the next length × 8 last bits, and cut them into bytes. With a key, I shuffle the order of the values first, so only someone with the key reads the right ones.
+</ExplainBack>
+
+</Level>
+
+<Level id="build">
+
+You know the steps. If you skipped ahead: a picture is a list of colour values, each 0 to 255, and a hidden message goes one bit at a time into the last bit of consecutive values, after a 16-bit length. The six exercises below build that in order. They run in this page, in TypeScript or Python, and every one has hints, a likely-mistake explanation and a solution.
+
+### Step by step
+
+First the smallest piece, the swap of one last bit. A value has eight bits. To replace the last, clear it with an AND against `254`, which is `11111110` in bits and keeps the top seven bits and zeroes the last. Then OR the new bit in. The AND is the `&` sign and the OR is the `|` sign in both languages.
+
+<Exercise data={props.exercises["set-low-bit"]}>Return a value with its last bit replaced by 0 or 1.</Exercise>
+
+Next, the message as bits. A byte `b` has a bit at place `i` (from 7 down to 0) that you get with `(b >> i) & 1`. The shift `>>` moves bit `i` to the right-hand end and the AND with 1 keeps only it.
+
+<Exercise data={props.exercises["text-to-bits"]}>Turn a list of bytes into a list of bits, top bit first.</Exercise>
+
+Now hiding. The first exercise, `setLowBit`, is supplied, so you can use it.
+
+<Exercise data={props.exercises["hide-bits"]}>Put bit i into the last bit of value i, and leave the rest alone.</Exercise>
+
+For reading we need the opposite of the bit step: eight bits back into a byte.
+
+<Exercise data={props.exercises["bits-to-bytes"]}>Turn a list of bits into bytes, eight bits each, top bit first.</Exercise>
+
+Then reading the whole message: the length first, then the bytes.
+
+<Exercise data={props.exercises["reveal"]}>Read the 16-bit length from the last bits, then that many bytes.</Exercise>
+
+Last, the key. In the lesson, a key shuffles the places 0 to 4607, and the shuffle is given to you here, so you can concentrate on using it.
+
+<Exercise data={props.exercises["hide-at"]}>Hide bit i at the place order[i], not at place i.</Exercise>
+
+### See it run
+
+The full program, in five languages. It builds the picture, turns the message into bits, hides, reveals, and spreads the bits with a key. Pick a language and step through it. You can change the message and the key to see how the pictures and the bits move.
+
+<div className="l-wide">
+  <StegoStepper listings={props.code.lsb} />
+</div>
+
+The shuffle uses a small number generator, so that all five languages place the bits in the same order. It is good for a lesson. It is not secret: it is not designed to resist anyone who tries to work it out, which is why level 4 seals the message.
+
+### The full listing
+
+<div className="l-wide">
+  <CodeBlock listings={props.code.lsb} checkedLabel="Run in five languages: same output, message read back, wrong key reads nothing" />
+</div>
+
+The program prints how many values changed (43), the largest change (1), and the message read back. With the key the message comes back. With the key plus one, a different shuffle, the length field is read from the wrong places and the answer is not the message.
+
+<Callout kind="pitfall" title="Where first versions go wrong">
+  Almost every bug is a disagreement between the hider and the reader. Use the same bit order (top first) in both. Put the length first, with the same two bytes. If you use a key, give both sides the same shuffle, and shuffle all the places, not only the ones the message needs. And clear the last bit before you put the new one in: OR alone cannot write a 0.
+</Callout>
+
+<Check
+  question="Your reader prints noise for a picture the hider produced. Which is the most likely cause?"
+  options={[
+    "The picture is too small",
+    "The hider writes the top bit of each byte first and the reader expects the lowest first",
+    "The message is too long",
+    "The picture has too many colours",
+  ]}
+  whys={[
+    "A picture that is too small makes the hider refuse. It does not give noise.",
+    null,
+    "Too long gives an error from the hider, not noise.",
+    "The number of colours does not matter, only the last bits.",
+  ]}
+  hints={["Which parts must both sides agree on?", "Try reversing the bits of one byte and see what letter you get."]}
+  answer={1}
+>
+Bit order is the classic mismatch. Both sides must also agree on where the length starts and, with a key, on the shuffle.
+</Check>
+
+<Callout kind="security" title="This is a toy, on purpose">
+  The listing hides plain text with a simple shuffle. That is fine for learning, and not fine for a secret. Anyone who finds the message reads it, and the shuffle is not built to resist someone who tries to work it out. The next level puts a real lock on it, and also explains what damages the message.
+</Callout>
+
+</Level>
+
+<Level id="expert">
+
+This level stands alone. A quick refresher if you came straight here. Steganography hides that a message exists. Here a message goes one bit at a time into the last bit of the colour values of a picture, after a 16-bit length, so that the picture looks unchanged. AES-GCM (the Advanced Encryption Standard in Galois/counter mode) is encryption that also detects changes: it takes a key and a 12-byte <Term id="nonce">nonce</Term> and gives back ciphertext and a 16-byte tag, and opening fails if anything it covers was altered. Nothing below needs more than that.
+
+### Encrypt first, then hide
+
+Never hide a plain message and hope. If somebody does find the hidden bits, they read the secret. So lock the message first, then hide the locked bytes. There is a second reason, and you can see it. English text, in the usual byte table, is made of bytes whose first bit is always 0. Hide plain text and every eighth hidden bit is a 0, a rule that shows through. A locked message has no such rule.
+
+<SealView />
+
+We measured it on a 108-letter sentence. In the plain bytes, the first bit is set in 0 of 108 bytes. In the same sentence locked with AES-256-GCM, it is set in 56 of 108. The locked message looks like what noise in a real photo looks like: coin flips.
+
+Sealing also gives you something else. Our listing uses AES-256-GCM from a real library and asks it to cover the picture too. The tag covers the picture's *upper* seven bits, which hiding never changes. Sender and reader both compute them from the picture. The result is that if anyone changes the picture, or moves the hidden bytes onto a different picture, opening fails and no garbage appears.
+
+<div className="l-wide">
+  <CodeBlock listings={props.code.stegoseal} checkedLabel="Run in five languages: opens, and rejects three changes" />
+</div>
+
+The listing prints four attacks on the stego picture:
+
+- **One hidden bit flipped.** The ciphertext changed, so the tag fails: rejected.
+- **One upper bit changed somewhere else.** Not a hidden bit at all, but the tag covers the picture's upper bits, so it fails: rejected.
+- **The whole picture brightened by 1.** Every last bit flipped: rejected.
+- **A last bit flipped past the end of the message.** It is accepted. There is nothing to protect there. The seal covers the message and the picture's upper bits, not the unused last bits, which carry nothing.
+
+Two more properties. The sealed bytes cannot be moved onto another picture: with a different cover, opening is rejected (the lesson's check file tests this). And the very same stego picture sent twice is accepted twice: the seal proves the picture and message belong together, and does not stop replay.
+
+<Callout kind="security" title="The nonce and the key in the listing are demo values">
+  The listing fixes the key and the nonce so that its output is the same on every run. A real program makes a fresh random 12-byte nonce for every message and stores it with the message, as this listing does, and never reuses a nonce under one key. A repeated nonce under one key leaks the XOR of the two messages and breaks the tags. The key is random, kept secret, and never in source code. Two programs that restart and both count nonces from zero would collide, which is why random nonces are used.
+</Callout>
+
+### What destroys the message
+
+A last-bit message is fragile on purpose: the last bit is the least important bit, so anything that rewrites pixels roughly rewrites it first. Use the lab. Pick a way to damage the picture and see how many hidden bits remain. Then tick "Seal the message" and look at what the receiver does.
+
+<div className="l-wide">
+  <DamageLab />
+</div>
+
+What we measured on our picture:
+
+- **JPEG.** JPEG cuts a picture into 8 by 8 blocks and keeps each only roughly, so it is <Term id="lossy">lossy</Term>. After a JPEG round trip at quality 90, 49.4% of the picture's last bits equal the original, which is what coin flips would give. At quality 50 it is 49.7%. The code in this page runs the lossy core of JPEG (the 8 by 8 block cosine transform and the rounding with the standard's tables). A real JPEG encoder (libjpeg, through Pillow 10.4.0, on the same picture) keeps 49.4% at quality 90, 48.9% at 75 and 48.5% at 50. The message is gone.
+- **Brighter by 1.** Every last bit flips: 0% kept. Brighter by 2 keeps all of them (100%), since adding an even number never changes the last bit. A real edit clips at 255 and rarely adds exactly 2, so do not rely on it.
+- **Resize.** Shrinking to half size and back keeps 50.1%.
+- **Crop.** Cutting off the bottom 8 rows keeps the message, because it sits at the start. Cutting the top row moves every value by one pixel, so the reader's places are wrong and 49.4% match.
+- **Screenshots and chat apps.** A screenshot can copy the pixels exactly when nothing scales or recompresses them. If the screen scales the picture, or a chat app resizes it or turns it into a JPEG, as many do, one of the above happens. Check by looking at the file you really get.
+
+With the seal ticked, every damage is rejected rather than garbled, including the two that leave the hidden bits intact (brighter by 2, cutting the bottom), because the seal also covers the picture's size and upper bits. That is a feature: the receiver learns the picture was changed instead of reading nonsense.
+
+<Check
+  question="You send a stego picture in a chat app that recompresses pictures as JPEG. What reaches the receiver?"
+  options={[
+    "The message, because JPEG keeps all the bits",
+    "About half of the hidden bits right and the rest wrong, so the message is lost",
+    "A smaller message",
+    "Only the first letter",
+  ]}
+  whys={[
+    "JPEG throws away fine detail, and the last bit of each value is the finest detail there is.",
+    null,
+    "The message does not get shorter. Its bits become wrong, and the length field is wrong too.",
+    "The first letter is as unprotected as the others, and the length field comes before it.",
+  ]}
+  hints={["What is JPEG lossy about?", "In the lab, pick JPEG, quality 90."]}
+  answer={1}
+>
+After JPEG, each last bit equals the old one about half the time, which carries no information. The 16-bit length is damaged as well, so a reader usually gets noise or an impossible length.
+</Check>
+
+### Hiding can be found, and marks can survive
+
+Hiding in last bits changes the statistics of the picture in ways that a program can measure, even when no eye can. Finding that is the craft of <Term id="steganalysis">steganalysis</Term>, and the next lesson, [steganalysis](/learn/computer-science/cryptography/hidden/steganalysis), goes deep into it. Key spread and sealing make the content safe. They do not make the picture look untouched to a program.
+
+When the mark has to *survive* edits, as when a photo agency wants to show a picture is theirs, it is built differently, to stand up to resizing and JPEG. That is a <Term id="watermark">watermark</Term>, and the lesson after next, [watermarks](/learn/computer-science/cryptography/hidden/watermarks), covers it.
+
+### Good uses, harm, and what a defender does
+
+Steganography has honest uses: moving a short message past someone who is watching, and studying how hidden data behaves so that it can be found.
+
+It is also used by attackers, and defenders need to know how. MITRE's ATT&CK catalogue lists hiding data in images as a technique (T1027.003) that real malware uses to hide stolen data or the next piece of code in an ordinary-looking picture. ESET reported in December 2016 that the Stegano exploit kit hid parts of its code in the transparency values of the pixels of advertising banners on reputable news websites, and that more than a million people saw them over about two months. MITRE's own advice is that the technique cannot be easily mitigated with preventive controls, because it abuses ordinary features, so the work is detection and shrinking what a payload can do.
+
+What a defender does, in practice:
+
+- **Re-encode what comes in.** Resize and recompress uploaded pictures, or at least save them again as a new JPEG. As the lab shows, this destroys a fragile last-bit payload. It does not stop a payload built to survive, so it is a layer and not a wall.
+- **Remove what is not the picture.** Strip metadata and any bytes after the end-of-image marker.
+- **Look at behaviour, not at pixels.** MITRE's detection ideas watch for a program that opens an image and then runs a script from it, or for unusual use of tools that read or write hidden data, followed by traffic going out.
+- **Know that finding it is possible.** Last-bit hiding can be detected statistically, the subject of the next lesson.
+
+### Interview questions
+
+Questions people really get asked, each with a short answer to compare yours against. Try answering out loud first, then open it.
+
+<Deeper title="What is the difference between steganography and encryption?">
+
+Encryption makes the content unreadable, and everyone can see that a message exists. Steganography hides that a message exists, by putting it inside an ordinary carrier. They combine: encrypt first, then hide.
+
+</Deeper>
+
+<Deeper title="Explain LSB steganography.">
+
+Each colour value of a picture is a number from 0 to 255, eight bits. The last bit is worth 1, so changing it changes a colour by one step. You replace the last bit of consecutive values with the bits of your message, with a length in front so the reader knows where to stop. The reader takes the last bits back.
+
+</Deeper>
+
+<Deeper title="How much can you hide in a picture?">
+
+One bit per colour value at most, so width × height × 3 bits, divided by 8 for bytes, minus the length. Our 48 by 32 picture holds 574 bytes. Hiding more bits per value, or in more bit places, holds more but changes the picture more and is easier to find.
+
+</Deeper>
+
+<Deeper title="Why does JPEG destroy an LSB message?">
+
+JPEG is lossy: it rounds away fine detail in 8 by 8 blocks, and the last bit of a value is the finest detail. After the round trip, each last bit matches the original about half the time, which carries no information.
+
+</Deeper>
+
+<Deeper title="Why encrypt before hiding?">
+
+If the hidden bits are found, encrypted bytes give nothing away. Encrypted bytes also look random, so the hidden layer has no pattern, unlike plain text where the top bit of each byte is always 0. An authenticated mode such as AES-GCM also tells the receiver the picture was changed.
+
+</Deeper>
+
+<Deeper title="How can last-bit hiding be detected?">
+
+It changes the statistics of the last bits, which in a natural picture are not simply random, and a program can test for that. The next lesson, steganalysis, covers the tests and how hiding in fewer or better-chosen places makes them harder.
+
+</Deeper>
+
+<Deeper title="How would you stop steganography in uploaded files?">
+
+You cannot reliably find all of it, so shrink what it can do: re-encode pictures (resize, recompress), strip metadata and trailing bytes, and watch what runs after a file is opened and what leaves the network. This stops fragile last-bit payloads and does not stop payloads built to survive.
+
+</Deeper>
+
+<Deeper title="What is the difference between steganography and watermarking?">
+
+Steganography tries to carry a secret nobody notices, and need not survive edits. A watermark must survive edits such as resizing and JPEG, because its purpose is to mark ownership or origin, and it may be visible to a program but not to a person.
+
+</Deeper>
+
+<Recap title="Steganography on one page">
+
+#### The idea
+
+- Encryption hides what you said. Steganography hides that you said it. Use both: encrypt first, then hide.
+- Cover (the ordinary picture), payload (the secret), stego object (the cover with the payload inside).
+- A picture is three numbers from 0 to 255 per pixel. The last bit is worth 1, so changing it is invisible.
+
+#### How it goes in and out
+
+1. 16-bit length, then the message bits, top bit first.
+2. Replace the last bit of consecutive values with them: clear it (AND 254), then OR the bit in.
+3. Read the length, then that many bytes, from the last bits.
+4. A key can shuffle which values are used.
+
+#### The numbers to remember
+
+- Our picture: 48 × 32 pixels, 4608 values, room for 574 bytes.
+- MEET AT 6: 88 bits, 43 values changed, none by more than 1.
+- JPEG at quality 90 leaves about 49% of the last bits right: no information.
+
+#### In real life
+
+- Seal first with AES-256-GCM, a fresh random 12-byte nonce each time, and cover the picture's upper bits as associated data.
+- Expect any resize, JPEG or odd brightness change to destroy a last-bit message.
+- Last-bit hiding can be detected. A mark that must survive is a watermark.
+- Defenders re-encode, strip and watch behaviour.
+
+</Recap>
+
+</Level>
+
+## What's next
+
+Hiding is only half of it. The next lesson, [steganalysis](/learn/computer-science/cryptography/hidden/steganalysis), turns it round: given a picture, can a program tell whether something is hidden in it? You will see the statistics that give last-bit hiding away, and why a key and a seal do not remove them. After that, [watermarks](/learn/computer-science/cryptography/hidden/watermarks) shows marks built to survive the damage you just measured.
+
+One challenge before you go. In the lab, you saw that brightening by 2 leaves the message intact. Before you test it, predict what 3 would do, and what 4 would do. Then use your own `hide` and `reveal` to check, on a picture of your own.

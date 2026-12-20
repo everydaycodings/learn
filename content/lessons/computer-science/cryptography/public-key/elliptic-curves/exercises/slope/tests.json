@@ -1,0 +1,91 @@
+{
+  "title": "Slope: the line through two points, on the clock",
+  "entry": {
+    "ts": "slope",
+    "python": "slope"
+  },
+  "hints": [
+    "For two different points the slope is rise over run: (y2 - y1) divided by (x2 - x1). On the clock, dividing means multiplying by the inverse.",
+    "When both points are the same point, there is no second point to aim at. Use the tangent slope instead: (3 × x² + A) divided by (2 × y), again with the inverse.",
+    "Finish with % 17 so the answer is on the clock. In TypeScript write ((value % P) + P) % P so a negative number does not stay negative."
+  ],
+  "tests": [
+    {
+      "name": "G to 2G: rise 2 over run 1",
+      "args": [
+        [
+          5,
+          1
+        ],
+        [
+          6,
+          3
+        ]
+      ],
+      "expected": 2
+    },
+    {
+      "name": "G to 3G: rise 5 over run 5, which is 1",
+      "args": [
+        [
+          5,
+          1
+        ],
+        [
+          10,
+          6
+        ]
+      ],
+      "expected": 1
+    },
+    {
+      "name": "2G to 4G: a slope that needs an inverse",
+      "args": [
+        [
+          6,
+          3
+        ],
+        [
+          3,
+          1
+        ]
+      ],
+      "expected": 12
+    },
+    {
+      "name": "G with itself: the tangent",
+      "args": [
+        [
+          5,
+          1
+        ],
+        [
+          5,
+          1
+        ]
+      ],
+      "expected": 13
+    },
+    {
+      "name": "a line that slopes down: 2G to 3G",
+      "args": [
+        [
+          6,
+          3
+        ],
+        [
+          10,
+          6
+        ]
+      ],
+      "expected": 5
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 1,
+      "output": 35,
+      "why": "The slope is right as a number but never put back on the clock. Take the remainder after dividing by 17, and add 17 first in TypeScript if the value can be negative."
+    }
+  ]
+}

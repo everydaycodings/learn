@@ -1,0 +1,58 @@
+{
+  "title": "gcd: the biggest number that divides both",
+  "entry": {
+    "ts": "gcd",
+    "python": "gcd"
+  },
+  "hints": [
+    "Euclid noticed that gcd(a, b) is the same as gcd(b, a mod b). The pair gets smaller each time.",
+    "Repeat that swap in a loop while b is not 0. When b reaches 0, a holds the answer.",
+    "TypeScript: while (b) [a, b] = [b, a % b]. Python: while b: a, b = b, a % b."
+  ],
+  "tests": [
+    {
+      "name": "40 and 3 share nothing but 1",
+      "args": [
+        40,
+        3
+      ],
+      "expected": 1
+    },
+    {
+      "name": "54 and 24 share a 6",
+      "args": [
+        54,
+        24
+      ],
+      "expected": 6
+    },
+    {
+      "name": "55 and 40 share a 5",
+      "args": [
+        55,
+        40
+      ],
+      "expected": 5
+    },
+    {
+      "name": "one number divides the other",
+      "args": [
+        12,
+        36
+      ],
+      "expected": 12
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 2,
+      "output": 15,
+      "why": "Only one round of Euclid's step. The pair has to keep shrinking until b is 0, so put the swap in a loop."
+    },
+    {
+      "test": 1,
+      "output": 0,
+      "why": "The loop is right, but at the end b is 0. The answer is in a, the last non-zero number."
+    }
+  ]
+}

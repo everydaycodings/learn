@@ -1,0 +1,56 @@
+{
+  "title": "Stretch blocks into the key you asked for",
+  "entry": {
+    "ts": "derive",
+    "python": "derive"
+  },
+  "hints": [
+    "One block is 32 bytes. For 64 bytes you need two blocks, for 48 bytes also two, and for 32 bytes just one.",
+    "Block numbers start at 1. Each block comes from block(password, salt, iterations, index) with index 1, 2, 3 and so on, and the pieces are joined end to end.",
+    "Stop when you have at least the length asked for, then cut the result to exactly that length. Write the result as hex: two characters per byte."
+  ],
+  "tests": [
+    {
+      "name": "the RFC 7914 test vector: two blocks",
+      "args": [
+        "passwd",
+        "73616c74",
+        1,
+        64
+      ],
+      "expected": "55ac046e56e3089fec1691c22544b605f94185216dde0465e68b9d57c20dacbc49ca9cccf179b645991664b39d77ef317c71b845b1e30bd509112041d3a19783"
+    },
+    {
+      "name": "one block, four iterations",
+      "args": [
+        "hunter2",
+        "5b1e0c7a9d3f42e8a6c1b07d94e2f358",
+        4,
+        32
+      ],
+      "expected": "bcf718f91446f07e48b3140e01b20b09eda452a21cbec501d55dd513f279fdf8"
+    },
+    {
+      "name": "48 bytes: one and a half blocks",
+      "args": [
+        "hunter2",
+        "5b1e0c7a9d3f42e8a6c1b07d94e2f358",
+        4,
+        48
+      ],
+      "expected": "bcf718f91446f07e48b3140e01b20b09eda452a21cbec501d55dd513f279fdf8b4cc76fc3e45f22bc6a67552c66bcb84"
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 0,
+      "output": "55ac046e56e3089fec1691c22544b605f94185216dde0465e68b9d57c20dacbc55ac046e56e3089fec1691c22544b605f94185216dde0465e68b9d57c20dacbc",
+      "why": "Both halves are equal, because every block was made with block number 1. Block 1, then block 2, then block 3: the number is part of the first HMAC input."
+    },
+    {
+      "test": 2,
+      "output": "bcf718f91446f07e48b3140e01b20b09eda452a21cbec501d55dd513f279fdf8b4cc76fc3e45f22bc6a67552c66bcb84178717d3c42628fb7d871575c81f1fcd",
+      "why": "Two whole blocks, 64 bytes, came back where 48 were asked for. Cut the joined result to the length requested."
+    }
+  ]
+}

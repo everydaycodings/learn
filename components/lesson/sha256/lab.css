@@ -1,0 +1,7 @@
+.lesson .sh-lab { display: grid; gap: 1.1rem; }
+.sh-lab-ctl { display: grid; gap: 0.75rem 1.25rem; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: end; margin: 0; padding: 0; border: 0; min-width: 0; }
+.sh-lab-ctl .u-toggle { grid-column: 1 / -1; }
+.sh-lab-know, .sh-lab-out p { margin: 0; display: grid; gap: 0.2rem; min-width: 0; }
+.sh-lab-out { display: grid; gap: 0.75rem; }
+.sh-wrap { overflow-wrap: anywhere; font-size: var(--t-sm); }
+@media (max-width: 640px) { .sh-lab-ctl { grid-template-columns: minmax(0, 1fr); } }

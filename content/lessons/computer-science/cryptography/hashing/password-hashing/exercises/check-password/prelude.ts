@@ -1,0 +1,2 @@
+// Given to you: BLOCKLIST, a list of known passwords in lowercase. A real one is a list of breached passwords.
+const BLOCKLIST: string[] = ["123456", "password", "qwerty", "letmein", "dragon", "monkey", "sunshine", "iloveyou", "admin", "welcome", "football", "shadow", "master", "login", "princess", "abc123", "hunter2", "trustno1", "superman", "batman", "michael", "freedom", "whatever", "starwars", "password1", "qwerty123", "letmein1", "correct horse battery staple"]

@@ -1,0 +1,78 @@
+{
+  "title": "Walk a rainbow chain",
+  "entry": {
+    "ts": "chainEnd",
+    "python": "chain_end"
+  },
+  "hints": [
+    "Start with the PIN. One step is: hash the current PIN (hashing the text as bytes), then reduce the hash with reducePin. Both are given.",
+    "A chain of n PINs takes n - 1 steps. The step number, starting at 0, is the column you pass to reducePin.",
+    "Loop col from 0 to length - 2: pin = reducePin(toHex(sha256(utf8(pin))), col). Return the last pin."
+  ],
+  "tests": [
+    {
+      "name": "a chain of one PIN is just its start",
+      "args": [
+        "4200",
+        1
+      ],
+      "expected": "4200"
+    },
+    {
+      "name": "one hash and one reduction",
+      "args": [
+        "4200",
+        2
+      ],
+      "expected": "3380"
+    },
+    {
+      "name": "the chain from the lesson reaches Carol's PIN",
+      "args": [
+        "4200",
+        50
+      ],
+      "expected": "2580"
+    },
+    {
+      "name": "the end of the full chain, 100 PINs",
+      "args": [
+        "4200",
+        100
+      ],
+      "expected": "9273"
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 2,
+      "output": "0701",
+      "why": "The same column number was used at every step. Each step must use its own column, 0, 1, 2 and so on, or chains that meet once will stay together to the end."
+    },
+    {
+      "test": 3,
+      "output": "5026",
+      "why": "The same column number was used at every step. Each step must use its own column, 0, 1, 2 and so on, or chains that meet once will stay together to the end."
+    },
+    {
+      "test": 0,
+      "output": "3380",
+      "why": "One step too many: a chain of n PINs has n - 1 steps, because the start already counts as the first PIN."
+    },
+    {
+      "test": 1,
+      "output": "2365",
+      "why": "One step too many: a chain of n PINs has n - 1 steps, because the start already counts as the first PIN."
+    },
+    {
+      "test": 2,
+      "output": "8086",
+      "why": "One step too many: a chain of n PINs has n - 1 steps, because the start already counts as the first PIN."
+    },
+    {
+      "test": 3,
+      "output": "0642",
+      "why": "One step too many: a chain of n PINs has n - 1 steps, because the start already counts as the first PIN."
+    }
+  ]
+}

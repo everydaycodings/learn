@@ -1,0 +1,138 @@
+{
+  "title": "Turn bits back into bytes",
+  "entry": {
+    "ts": "bitsToBytes",
+    "python": "bits_to_bytes"
+  },
+  "hints": [
+    "This undoes the previous exercise. Every eight bits make one byte, and the first bit of the eight is the top one.",
+    "Build a byte by starting at 0 and, for each of its eight bits, doubling the byte and adding the bit: value = value * 2 + bit.",
+    "Walk k from 0 in steps of 8. For each k, fold the bits k to k + 7 into one number with value * 2 + bit, and push it to the result."
+  ],
+  "tests": [
+    {
+      "name": "the bits of the letter M",
+      "args": [
+        [
+          0,
+          1,
+          0,
+          0,
+          1,
+          1,
+          0,
+          1
+        ]
+      ],
+      "expected": [
+        77
+      ]
+    },
+    {
+      "name": "two bytes",
+      "args": [
+        [
+          0,
+          1,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          0,
+          1,
+          1,
+          0,
+          1,
+          0,
+          0,
+          1
+        ]
+      ],
+      "expected": [
+        72,
+        105
+      ]
+    },
+    {
+      "name": "a leading zero byte",
+      "args": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1,
+          0,
+          1
+        ]
+      ],
+      "expected": [
+        5
+      ]
+    },
+    {
+      "name": "MEET",
+      "args": [
+        [
+          0,
+          1,
+          0,
+          0,
+          1,
+          1,
+          0,
+          1,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          1,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          1,
+          0,
+          1,
+          0,
+          1,
+          0,
+          1,
+          0,
+          0
+        ]
+      ],
+      "expected": [
+        77,
+        69,
+        69,
+        84
+      ]
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 0,
+      "output": [
+        178
+      ],
+      "why": "The bits went in backwards: the first bit is the top one, worth 128, not the lowest. Doubling the running value for each new bit puts the first bit on top."
+    },
+    {
+      "test": 0,
+      "output": [
+        4
+      ],
+      "why": "That counted the ones instead of using their places. Each bit is worth twice the one after it: 128, 64, 32 and so on."
+    }
+  ]
+}

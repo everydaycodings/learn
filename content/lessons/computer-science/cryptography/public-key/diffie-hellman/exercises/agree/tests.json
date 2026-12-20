@@ -1,0 +1,121 @@
+{
+  "title": "Both sides arrive at the same number",
+  "entry": {
+    "ts": "agree",
+    "python": "agree"
+  },
+  "hints": [
+    "Alice and Bob each send g to the power of their own secret. Then each raises what they received to the power of their own secret. modPow is already written for you.",
+    "Return four numbers in a list: Alice's public value A = g^a, Bob's public value B = g^b, then what Alice computes (B to the a) and what Bob computes (A to the b).",
+    "return [A, B, modPow(B, a, p), modPow(A, b, p)] after A = modPow(g, a, p) and B = modPow(g, b, p). Each side uses the OTHER side's public value and its OWN secret."
+  ],
+  "tests": [
+    {
+      "name": "the running example: g 5, clock 23, secrets 6 and 15",
+      "args": [
+        5,
+        23,
+        6,
+        15
+      ],
+      "expected": [
+        8,
+        19,
+        2,
+        2
+      ]
+    },
+    {
+      "name": "swap the two secrets",
+      "args": [
+        5,
+        23,
+        15,
+        6
+      ],
+      "expected": [
+        19,
+        8,
+        2,
+        2
+      ]
+    },
+    {
+      "name": "a bigger clock",
+      "args": [
+        2,
+        1019,
+        400,
+        777
+      ],
+      "expected": [
+        929,
+        550,
+        650,
+        650
+      ]
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 0,
+      "output": [
+        8,
+        19,
+        13,
+        20
+      ],
+      "why": "Each side raised its OWN public value to its own secret, so the two results differ. Alice must use Bob's public value (B to the a), and Bob must use Alice's (A to the b)."
+    },
+    {
+      "test": 1,
+      "output": [
+        19,
+        8,
+        20,
+        13
+      ],
+      "why": "Each side raised its OWN public value to its own secret, so the two results differ. Alice must use Bob's public value (B to the a), and Bob must use Alice's (A to the b)."
+    },
+    {
+      "test": 2,
+      "output": [
+        929,
+        550,
+        687,
+        138
+      ],
+      "why": "Each side raised its OWN public value to its own secret, so the two results differ. Alice must use Bob's public value (B to the a), and Bob must use Alice's (A to the b)."
+    },
+    {
+      "test": 0,
+      "output": [
+        8,
+        19,
+        20,
+        13
+      ],
+      "why": "Each side used the other person's secret. A secret never leaves its owner. Alice raises B to her own a, and Bob raises A to his own b."
+    },
+    {
+      "test": 1,
+      "output": [
+        19,
+        8,
+        13,
+        20
+      ],
+      "why": "Each side used the other person's secret. A secret never leaves its owner. Alice raises B to her own a, and Bob raises A to his own b."
+    },
+    {
+      "test": 2,
+      "output": [
+        929,
+        550,
+        138,
+        687
+      ],
+      "why": "Each side used the other person's secret. A secret never leaves its owner. Alice raises B to her own a, and Bob raises A to his own b."
+    }
+  ]
+}

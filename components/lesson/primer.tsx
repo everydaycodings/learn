@@ -6,6 +6,8 @@ const BODY: Record<PrimerId, () => Promise<{ default: ComponentType }>> = {
   "bits-and-bytes": () => import("@/content/primers/bits-and-bytes.mdx"),
   hex: () => import("@/content/primers/hex.mdx"),
   xor: () => import("@/content/primers/xor.mdx"),
+  rotate: () => import("@/content/primers/rotate.mdx"),
+  modulo: () => import("@/content/primers/modulo.mdx"),
 }
 
 /** A short explainer that opens in place, for a reader missing a basic idea. Self-contained: safe inside a Scrolly step. */

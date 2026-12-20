@@ -303,6 +303,9 @@ Corners are gently rounded and consistent: 12px for panels, code blocks, callout
 ### Subject, topic and lesson cards
 One card everywhere: a drawing on the soft subject tint, then title, summary, details and a count. Hover tints the border with the subject colour and adds the raised shadow. On a subtopic page each lesson has its own drawing (`components/subjects/lesson-motifs.tsx`, a 280×150 picture built from the shared motif classes); a lesson without one falls back to its subtopic's, topic's or subject's. Written lessons show their reading time, and unwritten ones say "Coming soon".
 
+### Learning path
+Below its subtopic cards, a topic page lists every lesson in reading order: subtopics are numbered parts with a one-line reason for coming here (`blurb` in `lib/catalog.ts`), and lessons are hairline rows counted through the topic. Completed lessons get a tick. The catalog order is the reading order: the lesson footer's previous and next links follow it across subtopics, and each lesson says which number it is. Put a new lesson after everything it relies on.
+
 ### Lesson building blocks
 `components/lesson/ui.css` also holds the shared patterns. Use them before writing new CSS.
 
@@ -350,7 +353,7 @@ The core of "Implement it yourself", where code and animation move together. `st
 - **Container:** a hairline panel at 12px radius.
 - **Tab bar:** language tabs (Python, C, Rust, Go, TypeScript) with an animated 2px blue underline on the selected tab. The choice applies to every code block and is remembered across lessons in localStorage under `learn:lang`.
 - **Actions:** Copy and Download on the right of the tab bar. They collapse to icon buttons below 48rem, and Copy shows done/fail states.
-- **Meta row (0.75rem, slate):** the filename, a verified label in blue when `npm test` has run the listing ("Checked against FIPS-197" unless the lesson sets its own), and a playground link for Go and for Rust without extra crates.
+- **Meta row (0.75rem, slate):** the filename, a verified label in blue when `npm test` has run the listing (each lesson says what was checked, such as "Checked against FIPS-197"), and a playground link for Go and for Rust without extra crates.
 - **Code pane:** line numbers at 0.85 opacity and a scroll cap of 32rem (in the Stepper, 30rem on desktop and 15rem on small screens).
 - **Per-line explanations:** a 5px blue dot marks each line that has one. Clicking the line, or pressing Enter or Space, unfolds the explanation directly under it, inside the code pane. It is never a popup, drawer or panel below the code, so the reader does not scroll away to read it. Escape or a second click closes it, and a hint under the pane says how it works.
 
@@ -403,10 +406,10 @@ Terms are inline, underlined with a dotted subject-colour line. Clicking, tappin
 
 ### How to add a lesson
 1. Add the lesson to `lib/catalog.ts` if it is not there: slug, title, summary, minutes, date, languages.
-2. Put the real computation in `lib/<subject>.ts`, with a check in `lib/__checks__/` against published test values. Add the check to the `test` script in `package.json`.
+2. Put the real computation in `lib/<subject>.ts`, with a check in `lib/__checks__/` against published test values. `npm test` runs every `*.check.ts` there.
 3. Create the content folder with `lesson.mdx`, `meta.ts` and `code/<set>.*`. Use the same `@step` names in every language. A subject without code leaves `langs` and `code` empty.
    For each exercise add `exercises/<name>/` with `starter` and `solution` in `.ts` and `.py`, an optional `prelude`, and `tests.json` (`ExerciseSpec` in `lib/lesson-types.ts`).
-4. Add each code set and its expected output to `SETS` in `lib/__checks__/listings.check.ts`. Its `LESSONS` path covers only `cryptography/symmetric`, so widen it for a lesson elsewhere.
+4. Add each code set and its expected output to `SETS` in `lib/__checks__/listings.check.ts`. Its `LESSONS` path covers only `cryptography`, so widen it for a lesson elsewhere. Name a set to run only that one: `node lib/__checks__/listings.check.ts aes`.
 5. Build the hero, figure, stepper and lab in `components/lesson/<subject>/`, using the generic parts and the shared classes.
 6. Register the lesson in `lib/lessons.ts` (`dir`, `meta`, `Hero`, `load`). Until then its card says "Coming soon".
 7. Draw its card in `components/subjects/lesson-motifs.tsx` and add it to `LESSON_ART` under the lesson's slug.

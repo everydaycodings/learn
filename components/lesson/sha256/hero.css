@@ -1,0 +1,6 @@
+.sh-hero { margin: 0; }
+.lesson .sh-hero-panel { display: grid; gap: 0.9rem; }
+.sh-hero-row { display: grid; gap: 0.4rem; }
+.sh-hero-msg { font-size: var(--t-sm); color: var(--ink); }
+.sh-hero .u-stats { grid-template-columns: minmax(0, 1fr); }
+.sh-hero .u-stats p { grid-auto-flow: column; justify-content: start; align-items: baseline; gap: 0.5rem; }

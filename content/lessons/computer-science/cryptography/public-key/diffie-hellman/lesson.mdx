@@ -1,0 +1,661 @@
+import { PaintFigure } from "@/components/lesson/dh/paint"
+import { Playground } from "@/components/lesson/dh/playground"
+import { PowerFigure, GeneratorFigure } from "@/components/lesson/dh/power-figures"
+import { DhScrolly } from "@/components/lesson/dh/scrolly"
+import { DhStepper } from "@/components/lesson/dh/stepper"
+import { MitmLab, CrackLab } from "@/components/lesson/dh/labs"
+import { ScrollyStep } from "@/components/lesson/scrolly"
+import { Predict } from "@/components/lesson/predict"
+import { CodeBlock } from "@/components/lesson/code-block"
+import { Callout } from "@/components/lesson/callout"
+import { Term } from "@/components/lesson/term"
+import { Check } from "@/components/lesson/check"
+import { Deeper } from "@/components/lesson/deeper"
+import { PullQuote } from "@/components/lesson/pull-quote"
+import { Level } from "@/components/lesson/level"
+import { Primer } from "@/components/lesson/primer"
+import { Exercise } from "@/components/lesson/exercise"
+import { ExplainBack } from "@/components/lesson/explain-back"
+import { Recap } from "@/components/lesson/recap"
+
+<Level id="idea">
+
+### Talking in a crowded room
+
+Alice and Bob want to share a secret number. The only place they can talk is a room where everyone can hear. Somewhere in that room stands Eve, short for <Term id="eavesdropper">eavesdropper</Term>. She hears every word and writes it down.
+
+If Alice says "our secret is 7", Eve has it. If they whisper, someone else is standing closer. It sounds as if the job cannot be done: how can two people end up with a number that nobody else knows, when everything they say is heard?
+
+Why would they want one? In the [AES lesson](/learn/computer-science/cryptography/symmetric/aes-rounds) a message was locked with a secret key, and the same key unlocked it, so both people needed a copy. That leaves a gap. If the only road between them is watched, how does the key get from one to the other? The [RSA lesson](/learn/computer-science/cryptography/public-key/rsa-by-hand) closed the gap one way, with a public lock that anyone can snap shut. This lesson closes it a second way, and a more common one. Alice and Bob never send the key at all. Each builds it on their own side, and the two copies come out equal.
+
+That kind of trick is called a <Term id="keyexchange">key exchange</Term>. This one is the **Diffie–Hellman key exchange**, first published by Whitfield Diffie and Martin Hellman in 1976, and nearly every secure web page you open today starts with a version of it.
+
+### Paint mixing
+
+Picture Alice and Bob each holding a pot of paint, in a room where Eve can see every pot that crosses the floor.
+
+1. They agree out loud on a **common paint**: teal. Eve hears it, and that is fine.
+2. Each picks a **secret paint** and keeps it hidden. Alice picks violet and Bob picks lime.
+3. Each mixes one part of their secret paint into one part of the teal. Alice has a teal and violet pot, Bob has a teal and lime pot.
+4. They swap the mixed pots, in the open. Eve sees both.
+5. Each pours one part of their own secret paint into the pot they received.
+
+Now both pots hold one part of each of three paints: teal, violet and lime. The order of pouring does not change a mixed colour, so the two pots are the same colour. That colour is the shared secret. Press **Next step** and pick other secret paints to see it.
+
+<PaintFigure />
+
+Look at what Eve holds at the end: the teal, and two mixed pots. To get the final colour she would need one of the two secret paints, and neither was ever sent. She cannot take the teal back out of a pot to get at the violet, because paint does not unmix.
+
+<PullQuote>Easy to mix. Far too slow to unmix.</PullQuote>
+
+### Where the paint stops being true
+
+Paint is a picture to hold in your head, and it is wrong in three places.
+
+- **Real paint can be unmixed, a little.** A lab can measure the exact colour of Alice's pot and subtract the teal they already know, which leaves the violet. Numbers need a mixing step with no way to subtract, and level 2 builds one.
+- **The result is a colour, not a key.** A real exchange ends with a very large number, and the next step turns that number into the bytes of a key. Level 4 covers this.
+- **A pot does not say who made it.** If Eve hands Bob a pot and says "this is from Alice", nothing in the paint trick lets him tell. This is the biggest weakness of the whole idea, and level 4 is where it gets fixed.
+
+### A one-way step
+
+The trick rests on one **one-way step**: something easy to do and very slow to undo. Mixing paint is one. A phone book is another. A phone book is sorted by name, so finding the number for a name takes seconds. Finding the name that goes with a number means reading the whole book.
+
+The word to notice is *slow*, not *impossible*. Eve could read the whole book. A one-way step is safe only when reading the whole book would take longer than anyone can wait. Later you will see that the number version has exactly this shape: it is easy to go one way, and nobody knows a quick way back.
+
+The picture at the top of this page uses numbers next to each paint. Those numbers are the same trick done with arithmetic on a clock, and level 2 explains them one at a time.
+
+<Check
+  question="Alice and Bob swap their mixed pots in the open. Why can Eve still not get the shared colour?"
+  options={[
+    "The pots are sealed so she cannot look at them",
+    "She would need one of the secret paints, and neither one was ever sent",
+    "She does not know the common paint",
+    "The pots are mixed again in secret afterwards",
+  ]}
+  whys={[
+    "Eve can see both pots. Everything that is sent is visible to her, and the trick works anyway.",
+    null,
+    "The common paint was agreed out loud, so she knows it.",
+    "Nothing happens in secret except choosing the secret paints. The last mix uses the pot Alice or Bob already received.",
+  ]}
+  hints={["List what Eve has: which paints did she see?", "Which paints go into the final colour?"]}
+  answer={1}
+>
+  The final colour holds all three paints, and Eve only ever sees the teal and two pots with one secret paint each. She cannot take one paint back out of a mixed pot.
+</Check>
+
+<Check
+  question="Why is the paint picture wrong for a real key exchange?"
+  options={[
+    "Real paint cannot be mixed in public",
+    "A chemist can subtract the known paint from a pot, so the mixing step can be undone, while the number version needs a step that cannot be",
+    "Real paint dries too quickly",
+    "Alice and Bob would need three pots each",
+  ]}
+  whys={[
+    "Mixing in public is the whole point, and paint can do it.",
+    null,
+    "Drying time is not part of the idea.",
+    "The number of pots is not the problem. What matters is whether the mixing can be undone.",
+  ]}
+  hints={["Think about what a lab can measure.", "Which property must the mixing step have for Eve to be stuck?"]}
+  answer={1}
+>
+  Paint mixing is easy to reverse with the right equipment. The number version replaces it with a step that is easy to do and slow to undo.
+</Check>
+
+<ExplainBack
+  prompt="In your own words: how can two people end up with the same secret when everything they send is overheard?"
+  points={[
+    "They agree on a common ingredient in public.",
+    "Each mixes in a private ingredient and sends only the mix.",
+    "Each adds their own private ingredient to the mix they received, so both end with all three.",
+    "The mixing step is one-way, so an eavesdropper cannot pull a private ingredient back out.",
+  ]}
+>
+  Alice and Bob agree on a common paint out loud. Each picks a secret paint and mixes one part of it into the common paint. They swap the mixes in the open, then each adds one part of their own secret to the mix they received. Both pots now hold the same three paints, so the colour is equal. Eve saw the common paint and two mixes, but needs a secret paint to finish, and she cannot unmix a pot. The number version works the same way, with a step that is easy to do and very slow to undo.
+</ExplainBack>
+
+</Level>
+
+<Level id="how">
+
+Level 1 used paint. This level runs the same five moves with numbers, using one set of values all the way through. (If you came straight here: Alice and Bob want a shared secret while Eve hears everything. Each mixes a private ingredient into a shared one, they swap the mixes, and each adds their own ingredient again. Mixing order does not matter, so both end up equal.)
+
+### A clock for numbers
+
+The numbers live on a clock, and you already know how a clock works. Ten hours after 9 o'clock is 7 o'clock, not 19, because the dial starts again after it passes the top. Taking what is left over after going round is called **modulo**, and the primer shows it on a dial you can move.
+
+<Primer id="modulo" />
+
+Ours is a clock of 23 hours, with the numbers 0 to 22. We call 23 the **clock** and write it p. Everything stays on the dial: 5 × 5 = 25, and 25 is one full turn plus 2, so on this clock 5 × 5 is 2.
+
+Now take the number 5, which we will call the **base** and write g. Multiply it by itself again and again, and after each multiplication keep only what is left on the dial. These are its powers: 5<sup>1</sup> is 5, and 5<sup>2</sup> is 2. Then 5<sup>3</sup> is 2 × 5 = 10, and 5<sup>4</sup> is 10 × 5 = 50, which is 4 on the dial. The sequence goes on like this:
+
+```
+5  2  10  4  20  8  17  16  11  9  22  18  21  13  19  3  15  6  7  12  14  1
+```
+
+That is 5<sup>1</sup> up to 5<sup>22</sup>, and 5<sup>23</sup> would start the same list again. Look at how the numbers jump around with no pattern you could use. That jumpiness is the one-way step. Going forward, from the exponent to the number, means multiplying. Going back, from a number such as 8 to the exponent 6, means searching this list.
+
+### Big powers without big numbers
+
+For tiny numbers you could multiply 5 by itself on paper. Real exchanges use exponents hundreds of digits long, so there are two tricks. First, take the remainder after every multiplication, so no number grows past 23 × 23. Second, do not multiply one at a time. **Square and multiply** writes the exponent in binary (a primer on binary is a click away) and squares your way up: 5, then 5<sup>2</sup>, then 5<sup>4</sup>, then 5<sup>8</sup>. Each 1 digit in the exponent says "multiply this square into the answer". The [RSA lesson](/learn/computer-science/cryptography/public-key/rsa-by-hand) uses the same tool, and shows it on a different clock.
+
+<Primer id="bits-and-bytes" />
+
+Take Bob's exponent, 15. In binary it is 1111, which means 8 + 4 + 2 + 1. So 5<sup>15</sup> is 5<sup>8</sup> × 5<sup>4</sup> × 5<sup>2</sup> × 5. Move the sliders to see other powers. The shaded rows are the digits that are 1.
+
+<PowerFigure />
+
+<Predict
+  answer="3"
+  hint="15 is 1111 in binary, four digits. Starting from 5, how many times do you square to reach 5 to the 8th?"
+  why={<>The squares go 5, then 5<sup>2</sup>, 5<sup>4</sup> and 5<sup>8</sup>, so three squarings. Then four multiplications join the four rows marked yes (the first just starts the answer from 1). Seven steps in all, where multiplying one at a time would take 14. For a 2048-bit exponent it is about 2047 squarings, where one at a time would take a count that is itself 617 digits long.</>}
+  choices={[{ value: "14", label: "14" }, { value: "4", label: "4" }, { value: "3", label: "3" }, { value: "15", label: "15" }]}
+>
+  How many squarings does 5<sup>15</sup> mod 23 need with square and multiply?
+</Predict>
+
+### The exchange, step by step
+
+Here is the whole exchange with our numbers. In the paint version the common paint was teal. Here it is the pair of numbers 23 and 5. A secret paint becomes a secret **exponent**, the small raised number. Mixing a secret into the common paint becomes raising the base to that power. Scroll through the steps. The figure on the right grows with each one.
+
+<div className="l-wide">
+<DhScrolly>
+
+<ScrollyStep show="setup">
+
+**Agree in public.** Alice and Bob choose a clock, p = 23, and a base, g = 5. Everyone may know them, Eve included. This is the common paint. Real systems fix these values in a standard so nobody has to choose them at the time.
+
+</ScrollyStep>
+
+<ScrollyStep show="secrets">
+
+**Each picks a secret.** Alice picks a = 6 and Bob picks b = 15. These are the secret paints. Each keeps their number to themselves and never sends it. Any whole number from 1 to 22 would do.
+
+</ScrollyStep>
+
+<ScrollyStep show="send">
+
+**Each mixes and sends.** Alice sends A = 5<sup>6</sup> mod 23. Bob sends B = 5<sup>15</sup> mod 23. These are the mixed pots.
+
+<Predict
+  answer="8"
+  hint="5 to the 6th is 15625. Divide that by 23 and look at what is left over."
+  why={<>5<sup>6</sup> = 15625, and 23 × 679 = 15617, so the remainder is 15625 − 15617 = 8. Alice sends 8. Bob works out 5<sup>15</sup> = 30517578125 the same way, and sends 19.</>}
+  choices={[{ value: "6", label: "6" }, { value: "8", label: "8" }, { value: "15", label: "15" }, { value: "19", label: "19" }]}
+>
+  What does Alice send?
+</Predict>
+
+Now Eve knows 23, 5, 8 and 19. She does not know 6 or 15.
+
+</ScrollyStep>
+
+<ScrollyStep show="combine">
+
+**Each adds their own secret.** Alice takes Bob's 19 and raises it to her own secret: 19<sup>6</sup> mod 23. Bob takes Alice's 8 and raises it to his: 8<sup>15</sup> mod 23. This is pouring in the last part of paint.
+
+<Predict
+  answer="2"
+  hint="You do not need to calculate. Alice's answer is 2, and the two sides are supposed to agree."
+  why={<>19<sup>6</sup> = 47045881, which leaves 2 on the clock of 23. Bob gets 8<sup>15</sup> = 35184372088832, which also leaves 2. They agree, and the next sections show why this must happen.</>}
+  choices={[{ value: "2", label: "2" }, { value: "8", label: "8" }, { value: "15", label: "15" }, { value: "19", label: "19" }]}
+>
+  Alice gets 2 from 19<sup>6</sup> mod 23. What does Bob get from 8<sup>15</sup> mod 23?
+</Predict>
+
+</ScrollyStep>
+
+<ScrollyStep show="same">
+
+**Same number, never sent.** Both sides hold 2. This is the shared secret. The number 2 never crossed the room, and nothing Eve heard lets her compute it without a or b. In real use the number is far larger and is then turned into a key (level 4).
+
+</ScrollyStep>
+
+</DhScrolly>
+</div>
+
+### Pick your own secrets
+
+Now change the secrets and watch both sides. The panel at the bottom is the eavesdropper. It shows only what she can see. Try these in order. Move a slider and watch the shared number change on both sides at once. Swap the two secrets and see that the answer does not move. Then set a secret to 22, and read the warning.
+
+<Playground />
+
+### Why both land on the same number
+
+Alice computed (5<sup>15</sup>)<sup>6</sup> in disguise, and Bob computed (5<sup>6</sup>)<sup>15</sup>. A power of a power multiplies the exponents: raising 5 to the 15th and then to the 6th is raising 5 to the power 15 × 6. Raising 5 to the 6th and then to the 15th is 6 × 15. Both are 5<sup>90</sup>, because multiplication does not care about order. That is the whole reason it works, and it is the paint rule again: the order of mixing never matters.
+
+Taking the remainder along the way changes nothing, for the same reason as before. Each side takes remainders after every multiplication and still arrives on the same spot of the dial.
+
+<Deeper title="But 5 to the 90th is huge. What does it come to on the clock?">
+
+The powers of 5 on this clock repeat every 22 steps (the last number in the list above is 1, at 5<sup>22</sup>). So 5<sup>22</sup> is 1, 5<sup>44</sup> is 1 and 5<sup>88</sup> is 1. Then 5<sup>90</sup> = 5<sup>88</sup> × 5<sup>2</sup> = 1 × 5<sup>2</sup>, which is 25, which is 2 on the dial. That is the shared secret, and it is why exponents behave as if they live on a second clock, of size 22 here.
+
+</Deeper>
+
+<Check
+  question="Alice's secret is 6 and Bob's is 15. Which exponent do both sides really raise 5 to?"
+  options={["6 + 15 = 21", "6 × 15 = 90", "15", "6"]}
+  whys={[
+    "Adding the exponents would be what you get by multiplying the two public values together. Raising a power to a power multiplies the exponents instead.",
+    null,
+    "That is only Bob's own secret. Alice's side also uses her 6.",
+    "That is only Alice's own secret. Bob's side also uses his 15.",
+  ]}
+  hints={["Alice raises Bob's number, which is already 5 to the 15, to the power 6.", "A power of a power multiplies the exponents."]}
+  answer={1}
+>
+  Alice raises 5<sup>15</sup> to the 6th and Bob raises 5<sup>6</sup> to the 15th, so both compute 5<sup>6 × 15</sup> = 5<sup>90</sup>.
+</Check>
+
+### Generators, and a bad choice of base
+
+The base cannot be any number. Move the slider and watch where the powers go. A circle of 22 numbers shows which ones the powers of g land on.
+
+<GeneratorFigure />
+
+A **generator** is a base whose powers visit every number from 1 to 22 before they repeat. For the clock of 23 there are 10 of them: 5, 7, 10, 11, 14, 15, 17, 19, 20 and 21. Our base 5 is one. A base such as 2 is not: its powers repeat after only 11 steps, so a public value can only be one of 11 numbers, and secrets 6 and 17 give the same public value. That halves Eve's search, and the shared secret can only be one of 11 numbers too.
+
+A very bad base is far worse. With g = 22 (which is −1 on this clock), the powers swing between 22 and 1 forever, so every public value is one of two numbers.
+
+<Predict
+  answer="2"
+  hint="Try 22 to the 1st, 2nd and 3rd on the clock of 23. What comes up?"
+  why={<>22 × 22 = 484 = 21 × 23 + 1, so 22<sup>2</sup> is 1. The powers go 22, 1, 22, 1, and so on. Whatever Alice picks, her public value is 1 or 22, so Eve needs at most two guesses. A generator keeps the number of possible public values as large as it can be.</>}
+  choices={[{ value: "1", label: "1" }, { value: "2", label: "2" }, { value: "11", label: "11" }, { value: "22", label: "22" }]}
+>
+  With the base g = 22 on the clock of 23, how many different public values can Alice's secret give?
+</Predict>
+
+So a real standard picks both the clock and the base for you, and lets everyone check they are sound (level 4).
+
+<Deeper title="Is a full generator really the best choice? Not quite.">
+
+A base that visits all 22 numbers leaks one small fact. Take Alice's public 8 and raise it to the power 11, which is half of 22: 8<sup>11</sup> mod 23 is 1. For the base 5, that happens exactly when the secret is even. So Eve already knows that Alice's secret is even, without any search. Bob's 19 gives 22 and not 1, so his is odd.
+
+Real standards avoid this. They choose a clock p where half of p − 1 is also a prime, and a base that visits only that half. On our clock the half is 11, which is prime, and the base 2 visits exactly 11 numbers. Test any public value made from 2 and you always get 1, so it tells Eve nothing. RFC 7919 does this with its huge clocks, and its base is 2. On those, half of the numbers is still far too many to search. What matters is that the number of steps before the powers repeat is huge and prime, or has a huge prime factor. A base such as 22, which visits two numbers, is bad on a clock of any size.
+
+</Deeper>
+
+### The discrete logarithm
+
+Eve's job has a name. She has 8 and wants the exponent that made it. Finding the exponent of a power is called taking a **logarithm**, and doing it on a clock is called the <Term id="discretelog">discrete logarithm</Term> problem. ("Discrete" only means the numbers come in whole steps.) With our tiny clock she can do it by trying each power in turn:
+
+```
+5^1 = 5
+5^2 = 2
+5^3 = 10
+5^4 = 4
+5^5 = 20
+5^6 = 8     found: Alice's secret is 6
+```
+
+Six tries. She does the same for 19 and finds 15 after 15 tries. On a clock of 23 that is nothing, and that is why this lesson's numbers are for learning only. The security comes from a clock with hundreds of digits, where the list is longer than anything could ever be searched. The break-it lab at the end makes the clock grow until you can feel it.
+
+<Check
+  question="Eve knows 23, 5, 8 and 19. What stops her from computing the shared secret straight away?"
+  options={[
+    "She cannot multiply numbers on a clock",
+    "She needs a or b, and getting either means undoing a power on a clock, which means searching",
+    "She does not know the clock",
+    "The shared secret is sent in a sealed pot",
+  ]}
+  whys={[
+    "Anyone can multiply on a clock. The difficulty is going backwards.",
+    null,
+    "The clock, 23, is public.",
+    "Nothing is sealed. The shared secret is never sent at all.",
+  ]}
+  hints={["Which numbers did Eve never see?", "What would she have to do to find 6 from 8?"]}
+  answer={1}
+>
+  The shared secret is 8<sup>15</sup> or 19<sup>6</sup>, which needs one of the two secret exponents. Finding an exponent from the result is the discrete logarithm problem.
+</Check>
+
+<Check
+  question="Which of these is the best base for a clock of 23?"
+  options={["22, because it is the biggest", "1, because it is the simplest", "5, because its powers visit all 22 numbers", "Any base works equally well"]}
+  whys={[
+    "The powers of 22 swing between 22 and 1, so there are only two possible public values.",
+    "Every power of 1 is 1, so the public value is always 1.",
+    null,
+    "Bases such as 1 and 22 allow only one or two public values, so there is almost nothing to search.",
+  ]}
+  hints={["Look at the figure for a base such as 1 or 22.", "How many different numbers do its powers visit?"]}
+  answer={2}
+>
+  A generator such as 5 reaches every number from 1 to 22, so Eve has the longest list to search. The figure showed what happens with a base that does not.
+</Check>
+
+<ExplainBack
+  prompt="Walk through the exchange with p = 23 and g = 5, and say why both sides get the same number."
+  points={[
+    "The clock 23 and the base 5 are public; each side keeps a secret exponent (6 and 15).",
+    "Each sends 5 to the power of its secret, mod 23: 8 and 19.",
+    "Each raises the other's value to its own secret, and both are 5 to the power 6 × 15.",
+    "Eve must find an exponent from a result, the discrete logarithm, which means searching.",
+  ]}
+>
+  We agree on a clock of 23 and a base of 5, in public. I keep 6 and Bob keeps 15. I send 5<sup>6</sup> mod 23, which is 8, and he sends 5<sup>15</sup> mod 23, which is 19. I raise his 19 to my 6, and he raises my 8 to his 15. Both of us are computing 5 to the power 6 × 15, so both get 2. Eve saw 23, 5, 8 and 19. To get 2 she needs 6 or 15, and finding an exponent from a result means trying the powers one by one. On a clock of 23 that is easy, which is why real clocks have hundreds of digits.
+</ExplainBack>
+
+</Level>
+
+<Level id="build">
+
+You know the steps. (If you skipped ahead: both people raise a public base to a secret exponent on a clock of p, swap the results, and raise what they received to their own secret. Both land on the same number, and an eavesdropper must undo a power on a clock to find it.) Writing them yourself is the surest way to know them. Below are seven small exercises. They run in this page, in TypeScript or Python, and are checked against the numbers from this lesson. Each one gives you the functions you wrote before, so you can start anywhere. Hints go from small to large, and the solution is always there.
+
+### Step by step
+
+The first function is what each side sends. The power function is already written for you, so this is one line.
+
+<Exercise data={props.exercises["public-value"]}>Return the number a person sends in public: the base to the power of their secret, on the clock. With 5, 6 and 23 the answer is 8.</Exercise>
+
+Now write the power function yourself. This is the one place where the numbers would explode if you did not reduce as you go.
+
+<Exercise data={props.exercises["mod-pow"]}>Return base to the power exp, after taking the remainder when dividing by p. Use square and multiply and never build the huge power. Example: 5 to the 15th on a clock of 23 is 19.</Exercise>
+
+Next, the whole exchange in one function. It returns the two public values and what each side computes, so you can see that the last two match.
+
+<Exercise data={props.exercises["agree"]}>Return [A, B, aliceResult, bobResult]. For g = 5, p = 23, a = 6, b = 15 the answer is [8, 19, 2, 2].</Exercise>
+
+Then the generators. First, how long a base takes before its powers come back to 1. This is called the order of the base.
+
+<Exercise data={props.exercises["order"]}>Count how many steps it takes for the powers of g to return to 1. For 5 on a clock of 23 it is 22, and for 2 it is only 11.</Exercise>
+
+A base is a generator when its order is as large as it can be.
+
+<Exercise data={props.exercises["is-generator"]}>Return true when the powers of g visit every number from 1 to p − 1. The function order is given.</Exercise>
+
+Now Eve's side. This is the discrete logarithm by brute force, and it is slow on purpose.
+
+<Exercise data={props.exercises["discrete-log"]}>Find the smallest x from 1 up with g to the power x equal to the target, or return −1. For 5, 8 and 23 the answer is 6.</Exercise>
+
+Last, a defence. Before using a public value from someone else, check that it is a number you can accept.
+
+<Exercise data={props.exercises["check-public"]}>Return true when v is from 2 to p − 2. A value of 0, 1 or p − 1 would make the shared secret one of a very few numbers, and a value of p or more is not on the clock.</Exercise>
+
+### See it run
+
+Below is a complete exchange in five languages, kept as small as possible. The stepper runs it on our example. Press play or use the arrow keys, and each step highlights the lines that do it, next to the numbers they produce. Change the two secrets to try your own.
+
+<div className="l-wide">
+  <DhStepper listings={props.code.dh} />
+</div>
+
+All five listings were compiled or run for this lesson, and each prints `A=8 B=19`, then `alice=2 bob=2`, then `eve found a = 6`. If your own version prints those three lines, it is correct.
+
+### The full listing
+
+<div className="l-wide">
+  <CodeBlock listings={props.code.dh} checkedLabel="Run here: A=8 B=19, both sides get 2, Eve needs 6 tries" />
+</div>
+
+<Callout kind="pitfall" title="Where first versions go wrong">
+  The most common slip is raising a side's own public value to its own secret, which gives a different number on each side. Each side must use the OTHER side's public value and its OWN secret. Next is computing the power first and taking the remainder at the end: it works for 5<sup>6</sup> and silently breaks, or runs out of memory, for a real exponent. Finally, remember that p must be prime for these properties to hold, and that the base must take many steps before its powers repeat, or the public values shrink to a few.
+</Callout>
+
+<Check
+  question="Alice's side gives 2 but Bob's gives 13. What is the most likely mistake?"
+  options={[
+    "The clock is too small",
+    "One side raised its own public value to its own secret, instead of the other side's public value",
+    "The base is a generator",
+    "The secrets are too large",
+  ]}
+  whys={[
+    "A small clock still gives equal answers on both sides.",
+    null,
+    "A generator is the right choice and does not cause a mismatch.",
+    "A large secret still gives equal answers, as long as you take remainders as you go.",
+  ]}
+  hints={["Which public value should Alice raise to her secret?", "Check which variable each side passes into the power function."]}
+  answer={1}
+>
+  Each side must combine what it received with what it kept: the other side&apos;s public value and its own secret. Mix them up and the two answers drift apart.
+</Check>
+
+<Callout kind="security" title="Do not ship your own Diffie–Hellman">
+  This is a classroom version. The clock is tiny, so it falls to the search above in an instant. Your code does not check the public value it receives. It takes the power with a loop whose time can depend on the secret. It keeps the shared secret as a number, where a real system feeds it through a key derivation function. And nothing proves who sent what. The next level shows the real library calls, and what each of those jobs involves.
+</Callout>
+
+</Level>
+
+<Level id="expert">
+
+This level stands alone. A quick refresher if you came straight here. In a Diffie–Hellman key exchange, two people each keep a secret number and send a public value made from it, in a way that is easy to compute and very slow to undo. Each then combines the other's public value with their own secret and gets the same shared number, while an eavesdropper who sees both public values cannot. A *clock* of size p is the range 0 to p − 1 that numbers wrap around after arithmetic, and the *base* g is the public number that gets raised to powers.
+
+### Use it in real code: X25519
+
+You will not write a power function in production. You will call a library, and today the usual choice is **X25519**. It is the same exchange, done with points on a curve instead of numbers on a clock. The [elliptic curves lesson](/learn/computer-science/cryptography/public-key/elliptic-curves) shows how that works. All you need here is what comes out: each side makes a secret of 32 random bytes and a public value of 32 bytes, and X25519 is specified in RFC 7748 (a Request for Comments, the numbered documents that define internet standards). The keys are tiny next to the 3072 bits a clock-based exchange needs for similar strength, and the arithmetic is fast.
+
+Every listing below does the same four things, in the same order.
+
+<div className="l-wide">
+  <CodeBlock listings={props.code.x25519} checkedLabel="Run here: both sides agree, one derived key, a hostile value is rejected" />
+</div>
+
+1. **Generate.** Each side makes a fresh secret from the operating system's random generator, then takes the public value from it. A public value is 32 bytes and is the only thing sent.
+2. **Exchange.** Each side passes the other's 32 bytes and its own secret to the library and gets 32 bytes back. The two results are equal. They are the shared secret.
+3. **Derive.** The 32 shared bytes go through a key derivation function, and what comes out is the key.
+4. **Reject.** A hostile public value is refused.
+
+Steps 3 and 4 are where real code goes wrong, and each gets its own section.
+
+### Never use the shared secret as a key
+
+The shared secret is not a key yet. It is a number with structure: it is a position on a curve, not 32 uniformly random bytes. It does not say what it is for, so if the same exchange fed two things, such as a key for each direction of a conversation, both would get the same key. And it does not record who agreed on it.
+
+The fix is a <Term id="kdf">key derivation function</Term>. The usual one is HKDF (HMAC-based key derivation function), which takes the shared secret plus a label that says what the key is for, and gives out as many independent keys as you ask for. RFC 7748 itself says to feed a key derivation function the shared secret and both public values, which is what the listing does: the label and both public values go in as the `info`. That ties the key to this exact exchange. How HKDF works inside is the subject of the [key derivation lesson](/learn/computer-science/cryptography/keys/key-derivation).
+
+<Callout kind="security" title="Raw shared secrets are not keys">
+  Pass the output of the exchange through HKDF (or another key derivation function) every time, with a label and both public values, and use the result as the key. Do not feed the raw bytes to AES, and do not hash them yourself in some ad hoc way.
+</Callout>
+
+### Reject bad public keys
+
+Remember the exercise that refused 0, 1 and p − 1. On our clock, a public value of 1 forces the shared secret to be 1, and a public value of 22 forces it to be 1 or 22, whatever the other person's secret. An attacker who sends such a value to a server picks the outcome. For a clock-based exchange the standard rule is to accept only values with 1 < Y < p − 1, and RFC 7919 (the standard for named groups in TLS) says peers MUST check it.
+
+On a curve the same problem exists, with a longer list. Curve25519 has a handful of public values of small order, among them 32 zero bytes, the number 1 and a few larger values. Each of them makes the shared secret the same fixed value, all zeros, whatever your secret is. The check that catches them is simply: **is the result all zeros?** RFC 7748 says an implementation MAY check for it. The current TLS 1.3 standard, RFC 9846, says it MUST.
+
+Libraries differ in what they do for you. Python's `cryptography` package, Go, Node and OpenSSL all fail the exchange when the result is all zeros, and the listing shows each one doing so. The Rust library returns the result and gives you a method to ask whether it was usable, and you must ask. If you ever use a library that does neither, compare the result with zero yourself and abort.
+
+<Callout kind="pitfall" title="Check what you are handed">
+  Never assume a public value from a stranger is honest. If your library does not reject the all-zero result for you, do it yourself, and never carry on with a result you did not check.
+</Callout>
+
+### The man in the middle
+
+There is one thing the exchange does not do: it does not tell you who you are talking to. Think back to the paint. If Eve hands Bob a pot and says "this is from Alice", he cannot tell.
+
+Suppose Mallory sits between them. She is not only listening: she can catch every message and send her own. She swaps Alice's public value for her own, and Bob's public value for her own. Alice finishes an exchange with Mallory and thinks it was with Bob. Bob finishes one with Mallory and thinks it was with Alice. Mallory now holds a key for each side. She decrypts what Alice sends, reads it, changes it if she likes, and encrypts it again for Bob. Both of them see a working, encrypted connection, and neither notices anything. This is the **man in the middle** attack (<Term id="mitm">man in the middle</Term>), and the lab below lets you play her.
+
+Diffie–Hellman alone cannot stop it. The cure is **authentication**: each side must be able to check that the public value it received really came from the person it believes. In practice one side (a web server) signs its public value with a long-term private key, and the other side checks the signature with a public key it can trust. That is exactly the job of a [digital signature](/learn/computer-science/cryptography/signatures/digital-signatures), and the link between a public key and a website's name is the job of [certificates](/learn/computer-science/cryptography/signatures/certificates). The exchange makes a secret nobody else can read. The signature makes sure it is shared with the right person.
+
+<PullQuote>A key exchange makes a secret. A signature says who it is shared with.</PullQuote>
+
+### Fresh keys every time
+
+In the listing the secret was made by `generate()` for one exchange. Such a key is called <Term id="ephemeral">ephemeral</Term>, which means it lasts a short while and is then thrown away. Both sides make a new one for every connection, and delete it when the exchange is done.
+
+That is what gives <Term id="fs">forward secrecy</Term>. Suppose, years from now, an attacker steals a server's long-term private key. If the server had used that key itself to decrypt each session's key, every recorded session could now be opened. With ephemeral keys, the long-term key only signs. Each session's secret existed only in memory and was deleted, so the recordings cannot be opened. The key that was stolen was never the one that locked them.
+
+The two common names say the same thing. **DHE** is Diffie–Hellman with ephemeral keys on a clock, and **ECDHE** is the same on a curve. The E is for ephemeral. Signal's messaging goes further and changes the key again for every message: the [double ratchet lesson](/learn/computer-science/cryptography/protocols/double-ratchet) shows how.
+
+### How TLS 1.3 uses it
+
+TLS (Transport Layer Security) is the protocol behind the padlock in your browser. Its current version, 1.3, is specified in RFC 9846 (which replaced RFC 8446). The key exchange sits at the start of every connection:
+
+1. The client's first message, the ClientHello, carries one or more **key shares**: public values for the groups it is willing to use, such as X25519.
+2. The server picks one and answers in its ServerHello with its own ephemeral public value in the same group.
+3. Both sides compute the shared secret, and feed it into HKDF as the first input to a chain of derived keys. Everything after the ServerHello is encrypted.
+4. The server then proves who it is: it sends its certificate, and a CertificateVerify message that is a signature over the whole handshake. A final Finished message in each direction confirms both sides derived the same keys.
+
+TLS 1.3 removed static RSA and static Diffie–Hellman suites, so every full handshake that uses a public-key exchange has forward secrecy. It also removed custom DHE groups: a clock-based exchange must use one of the named groups (ffdhe2048 up to ffdhe8192), and a server can no longer invent its own. The one exception is a connection resumed with a pre-shared key and no new key shares, which RFC 9846 says gives up forward secrecy for the application data.
+
+### How big should the clock be
+
+On our clock, Eve needed 6 tries. The size of the clock sets the work, and the figures people quote are measured in bits.
+
+- **A clock of 2048 bits** (the named group ffdhe2048) has public values of 256 bytes. RFC 7919 estimates its strength as equal to a 103-bit symmetric key.
+- **A clock of 3072 bits** (ffdhe3072) is estimated at 125 bits.
+- **X25519** has public values of 32 bytes, and RFC 7748 puts its security level slightly below 128 bits.
+
+Why do clocks need thousands of bits when the lab below shows work doubling with each bit? Because Eve does not have to try every power. There are smarter searches that do much better than trying everything, and the best known (the number field sieve) makes a clock-based exchange weaker than its size suggests. A curve has no search that clever known, so 256 bits is enough there.
+
+The famous failure is **Logjam** (<Term id="logjam">Logjam</Term>), published in 2015. Many servers shared the same few primes for the clock. Most of the number field sieve's work depends only on the prime, so an attacker can do that heavy part once, ahead of time, and then break each new exchange quickly. The researchers did this for the most common 512-bit prime, and showed that a man in the middle could trick vulnerable TLS servers into using 512-bit "export grade" parameters. They estimated that an academic team could break a 768-bit prime and that a nation-state could break a 1024-bit one, and that breaking the single most common 1024-bit prime would let them listen in on about 18% of the top million HTTPS sites. The lessons are the ones in this section: use named groups of at least 2048 bits, or X25519, and do not let a client be talked down to something weaker.
+
+### Quantum computers, and the hybrid
+
+Everything here rests on the discrete logarithm being slow. A large enough quantum computer would make it fast, for clocks and for curves alike, using Shor's algorithm. RFC 7748 says plainly that large quantum computers, if built, would break both of its curves. No such computer exists today. The reason to act now is that an attacker can record an encrypted connection today and open it in the future, when the machine exists. NIST's transition report (NIST IR 8547, October 2026) puts a date on it: finite-field and elliptic-curve Diffie–Hellman are deprecated after 2030 and disallowed after 2035, and US federal high-value systems must move their key establishment to quantum-resistant schemes by 31 December 2030.
+
+The defence is a new kind of key exchange built on different mathematics. One of them, ML-KEM, is built on noisy equations rather than powers, and the [lattice keys lesson](/learn/computer-science/cryptography/post-quantum/lattice-keys) builds it. It is new, though, and new maths gets less scrutiny than discrete logs have had. So TLS uses both together, a **hybrid**: **X25519MLKEM768**, defined in RFC 10024, runs ML-KEM-768 and X25519 side by side, and joins the two shared secrets into one 64-byte secret. An attacker has to break both to read the connection. The client's key share is 1216 bytes (1184 for ML-KEM and 32 for X25519) and the server's is 1120, much larger than 32, which is the cost of the quantum-safe part. The RFC lists it as widely deployed and recommended.
+
+<Check
+  question="You carry out an X25519 exchange and use the 32-byte result directly as an AES key. What should you have done?"
+  options={[
+    "Nothing, X25519 output is a perfect key",
+    "Run it through HKDF with a label and both public values, and use that output as the key",
+    "Hash it three times",
+    "Send it to the other side to confirm it",
+  ]}
+  whys={[
+    "The output is a curve coordinate, not uniform random bytes, it has no label and it is the same for any use.",
+    null,
+    "Repeated hashing is not a key derivation function and adds nothing. Use HKDF.",
+    "The shared secret must never be sent. Confirm the keys with a message that is authenticated under the derived key instead.",
+  ]}
+  hints={["What does a key derivation function take as input besides the secret?", "RFC 7748 names the three things to include."]}
+  answer={1}
+>
+  Feed the shared secret and both public values, with a label for the purpose, to HKDF and use its output as the key. That ties the key to this exchange and this use.
+</Check>
+
+<Check
+  question="Why does an ephemeral exchange give forward secrecy?"
+  options={[
+    "The key is longer",
+    "Each session's secret is deleted after use, so stealing the server's long-term key later does not open recorded sessions",
+    "The server never signs anything",
+    "The public values are hidden",
+  ]}
+  whys={[
+    "Length is not the point. A long-lived key of any length can leak.",
+    null,
+    "The server does sign, which is what authenticates it. Signing does not unlock sessions.",
+    "Public values are visible to everyone. The protection comes from the secrets being thrown away.",
+  ]}
+  hints={["Think about what an attacker has years later.", "Where does the long-term key get used in the exchange?"]}
+  answer={1}
+>
+  The long-term key only signs. The secrets that locked each session were temporary and deleted, so nothing stored can reopen the recordings.
+</Check>
+
+### Try to break it
+
+Two attacks, each as a lab. First be Mallory. Move her secret to see that Alice and Bob end up with different keys while each believes it is shared with the other. Then tick the box that makes them sign their public values, and watch the swap stop working.
+
+<MitmLab />
+
+Second, play Eve against a growing clock. Start with 8 bits. Then try 12, 16, 20 and 26, pressing the button each time, and watch the bars. Each extra bit doubles the number of powers to try. At 8 bits Eve needs 125 tries. At 16 she needs 32,760. At 26 she needs 33,554,429, and your device shows how long that takes. A real clock has 2048 bits, which is a number of 617 digits, and a search that long has more tries than there are atoms to count with.
+
+<CrackLab />
+
+That doubling is the whole point of the one-way step. The clock only needs to be a little bigger for the work to move out of reach, and the real attacks, as the section above says, are cleverer than this one, so real clocks are far larger.
+
+### Interview questions
+
+Questions people really get asked, each with a short answer to compare yours against. Try answering out loud first, then open it.
+
+<Deeper title="What problem does Diffie–Hellman solve, and what does it not solve?">
+
+It lets two parties who share nothing beforehand agree on a secret over a channel that anyone can read. It does not tell either party who the other one is, so on its own it is open to a man in the middle. It needs authentication on top, usually a signature checked against a certificate.
+
+</Deeper>
+
+<Deeper title="Walk me through the exchange with numbers.">
+
+With the clock 23 and base 5, Alice keeps 6 and Bob keeps 15. Alice sends 5<sup>6</sup> mod 23 = 8, Bob sends 5<sup>15</sup> mod 23 = 19. Alice computes 19<sup>6</sup> mod 23 and Bob computes 8<sup>15</sup> mod 23. Both equal 5<sup>90</sup> mod 23 = 2. An eavesdropper has 23, 5, 8 and 19 only.
+
+</Deeper>
+
+<Deeper title="What is the discrete logarithm problem, and why does the exchange depend on it?">
+
+Given g, p and a value g<sup>x</sup> mod p, find x. The exchange is safe only if finding x is infeasible, because x is the secret from which the shared value is made. On a 23-hour clock it takes at most 22 tries. On a 2048-bit clock even the best known algorithms are far out of reach, and on a quantum computer Shor's algorithm would make it fast.
+
+</Deeper>
+
+<Deeper title="Why should you never use the raw shared secret as a key?">
+
+It is a number with structure and not uniform random bytes, it carries no label for what it is used for, and it is not tied to the two public values. Run it through a key derivation function such as HKDF with a label and both public values, and use the output.
+
+</Deeper>
+
+<Deeper title="How do you stop a man in the middle?">
+
+Authenticate the public values. One side, usually the server, signs its public value (or the whole handshake) with a long-term key, and the other side verifies it against a public key it trusts, for example through a certificate. Mallory can swap the public values but cannot produce a valid signature for them.
+
+</Deeper>
+
+<Deeper title="What are ephemeral keys, and what is forward secrecy?">
+
+Ephemeral keys are made for one exchange and deleted afterwards. Forward secrecy means that if a long-term key is stolen later, past sessions stay closed, because their secrets no longer exist. TLS 1.3 gives every full public-key handshake this property by removing static key exchange.
+
+</Deeper>
+
+<Deeper title="Why is a public value of 0, 1 or p − 1 a problem, and what is the check?">
+
+A value of 1 forces the shared secret to be 1, and p − 1 forces it to be 1 or p − 1, whatever the other party's secret is, so an attacker can choose the outcome. For clock-based groups, accept only 1 < Y < p − 1. For X25519, small-order points make the output all zeros, so abort if it is all zeros.
+
+</Deeper>
+
+<Deeper title="Why do clock-based groups need 2048 bits when X25519 needs 256?">
+
+Clock-based groups face the number field sieve, a sub-exponential attack, so they need thousands of bits for about 103 to 125 bits of strength (RFC 7919 gives 103 for 2048 and 125 for 3072). Curve groups have no known attack that clever, so a 255-bit curve is slightly under 128 bits (RFC 7748). Logjam showed that reusing one common prime lets an attacker pay the heavy cost once.
+
+</Deeper>
+
+<Deeper title="What is X25519MLKEM768 and why combine two exchanges?">
+
+It is a hybrid group in TLS 1.3. The client sends an ML-KEM-768 key (1184 bytes) and an X25519 public value (32 bytes), the server answers with an ML-KEM ciphertext and its own X25519 value, and the two shared secrets are joined into one 64-byte secret. ML-KEM resists quantum computers but is newer. X25519 is well tested but would fall to one. Together an attacker must break both.
+
+</Deeper>
+
+<Recap title="Diffie–Hellman on one page">
+
+#### The idea
+
+- Two people agree on a secret number in public. Each mixes a private ingredient into a shared one, they swap the mixes, and each adds their own again.
+- It works because mixing order does not matter, and because the mixing step is easy to do and very slow to undo.
+
+#### The numbers (our example)
+
+- Clock p = 23, base g = 5, secrets a = 6 and b = 15.
+- Alice sends 5<sup>6</sup> mod 23 = 8. Bob sends 5<sup>15</sup> mod 23 = 19.
+- Both get 5<sup>90</sup> mod 23 = 2, and Eve has only 23, 5, 8 and 19.
+
+#### The tools
+
+- Square and multiply for big powers on a clock.
+- The powers of the base must take a huge number of steps to repeat, or the public values collapse into a few. A generator takes the most. Real standards use a base that visits a prime-sized half.
+- The discrete logarithm is what an attacker must solve. Brute force doubles with each added bit.
+
+#### In real code
+
+- Use X25519 from a library, with fresh keys for every exchange.
+- Derive the key with HKDF, using a label and both public values.
+- Reject bad public values: 1 < Y < p − 1 for clocks, an all-zero result for X25519.
+- Authenticate the exchange with a signature, or a man in the middle wins.
+- For long-lived secrets use the hybrid X25519MLKEM768, because a quantum computer breaks the discrete log.
+
+</Recap>
+
+</Level>
+
+## What's next
+
+Diffie–Hellman agrees on a secret with powers on a clock. The same trick works on the points of a curve, with keys a twelfth of the size, and that is the lesson on [elliptic curves](/learn/computer-science/cryptography/public-key/elliptic-curves). To stop a man in the middle you need signatures, which come after that, in [digital signatures](/learn/computer-science/cryptography/signatures/digital-signatures).
+
+One challenge before you go. Take the clock 31 and the base 3. Before you run anything, write down whether 3 is a generator for 31, and how many different public values Alice could send. Then check with your `order` and `isGenerator` functions, and use `discreteLog` to find the secret behind a public value of your choice. If your answer for the number of public values was the order of 3, you understood the lesson.

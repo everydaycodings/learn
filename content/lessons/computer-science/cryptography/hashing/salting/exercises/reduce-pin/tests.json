@@ -1,0 +1,68 @@
+{
+  "title": "Reduce a hash back to a PIN",
+  "entry": {
+    "ts": "reducePin",
+    "python": "reduce_pin"
+  },
+  "hints": [
+    "A hash is a long number written in hex, and a PIN is a number from 0 to 9999. Take the first 8 hex characters of the hash (32 bits) as a number: parseInt(text, 16) in TypeScript, int(text, 16) in Python.",
+    "Add the column number, then take the remainder after dividing by 10000, which is the clock idea from the modulo primer: % 10000.",
+    "A PIN is always four characters, so pad the number on the left with zeros: String(n).padStart(4, \"0\") in TypeScript, str(n).zfill(4) in Python."
+  ],
+  "tests": [
+    {
+      "name": "from 4200 to 3380 (column 0)",
+      "args": [
+        "be5220c4102d65865bde1ef9740d3d2093a02192e5773c56f23e27d917f17958",
+        0
+      ],
+      "expected": "3380"
+    },
+    {
+      "name": "the column number changes the answer",
+      "args": [
+        "be5220c4102d65865bde1ef9740d3d2093a02192e5773c56f23e27d917f17958",
+        1
+      ],
+      "expected": "3381"
+    },
+    {
+      "name": "small numbers need leading zeros",
+      "args": [
+        "0000000000000000000000000000000000000000000000000000000000000000",
+        7
+      ],
+      "expected": "0007"
+    },
+    {
+      "name": "past 9999 the clock starts again",
+      "args": [
+        "0000270f00000000000000000000000000000000000000000000000000000000",
+        1
+      ],
+      "expected": "0000"
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 1,
+      "output": "3380",
+      "why": "The column number was left out, so every column uses the same reduction. Add the column to the number before taking the remainder: that is what makes the table a rainbow table."
+    },
+    {
+      "test": 2,
+      "output": "7",
+      "why": "The PIN lost its leading zeros. A PIN is always four characters, so pad it on the left with zeros."
+    },
+    {
+      "test": 3,
+      "output": "0",
+      "why": "The PIN lost its leading zeros. A PIN is always four characters, so pad it on the left with zeros."
+    },
+    {
+      "test": 3,
+      "output": "10000",
+      "why": "The column was added after the remainder, so the result can pass 9999. Add first, then take the remainder."
+    }
+  ]
+}

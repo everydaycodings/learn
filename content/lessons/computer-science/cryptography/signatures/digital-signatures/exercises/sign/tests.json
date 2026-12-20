@@ -1,0 +1,73 @@
+{
+  "title": "Sign: commit and respond",
+  "entry": {
+    "ts": "sign",
+    "python": "sign"
+  },
+  "hints": [
+    "Two things come out: the commitment R = k × G, a point, and the response s = k + e × d on the clock of 19.",
+    "multiply(k, G) is given and returns [x, y]. The challenge e is given too, because it needs a hash.",
+    "Return a list of three numbers: R's x, R's y, then s."
+  ],
+  "tests": [
+    {
+      "name": "the lesson's signature: d = 9, k = 13, e = 14",
+      "args": [
+        9,
+        13,
+        14
+      ],
+      "expected": [
+        16,
+        4,
+        6
+      ]
+    },
+    {
+      "name": "another nonce",
+      "args": [
+        9,
+        5,
+        3
+      ],
+      "expected": [
+        9,
+        16,
+        13
+      ]
+    },
+    {
+      "name": "another key",
+      "args": [
+        4,
+        2,
+        10
+      ],
+      "expected": [
+        6,
+        3,
+        4
+      ]
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 0,
+      "output": [
+        7,
+        6,
+        6
+      ],
+      "why": "You multiplied G by the private key, which gives the public key. The commitment is the nonce times G: R = k × G."
+    },
+    {
+      "test": 1,
+      "output": [
+        9,
+        16,
+        32
+      ],
+      "why": "s is not wrapped round the clock. Finish with % 19."
+    }
+  ]
+}

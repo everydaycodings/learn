@@ -8,7 +8,7 @@ import { duration, plural } from "@/components/subjects/format"
 import { subjectStyle, topicStyle } from "@/components/subjects/identity"
 import { SubjectMotif, hasMotif } from "@/components/subjects/motif"
 import { LessonLayout } from "@/components/lesson/lesson-layout"
-import { lessonRegistry } from "@/lib/lessons"
+import { lessonRegistry, writtenLesson } from "@/lib/lessons"
 import { loadListings } from "@/lib/lesson-code"
 import { loadExercises } from "@/lib/lesson-exercises"
 
@@ -57,7 +57,7 @@ export default async function LearnPage({ params }: Props) {
   if (entry.kind === "subtopic") return <SubtopicPage entry={entry} lessons={children} />
 
   const def = lessonRegistry[entry.id]
-  if (def) {
+  if (def && writtenLesson(entry.id)) {
     const [{ default: Lesson }, exercises, ...sets] = await Promise.all([
       def.load(),
       loadExercises(def.dir, def.meta.exercises ?? []),
@@ -98,6 +98,7 @@ function SubtopicPage({ entry, lessons }: { entry: Entry; lessons: Entry[] }) {
           <div>
             <Crumbs entry={entry} />
             <h1 id="sj-title">{entry.title}</h1>
+            {entry.summary && <p className="sj-lede">{entry.summary}</p>}
             <p className="sj-meta">
               {lessons.length === 0
                 ? "Lessons for this subtopic are being written."
@@ -132,7 +133,7 @@ function SubtopicPage({ entry, lessons }: { entry: Entry; lessons: Entry[] }) {
                         <span className="s-card-title">{e.title}</span>
                         {e.summary && <span className="s-card-blurb">{e.summary}</span>}
                         <span className="s-card-topics">{e.lesson!.langs.map((l) => LANG[l] ?? l).join(", ")}</span>
-                        <span className="s-card-count num">{lessonRegistry[e.id] ? `${e.lesson!.minutes} min` : "Coming soon"}</span>
+                        <span className="s-card-count num">{writtenLesson(e.id) ? `${e.lesson!.minutes} min` : "Coming soon"}</span>
                       </span>
                     </EntryLink>
                   </li>

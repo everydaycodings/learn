@@ -1,0 +1,78 @@
+/* Key derivation lesson parts. Blue = data (salt, labels, messages), amber = secrets and keys. Every run has a caption, so colour is never the only cue. */
+.kd-run { display: inline-flex; flex-wrap: wrap; gap: 2px; font-family: var(--font-mono), ui-monospace, monospace; font-size: var(--t-xs); line-height: 1; vertical-align: middle; }
+.kd-run i { font-style: normal; padding: 0.2rem 0.25rem; border-radius: var(--r-xs); border: 1px solid color-mix(in oklab, var(--kd) 38%, var(--line)); background: color-mix(in oklab, var(--kd) 9%, var(--surface)); color: var(--ink); font-variant-numeric: tabular-nums; }
+.kd-run em { align-self: center; padding-left: 0.3rem; font-style: normal; font-family: inherit; color: var(--ink-2); }
+.kd-t-data { --kd: var(--blue); }
+.kd-t-key { --kd: var(--amber); }
+.kd-run i.is-mark { border-color: var(--ink); border-width: 2px; padding: calc(0.2rem - 1px) calc(0.25rem - 1px); font-weight: 600; }
+.kd-run i.is-diff { border-style: dashed; font-weight: 600; }
+
+.kd-rows { display: grid; gap: 0.5rem; margin: 0; }
+.kd-row { display: grid; gap: 0.2rem; min-width: 0; }
+.kd-row > span:first-child { font-size: var(--t-sm); color: var(--ink-2); }
+.kd-row.is-off { opacity: 0.35; }
+.kd-row.is-here > span:first-child { color: var(--ink); font-weight: 600; }
+.kd-row.is-here > span:first-child::before { content: "\2192\00a0"; }
+.kd-text { font-family: var(--font-mono), ui-monospace, monospace; font-size: var(--t-sm); overflow-wrap: anywhere; color: var(--ink); }
+.kd-note { margin: 0.5rem 0 0; font-size: var(--t-sm); color: var(--ink-2); }
+
+/* hero */
+.kd-hero { margin: 0; }
+.kd-hero-panel { display: grid; gap: 0.8rem; }
+.kd-hero [data-on] { transition: opacity 0.5s cubic-bezier(0.16, 1, 0.3, 1); }
+.kd-hero [data-on="false"] { opacity: 0.15; }
+.kd-stage { display: grid; gap: 0.35rem; padding: 0.75rem 0.9rem; border: 1px solid var(--line); border-radius: var(--radius); background: var(--bg); min-width: 0; }
+.kd-stage h3 { margin: 0; font-size: var(--t-md); font-weight: 650; }
+.kd-stage p { margin: 0; font-size: var(--t-sm); color: var(--ink-2); }
+.kd-out { display: grid; gap: 0.15rem; min-width: 0; }
+.kd-out b { font-size: var(--t-sm); font-weight: 550; color: var(--ink); }
+.kd-out b span { font-weight: 400; color: var(--ink-2); }
+.kd-verdict { margin: 0; font-size: var(--t-sm); font-weight: 600; }
+@media (prefers-reduced-motion: reduce) { .kd-hero [data-on] { transition: none; } }
+
+/* labs */
+.kd-lab { display: grid; gap: 1.1rem; }
+.kd-ctl { display: grid; gap: 0.75rem 1rem; grid-template-columns: minmax(0, 1fr); margin: 0; padding: 0; border: 0; min-width: 0; }
+@media (min-width: 40rem) { .kd-ctl.is-two { grid-template-columns: repeat(2, minmax(0, 1fr)); } .kd-ctl.is-three { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.kd-ctl legend { padding: 0; font-size: var(--t-sm); font-weight: 550; color: var(--ink-2); margin-bottom: 0.25rem; }
+.kd-modes { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.kd-btns { display: flex; flex-wrap: wrap; gap: 0.5rem 1rem; align-items: center; }
+.kd-cols { display: grid; gap: 1rem; grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 48rem) { .kd-cols { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.kd-col { display: grid; gap: 0.6rem; align-content: start; padding: 0.9rem 1rem; border: 1px solid var(--line); border-radius: var(--radius); background: var(--bg); min-width: 0; }
+.kd-col h3 { margin: 0; font-size: var(--t-md); font-weight: 650; }
+.kd-keyrow { display: grid; gap: 0.25rem; min-width: 0; padding: 0.6rem 0.75rem; border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--bg); }
+.kd-keyrow.is-changed { border-color: var(--ink); }
+.kd-keyrow b { font-size: var(--t-sm); font-weight: 600; }
+.kd-keyrow .u-cap { font-size: var(--t-sm); }
+.kd-keys { display: grid; gap: 0.5rem; }
+
+/* tls tree */
+.kd-tls { display: grid; gap: 0; margin: 0; padding: 0; list-style: none; }
+.kd-tls > li { display: grid; gap: 0.5rem; padding: 0.9rem 1rem; border: 1px solid color-mix(in oklab, var(--amber) 38%, var(--line)); border-radius: var(--radius); background: color-mix(in oklab, var(--amber) 7%, var(--surface)); min-width: 0; }
+.kd-tls h3 { margin: 0; font-size: var(--t-md); font-weight: 650; }
+.kd-tls p { margin: 0; font-size: var(--t-sm); color: var(--ink-2); }
+.kd-tls ul { display: grid; gap: 0.3rem; margin: 0; padding: 0; list-style: none; }
+.kd-tls > li.kd-gap { padding: 0; border: 0; background: none; }
+.kd-tls ul li { display: flex; flex-wrap: wrap; gap: 0.2rem 0.6rem; align-items: baseline; font-size: var(--t-sm); color: var(--ink); }
+.kd-tls code { font-size: var(--t-xs); }
+.kd-link { display: grid; justify-items: center; padding: 0.4rem 0; font-size: var(--t-sm); color: var(--ink-2); text-align: center; }
+.kd-link::before { content: "\2193"; font-size: var(--t-lg); color: var(--ink); line-height: 1; }
+.kd-tag { padding: 0.05rem 0.4rem; border-radius: var(--r-xs); border: 1px solid color-mix(in oklab, var(--blue) 38%, var(--line)); background: color-mix(in oklab, var(--blue) 9%, var(--surface)); font-family: var(--font-mono), ui-monospace, monospace; font-size: var(--t-xs); }
+
+/* scrolly and stepper figures */
+.kd-fig { display: grid; gap: 0.5rem; width: 100%; }
+.kd-fig .kd-run { max-height: 9.5rem; overflow: hidden; }
+.kd-pass { margin: 0; }
+.kd-pass .kd-rows { gap: 0.3rem; }
+.kd-pass .kd-row > span:first-child { font-size: var(--t-xs); }
+.kd-pass .kd-run i { padding: 0.1rem 0.15rem; }
+@media (min-width: 1024px) {
+  .kd-pass .kd-rows { gap: 0.55rem; }
+  .kd-pass .kd-row > span:first-child { font-size: var(--t-sm); }
+  .kd-pass .kd-run i { padding: 0.2rem 0.25rem; }
+}
+.kd-result { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.4rem 1rem; }
+.kd-result output { font-size: var(--t-md); color: var(--ink); overflow-wrap: anywhere; }
+.kd-result .u-link { margin-left: auto; }
+.kd-bad { margin: 0; font-size: var(--t-sm); color: var(--ink); font-weight: 600; }

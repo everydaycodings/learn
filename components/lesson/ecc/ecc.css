@@ -1,0 +1,80 @@
+/* Elliptic-curve lesson figures. Blue = data, amber = key, red = locked. */
+.ec-hero { margin: 0; }
+.lesson .ec-hero-panel, .ec-hero-panel { display: grid; gap: 0.75rem; justify-items: center; }
+.ec-dots { display: block; width: 100%; max-width: 20.5rem; height: auto; overflow: visible; }
+.ec-tick line { stroke: var(--line); stroke-width: 1; }
+.ec-tick text { fill: var(--ink-2); font-size: 9px; font-family: var(--font-mono), ui-monospace, monospace; }
+.ec-mirror { stroke: var(--ink-2); stroke-width: 1; stroke-dasharray: 3 3; }
+.ec-trail { fill: none; stroke: var(--blue); stroke-width: 1.2; opacity: 0.55; stroke-linejoin: round; }
+.ec-dot { fill: var(--surface); stroke: var(--ink-2); stroke-width: 1.2; transition: fill 0.3s, r 0.3s; }
+.ec-dot.is-on { fill: var(--blue); stroke: var(--blue); }
+.ec-kl { fill: var(--ink); font-size: 9px; font-weight: 600; paint-order: stroke; stroke: var(--surface); stroke-width: 3px; }
+.ec-mark circle { fill: none; stroke-width: 2; }
+.ec-mark text { fill: var(--ink); font-size: 10px; font-weight: 600; paint-order: stroke; stroke: var(--surface); stroke-width: 3px; }
+.ec-mark.is-p circle, .ec-mark.is-q circle, .ec-mark.is-cur circle { stroke: var(--blue); }
+.ec-mark.is-q circle { stroke-dasharray: 3 2; }
+.ec-mark.is-sum circle { stroke: var(--ink); stroke-width: 2.5; }
+.ec-hit { fill: transparent; cursor: pointer; }
+.ec-hit:focus-visible { outline: 2px solid var(--blue); outline-offset: 0; }
+.ec-readout { margin: 0; font-size: var(--t-md); text-align: center; font-variant-numeric: tabular-nums; }
+.ec-readout b { font-weight: 600; }
+@media (prefers-reduced-motion: reduce) { .ec-dot { transition: none; } }
+
+/* The smooth curve */
+.lesson .ec-fig { display: grid; gap: 0.9rem; justify-items: start; }
+.ec-smooth { display: block; width: 100%; max-width: 26rem; height: auto; touch-action: none; border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--bg); }
+.ec-axis { stroke: var(--line-strong); stroke-width: 1; }
+.ec-curve { fill: none; stroke: var(--ink); stroke-width: 2; }
+.ec-line { stroke: var(--ink-2); stroke-width: 1.2; stroke-dasharray: 5 4; }
+.ec-drop { stroke: var(--ink-2); stroke-width: 1.2; stroke-dasharray: 2 3; }
+.ec-pt circle { fill: var(--blue); stroke: var(--bg); stroke-width: 2; }
+.ec-pt circle.is-same { fill: none; stroke: var(--blue); stroke-width: 2; r: 9; }
+.ec-pt text, .ec-third text, .ec-sum text { fill: var(--ink); font-size: 12px; font-weight: 600; paint-order: stroke; stroke: var(--bg); stroke-width: 3px; }
+.ec-third circle { fill: var(--bg); stroke: var(--ink); stroke-width: 2; }
+.ec-sum circle { fill: var(--blue); stroke: var(--ink); stroke-width: 2.5; }
+.ec-grab { fill: transparent; cursor: grab; }
+.ec-grab:active { cursor: grabbing; }
+.ec-grab:focus-visible { outline: 2px solid var(--blue); outline-offset: -2px; }
+.ec-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; }
+.ec-says { max-width: 36rem; }
+.ec-sf .ec-smooth, .ec-sf .ec-dots { max-width: 100%; }
+@media (max-width: 1023px) { .ec-sf .ec-smooth, .ec-sf .ec-dots { max-height: 11rem; width: auto; margin-inline: auto; } }
+
+/* Clock figure */
+.ec-clock-in { display: grid; gap: 1rem; width: 100%; }
+.ec-clock-side { display: grid; gap: 0.75rem; align-content: start; min-width: 0; }
+.ec-pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: 0.75rem; }
+.ec-work { margin: 0; padding: 0; list-style: none; display: grid; gap: 0.35rem; font-size: var(--t-sm); line-height: 1.5; font-family: var(--font-mono), ui-monospace, monospace; overflow-wrap: anywhere; }
+.ec-work li:last-child { font-weight: 600; }
+@media (min-width: 52rem) { .ec-clock-in { grid-template-columns: minmax(0, 20.5rem) minmax(0, 1fr); align-items: start; } }
+.ec-dl { margin: 0; display: grid; gap: 0.5rem; }
+.ec-dl > div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.25rem 1rem; padding-bottom: 0.4rem; border-bottom: 1px solid var(--line); }
+.ec-dl dt { font-size: var(--t-sm); color: var(--ink-2); }
+.ec-dl dd { margin: 0; font-size: var(--t-md); }
+
+/* Stepper */
+.ec-small { max-width: 14rem; margin-inline: auto; }
+.ec-fig-col { display: grid; gap: 0.6rem; justify-items: center; }
+.ec-bits { display: flex; gap: 0.35rem; margin: 0; padding: 0; list-style: none; }
+.ec-bits li { display: grid; place-items: center; width: 2rem; height: 2rem; border: 1px solid var(--line-strong); border-radius: var(--r-xs); font-family: var(--font-mono), ui-monospace, monospace; font-size: var(--t-md); color: var(--ink-2); }
+.ec-bits li.is-done { color: var(--ink); background: var(--blue-soft); }
+.ec-bits li.is-now { color: var(--ink); border: 2px solid var(--blue); font-weight: 600; }
+.ec-big { margin: 0; text-align: center; font-size: var(--t-xl); }
+
+/* Lab */
+.ec-break { gap: 1.1rem; justify-items: stretch; }
+.ec-slide { max-width: 22rem; }
+.ec-table { width: 100%; border-collapse: collapse; font-size: var(--t-sm); }
+.ec-table caption { text-align: left; padding-bottom: 0.5rem; }
+.ec-table th, .ec-table td { padding: 0.45rem 0.5rem; text-align: left; border-bottom: 1px solid var(--line); font-weight: 400; font-variant-numeric: tabular-nums; }
+.ec-table thead th { color: var(--ink-2); font-weight: 550; }
+.ec-rounds { margin: 0; padding: 0; list-style: none; display: grid; gap: 0.6rem; }
+.ec-rounds li { display: grid; gap: 0.2rem; padding-bottom: 0.6rem; border-bottom: 1px solid var(--line); font-size: var(--t-md); line-height: 1.5; }
+.ec-rounds b { font-weight: 600; }
+.ec-size { margin: 0; display: grid; gap: 1.1rem; }
+.ec-size-row { display: grid; gap: 0.3rem; }
+.ec-size-h { margin: 0; font-size: var(--t-sm); color: var(--ink-2); }
+.ec-size-line { display: flex; align-items: center; gap: 0.6rem; font-size: var(--t-sm); }
+.ec-size-line span { white-space: nowrap; }
+.ec-size-bar { display: block; flex: none; height: 1.25rem; min-width: 4px; border-radius: var(--r-xs); background: var(--blue-soft); border: 1px solid var(--blue); }
+.ec-size-bar.is-ecc { background: var(--blue); }

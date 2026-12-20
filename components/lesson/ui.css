@@ -58,7 +58,7 @@
 .lesson .u-verdict { margin: 0; font-size: var(--t-md); font-weight: 600; line-height: 1.45; text-wrap: pretty; }
 
 /* Form field: label above input */
-.lesson .u-field { display: grid; gap: 0.4rem; min-width: 0; }
+.lesson .u-field { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.4rem; min-width: 0; }
 .lesson .u-field > label { font-size: var(--t-sm); font-weight: 550; color: var(--ink-2); }
 .lesson .u-field > :is(input:not(.u-range), select) { height: 2.75rem; padding: 0 0.85rem; border: 1px solid var(--line-strong); border-radius: var(--r-sm); background: var(--bg); color: var(--ink); font-size: var(--t-md); transition: border-color 0.2s; }
 .lesson .u-field > :is(input:not(.u-range), select):hover { border-color: var(--ink-2); }

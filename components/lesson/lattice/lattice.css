@@ -1,0 +1,95 @@
+/* Lattice lesson (prefix lt-): clock, hero, solver, labs. Colours: blue = data, amber = key, red = locked. */
+.lt-clock { display: block; width: 100%; max-width: 15rem; height: auto; margin-inline: auto; }
+.lt-rim { fill: none; stroke: var(--line-strong); stroke-width: 1.5; }
+.lt-tick { stroke: var(--line-strong); stroke-width: 1; }
+.lt-tick.is-major { stroke: var(--ink-2); stroke-width: 1.5; }
+.lt-num, .lt-bandname { font-size: 12px; fill: var(--ink-2); font-variant-numeric: tabular-nums; }
+.lt-band { fill: none; stroke-width: 14; }
+.lt-band-0 { stroke: color-mix(in oklab, var(--blue) 16%, transparent); }
+.lt-band-1 { stroke: color-mix(in oklab, var(--ink-2) 16%, transparent); }
+.lt-sw { stroke: var(--line-strong); stroke-width: 1; }
+.lt-band-0f { fill: color-mix(in oklab, var(--blue) 30%, var(--surface)); }
+.lt-band-1f { fill: color-mix(in oklab, var(--ink-2) 30%, var(--surface)); }
+.lt-err { fill: none; stroke: var(--blue); stroke-width: 5; stroke-linecap: round; opacity: 0.55; }
+.lt-hand line { stroke: var(--blue); stroke-width: 2; }
+.lt-hand circle { fill: var(--blue); }
+.lt-hand text { font-size: 12px; font-weight: 600; fill: var(--ink); font-variant-numeric: tabular-nums; }
+.lt-hand-ghost line { stroke: var(--ink-2); stroke-dasharray: 3 3; stroke-width: 1.5; }
+.lt-hand-ghost circle { fill: var(--surface); stroke: var(--ink-2); stroke-width: 1.5; }
+.lt-hand-ghost text { fill: var(--ink-2); font-weight: 450; }
+.lt-hand-key line { stroke: var(--amber); }
+.lt-hand-key circle { fill: var(--amber); }
+.lt-hand-lock line { stroke: var(--red); }
+.lt-hand-lock circle { fill: var(--red); }
+.lt-pin { fill: var(--ink-2); }
+
+.lt-hero { margin: 0; }
+.lt-hero-panel { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; align-items: center; }
+.lt-hero-steps { margin: 0; padding: 0; list-style: none; display: grid; gap: 0.5rem; font-size: var(--t-md); line-height: 1.4; }
+.lt-hero-steps li { color: var(--ink-2); padding-left: 0.75rem; border-left: 2px solid var(--line); transition: color 0.3s, border-color 0.3s; }
+.lt-hero-steps li.is-on { color: var(--ink); border-color: var(--blue); }
+@media (min-width: 560px) { .lt-hero-panel { grid-template-columns: minmax(0, 14rem) minmax(0, 1fr); gap: 1.5rem; } }
+@media (prefers-reduced-motion: reduce) { .lt-hero-steps li { transition: none; } }
+
+/* solver */
+.lt-solver { display: grid; gap: 1rem; min-width: 0; }
+.lt-seg { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.lt-clues { width: 100%; border-collapse: collapse; font-size: var(--t-sm); font-variant-numeric: tabular-nums; }
+.lt-clues caption { caption-side: bottom; text-align: left; padding-top: 0.6rem; }
+.lt-clues th { font-weight: 550; font-size: var(--t-xs); color: var(--ink-2); text-align: left; padding: 0 0.25rem 0.35rem; }
+.lt-clues td { padding: 0.3rem 0.25rem; border-top: 1px solid var(--line); white-space: nowrap; }
+.lt-clues td small { font-size: var(--t-xs); color: var(--ink-2); margin-left: 1px; }
+.lt-clues tr.is-used td { background: color-mix(in oklab, var(--blue) 7%, transparent); }
+.lt-ans { color: var(--blue); font-weight: 600; }
+.lt-gap { color: var(--ink-2); text-align: right; }
+.lt-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; }
+.lt-out { display: grid; gap: 0.5rem; min-width: 0; }
+.lt-out p { margin: 0; }
+.lt-nums { overflow-wrap: anywhere; font-size: var(--t-md); }
+.lt-key { color: var(--amber-ink); }
+@media (max-width: 420px) { .lt-clues td, .lt-clues th { padding-inline: 0.1rem; } }
+
+/* bit clock */
+.lt-bitclock { display: grid; gap: 1rem; min-width: 0; }
+.lt-bc-ctl { display: grid; gap: 0.75rem; }
+@media (min-width: 640px) { .lt-bitclock { grid-template-columns: minmax(0, 1fr) minmax(0, 15rem); align-items: center; } .lt-bitclock .u-verdict { grid-column: 1 / -1; } .lt-bc-ctl { grid-column: 1; grid-row: 1; } .lt-bitclock .lt-clock { grid-column: 2; grid-row: 1; } }
+
+/* lab */
+.lt-lab { display: grid; gap: 1.25rem; min-width: 0; }
+.lt-lab-clock { display: grid; gap: 0.5rem; justify-items: center; text-align: center; }
+.lt-lab .u-stats p { min-width: 0; }
+
+/* figures */
+.lt-view { display: grid; gap: 0.75rem; justify-items: center; width: 100%; min-width: 0; }
+.lt-view .lt-clock { max-width: 11rem; }
+.lt-line { margin: 0; font-size: var(--t-sm); text-align: center; overflow-wrap: anywhere; }
+.lt-lock { color: var(--red); }
+.lt-mini { border-collapse: collapse; font-size: var(--t-xs); font-variant-numeric: tabular-nums; max-width: 100%; }
+.lt-mini th { padding: 0 0.5rem 0.25rem; text-align: left; font-weight: 550; color: var(--ink-2); }
+.lt-mini td { padding: 0.15rem 0.5rem; border-top: 1px solid var(--line); }
+.lt-mini tr.is-hot td { background: color-mix(in oklab, var(--blue) 14%, transparent); }
+.lt-view .lt-ans { color: var(--blue); }
+
+/* lattice picture */
+.lt-pic { display: grid; gap: 1rem; min-width: 0; }
+.lt-pic-svg { display: block; width: 100%; max-width: 24rem; height: auto; margin-inline: auto; }
+.lt-dot { fill: var(--ink-2); opacity: 0.55; }
+.lt-pull { stroke: var(--ink-2); stroke-dasharray: 3 3; }
+.lt-hidden { fill: none; stroke: var(--blue); stroke-width: 2; }
+.lt-good { fill: none; stroke: var(--blue); stroke-width: 2.5; }
+.lt-bad { fill: none; stroke: var(--ink-2); stroke-width: 2; stroke-dasharray: 3 2; }
+.lt-target { fill: var(--blue); }
+.lt-pic-ctl { display: grid; gap: 0.75rem; }
+.lt-legend { margin: 0; padding: 0; list-style: none; display: grid; gap: 0.25rem; }
+.lt-legend li { display: flex; align-items: center; gap: 0.5rem; }
+.lt-legend svg { width: 1rem; height: 1rem; flex: none; }
+@media (min-width: 720px) { .lt-pic { grid-template-columns: minmax(0, 22rem) minmax(0, 1fr); align-items: center; } .lt-pic .u-verdict { grid-column: 1 / -1; } }
+
+/* sizes table */
+.lt-tablewrap { overflow-x: auto; margin-block: 1.25rem; }
+.lt-sizes { width: 100%; border-collapse: collapse; font-size: var(--t-sm); font-variant-numeric: tabular-nums; }
+.lt-sizes caption { caption-side: bottom; text-align: left; padding-top: 0.6rem; }
+.lt-sizes th, .lt-sizes td { padding: 0.45rem 0.6rem; border-top: 1px solid var(--line); text-align: right; white-space: nowrap; }
+.lt-sizes thead th { border-top: 0; font-weight: 550; color: var(--ink-2); }
+.lt-sizes th[scope="row"], .lt-sizes thead th:first-child { text-align: left; font-weight: 600; }
+.lt-lab-clock .lt-clock { width: min(100%, 15rem); }

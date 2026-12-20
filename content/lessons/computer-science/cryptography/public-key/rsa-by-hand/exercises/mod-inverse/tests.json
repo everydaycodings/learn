@@ -1,0 +1,58 @@
+{
+  "title": "modInverse: the number that undoes a multiplication",
+  "entry": {
+    "ts": "modInverse",
+    "python": "mod_inverse"
+  },
+  "hints": [
+    "You want d with a·d leaving remainder 1 when divided by m. It exists only when gcd(a, m) is 1. Otherwise return -1.",
+    "Run Euclid's steps on a and m, and carry a second column x along: start oldX = 1 and x = 0, and in each step do [oldX, x] = [x, oldX - q·x], where q is the same quotient you use for the remainders.",
+    "When the loop ends, oldR is the gcd and oldX is a·oldX ≡ oldR (mod m). If oldR is 1, return oldX mod m. Careful: the result can be negative, so add m before the final mod in TypeScript."
+  ],
+  "tests": [
+    {
+      "name": "3 and 40: 3·27 = 81 = 2·40 + 1",
+      "args": [
+        3,
+        40
+      ],
+      "expected": 27
+    },
+    {
+      "name": "17 and 3120 gives 2753",
+      "args": [
+        17,
+        3120
+      ],
+      "expected": 2753
+    },
+    {
+      "name": "7 and 55 gives 8",
+      "args": [
+        7,
+        55
+      ],
+      "expected": 8
+    },
+    {
+      "name": "4 and 40 share a 4, so no inverse",
+      "args": [
+        4,
+        40
+      ],
+      "expected": -1
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 0,
+      "output": -13,
+      "why": "The answer is right, but it can be negative. Reduce it into 0 to m - 1 (add m, then take % m)."
+    },
+    {
+      "test": 3,
+      "output": 1,
+      "why": "You did not check the gcd. When a and m share a factor there is no inverse, and you must return -1."
+    }
+  ]
+}

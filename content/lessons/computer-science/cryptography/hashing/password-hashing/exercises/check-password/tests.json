@@ -1,0 +1,68 @@
+{
+  "title": "Accept or refuse a new password",
+  "entry": {
+    "ts": "checkPassword",
+    "python": "check_password"
+  },
+  "hints": [
+    "The standard asks for a minimum of 15 characters when the password is the only factor. Count characters, as people see them, not bytes: use the length of the text, which counts each character once.",
+    "Compare against the blocklist after turning the password to lowercase. BLOCKLIST is given as a list. A password found there is refused, however long it is.",
+    "Return exactly one of three words: too short, on the blocklist, or ok. Do not add rules about digits, capitals or symbols. The standard says verifiers must not impose composition rules."
+  ],
+  "tests": [
+    {
+      "name": "a long passphrase",
+      "args": [
+        "purple tractor window"
+      ],
+      "expected": "ok"
+    },
+    {
+      "name": "short, with every kind of character",
+      "args": [
+        "Tr0ub4dor&3"
+      ],
+      "expected": "too short"
+    },
+    {
+      "name": "long but on the blocklist",
+      "args": [
+        "correct horse battery staple"
+      ],
+      "expected": "on the blocklist"
+    },
+    {
+      "name": "only lowercase letters, long enough",
+      "args": [
+        "aaaaaaaaaaaaaaaa"
+      ],
+      "expected": "ok"
+    },
+    {
+      "name": "15 characters that take 30 bytes",
+      "args": [
+        "ééééééééééééééé"
+      ],
+      "expected": "ok"
+    },
+    {
+      "name": "13 characters that take 26 bytes",
+      "args": [
+        "ééééééééééééé"
+      ],
+      "expected": "too short"
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 4,
+      "output": "too short",
+      "why": "Bytes were counted instead of characters. In UTF-8 the letter é takes two bytes, and the rule is about characters."
+    },
+    {
+      "test": 5,
+      "output": "ok",
+      "why": "Bytes were counted instead of characters. In UTF-8 the letter é takes two bytes, and the rule is about characters."
+    }
+  ]
+}

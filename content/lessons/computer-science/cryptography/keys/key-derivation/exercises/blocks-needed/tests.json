@@ -1,0 +1,75 @@
+{
+  "title": "How many blocks does Expand make?",
+  "entry": {
+    "ts": "blocksNeeded",
+    "python": "blocks_needed"
+  },
+  "hints": [
+    "Each block is 32 bytes. For 33 bytes you need two blocks, because the second one is cut down to a single byte.",
+    "Divide the length by 32 and round up. In TypeScript that is Math.ceil(length / 32). In Python, -(-length // 32) rounds up with whole numbers.",
+    "Before dividing, check the limit: 255 blocks of 32 bytes is 8160 bytes. Longer than that, return -1."
+  ],
+  "tests": [
+    {
+      "name": "one byte needs one block",
+      "args": [
+        1
+      ],
+      "expected": 1
+    },
+    {
+      "name": "exactly 32 bytes is still one block",
+      "args": [
+        32
+      ],
+      "expected": 1
+    },
+    {
+      "name": "33 bytes needs a second block",
+      "args": [
+        33
+      ],
+      "expected": 2
+    },
+    {
+      "name": "RFC 5869 case 1 asks for 42 bytes",
+      "args": [
+        42
+      ],
+      "expected": 2
+    },
+    {
+      "name": "RFC 5869 case 2 asks for 82 bytes",
+      "args": [
+        82
+      ],
+      "expected": 3
+    },
+    {
+      "name": "255 blocks is the most there is",
+      "args": [
+        8160
+      ],
+      "expected": 255
+    },
+    {
+      "name": "one byte more is refused",
+      "args": [
+        8161
+      ],
+      "expected": -1
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 2,
+      "output": 1,
+      "why": "That rounded down. 33 bytes are one full block plus one byte, and the extra byte needs a whole second block that is then cut."
+    },
+    {
+      "test": 6,
+      "output": 256,
+      "why": "The limit was not checked. The counter in Expand is one byte, so there are at most 255 blocks, and 8161 bytes would need 256. Return -1."
+    }
+  ]
+}

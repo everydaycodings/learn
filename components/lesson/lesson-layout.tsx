@@ -19,8 +19,9 @@ type Meta = { langs: LangId[]; levels?: LevelMeta[]; glossary: Record<string, Gl
 
 export function LessonLayout({ entry, meta, Hero, crumbs, children }: { entry: Entry; meta: Meta; Hero: ComponentType; crumbs: React.ReactNode; children: React.ReactNode }) {
   const [, topicSlug] = entry.id.split("/")
-  const parent = entry.id.slice(0, entry.id.lastIndexOf("/"))
-  const siblings = entries.filter((e) => e.kind === "lesson" && e.id.startsWith(`${parent}/`) && e.path.length === entry.path.length)
+  const topicId = entry.id.split("/").slice(0, 2).join("/")
+  // The reading order runs through the whole topic, across its subtopics.
+  const siblings = entries.filter((e) => e.kind === "lesson" && e.id.startsWith(`${topicId}/`))
   const at = siblings.findIndex((e) => e.id === entry.id)
   const prev: Entry | undefined = siblings[at - 1]
   const next: Entry | undefined = siblings[at + 1]
@@ -35,7 +36,7 @@ export function LessonLayout({ entry, meta, Hero, crumbs, children }: { entry: E
             <h1>{entry.title}</h1>
             {entry.summary && <p className="sj-lede">{entry.summary}</p>}
             <p className="sj-meta">
-              <span className="num">{entry.lesson!.minutes} min</span>{meta.langs.length > 0 && ` · ${meta.langs.map((l) => LANG_NAME[l]).join(", ")}`}
+              <span className="num">Lesson {at + 1} of {siblings.length} · {entry.lesson!.minutes} min</span>{meta.langs.length > 0 && ` · ${meta.langs.map((l) => LANG_NAME[l]).join(", ")}`}
             </p>
           </div>
           <div className="sj-art">
@@ -71,21 +72,21 @@ export function LessonLayout({ entry, meta, Hero, crumbs, children }: { entry: E
               </ul>
             </section>
           )}
-          <nav className="l-pn" aria-label="More lessons in this subtopic">
+          <nav className="l-pn" aria-label="Previous and next lesson">
             {prev ? (
               <EntryLink entry={prev} className="u-panel l-pn-prev">
                 <ArrowLeftIcon size={18} aria-hidden />
-                <span><small>Previous</small>{prev.title}</span>
+                <span><small>Previous{prev.path[2] !== entry.path[2] && ` · ${prev.path[2]}`}</small>{prev.title}</span>
               </EntryLink>
             ) : <span />}
             {next ? (
               <EntryLink entry={next} className="u-panel l-pn-next">
-                <span><small>Next</small>{next.title}</span>
+                <span><small>Next{next.path[2] !== entry.path[2] && ` · ${next.path[2]}`}</small>{next.title}</span>
                 <ArrowRightIcon size={18} aria-hidden />
               </EntryLink>
             ) : (
-              <Link href={`/learn/${parent}`} className="u-panel l-pn-next">
-                <span><small>Done here</small>Back to the subtopic</span>
+              <Link href={`/learn/${topicId}`} className="u-panel l-pn-next">
+                <span><small>You finished the path</small>Back to {entry.path[1]}</span>
                 <ArrowRightIcon size={18} aria-hidden />
               </Link>
             )}

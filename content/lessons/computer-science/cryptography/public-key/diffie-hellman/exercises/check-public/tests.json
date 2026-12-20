@@ -1,0 +1,92 @@
+{
+  "title": "Reject a bad public value",
+  "entry": {
+    "ts": "checkPublic",
+    "python": "check_public"
+  },
+  "hints": [
+    "A public value on the clock of p is acceptable when it is 2 or more and p − 2 or less. 0, 1 and p − 1 would force the shared secret into a tiny set, and anything of p or more is not on the clock.",
+    "Two comparisons joined by AND: the value is at least 2, and at most p - 2.",
+    "return v >= 2 && v <= p - 2. Python: return 2 <= v <= p - 2."
+  ],
+  "tests": [
+    {
+      "name": "8 is fine",
+      "args": [
+        8,
+        23
+      ],
+      "expected": true
+    },
+    {
+      "name": "0 is rejected",
+      "args": [
+        0,
+        23
+      ],
+      "expected": false
+    },
+    {
+      "name": "1 is rejected: every power of 1 is 1",
+      "args": [
+        1,
+        23
+      ],
+      "expected": false
+    },
+    {
+      "name": "22 is rejected: it is -1 on this clock",
+      "args": [
+        22,
+        23
+      ],
+      "expected": false
+    },
+    {
+      "name": "23 is not on the clock",
+      "args": [
+        23,
+        23
+      ],
+      "expected": false
+    },
+    {
+      "name": "2 is the smallest accepted value",
+      "args": [
+        2,
+        23
+      ],
+      "expected": true
+    },
+    {
+      "name": "21 is the largest accepted value",
+      "args": [
+        21,
+        23
+      ],
+      "expected": true
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 2,
+      "output": true,
+      "why": "This lets 1 and p − 1 through. Both force the shared secret to 1 or p − 1, whatever the other secret is. The range must be 2 to p − 2."
+    },
+    {
+      "test": 3,
+      "output": true,
+      "why": "This lets 1 and p − 1 through. Both force the shared secret to 1 or p − 1, whatever the other secret is. The range must be 2 to p − 2."
+    },
+    {
+      "test": 3,
+      "output": true,
+      "why": "There is no upper limit, so p − 1 and values off the clock are accepted. Check v <= p - 2 as well."
+    },
+    {
+      "test": 4,
+      "output": true,
+      "why": "There is no upper limit, so p − 1 and values off the clock are accepted. Check v <= p - 2 as well."
+    }
+  ]
+}

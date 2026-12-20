@@ -1,0 +1,71 @@
+{
+  "title": "modPow: a power on a clock",
+  "entry": {
+    "ts": "modPow",
+    "python": "mod_pow"
+  },
+  "hints": [
+    "Do not compute base ** exp first: it is far too big. Keep every number below n by taking % n after each multiplication.",
+    "Square and multiply: look at the exponent in binary. For each 1 digit, multiply the result by the current square. After each digit, square the base and shift the exponent right by one.",
+    "TypeScript: while (exp) { if (exp & 1) result = (result * base) % n; base = (base * base) % n; exp >>= 1 }. Python is the same with and instead of &&."
+  ],
+  "tests": [
+    {
+      "name": "3 to the 5th, on a clock of 55",
+      "args": [
+        3,
+        5,
+        55
+      ],
+      "expected": 23
+    },
+    {
+      "name": "2 to the 10th, mod 1000",
+      "args": [
+        2,
+        10,
+        1000
+      ],
+      "expected": 24
+    },
+    {
+      "name": "4 to the 13th, mod 497",
+      "args": [
+        4,
+        13,
+        497
+      ],
+      "expected": 445
+    },
+    {
+      "name": "a big exponent: 7 to the 27th, mod 55",
+      "args": [
+        7,
+        27,
+        55
+      ],
+      "expected": 28
+    },
+    {
+      "name": "exponent 0 is always 1",
+      "args": [
+        9,
+        0,
+        55
+      ],
+      "expected": 1
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 2,
+      "output": 162,
+      "why": "The result is multiplied on every step, not only when the exponent's binary digit is 1. Check exp & 1 before you multiply."
+    },
+    {
+      "test": 2,
+      "output": 0,
+      "why": "The result starts at 0, so every product stays 0. Multiplying starts from 1."
+    }
+  ]
+}

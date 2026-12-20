@@ -1,0 +1,82 @@
+{
+  "title": "Public value: what Alice sends",
+  "entry": {
+    "ts": "publicValue",
+    "python": "public_value"
+  },
+  "hints": [
+    "The public value is the base g raised to the power of the secret, on the clock of p. The power function is already written for you: it is called modPow (mod_pow in Python).",
+    "Call it with the base first, then the exponent, then the size of the clock: modPow(g, secret, p).",
+    "return modPow(g, secret, p). The secret is the exponent. It is not multiplied with g."
+  ],
+  "tests": [
+    {
+      "name": "Alice: 5 to the 6, on a clock of 23",
+      "args": [
+        5,
+        6,
+        23
+      ],
+      "expected": 8
+    },
+    {
+      "name": "Bob: 5 to the 15, on a clock of 23",
+      "args": [
+        5,
+        15,
+        23
+      ],
+      "expected": 19
+    },
+    {
+      "name": "another clock: 3 to the 4, on a clock of 17",
+      "args": [
+        3,
+        4,
+        17
+      ],
+      "expected": 13
+    },
+    {
+      "name": "a secret of 0 always gives 1",
+      "args": [
+        5,
+        0,
+        23
+      ],
+      "expected": 1
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 0,
+      "output": 7,
+      "why": "The secret was multiplied with g. A public value is g raised to the power of the secret: call modPow(g, secret, p), not g * secret."
+    },
+    {
+      "test": 1,
+      "output": 6,
+      "why": "The secret was multiplied with g. A public value is g raised to the power of the secret: call modPow(g, secret, p), not g * secret."
+    },
+    {
+      "test": 2,
+      "output": 12,
+      "why": "The secret was multiplied with g. A public value is g raised to the power of the secret: call modPow(g, secret, p), not g * secret."
+    },
+    {
+      "test": 0,
+      "output": 2,
+      "why": "The base and the exponent are the wrong way round. The base is g and the exponent is the secret: modPow(g, secret, p)."
+    },
+    {
+      "test": 1,
+      "output": 7,
+      "why": "The base and the exponent are the wrong way round. The base is g and the exponent is the secret: modPow(g, secret, p)."
+    },
+    {
+      "test": 3,
+      "output": 0,
+      "why": "The base and the exponent are the wrong way round. The base is g and the exponent is the secret: modPow(g, secret, p)."
+    }
+  ]
+}

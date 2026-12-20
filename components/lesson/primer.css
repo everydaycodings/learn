@@ -44,5 +44,16 @@ button.pf-bit:focus-visible, .pf input:focus-visible, .pf-act:focus-visible { ou
 .lesson .pf-act { display: inline-flex; align-items: center; min-height: 2.75rem; padding: 0.4rem 1rem; border: 1px solid var(--line-strong); border-radius: var(--r-sm); background: transparent; color: var(--ink); font-size: var(--t-md); font-weight: 500; cursor: pointer; transition: background-color 0.2s, border-color 0.2s; }
 .lesson .pf-act:hover { border-color: var(--blue); background: var(--blue-soft); }
 .lesson .pf-act[aria-pressed="true"] { border-color: var(--blue); background: var(--blue-soft); }
+.pf-acts { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.pf-clock { display: grid; gap: 1rem; align-items: center; }
+@media (min-width: 30rem) { .pf-clock { grid-template-columns: 12rem minmax(0, 1fr); } }
+.pf-clock svg { width: 100%; max-width: 13rem; margin-inline: auto; font-size: 14px; }
+.pf-clock text { fill: var(--ink-2); font-variant-numeric: tabular-nums; }
+.pf-clock text.on { fill: var(--bg); font-weight: 650; }
+.pf-face { fill: none; stroke: var(--line-strong); }
+.pf-hand { fill: none; stroke: var(--blue); stroke-width: 3; stroke-linecap: round; }
+.pf-hit { fill: var(--blue); }
+.pf-range { display: grid; font-size: var(--t-sm); color: var(--ink-2); }
+.pf-range strong { color: var(--ink); font-variant-numeric: tabular-nums; }
 @media (prefers-reduced-motion: reduce) { .l-primer summary, .l-primer summary::after, .pf-bit, .pf-act { transition: none; } }
 @media print { .l-primer::details-content { content-visibility: visible; } .l-primer summary::after { display: none; } }

@@ -1,0 +1,104 @@
+{
+  "title": "Hash a password with a salt",
+  "entry": {
+    "ts": "saltedHash",
+    "python": "salted_hash"
+  },
+  "hints": [
+    "A salt is just extra bytes hashed together with the password. The prelude gives you sha256(bytes), utf8(text) to turn text into bytes, and toHex(bytes) to write the result as text.",
+    "Make one list: the salt bytes first, then the password bytes. In TypeScript [...salt, ...utf8(password)], in Python salt + utf8(password).",
+    "Hash that list and write the 32 result bytes as hex: toHex(sha256(...)) in TypeScript, to_hex(sha256(...)) in Python."
+  ],
+  "tests": [
+    {
+      "name": "no salt at all is the plain hash",
+      "args": [
+        [],
+        "hunter2"
+      ],
+      "expected": "f52fbd32b2b3b86ff88ef6c490628285f482af15ddcb29541f94bcf526a3f6c7"
+    },
+    {
+      "name": "alice's salt with her password",
+      "args": [
+        [
+          91,
+          30,
+          12,
+          122,
+          157,
+          63,
+          66,
+          232,
+          166,
+          193,
+          176,
+          125,
+          148,
+          226,
+          243,
+          88
+        ],
+        "hunter2"
+      ],
+      "expected": "15c9ed2f8edf22e448b7597f8e60718337d8d3cab31d77460e00edd36d592601"
+    },
+    {
+      "name": "bob's salt, the same password",
+      "args": [
+        [
+          192,
+          74,
+          126,
+          25,
+          178,
+          216,
+          95,
+          99,
+          225,
+          169,
+          4,
+          123,
+          211,
+          198,
+          40,
+          95
+        ],
+        "hunter2"
+      ],
+      "expected": "197db0ab4da26ebad0cc310beec8ae4066d2ac006039a0f9365e5c93635b55e7"
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 1,
+      "output": "f52fbd32b2b3b86ff88ef6c490628285f482af15ddcb29541f94bcf526a3f6c7",
+      "why": "The salt was left out, so this is the plain hash of the password. Alice and Bob would still get equal hashes. Put the salt bytes in front of the password bytes before hashing."
+    },
+    {
+      "test": 2,
+      "output": "f52fbd32b2b3b86ff88ef6c490628285f482af15ddcb29541f94bcf526a3f6c7",
+      "why": "The salt was left out, so this is the plain hash of the password. Alice and Bob would still get equal hashes. Put the salt bytes in front of the password bytes before hashing."
+    },
+    {
+      "test": 1,
+      "output": "8055de606f9065c201cc96307b20c59d2bb586ba19bcd4fb815bda4ef0de27e0",
+      "why": "The salt went after the password. That is a hash, but not the one the record format in this lesson stores: the salt comes first. Whoever verifies must join them in exactly the same order."
+    },
+    {
+      "test": 2,
+      "output": "7dfb330c5d08c810c540330d01847ba1c433b50e77f3fc30b90f6168690fdd9c",
+      "why": "The salt went after the password. That is a hash, but not the one the record format in this lesson stores: the salt comes first. Whoever verifies must join them in exactly the same order."
+    },
+    {
+      "test": 1,
+      "output": "04c39b7c7c53d980b9865ccaebed495abd728b286659ff4548884c40c9260d02",
+      "why": "The salt was turned into its hex text and that text was hashed, so 16 salt bytes became 32 characters. Hash the salt bytes themselves."
+    },
+    {
+      "test": 2,
+      "output": "1e9a25dcdfa8c9537d6116df305889432acba0e662d64cfe53b9bf22e85267e2",
+      "why": "The salt was turned into its hex text and that text was hashed, so 16 salt bytes became 32 characters. Hash the salt bytes themselves."
+    }
+  ]
+}

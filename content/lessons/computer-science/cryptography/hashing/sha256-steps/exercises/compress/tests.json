@@ -1,0 +1,186 @@
+{
+  "title": "Mix in one block",
+  "entry": {
+    "ts": "compress",
+    "python": "compress"
+  },
+  "hints": [
+    "compress takes the running value H (eight words) and one block as 16 words, and returns the new running value. The schedule and the round are written for you.",
+    "Make the 64-word schedule, copy H into the eight variables, and run 64 rounds with round constant K[t] and schedule word W[t].",
+    "After the rounds, add each variable to the word of H it started from, keeping 32 bits. Return those eight sums, not the variables themselves."
+  ],
+  "tests": [
+    {
+      "name": "abc from the start values (the digest, as words)",
+      "args": [
+        [
+          1779033703,
+          3144134277,
+          1013904242,
+          2773480762,
+          1359893119,
+          2600822924,
+          528734635,
+          1541459225
+        ],
+        [
+          1633837952,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          24
+        ]
+      ],
+      "expected": [
+        3128432319,
+        2399260650,
+        1094795486,
+        1571693091,
+        2953011619,
+        2518121116,
+        3021012833,
+        4060091821
+      ]
+    },
+    {
+      "name": "second block of the two-block message",
+      "args": [
+        [
+          2246464982,
+          1098520469,
+          862140266,
+          1649204828,
+          1994429833,
+          3401971729,
+          3427480257,
+          4061025082
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          448
+        ]
+      ],
+      "expected": [
+        613247585,
+        3523623096,
+        3854575251,
+        205414457,
+        2738676825,
+        1694441831,
+        4142722516,
+        433784513
+      ]
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 0,
+      "output": [
+        1349398616,
+        3550093669,
+        80891244,
+        3093179625,
+        1593118500,
+        4212265488,
+        2492278198,
+        2518632596
+      ],
+      "why": "That returns the eight variables after the rounds. The last step is missing: each variable is added to the word of H it started from. That is what makes the hash one-way."
+    },
+    {
+      "test": 1,
+      "output": [
+        2661749899,
+        2425102627,
+        2992434985,
+        2851176925,
+        744246992,
+        2587437398,
+        715242259,
+        667726727
+      ],
+      "why": "That returns the eight variables after the rounds. The last step is missing: each variable is added to the word of H it started from. That is what makes the hash one-way."
+    },
+    {
+      "test": 0,
+      "output": [
+        3128432319,
+        6694227946,
+        1094795486,
+        5866660387,
+        2953011619,
+        6813088412,
+        3021012833,
+        4060091821
+      ],
+      "why": "The sums must be cut back to 32 bits. Add >>> 0 in TypeScript or & 0xFFFFFFFF in Python."
+    },
+    {
+      "test": 1,
+      "output": [
+        4908214881,
+        3523623096,
+        3854575251,
+        4500381753,
+        2738676825,
+        5989409127,
+        4142722516,
+        4728751809
+      ],
+      "why": "The sums must be cut back to 32 bits. Add >>> 0 in TypeScript or & 0xFFFFFFFF in Python."
+    },
+    {
+      "test": 0,
+      "output": [
+        1034160076,
+        3225025521,
+        4107083867,
+        1543406905,
+        1277191311,
+        798133826,
+        3047367231,
+        234650198
+      ],
+      "why": "The loop stopped one round early. There are 64 rounds, t = 0 to 63."
+    },
+    {
+      "test": 1,
+      "output": [
+        376600313,
+        4090955454,
+        3713317191,
+        2124004405,
+        286899935,
+        4117213988,
+        4095206984,
+        3868588941
+      ],
+      "why": "The loop stopped one round early. There are 64 rounds, t = 0 to 63."
+    }
+  ]
+}

@@ -1,0 +1,39 @@
+import { RotateFigure } from "@/components/lesson/primers/figures"
+
+You know a byte is a row of eight switches. **Rotating** it left by one means every switch setting moves one place to the left, and the one that falls off the left end comes back in on the right. Think of people on a round table all moving one seat along: nobody leaves.
+
+```
+1 0 0 1 0 1 1 0      before
+0 0 1 0 1 1 0 1      rotated left by 1
+```
+
+The leftmost 1 went round the corner and is now on the far right.
+
+**Shifting** is the close cousin that forgets. A shift left by one also moves everything left, but the bit that falls off is gone, and a 0 fills the gap:
+
+```
+1 0 0 1 0 1 1 0      before
+0 0 1 0 1 1 0 0      shifted left by 1
+```
+
+So a rotation can always be undone by rotating back, and a shift cannot.
+
+<RotateFigure />
+
+Try it: press rotate eight times. You are back where you started, because every bit has gone all the way round.
+
+Programming languages write shift left as `<<` and shift right as `>>`. Most have no sign for rotate, so it is built from two shifts: one for the bits that move, and one for the bits that wrap around. `|` glues the two halves together. `& 0xff` keeps only the lowest eight bits.
+
+```python
+x = 0b10010110                           # 150
+((x << 1) | (x >> 7)) & 0xff             # 45, which is 0b00101101
+```
+
+```ts
+const x = 0b10010110                     // 150
+((x << 1) | (x >> 7)) & 0xff             // 45
+```
+
+Real ciphers usually rotate 32 bits at a time instead of eight. The idea is the same, with 32 seats at the table.
+
+<p className="l-primer-why"><strong>Why programmers use this.</strong> Rotation moves bits to new places without losing any, and a processor does it in one step. That makes it a cheap way to scramble data.</p>

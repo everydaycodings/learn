@@ -175,10 +175,304 @@ function ModularInverse() {
   )
 }
 
+/** The same password with two salts gives two unrelated hashes. */
+function PasswordHashing() {
+  return (
+    <>
+      {[26, 84].map((y, i) => (
+        <g key={y}>
+          <Cell x={14} y={y} w={74} h={38} text="••••••" />
+          <Cell x={96} y={y} w={46} h={38} text={i ? "c4" : "7e"} kind="soft" />
+          <Arrow d={right(150, 178, y + 19)} />
+          <Cell x={188} y={y} w={76} h={38} text={i ? "e81d…" : "3fa0…"} kind="fill" />
+        </g>
+      ))}
+    </>
+  )
+}
+
+/** A line through two points of a curve, and its third meeting reflected. */
+function EllipticCurves() {
+  // y² = x³ − 3x + 3 drawn with x·38 + 130 and 75 − y·17.
+  const f = (x: number) => Math.sqrt(Math.max(0, x ** 3 - 3 * x + 3))
+  const sx = (x: number) => Math.round((130 + x * 38) * 100) / 100, sy = (y: number) => Math.round((75 - y * 17) * 100) / 100
+  const left = -2.1038
+  const xs = Array.from({ length: 41 }, (_, i) => left + (2.75 - left) * (i / 40) ** 1.6)
+  const half = (s: number) => xs.map((x) => `${sx(x)} ${sy(s * f(x))}`)
+  const [x1, x2] = [-1.8, 0.2]
+  const m = (f(x2) - f(x1)) / (x2 - x1), x3 = m * m - x1 - x2, y3 = f(x1) + m * (x3 - x1)
+  return (
+    <>
+      <path d={`M${[...half(1).reverse(), ...half(-1).slice(1)].join(" L")}`} className="mf-stroke" />
+      <path d={`M${sx(-2.7)} ${sy(f(x1) + m * (-2.7 - x1))} L${sx(2.6)} ${sy(f(x1) + m * (2.6 - x1))}`} className="mf-line" />
+      <path d={`M${sx(x3)} ${sy(y3)} V${sy(-y3)}`} className="mf-line" />
+      {[[x1, f(x1)], [x2, f(x2)], [x3, y3]].map(([x, y]) => <circle key={x} cx={sx(x)} cy={sy(y)} r="5" className="mf-soft" />)}
+      <circle cx={sx(x3)} cy={sy(-y3)} r="7" className="mf-fill" />
+    </>
+  )
+}
+
+/** Root, intermediate and site: each signs the next. */
+function Certificates() {
+  return (
+    <>
+      {["root", "CA", "site"].map((t, i) => (
+        <g key={t}>
+          <rect x={14 + i * 90} y={24 + i * 18} width="72" height="66" rx="7" className={i === 0 ? "mf-fill" : "mf-cell"} />
+          <text x={50 + i * 90} y={48 + i * 18} textAnchor="middle" className={`mf-mono ${i === 0 ? "mf-on-fill" : ""}`}>{t}</text>
+          {i > 0 && <rect x={26 + i * 90} y={58 + i * 18} width="48" height="7" rx="3" className="mf-soft" />}
+          {i > 0 && <circle cx={74 + i * 90} cy={78 + i * 18} r="7" className="mf-fill" />}
+          {i < 2 && <Arrow d={`M${86 + i * 90} ${66 + i * 18} H${102 + i * 90} M${96 + i * 90} ${61 + i * 18} L${102 + i * 90} ${66 + i * 18} L${96 + i * 90} ${71 + i * 18}`} />}
+        </g>
+      ))}
+    </>
+  )
+}
+
+/** One secret fans out into three named keys. */
+function KeyDerivation() {
+  return (
+    <>
+      <Cell x={16} y={54} w={72} h={42} text="secret" />
+      <Arrow d="M96 75 H124 M124 33 V117 M124 33 H156 M124 75 H156 M124 117 H156" />
+      {["encrypt", "sign", "next"].map((t, i) => <Cell key={t} x={164} y={17 + i * 42} w={92} h={32} text={t} kind="fill" />)}
+    </>
+  )
+}
+
+/** One word, three fates: encoded, hashed, encrypted. */
+function EncodeHashEncrypt() {
+  return (
+    <>
+      <Cell x={14} y={56} w={56} h={38} text="cat" />
+      <Arrow d="M76 75 H100 M100 33 V117 M100 33 H124 M100 75 H124 M100 117 H124" />
+      <Cell x={132} y={17} w={132} h={32} text="Y2F0" />
+      <Cell x={132} y={59} w={132} h={32} text="77af778b…" kind="soft" />
+      <Cell x={132} y={101} w={132} h={32} text="locked" kind="fill" />
+    </>
+  )
+}
+
+/** A message strip and a pad strip of the same length. */
+function OneTimePad() {
+  return (
+    <>
+      {[0, 1, 2].map((row) => Array.from({ length: 7 }, (_, i) => <Cell key={`${row}${i}`} x={24 + i * 34} y={14 + row * 45} w={28} h={28} kind={(["cell", "soft", "fill"] as const)[row]} />))}
+      <text x="140" y="55" textAnchor="middle" className="mf-mono">⊕</text>
+      <text x="140" y="100" textAnchor="middle" className="mf-mono">=</text>
+    </>
+  )
+}
+
+/** Same password, different pinch of salt, different hash. */
+function Salting() {
+  return (
+    <>
+      {[20, 60, 100].map((y, i) => (
+        <g key={y}>
+          <Cell x={16} y={y} w={70} text="hunter2" />
+          {Array.from({ length: 5 }, (_, k) => <circle key={k} cx={102 + (k % 3) * 11} cy={y + 10 + Math.floor(k / 3) * 11} r="3" className={k % 3 === i ? "mf-fill" : "mf-soft"} />)}
+          <Arrow d={right(140, 166, y + 15)} />
+          <Cell x={176} y={y} w={88} text={["9c1e…", "04ba…", "d77f…"][i]} kind="fill" />
+        </g>
+      ))}
+    </>
+  )
+}
+
+/** A sponge: drops soak in on the left and are squeezed out on the right. */
+function Sponge() {
+  return (
+    <>
+      <rect x="94" y="32" width="92" height="86" rx="16" className="mf-cell" />
+      {[[114, 54, 6], [140, 48, 4], [164, 60, 7], [122, 84, 8], [150, 90, 5], [168, 98, 4], [140, 70, 4]].map(([x, y, r]) => <circle key={`${x}-${y}`} cx={x} cy={y} r={r} className="mf-soft" />)}
+      {[0, 1, 2].map((i) => <Cell key={i} x={14} y={30 + i * 32} w={38} h={24} />)}
+      <Arrow d={right(60, 86, 75)} />
+      <Arrow d={right(194, 218, 75)} />
+      <Cell x={226} y={54} w={40} h={42} kind="fill" />
+    </>
+  )
+}
+
+/** A hash tree with the path from one leaf to the root lit. */
+function MerkleTree() {
+  const x = (level: number, i: number) => 140 + (i - (2 ** level - 1) / 2) * [0, 116, 58, 30][level]
+  return (
+    <>
+      {[1, 2, 3].map((l) => Array.from({ length: 2 ** l }, (_, i) => <path key={`${l}${i}`} d={`M${x(l, i)} ${22 + l * 35} L${x(l - 1, i >> 1)} ${22 + (l - 1) * 35}`} className="mf-line" />))}
+      {[0, 1, 2, 3].map((l) => Array.from({ length: 2 ** l }, (_, i) => <rect key={`${l}${i}`} x={x(l, i) - 11} y={13 + l * 35} width="22" height="18" rx="4" className={i === 5 >> (3 - l) ? "mf-fill" : i === ((5 >> (3 - l)) ^ 1) ? "mf-soft" : "mf-cell"} />))}
+    </>
+  )
+}
+
+/** Locked data with a tag attached, and a header that stays readable. */
+function Aead() {
+  return (
+    <>
+      <Cell x={18} y={52} w={58} h={46} text="header" />
+      <Cell x={82} y={52} w={114} h={46} text="9f c2 41 e8" kind="fill" />
+      <Cell x={202} y={52} w={60} h={46} text="tag" kind="soft" />
+      <Arrow d="M47 108 V122 H232 V108 M227 114 L232 108 L237 114" />
+    </>
+  )
+}
+
+/** A large locked file travelling with a small wrapped key. */
+function Hybrid() {
+  return (
+    <>
+      <rect x="24" y="22" width="232" height="106" rx="10" className="mf-cell" />
+      <Cell x={38} y={54} w={58} h={42} text="key" kind="fill" />
+      {[38, 56, 74, 92, 110].map((y, i) => <rect key={y} x="112" y={y - 2} width={[130, 118, 130, 104, 72][i]} height="10" rx="4" className="mf-soft" />)}
+    </>
+  )
+}
+
+/** A master key wrapping data keys, each wrapping its own data. */
+function KeyManagement() {
+  return (
+    <>
+      <Cell x={14} y={54} w={70} h={42} text="master" kind="fill" />
+      {[17, 59, 101].map((y) => (
+        <g key={y}>
+          <path d={`M84 75 H98 V${y + 16} H110`} className="mf-line" />
+          <Cell x={114} y={y} w={52} h={32} text="key" />
+          <Arrow d={right(172, 192, y + 16)} />
+          <Cell x={200} y={y} w={64} h={32} kind="soft" text="data" />
+        </g>
+      ))}
+    </>
+  )
+}
+
+/** The three dot-separated parts of a token. */
+function Jwt() {
+  return (
+    <>
+      {["header", "claims", "seal"].map((t, i) => <Cell key={t} x={14 + i * 88} y={54} w={76} h={42} text={t} kind={i === 2 ? "fill" : "cell"} />)}
+      {[96, 184].map((x) => <circle key={x} cx={x} cy="92" r="3" className="mf-fill" />)}
+    </>
+  )
+}
+
+/** Two chains of keys, each step turning once. */
+function Ratchet() {
+  return (
+    <>
+      {[40, 102].map((y, row) => Array.from({ length: 4 }, (_, i) => (
+        <g key={`${row}${i}`}>
+          <circle cx={44 + i * 64} cy={y} r="15" className={i === 3 ? "mf-fill" : i % 2 === row ? "mf-soft" : "mf-cell"} />
+          {i < 3 && <Arrow d={right(64 + i * 64, 88 + i * 64, y)} />}
+        </g>
+      )))}
+    </>
+  )
+}
+
+/** Two timing bars: the closer guess takes longer. */
+function Timing() {
+  return (
+    <>
+      {[["a???", 70], ["s???", 112], ["se??", 154]].map(([t, w], i) => (
+        <g key={t}>
+          <text x="20" y={44 + i * 36} className="mf-mono">{t}</text>
+          <rect x="74" y={31 + i * 36} width={w} height="18" rx="5" className={i === 2 ? "mf-fill" : "mf-soft"} />
+        </g>
+      ))}
+    </>
+  )
+}
+
+/** A question and an answer, with the secret kept behind a wall. */
+function ZeroKnowledge() {
+  return (
+    <>
+      <Cell x={20} y={50} w={60} h={50} text="?" kind="fill" />
+      <path d="M100 24 V126" className="mf-stroke" />
+      <Arrow d={right(110, 180, 58)} />
+      <Arrow d="M180 92 H110 M116 87 L110 92 L116 97" />
+      <circle cx="222" cy="75" r="28" className="mf-cell" />
+      <path d="M210 76 L219 85 L236 66" className="mf-stroke" />
+    </>
+  )
+}
+
+/** Two locked numbers added without opening either. */
+function Homomorphic() {
+  return (
+    <>
+      {["[2]", "[3]", "[5]"].map((t, i) => <Cell key={t} x={18 + i * 92} y={50} w={60} h={50} text={t} kind={i === 2 ? "fill" : "cell"} />)}
+      <text x="94" y="80" textAnchor="middle" className="mf-mono">+</text>
+      <text x="186" y="80" textAnchor="middle" className="mf-mono">=</text>
+    </>
+  )
+}
+
+/** Pairs of secrets: one of each pair is revealed, chosen by the message bits. */
+function HashSignatures() {
+  const bits = [1, 0, 1, 1, 0, 0, 1]
+  return (
+    <>
+      {bits.map((b, i) => (
+        <g key={i}>
+          <Cell x={24 + i * 34} y={18} w={28} h={34} kind={b ? "cell" : "fill"} />
+          <Cell x={24 + i * 34} y={58} w={28} h={34} kind={b ? "fill" : "cell"} />
+          <text x={38 + i * 34} y="118" textAnchor="middle" className="mf-mono">{b}</text>
+        </g>
+      ))}
+    </>
+  )
+}
+
+/** A histogram under a magnifier: pairs of bars have become equal. */
+function Steganalysis() {
+  const bars = [30, 52, 64, 64, 78, 78, 50, 50, 34, 22]
+  return (
+    <>
+      {bars.map((h, i) => <rect key={i} x={26 + i * 17} y={124 - h} width="13" height={h} rx="3" className={i > 1 && i < 8 ? "mf-fill" : "mf-soft"} />)}
+      <circle cx="222" cy="58" r="26" className="mf-cell" />
+      <path d="M241 77 L260 100" className="mf-stroke" />
+      <text x="222" y="63" textAnchor="middle" className="mf-mono">?</text>
+    </>
+  )
+}
+
+/** The same mark repeated faintly across a picture. */
+function Watermarks() {
+  return (
+    <>
+      <rect x="62" y="20" width="156" height="110" rx="10" className="mf-cell" />
+      <path d="M64 112 L112 66 L146 98 L172 76 L216 112" className="mf-line" />
+      <circle cx="186" cy="48" r="10" className="mf-soft" />
+      {[0, 1, 2].map((r) => [0, 1, 2].map((c) => <text key={`${r}${c}`} x={92 + c * 46} y={52 + r * 30} textAnchor="middle" className="mf-mono" opacity={r === c ? 1 : 0.4}>©</text>))}
+    </>
+  )
+}
+
 export const LESSON_ART: Record<string, () => React.JSX.Element> = {
   "aes-rounds": AesRounds,
   "block-modes": BlockModes,
   chacha20: ChaCha,
+  "password-hashing": PasswordHashing,
+  "encode-hash-encrypt": EncodeHashEncrypt,
+  "one-time-pad": OneTimePad,
+  salting: Salting,
+  steganalysis: Steganalysis,
+  watermarks: Watermarks,
+  "sha3-sponge": Sponge,
+  "merkle-trees": MerkleTree,
+  "authenticated-encryption": Aead,
+  "hybrid-encryption": Hybrid,
+  "key-management": KeyManagement,
+  "tokens-and-jwt": Jwt,
+  "double-ratchet": Ratchet,
+  "timing-attacks": Timing,
+  "zero-knowledge": ZeroKnowledge,
+  "homomorphic-encryption": Homomorphic,
+  "hash-signatures": HashSignatures,
+  "elliptic-curves": EllipticCurves,
+  certificates: Certificates,
+  "key-derivation": KeyDerivation,
   "rsa-by-hand": Rsa,
   "diffie-hellman": DiffieHellman,
   "cenc-boxes": CencBoxes,

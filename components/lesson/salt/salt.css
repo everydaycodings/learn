@@ -1,0 +1,69 @@
+/* Salt lesson. Blue = data (salts are public data), amber = a secret (the pepper), ink = hashes. Never rely on colour alone. */
+.sa-scroll { overflow-x: auto; min-width: 0; }
+.sa-tbl { width: 100%; border-collapse: collapse; font-size: var(--t-sm); }
+.sa-tbl caption { text-align: left; padding-bottom: 0.5rem; font-size: var(--t-sm); font-weight: 550; color: var(--ink-2); }
+.sa-tbl :is(th, td) { padding: 0.45rem 0.6rem 0.45rem 0; text-align: left; vertical-align: baseline; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.sa-tbl th { font-weight: 550; color: var(--ink-2); }
+.sa-tbl td.sa-name { font-weight: 600; color: var(--ink); }
+.sa-salt { color: var(--blue); }
+.sa-hash { color: var(--ink); }
+.sa-pepper { color: var(--amber); }
+/* two hashes that are equal: outlined and tagged "same" so colour is not the only cue */
+.sa-hash.is-same { outline: 2px solid var(--blue); outline-offset: 2px; border-radius: var(--r-xs); }
+.sa-tag { display: inline-block; margin-left: 0.4rem; padding: 0 0.4rem; border: 1px solid var(--blue); border-radius: var(--r-xs); font-size: var(--t-xs); font-weight: 600; color: var(--blue); }
+.sa-state { font-variant-numeric: tabular-nums; color: var(--ink-2); }
+.sa-state.is-hit { color: var(--ink); font-weight: 600; }
+
+/* hero */
+.sa-hero { margin: 0; }
+.lesson .sa-hero-panel { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: 1.1rem; }
+.sa-hero-col { display: grid; gap: 0.5rem; transition: opacity 0.5s cubic-bezier(0.16, 1, 0.3, 1); min-width: 0; }
+.sa-hero-col h3 { margin: 0; font-size: var(--t-md); font-weight: 650; color: var(--ink); }
+.sa-hero-col[data-dim] { opacity: 0.4; }
+.sa-hero-rows { display: grid; gap: 0.3rem; margin: 0; padding: 0; list-style: none; }
+.sa-hero-rows li { display: grid; grid-template-columns: 3.6rem minmax(0, 1fr); gap: 0.6rem; align-items: baseline; font-size: var(--t-sm); }
+.sa-hero-rows b { font-weight: 600; }
+.sa-hero-rows .mono { overflow-wrap: anywhere; line-height: 1.35; }
+.sa-hero-rows .sa-saltline { display: block; font-size: var(--t-xs); }
+
+/* attacker */
+.lesson .sa-att { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.1rem; }
+.sa-att-ctl { display: flex; flex-wrap: wrap; gap: 0.5rem 1.5rem; align-items: end; }
+.sa-att-ctl .u-field { min-width: min(100%, 11rem); }
+.sa-att-slider { display: grid; gap: 0.4rem; }
+.sa-att-slider label { font-size: var(--t-sm); font-weight: 550; color: var(--ink-2); }
+.sa-att-quick { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.sa-guess { display: grid; gap: 0.25rem; font-size: var(--t-sm); color: var(--ink-2); }
+.sa-guess .mono { color: var(--ink); overflow-wrap: anywhere; }
+@media (max-width: 40rem) { .sa-att .u-stats { grid-template-columns: minmax(0, 1fr); } }
+
+/* rainbow figures */
+.sa-fig { display: grid; gap: 0.6rem; }
+.sa-fig .u-cap { max-width: 24rem; }
+.sa-steps { display: grid; gap: 0.15rem; margin: 0; padding: 0; list-style: none; font-size: var(--t-sm); }
+.sa-steps li { display: flex; align-items: baseline; gap: 0.5rem; min-width: 0; }
+.sa-pin { display: inline-block; min-width: 3.4rem; padding: 0.1rem 0.45rem; border: 1px solid color-mix(in oklab, var(--blue) 45%, var(--line)); border-radius: var(--r-xs); background: color-mix(in oklab, var(--blue) 9%, var(--surface)); text-align: center; color: var(--ink); }
+.sa-pin.is-hot { border: 2px solid var(--blue); background: color-mix(in oklab, var(--blue) 25%, var(--surface)); font-weight: 600; }
+.sa-pin.is-gap { border-style: dashed; background: transparent; color: var(--ink-2); }
+.sa-arrow { color: var(--ink-2); font-size: var(--t-xs); }
+.sa-bars { display: grid; gap: 0.5rem; }
+.sa-bar { display: grid; gap: 0.2rem; font-size: var(--t-sm); }
+.sa-bar i { display: block; height: 0.75rem; border-radius: var(--r-xs); background: var(--blue); min-width: 3px; }
+.sa-walk { display: grid; gap: 0.15rem; font-size: var(--t-sm); }
+.sa-walk-row { display: grid; grid-template-columns: 4.4rem 1fr auto; gap: 0.5rem; align-items: baseline; }
+
+/* lab */
+.lesson .sa-lab { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.25rem; }
+.sa-lab-ctl { display: flex; flex-wrap: wrap; gap: 0.75rem 1.5rem; }
+.sa-lab-ctl .u-field { flex: 1 1 14rem; }
+.sa-lab .u-stats p:first-child b { overflow-wrap: anywhere; }
+
+/* stepper */
+.sa-stp { display: grid; gap: 0.75rem; }
+.sa-stp-line { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.3rem 0.6rem; font-size: var(--t-sm); }
+.sa-stp-line .mono { overflow-wrap: anywhere; }
+.sa-stp-label { min-width: 3.5rem; color: var(--ink-2); font-weight: 550; }
+.sa-rec { overflow-wrap: anywhere; line-height: 1.6; font-size: var(--t-sm); }
+.sa-rec span { padding: 0 0.1rem; }
+
+@media (prefers-reduced-motion: reduce) { .sa-hero-col { transition: none; } }

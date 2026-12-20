@@ -15,7 +15,7 @@ type Props = {
   checkedLabel?: string // what "verified" means for these listings
 }
 
-export function CodeBlock({ listings, activeRegion, checkedLabel = "Checked against FIPS-197" }: Props) {
+export function CodeBlock({ listings, activeRegion, checkedLabel = "Run here: output checked" }: Props) {
   const uid = useId()
   const [lang, setLang] = useLang(listings.map((l) => l.lang))
   const listing = listings.find((l) => l.lang === lang) ?? listings[0]

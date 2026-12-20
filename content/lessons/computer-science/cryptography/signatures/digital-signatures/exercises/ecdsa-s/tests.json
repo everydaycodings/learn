@@ -1,0 +1,66 @@
+{
+  "title": "ECDSA's s needs an inverse",
+  "entry": {
+    "ts": "ecdsaS",
+    "python": "ecdsa_s"
+  },
+  "hints": [
+    "ECDSA's second number is s = k⁻¹ × (z + r × d), on the clock of 19. The inverse k⁻¹ is the number that gives 1 when multiplied by k.",
+    "inverse(k) is given and returns k⁻¹ on the clock of 19. Add z and r × d first, then multiply by the inverse.",
+    "Finish with % 19. In TypeScript the intermediate product stays small, so no helper is needed."
+  ],
+  "tests": [
+    {
+      "name": "the lesson's message and nonce: z = 1, r = 16, k = 13, d = 9",
+      "args": [
+        1,
+        16,
+        13,
+        9
+      ],
+      "expected": 17
+    },
+    {
+      "name": "another nonce",
+      "args": [
+        1,
+        9,
+        5,
+        9
+      ],
+      "expected": 5
+    },
+    {
+      "name": "another key",
+      "args": [
+        1,
+        6,
+        2,
+        11
+      ],
+      "expected": 5
+    },
+    {
+      "name": "a hash value above 18 (the hash is cut to 5 bits, so it can be up to 31)",
+      "args": [
+        29,
+        16,
+        13,
+        9
+      ],
+      "expected": 6
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 0,
+      "output": 4,
+      "why": "You multiplied by k. ECDSA divides by k, and on a clock dividing means multiplying by the inverse: use inverse(k)."
+    },
+    {
+      "test": 0,
+      "output": 3,
+      "why": "You dropped r × d. The private key goes in here: s = k⁻¹ × (z + r × d)."
+    }
+  ]
+}

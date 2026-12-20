@@ -1,0 +1,59 @@
+{
+  "title": "Modular inverse: undo a multiplication on the clock",
+  "entry": {
+    "ts": "inverse",
+    "python": "inverse"
+  },
+  "hints": [
+    "The inverse of a is the number x that gives 1 when you multiply them and take the remainder after dividing by 17: a × x mod 17 = 1.",
+    "Try x = 1, 2, 3 … up to 16 and return the first one that works. There is exactly one.",
+    "A negative a, such as -3, is the same place on the clock as 14. TypeScript keeps the minus sign on a remainder, so use ((a * x) % P + P) % P. Python's % already lands on the clock."
+  ],
+  "tests": [
+    {
+      "name": "3 times 6 is 18, which is 1 on the clock of 17",
+      "args": [
+        3
+      ],
+      "expected": 6
+    },
+    {
+      "name": "5 times 7 is 35, which is 1",
+      "args": [
+        5
+      ],
+      "expected": 7
+    },
+    {
+      "name": "16 is its own inverse",
+      "args": [
+        16
+      ],
+      "expected": 16
+    },
+    {
+      "name": "a negative number: -3 sits at 14, and 14 times 11 is 154, which is 1",
+      "args": [
+        -3
+      ],
+      "expected": 11
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 0,
+      "output": 0,
+      "why": "tries only x = 1, so it finds nothing for most numbers and falls back to 0. Keep trying x up to 16."
+    },
+    {
+      "test": 3,
+      "output": 0,
+      "why": "In TypeScript, % keeps the minus sign, so a negative a never gives exactly 1. Add P before taking the remainder again: ((a * x) % P + P) % P."
+    },
+    {
+      "test": 0,
+      "output": 14,
+      "why": "P - a is the opposite of a (a plus it makes 0), not the inverse (a times it makes 1). Multiplying is what the inverse undoes."
+    }
+  ]
+}

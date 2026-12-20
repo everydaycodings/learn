@@ -1,0 +1,55 @@
+{
+  "title": "Rotate a 32-bit word left",
+  "entry": {
+    "ts": "rotl32",
+    "python": "rotl32"
+  },
+  "hints": [
+    "A rotation is two shifts glued together. The bits that move left are x << n. The bits that fall off the left end come back on the right, and they are x >> (32 - n).",
+    "Combine the two halves with | (or). In TypeScript, >>> is a shift right that treats the number as unsigned.",
+    "In TypeScript finish with >>> 0, so the result is an unsigned number again. In Python finish with & 0xFFFFFFFF, because Python numbers do not stop at 32 bits."
+  ],
+  "tests": [
+    {
+      "name": "one bit wraps round",
+      "args": [
+        2147483649,
+        1
+      ],
+      "expected": 3
+    },
+    {
+      "name": "the middle of the quarter-round example",
+      "args": [
+        2040053722,
+        7
+      ],
+      "expected": 3428838716
+    },
+    {
+      "name": "a whole word by 16",
+      "args": [
+        305419896,
+        16
+      ],
+      "expected": 1450709556
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 0,
+      "output": 2,
+      "why": "That is a shift, not a rotation: the top bit fell off and nothing brought it back. Add the bits that fall off the left end onto the right end with x >> (32 - n)."
+    },
+    {
+      "test": 1,
+      "output": 3035836799,
+      "why": "That rotated the wrong way. The bits must move left by n places, so the ones that wrap come from the top, using x >> (32 - n), and not from the bottom."
+    },
+    {
+      "test": 2,
+      "output": 1450714216,
+      "why": "Check the number in your second shift. A word has 32 bits, so the bits that wrap round are x >> (32 - n), not x >> (31 - n)."
+    }
+  ]
+}

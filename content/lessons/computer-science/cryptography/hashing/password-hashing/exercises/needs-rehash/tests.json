@@ -1,0 +1,58 @@
+{
+  "title": "Does this record need a new hash?",
+  "entry": {
+    "ts": "needsRehash",
+    "python": "needs_rehash"
+  },
+  "hints": [
+    "Split the record at every $. You get five pieces: an empty one, the scheme name, the settings, the salt and the hash.",
+    "The settings piece looks like ln=12,r=8,p=1. Take what comes before the first comma, drop the ln= and turn the rest into a number.",
+    "Return true when the scheme is not scrypt, or when the record's cost is lower than the wanted cost. A record made at a higher cost does not need changing: never go down."
+  ],
+  "tests": [
+    {
+      "name": "a record made at cost 12, wanted 14",
+      "args": [
+        "$scrypt$ln=12,r=8,p=1$5b1e0c7a9d3f42e8a6c1b07d94e2f358$00",
+        14
+      ],
+      "expected": true
+    },
+    {
+      "name": "already at the wanted cost",
+      "args": [
+        "$scrypt$ln=14,r=8,p=1$5b1e0c7a9d3f42e8a6c1b07d94e2f358$00",
+        14
+      ],
+      "expected": false
+    },
+    {
+      "name": "made at a higher cost: leave it alone",
+      "args": [
+        "$scrypt$ln=16,r=8,p=1$5b1e0c7a9d3f42e8a6c1b07d94e2f358$00",
+        14
+      ],
+      "expected": false
+    },
+    {
+      "name": "another scheme altogether",
+      "args": [
+        "$s256$5b1e0c7a9d3f42e8a6c1b07d94e2f358$15c9ed2f8edf22e448b7597f8e60718337d8d3cab31d77460e00edd36d592601",
+        14
+      ],
+      "expected": true
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 2,
+      "output": true,
+      "why": "A record made at a higher cost was marked for re-hashing, which would lower its cost. Compare with less than, not with not equal."
+    },
+    {
+      "test": 3,
+      "output": false,
+      "why": "A record of another scheme was left alone. It is the oldest kind of record, and the first to move to the new scheme at the next login."
+    }
+  ]
+}

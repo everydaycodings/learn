@@ -1,0 +1,82 @@
+{
+  "title": "decryptWord: unlock with the private key",
+  "entry": {
+    "ts": "decryptWord",
+    "python": "decrypt_word"
+  },
+  "hints": [
+    "Unlocking is the same move as locking, with the private exponent d instead of e.",
+    "For each number c compute modPow(c, d, n). That is the letter's place in the alphabet again.",
+    "Turn it back into a letter by adding 64 to get its character code. TypeScript: String.fromCharCode(m + 64). Python: chr(m + 64). Join the letters into one string."
+  ],
+  "tests": [
+    {
+      "name": "the lesson's HELLO",
+      "args": [
+        [
+          17,
+          15,
+          23,
+          23,
+          20
+        ],
+        55,
+        27
+      ],
+      "expected": "HELLO"
+    },
+    {
+      "name": "one letter",
+      "args": [
+        [
+          1
+        ],
+        55,
+        27
+      ],
+      "expected": "A"
+    },
+    {
+      "name": "KEY",
+      "args": [
+        [
+          11,
+          15,
+          5
+        ],
+        55,
+        27
+      ],
+      "expected": "KEY"
+    },
+    {
+      "name": "the textbook key",
+      "args": [
+        [
+          2790
+        ],
+        3233,
+        2753
+      ],
+      "expected": ""
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 0,
+      "output": "RTLLY",
+      "why": "You unlocked with the public exponent 3. Only d, the private exponent, undoes the lock."
+    },
+    {
+      "test": 0,
+      "output": [
+        "H",
+        "E",
+        "L",
+        "L",
+        "O"
+      ],
+      "why": "The letters are right, but you returned a list of them. Join them into one string."
+    }
+  ]
+}

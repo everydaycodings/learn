@@ -1,0 +1,596 @@
+import { SignDemo } from "@/components/lesson/signatures/sign-demo"
+import { SchnorrScrolly } from "@/components/lesson/signatures/scrolly"
+import { ChallengeLab } from "@/components/lesson/signatures/challenge-lab"
+import { SchnorrStepper } from "@/components/lesson/signatures/stepper"
+import { ReuseLab } from "@/components/lesson/signatures/reuse-lab"
+import { ScrollyStep } from "@/components/lesson/scrolly"
+import { CodeBlock } from "@/components/lesson/code-block"
+import { Callout } from "@/components/lesson/callout"
+import { Term } from "@/components/lesson/term"
+import { Check } from "@/components/lesson/check"
+import { Deeper } from "@/components/lesson/deeper"
+import { PullQuote } from "@/components/lesson/pull-quote"
+import { Predict } from "@/components/lesson/predict"
+import { Level } from "@/components/lesson/level"
+import { Primer } from "@/components/lesson/primer"
+import { Exercise } from "@/components/lesson/exercise"
+import { ExplainBack } from "@/components/lesson/explain-back"
+import { Recap } from "@/components/lesson/recap"
+
+<Level id="idea">
+
+### What a signature on paper promises
+
+You sign a cheque. The bank clerk looks at your signature and pays. That one scribble is doing three jobs.
+
+- **Only you can make it.** Someone else could try to copy it, but copying takes effort and skill.
+- **Anyone can check it.** The clerk compares it with the card on file. You do not have to be there.
+- **It belongs to this paper.** It sits under an amount and a name. Change the amount and the signature no longer fits.
+
+On paper all three are only a promise. A good forger copies your hand. A clerk in a hurry waves it through. A signature peeled off one page and glued onto another still looks real. We trust paper signatures because forging is awkward, not because it is impossible.
+
+Now think about a file. A message on a computer is a row of <Term id="byte">bytes</Term>, and copying bytes is perfect. If your signature were a picture of your handwriting added at the end, anyone could paste that same picture under any message. So a **digital signature** has to be different in one way that matters: **it is made from the message itself**. Change one character and the signature stops fitting.
+
+<PullQuote>A digital signature is not a picture of your name. It is a number worked out from the message and your secret.</PullQuote>
+
+### Two keys, one for each job
+
+Digital signatures use a pair of <Term id="keypair">keys</Term>.
+
+- The <Term id="privatekey">private key</Term> is a secret number that only the signer has. It makes signatures.
+- The <Term id="publickey">public key</Term> is worked out from the private key and can be shown to the whole world. It checks signatures.
+
+That split answers the three jobs. Only one person can sign, because only they hold the private key. Everyone can check, because the public key is not secret. And the number is worked out from the message, so it is tied to the exact message.
+
+It only works if nobody can go backwards from the public key to the private one. The elliptic-curves lesson ([Elliptic curves](/learn/computer-science/cryptography/public-key/elliptic-curves)) built exactly that one-way street: hop a starting point a secret number of times, and you land on a public point. Going from the point back to the number is the hard direction. This lesson uses that machine and nothing else from it.
+
+### Try it
+
+Alice signs a message. Bob receives it and checks. Change anything on Bob's side, the message, the signature or the key he checks against, and watch what the check says. The numbers here are tiny on purpose, so you can see all of them; level 2 explains what they are.
+
+<SignDemo />
+
+You may have found an edit that still passes. That is not a bug in the signature idea. These keys are so small that there are only 19 possible answers to a check, so a random edit slips through about one time in 19. Level 2 shows exactly why, and why real keys are nothing like this.
+
+### The same check, but with a secret key on both sides?
+
+There is an older tool for "was this message changed?": the <Term id="mac">MAC</Term>, a message authentication code, such as the HMAC of [the HMAC lesson](/learn/computer-science/cryptography/message-auth/hmac). A MAC also ties a short tag to the exact message. The difference is the key.
+
+<table className="sg-table">
+<thead><tr><th scope="col"><span className="sr-only">Property</span></th><th scope="col">MAC (HMAC)</th><th scope="col">Digital signature</th></tr></thead>
+<tbody>
+<tr><th scope="row">Key to make it</th><td>one secret key, shared</td><td>the private key, held by one person</td></tr>
+<tr><th scope="row">Key to check it</th><td>the same secret key</td><td>the public key, held by anyone</td></tr>
+<tr><th scope="row">Who can check it</th><td>only people with the secret</td><td>everybody</td></tr>
+<tr><th scope="row">Who could have made it</th><td>anyone who can check it</td><td>only the signer</td></tr>
+<tr><th scope="row">Convinces a third person</th><td>no</td><td>yes</td></tr>
+</tbody></table>
+
+The last row is the point. If Alice and Bob share a MAC key, a tag on "pay Bob 5" proves to Bob that the message came from Alice or from Bob. Bob could have made the tag himself, so he cannot use it to convince a judge that Alice sent it. A signature can only come from the private key, so Bob checking it with the public key can show anyone: this was Alice, or someone who stole her key.
+
+Use a MAC between two parties who trust each other and want speed. Use a signature when more than two people need to check, or when the proof has to hold up when you are not in the room.
+
+<Callout kind="note" title="Signing is not encrypting with the private key">
+  You may read that signing is "encrypting a hash with your private key". That came from RSA, an older public-key system, where the arithmetic for signing happens to look like the arithmetic for decrypting. It is a bad way to think about it. Nothing is hidden by a signature: the message travels in the clear. And the schemes used most today (you will meet Schnorr, ECDSA and Ed25519 in the next levels) have no decryption step at all. A signature is a pair of numbers that satisfy an equation, and the verifier checks the equation. Level 4 shows what goes wrong when people treat the two as the same thing.
+</Callout>
+
+### Sign the fingerprint, not the file
+
+A message can be a whole film. Signatures work on short numbers, so the usual first step is to boil the message down to a fixed-size fingerprint with a <Term id="hash">hash function</Term> (the [SHA-256 lesson](/learn/computer-science/cryptography/hashing/sha256-steps) builds one) and sign the fingerprint. The check does the same: hash what arrived and check the signature against that.
+
+This only works because a good hash is hard to fool: nobody can find two different messages with the same fingerprint. If they could, a signature on a harmless file would also be a signature on a harmful one. Some schemes, Schnorr's among them, fold the hashing into the signing step itself, as level 2 shows.
+
+<Check
+  question="Bob has Alice's public key. Which of these can he do?"
+  options={[
+    "Check that a signature on a message is Alice's",
+    "Sign a new message so that it looks like Alice's",
+    "Work out Alice's private key from the public key, quickly",
+    "Check the signature, and also sign for her, because the keys are a pair",
+  ]}
+  whys={[
+    null,
+    "Making a signature needs the private key. The public key can only check.",
+    "That is the hard direction. The public key is safe to share because going back to the secret is infeasible.",
+    "Checking and signing are different jobs with different keys. Having the public key gives Bob only the first.",
+  ]}
+  hints={["Which key makes signatures?", "Which key is safe to give to everyone?"]}
+  answer={0}
+>
+  The public key only checks. That is exactly why it can be shown to everyone.
+</Check>
+
+<Check
+  question="Alice and Bob share a secret key and use a MAC. Why can Bob not use a MAC tag to prove to a judge that Alice sent a message?"
+  options={[
+    "MAC tags are too short",
+    "Bob has the same key, so he could have made the tag himself",
+    "A judge cannot run a MAC",
+    "MACs do not depend on the message",
+  ]}
+  whys={[
+    "Length is not the problem. A tag of any length made with a shared key has the same weakness.",
+    null,
+    "Anyone with the key can run it. The trouble is who holds the key.",
+    "A MAC does depend on the message. That is how it catches changes.",
+  ]}
+  hints={["Who holds the key that makes the tag?", "Could Bob have produced the same tag?"]}
+  answer={1}
+>
+  With a shared key, a valid tag proves the message came from one of the two key-holders, not which one. A signature can only come from the private key.
+</Check>
+
+<ExplainBack
+  prompt="In your own words: what does a digital signature promise, and why can anyone check it but only one person make it?"
+  points={[
+    "Only the holder of the private key can make it.",
+    "Anyone with the public key can check it, because the public key is safe to share.",
+    "It is worked out from the exact message, so changing one character breaks it.",
+    "Unlike a MAC, a verifier cannot forge it, so it convinces a third person.",
+  ]}
+>
+  A signature is a number made from the message and the signer's private key. Anyone holding the matching public key can check it, but the public key cannot make one, because going back from public to private is infeasible. Change a character of the message and the check fails. A MAC uses one shared key, so whoever can check a tag can also make one. A signature cannot be made by the checker, so it convinces other people too.
+</ExplainBack>
+
+</Level>
+
+<Level id="how">
+
+A quick recap if you came straight here. On a **clock** of 17 hours (numbers wrap round after 16, see the primer below), the points that satisfy y² = x³ + 2x + 2 form a small **curve**. Start at G = (5, 1), the **generator**, and keep adding G to itself: after 19 hops you are back at zero, so 19 is the **order**. Write kG for "G hopped k times". A private key is a number d, the public key is the point Q = dG, and finding d from Q is the hard direction on a big curve. All of this is built in the [elliptic-curves lesson](/learn/computer-science/cryptography/public-key/elliptic-curves).
+
+<Primer id="modulo" />
+
+From now on, the numbers for signing live on a clock of 19, because 19 hops bring you back to zero. Our running example never changes: Alice's private key is d = 9, her public key is Q = 9G = (7, 6), and the message is "pay Bob 5".
+
+### Commit, challenge, response
+
+The signature scheme here is Schnorr's, named after Claus Schnorr. It is the shape behind Ed25519 too. Think of it as a three-move conversation in which Alice proves she knows d without handing it over.
+
+1. **Commit.** Alice picks a fresh secret number k, called the <Term id="nonce">nonce</Term> (a "number used once"), and sends R = kG. R is a point. Nobody can work back from R to k.
+2. **Challenge.** Bob replies with a number e that Alice could not have guessed.
+3. **Response.** Alice sends s = k + e·d. Only someone who knows d can do that for an e they did not predict.
+
+Bob then checks one equation: s·G = R + e·Q. It holds because s·G = (k + e·d)·G = kG + e·(dG) = R + e·Q.
+
+There is a problem. Bob has to be there to throw the challenge. A signature must work later, for anyone. The fix is to make the challenge come out of a **hash**: e = hash(R, Q, message). Alice cannot pick the challenge she likes, because it depends on R, which she already committed to, and a hash cannot be steered. This trick is called the Fiat–Shamir transform. The hash plays Bob.
+
+Scroll through the steps. The panel shows the real numbers for "pay Bob 5".
+
+<div className="l-wide">
+<SchnorrScrolly>
+
+<ScrollyStep show="keys">
+
+Alice's private key is d = 9. Her public key is Q = 9G = (7, 6), nine hops from G. Everyone gets Q. Only Alice has 9.
+
+</ScrollyStep>
+
+<ScrollyStep show="commit">
+
+Alice picks a nonce k. Here it is 13, and the nonce is a secret. She works out R = 13G = (16, 4) and will put R in the signature.
+
+Why is k needed at all? Without it the response would be just e·d. The challenge e is public, so anyone could divide by it and have d after a single signature. Adding a fresh secret k hides e·d completely, for this one signature.
+
+</ScrollyStep>
+
+<ScrollyStep show="challenge">
+
+The challenge is e = hash(R, Q, message), folded onto the clock of 19. For "pay Bob 5" it comes out as e = 14. Change one letter of the message and e is a different number.
+
+</ScrollyStep>
+
+<ScrollyStep show="response">
+
+Now the response s = k + e·d. Here k = 13, e = 14 and d = 9.
+
+<Predict
+  answer="6"
+  hint="First work out 13 + 14 × 9. Then divide by 19 and keep the remainder."
+  why="13 + 14 × 9 = 13 + 126 = 139. On a clock of 19, 139 is 7 full laps (133) plus 6. So s = 6."
+  choices={[
+    { value: "139", label: "139", mono: true },
+    { value: "6", label: "6", mono: true },
+    { value: "14", label: "14", mono: true },
+    { value: "22", label: "22", mono: true },
+  ]}
+>
+What is s, on the clock of 19?
+</Predict>
+
+The signature is the pair (R, s) = ((16, 4), 6). The nonce k = 13 does not travel. Neither does d.
+
+</ScrollyStep>
+
+<ScrollyStep show="check">
+
+Bob has the message, the signature and Q. He recomputes e = 14 from R, Q and the message. Then he works out both sides: s·G = 6G = (16, 13), and R + e·Q = (16, 4) + 14Q = (16, 13). They match, so he accepts.
+
+Bob used no secret. Everything in that check is something anyone can compute.
+
+</ScrollyStep>
+
+<ScrollyStep show="luck">
+
+Here is the honest part about our tiny curve. A signature is a pair (R, s). R can be any of 18 points and s any of 19 numbers: 342 pairs. For our message and key, exactly 18 of them pass, one s for each R. A forger who guesses blindly succeeds 1 time in 19.
+
+That is why you could find edits in level 1 that slipped through. On a real curve like P-256 the order is about 2²⁵⁶, a number with 78 digits, and the same chance is 1 in 2²⁵⁶, far beyond any computer. Tiny curves are for seeing, never for using.
+
+</ScrollyStep>
+
+</SchnorrScrolly>
+</div>
+
+<Callout kind="pitfall" title="The nonce is the secret's bodyguard">
+  Every number in the response except the nonce is public: e is a hash, d is multiplied by it, and s is sent. If Alice used the same k for two messages, s₁ − s₂ = (e₁ − e₂)·d would leave d as the only unknown, and anyone could solve it. The nonce must be fresh for every signature, or worked out so it never repeats. Level 4 breaks a real key this way.
+</Callout>
+
+### Why the challenge hashes R, the key and the message
+
+The hash takes three things: the commitment R, the public key Q and the message. Each one blocks a different forgery. Switch them off and run the forgeries on the tiny curve. Every row is computed, not a story.
+
+<ChallengeLab />
+
+- **Without R**, the challenge no longer depends on the commitment. A forger picks any s first, works out e, and then solves for the R that makes the equation true: R = s·G − e·Q. No secret key is needed. Hashing R forces R to be fixed before e exists, which is the whole point of the commit step.
+- **Without the message**, e is the same for every message, so a signature on "pay Bob 5" is also a valid signature on "pay Bob 5000". The signature would not be tied to the exact message.
+- **Without Q**, a signature made for key Q also works for the key Q + t·G, for any t the attacker likes, because s + e·t is then a valid response. That matters when keys are derived from other keys. Putting the key in the hash ties the signature to one key.
+
+<Deeper title="Why does the signature stay safe after the hash is in place?">
+
+A forger has two honest tries. Pick R first: then e is fixed by the hash, and a valid s has to satisfy s·G = R + e·Q, which means knowing the discrete logarithm of R + e·Q. That is the hard problem. Pick s first: then R has to be chosen so that R = s·G − e(R)·Q, where e(R) depends on R through a hash. There is no way to solve for R except by trying values, and each try succeeds with probability 1 over the size of the group. On the tiny curve that is 1 in 19, which you saw. On P-256 it is 1 in about 2²⁵⁶.
+
+In the security proofs this is called the "random oracle model": the hash is treated as a function with no pattern. Real hashes are not proven to behave that way, but no practical attack is known that exploits the difference for SHA-256 or SHA-512.
+
+</Deeper>
+
+### ECDSA: the same idea, a different shape
+
+Most signatures in use today are not plain Schnorr. Schnorr presented his idea in 1989 and patented it, and for many years it was little used. The scheme that became the widespread standard is the Elliptic Curve Digital Signature Algorithm (<Term id="ecdsa">ECDSA</Term>), which many TLS certificates (the proof behind HTTPS), most passkeys and many blockchains use. It has the same ingredients: a private key d, a public key Q = dG, a fresh nonce k and R = kG. The arrangement is different.
+
+- The message is hashed first, to a number z. The hash is cut to the same length as the order of the curve, so on our tiny curve (order 19, five bits) z is the first 5 bits of the hash. For "pay Bob 5" that is z = 1. With P-256 and SHA-256 the whole 256 bits are used.
+- The first signature number is r, the x coordinate of R. That is all of R: its y is dropped.
+- The second is s = k⁻¹ · (z + r·d) on the clock, where k⁻¹ is the inverse of k, the number that gives 1 when multiplied by k.
+
+With d = 9 and k = 13: r = 16 and s = 17. To check, Bob computes w = s⁻¹ = 9, then u₁ = z·w = 9 and u₂ = r·w = 11, and the point u₁·G + u₂·Q = 9G + 11Q = (16, 4). Its x is 16, which is r, so the signature passes.
+
+<table className="sg-table">
+<thead><tr><th scope="col"><span className="sr-only">Property</span></th><th scope="col">Schnorr (our scheme)</th><th scope="col">ECDSA</th></tr></thead>
+<tbody>
+<tr><th scope="row">Signature</th><td>R (a point) and s</td><td>r (just an x coordinate) and s</td></tr>
+<tr><th scope="row">Where the message enters</th><td>inside the challenge hash</td><td>hashed first, to z</td></tr>
+<tr><th scope="row">Response</th><td>s = k + e·d, plain addition and multiplication</td><td>s = k⁻¹(z + r·d), needs an inverse</td></tr>
+<tr><th scope="row">Check</th><td>s·G = R + e·Q</td><td>the point u₁·G + u₂·Q must have x equal to r</td></tr>
+<tr><th scope="row">Edge cases</th><td>few</td><td>two signatures per message, see level 4</td></tr>
+</tbody></table>
+
+ECDSA works, and it is everywhere, but it is trickier to implement correctly: the inverse of k, the dropped y, and a nonce that must be both secret and unpredictable. Ed25519, below, goes back to the Schnorr shape for exactly that reason.
+
+### Deterministic nonces
+
+The nonce k is the dangerous part. If k repeats, or if an attacker can learn something about it, the private key leaks. Generating k from a random number generator is only as good as that generator.
+
+The fix is to make k a function of what is already known: the private key and the message. Hash them together and use the result. The same message always gets the same k, so no random generator is needed at signing time, and different messages get different k's.
+
+- For ECDSA, the recipe is <Term id="rfc6979">RFC 6979</Term>. It feeds the private key and the message hash into HMAC, a keyed hash, and runs it as a generator. Our listing uses a plainer recipe, hashing d and the message; RFC 6979 on our tiny curve, with d = 9 and "pay Bob 5", gives k = 13 too, which happens by chance.
+- For <Term id="ed25519">Ed25519</Term>, the nonce is r = SHA-512(a secret second half of the key, then the message), reduced mod the curve order. So the signature is a Schnorr signature S = r + k·s, where k is the hash of R, the public key and the message, exactly the shape you just followed.
+
+An odd consequence: Ed25519 and RFC 6979 signatures have no randomness, so signing the same message twice gives the same signature byte for byte. You will see that in the listing.
+
+<Deeper title="Why 'deterministic' is not 'predictable'">
+
+The nonce depends on the private key, which the attacker does not have. Without it, the nonce is as unpredictable as a hash output. What you lose is variety: the same message always produces the same signature, which is fine, since a signature needs no secrecy. What you gain is that a broken random number generator can no longer break your signatures.
+
+One caveat. Deterministic signing makes a particular attack easier: if an attacker can make a device sign the same message while injecting hardware faults, repeated runs give related outputs. Hardware that matters, like smartcards, defends against that, and some designs add a little fresh randomness as well.
+
+</Deeper>
+
+<Check
+  question="The challenge e is a hash of R, the public key and the message. What does hashing R prevent?"
+  options={[
+    "A forger choosing s first and then solving for an R that fits",
+    "Bob learning the private key",
+    "The message being read in transit",
+    "The nonce from being too small",
+  ]}
+  whys={[
+    null,
+    "Bob never has anything secret to learn. The check uses only public values.",
+    "Signatures do not hide the message at all. That is encryption's job.",
+    "The size of the nonce does not depend on the hash input.",
+  ]}
+  hints={["In the lab, which attack worked once R was unchecked?", "What does e depend on if R is left out?"]}
+  answer={0}
+>
+  Without R in the hash, e does not change when R does, so a forger can pick s, compute e, and set R = s·G − e·Q. With R in the hash, e only exists once R is fixed, and R can no longer be solved for.
+</Check>
+
+<Check
+  question="On the tiny curve a random edit slips through about 1 time in 19. Why is that chance so much smaller on P-256?"
+  options={[
+    "P-256 uses a better hash",
+    "The group has about 2²⁵⁶ points instead of 19, so a blind guess has about 1 chance in 2²⁵⁶",
+    "P-256 checks twice",
+    "P-256 signatures are encrypted",
+  ]}
+  whys={[
+    "The hash is not what limits a blind guess. The number of possible answers is.",
+    null,
+    "One check is enough. What changes is how many different answers could be right.",
+    "Signatures are not encrypted on either curve.",
+  ]}
+  hints={["Where did the 19 come from?", "What is the order of P-256, roughly?"]}
+  answer={1}
+>
+  The chance of a blind guess is 1 over the order of the group. On the tiny curve that is 1 in 19; on P-256 about 1 in 2²⁵⁶, a 78-digit number.
+</Check>
+
+<ExplainBack
+  prompt="Walk through how Alice signs and Bob checks, using the numbers from this level."
+  points={[
+    "Alice picks a nonce k = 13 and commits R = kG = (16, 4).",
+    "The challenge e = hash(R, Q, message) = 14, so nobody can steer it.",
+    "The response is s = k + e·d = 13 + 14 × 9 = 139, which is 6 on the clock of 19.",
+    "Bob checks s·G = R + e·Q: both sides are (16, 13).",
+  ]}
+>
+  Alice commits to a secret nonce with R = 13G = (16, 4). The challenge is a hash of R, her public key and the message, which gives e = 14. Her response is s = 13 + 14 × 9 mod 19 = 6. The signature is (R, 6). Bob recomputes e, works out s·G = (16, 13) and R + e·Q = (16, 13), and the two agree. He used only public values. If the nonce ever repeats for two messages, d falls out of the two s values.
+</ExplainBack>
+
+</Level>
+
+<Level id="build">
+
+You have the recipe. (If you skipped ahead: Alice picks a nonce k, commits R = k·G, hashes R, her public key Q and the message into a challenge e, and responds s = k + e·d on a clock of 19. Bob checks s·G = R + e·Q.) Now write it. The exercises run in this page in TypeScript or Python, on the tiny curve. The point arithmetic is given, and so is the hash where it would get in the way.
+
+### The pieces
+
+First, the response. It is one line, but it is the line that uses the secret.
+
+<Exercise data={props.exercises["response"]}>Compute s = k + e × d on the clock of 19. For k = 13, e = 14 and d = 9 the answer is 6.</Exercise>
+
+Now the check. Both sides of the equation are points, and you compare them whole.
+
+<Exercise data={props.exercises["check-signature"]}>Return true when s·G equals R + e·Q.</Exercise>
+
+Put commit and response together to make a signature.
+
+<Exercise data={props.exercises["sign"]}>Return [R.x, R.y, s] for a given private key d, nonce k and challenge e.</Exercise>
+
+For ECDSA's shape, the one new tool is the inverse.
+
+<Exercise data={props.exercises["ecdsa-s"]}>Compute ECDSA's s = k⁻¹ × (z + r × d) on the clock of 19.</Exercise>
+
+### See it run
+
+Below is a complete Schnorr signer and verifier. The stepper runs it for a key and message you choose: press play or use the arrow keys, and each step highlights its lines beside the numbers they produce. With the defaults it reproduces the numbers from level 2.
+
+<div className="l-wide">
+  <SchnorrStepper listings={props.code.schnorr} />
+</div>
+
+All five listings were compiled or run here and print the same output. The hash is SHA-256 from each language's library, and the 32-byte result is folded onto the clock of 19 one byte at a time.
+
+### The full listing
+
+<div className="l-wide">
+  <CodeBlock listings={props.code.schnorr} checkedLabel="Run here: output checked" />
+</div>
+
+<Callout kind="pitfall" title="Where first signers go wrong">
+  Hash the same bytes on both sides: R, then Q, then the message, in the same order and encoding. A verifier that hashes the message first computes another challenge, and every genuine signature fails. If only some signatures fail, check that you reduce on the clock after every step, including a negative value from a subtraction. If every signature passes, even forged ones, you probably compared only part of the point: compare x and y.
+</Callout>
+
+<Check
+  question="Your verifier accepts genuine signatures but also accepts a signature whose s is changed by 19. What did you forget?"
+  options={[
+    "To hash the message",
+    "To check that s is below the order, 0 to 18",
+    "To check that R is on the curve",
+    "To use a nonce",
+  ]}
+  whys={[
+    "A missing message hash would break the challenge, not give a second valid s.",
+    null,
+    "An off-curve R is a different problem. Adding 19 to s still leaves a point on the curve.",
+    "The nonce is the signer's concern. Verification never sees it.",
+  ]}
+  hints={["19 hops bring G back to zero, so s and s + 19 land on the same point.", "What range should s be in?"]}
+  answer={1}
+>
+  s·G is the same for s and s + 19, so both pass the equation. A strict verifier also checks that s is in range, so each signature has one encoding.
+</Check>
+
+<Callout kind="security" title="This is for understanding, not for use">
+  This signer uses a curve with 19 points, a nonce found by a simple hash and a loop to find an inverse. Anyone can find d from Q by trying 18 numbers. And even on a real curve, your own code has to do multiplication in constant time, check every point, and get the nonce exactly right. A tested library does all of it. The next level shows how to use one.
+</Callout>
+
+</Level>
+
+<Level id="expert">
+
+This level stands alone. Quick refresher: a **digital signature** is made from a message and a private key and is checked with the public key. It is tied to the exact message. The signer picks a **nonce**, a number used once, for each signature. **Schnorr** (and Ed25519, which has its shape) responds with s = k + e·d, where e is a hash. **ECDSA** is an older scheme with s = k⁻¹(z + r·d). Numbers in this level are written in <Term id="hex">hex</Term>, two characters per byte.
+
+<Primer id="hex" />
+
+### Use it in real code: Ed25519
+
+For a new system, the usual first choice is <Term id="ed25519">Ed25519</Term>: a Schnorr-style signature on a curve called Edwards25519, specified in RFC 8032. The keys are 32 bytes and a signature is 64 bytes. There is no hash to choose, no nonce to supply and few ways to misuse it.
+
+The listing below signs "pay Bob 5". The private key is the published test key of RFC 8032, so you can compare the public key `d75a98…` with the RFC. Real keys come from a secure random generator.
+
+<div className="l-wide">
+  <CodeBlock listings={props.code.ed25519} checkedLabel="Run here: output checked" />
+</div>
+
+Whichever language you pick, the output is the same, byte for byte: the public key, a 64-byte signature, `True` for the genuine message, and `False` for a message with a character added and for a signature with one bit flipped. Signing twice gives the same signature, because the nonce comes from the key and the message.
+
+Three things to take from it.
+
+- **Always act on the result of verify.** In C, OpenSSL returns 1 for a good signature and anything else, 0 or a negative number, for a bad one or an error. Test for exactly 1. A verifier whose result is ignored accepts everything.
+- **Verify before you trust anything inside the message.** Parse the message after the check passes, not before.
+- **Keep the private key where code can use it but cannot print it**: a hardware key, a key service, or at least a file that is not in the repository. The [key management lesson](/learn/computer-science/cryptography/keys/key-management) goes into it.
+
+<Check
+  question="You sign the same message twice with Ed25519 and get two identical signatures. Is that a problem?"
+  options={[
+    "Yes, a good signature scheme is random",
+    "No, the nonce comes from the key and the message, so the same input gives the same signature",
+    "Yes, it means the key was reused",
+    "No, because Ed25519 does not use a nonce",
+  ]}
+  whys={[
+    "Signatures need no randomness to be secure. Randomness in the nonce is a risk, not a feature.",
+    null,
+    "Signing the same message again with the same key gives the same signature in any deterministic scheme. That is not key reuse.",
+    "It does use a nonce. It just derives it instead of drawing it at random.",
+  ]}
+  hints={["Where does Ed25519's nonce come from?", "Does a deterministic nonce depend on the message?"]}
+  answer={1}
+>
+  A deterministic nonce is a hash of a secret and the message, so the same message gives the same nonce and the same signature.
+</Check>
+
+### One nonce, used twice, and the key is gone
+
+The nonce is the one number a signer must never get wrong. Here is why, in ECDSA. Two messages signed with the same private key and the same nonce k have the same r, and their s values are s₁ = k⁻¹(z₁ + r·d) and s₂ = k⁻¹(z₂ + r·d). Subtract them: d disappears, leaving s₁ − s₂ = k⁻¹(z₁ − z₂). So an attacker who has two signatures works out
+
+- k = (z₁ − z₂) ÷ (s₁ − s₂), and then
+- d = (s₁·k − z₁) ÷ r,
+
+where ÷ means multiplying by the inverse on the clock. No hard problem is solved. It is two lines of school algebra, and the repeated r tells the attacker which pairs to try.
+
+On the tiny curve, with d = 9 and k = 13 for both "pay Bob 5" and "pay Bob 50", the two signatures are (r, s) = (16, 17) and (16, 6), and the hashes cut to 5 bits are z = 1 and z = 29. Then k = (1 − 29) ÷ (17 − 6) = 13 and d = (17 × 13 − 1) ÷ 16 = 9. Try the same.
+
+<Exercise data={props.exercises["recover-key"]}>Recover the private key d from two ECDSA signatures that share a nonce.</Exercise>
+
+This is not only a classroom trick. In December 2010 the group fail0verflow showed at a hacking conference that the PlayStation 3's signatures all used one fixed number where a random nonce belonged. Their slides give the same algebra: from two signatures with the same nonce, compute the nonce and then the key. With Sony's private signing key, anyone could sign software the console would accept. The Wikipedia article on ECDSA records that this worked because Sony's implementation used a static k. In August 2013 a flaw in the random generator of some Android systems produced repeated nonces, and users of Android Bitcoin wallets lost their funds.
+
+Now do it for real. The lab below uses real P-256 numbers: the private key and nonce are the published test values of RFC 6979. Two signatures on different messages used the same nonce. Recover the key, and check that hopping the generator that many times gives the public key. Then untick the box to see signatures with fresh nonces.
+
+<ReuseLab />
+
+<Callout kind="security" title="A biased nonce leaks too, just more slowly">
+  The attack does not need the nonce to repeat exactly. If an attacker knows even a few bits of each nonce (for example, that the top few bits are always zero, because of a bug), then with enough signatures, a lattice method recovers the private key. Nonce generation has to be uniform over its whole range, which is why you should use a library that does it for you, and prefer a deterministic nonce.
+</Callout>
+
+### ECDSA malleability
+
+Look at the ECDSA check again. It depends on s only through w = s⁻¹. If (r, s) passes, then so does (r, n − s), where n is the order of the group, because it turns both u₁ and u₂ into their negatives, which gives the mirror image of the same point, and a mirror image has the same x. On the tiny curve, (16, 17) and (16, 2) both verify.
+
+Nothing is forged: both are signatures on the same message by the same key. But the signature bytes change, so the signature's hash changes. A system that identifies a transaction by the hash of its bytes can be fooled into thinking it is a different transaction. The common fix is to accept only the **low s**, the smaller of s and n − s. Ed25519 avoids the problem by requiring S to be below the order, as RFC 8032 section 5.1.7 says: otherwise S and S plus the order would both be accepted.
+
+<Exercise data={props.exercises["low-s"]}>Return the low one of s and 19 − s.</Exercise>
+
+### RSA signatures, briefly
+
+RSA signs too, and the lesson on [RSA by hand](/learn/computer-science/cryptography/public-key/rsa-by-hand) built the machinery: raise a number to the private exponent mod n. That is where the "encrypting with the private key" myth comes from. Real RSA signing is not that. The hash is first expanded with **padding**, and the padding matters. The older form, PKCS#1 v1.5, is deterministic and has no known break, but RFC 8017 says the newer **RSASSA-PSS** is required in new applications: it mixes in a random salt, so signing the same message twice gives different signatures, and it comes with a security proof. PSS is not decryption in reverse: it uses a different padding from the encryption padding (OAEP), and using one key for both jobs is asking for trouble.
+
+### What a signature does not prove
+
+A valid signature proves that someone with the private key signed these exact bytes at some point. It does not prove more.
+
+- **It does not prove freshness.** An attacker who records "pay Bob 5" and its signature can send them again tomorrow, and they still verify. Put something unique in what you sign: a counter, a timestamp or a challenge from the other side. Check it, and reject repeats. (The [HMAC lesson](/learn/computer-science/cryptography/message-auth/hmac) does the same for webhooks.)
+- **It does not prove who owns the key.** The check tells you the signer holds the private key for this public key. It does not tell you the key belongs to your bank. Linking keys to names is the job of certificates: see [Certificates and the chain of trust](/learn/computer-science/cryptography/signatures/certificates).
+- **It does not prove the key was safe.** A stolen key signs as well as the owner.
+
+### Where signatures work for you
+
+- **Signing code and updates.** An update system ships a public key with the software. Each update carries a signature. The client verifies before installing and refuses otherwise. Sign a version number too, so an attacker cannot hand you an old, signed, vulnerable version.
+- **Git commits and tags.** `git commit -S` signs a commit, and Git can use OpenPGP, X.509 or SSH keys for it (`gpg.format`). A signature on a commit covers the commit's hash, which covers all its files and its history, so it vouches for everything below it.
+- **Passkeys, certificates, JSON Web Tokens.** The signatures behind all three are the ones in this lesson: RSA, ECDSA with P-256 or Ed25519.
+
+### Choosing in 2026
+
+<table className="sg-table">
+<thead><tr><th scope="col">Need</th><th scope="col">Pick</th></tr></thead>
+<tbody>
+<tr><th scope="row">A new system, you pick</th><td>Ed25519. Small, fast, deterministic, hard to misuse.</td></tr>
+<tr><th scope="row">The platform fixes the choice (many TLS certificates, passkeys, JSON Web Tokens)</th><td>ECDSA with P-256 and SHA-256, with a library that uses a deterministic nonce and low s</td></tr>
+<tr><th scope="row">Compatibility with older systems</th><td>RSA-PSS, with a 3072-bit key if you can choose</td></tr>
+<tr><th scope="row">Long-term security against quantum computers</th><td>ML-DSA or SLH-DSA, see below</td></tr>
+</tbody></table>
+
+The three signature families in this table are all broken by a large enough quantum computer. In NIST's plan (IR 8547, final in October 2026), ECDSA, EdDSA and RSA signatures are deprecated after 2030 and disallowed after 2035. NIST has already published replacements. **ML-DSA** (standard FIPS 204, August 2024) is built on lattices: its smallest set has a 1,312-byte public key and a 2,420-byte signature, against Ed25519's 32 and 64. **SLH-DSA** (FIPS 205, August 2024) is built only on hash functions, so it rests on the fewest assumptions: in the 128-bit sets the public key is 32 bytes, the signature is 7,856 bytes in the small variant and 17,088 in the fast one. The [hash-based signatures lesson](/learn/computer-science/cryptography/post-quantum/hash-signatures) shows how they work. A third, FN-DSA (also called Falcon), was still being standardised in December 2026. For now, systems that need long-lived signatures start by making room for the larger keys and signatures.
+
+### Interview questions
+
+Try answering out loud first, then open each.
+
+<Deeper title="What does a digital signature give you, and how is that different from a MAC?">
+
+Authenticity and integrity, and proof to third parties. A signature is made with a private key and checked with the public key, so only the signer can make it and anyone can check it. A MAC uses one shared key, so anyone who can check a tag can also make one, and it proves nothing to a person outside the pair.
+
+</Deeper>
+
+<Deeper title="Is signing the same as encrypting with the private key?">
+
+No. It looks that way in textbook RSA, because the arithmetic is similar, but a signature hides nothing and most schemes (Schnorr, ECDSA, EdDSA) have no decryption at all. Even RSA uses different padding for signing (PSS) and encryption (OAEP), and one key should not do both.
+
+</Deeper>
+
+<Deeper title="Why hash a message before signing it?">
+
+To sign a fixed-size number whatever the message length, and to tie the signature to the whole message through a collision-resistant hash. The scheme is only as strong as the hash: if two messages could share a hash, one signature would cover both.
+
+</Deeper>
+
+<Deeper title="Walk me through Schnorr: commit, challenge, response.">
+
+The signer picks a secret nonce k and commits R = kG. The challenge is e = hash(R, public key, message). The response is s = k + e·d. The verifier recomputes e and checks s·G = R + e·Q, which holds because s·G = kG + e·dG. The hash replaces the interactive verifier (Fiat–Shamir), and R must be in it so that e cannot be chosen before R.
+
+</Deeper>
+
+<Deeper title="What happens if an ECDSA nonce is reused?">
+
+Two signatures with the same nonce have the same r. Subtracting their s values gives k = (z₁ − z₂) ÷ (s₁ − s₂), and then d = (s₁k − z₁) ÷ r. The private key is recovered with two lines of algebra. It happened to Sony's PlayStation 3 signing key and to Bitcoin wallets on Android. Use deterministic nonces (RFC 6979) or Ed25519, which derives them.
+
+</Deeper>
+
+<Deeper title="What is ECDSA malleability?">
+
+If (r, s) is valid, so is (r, n − s). Anyone can flip it without the key. The message and signer are the same, but the signature bytes, and anything that hashes them, change. Accept only the low s.
+
+</Deeper>
+
+<Deeper title="A signature verifies. What can you conclude, and what not?">
+
+That the holder of the private key signed these exact bytes. Not that it is recent (replay), not whose key it is (certificates), not that the key was not stolen, and not that the content is true.
+
+</Deeper>
+
+<Recap title="Digital signatures on one page">
+
+#### The idea
+
+- A signature is made from the message and a private key, and checked with the public key. Only one person can sign, anyone can check, and it is tied to the exact message.
+- Unlike a MAC, the checker cannot forge it, so it convinces a third person. It is not encryption with the private key.
+- Hash the message first, so a short number stands in for the whole.
+
+#### Schnorr, in numbers (d = 9, "pay Bob 5")
+
+1. Commit: nonce k = 13, R = kG = (16, 4).
+2. Challenge: e = hash(R, Q, message) = 14.
+3. Response: s = k + e·d = 139, which is 6 mod 19.
+4. Check: s·G = R + e·Q = (16, 13).
+5. R, Q and the message are all in the hash, or forgeries appear.
+
+#### ECDSA and Ed25519
+
+- ECDSA: r = x of kG, s = k⁻¹(z + r·d). Malleable: (r, n − s) also verifies, so use the low s.
+- Ed25519: Schnorr shape, 32-byte keys, 64-byte signatures, nonce derived from the key and message.
+- Deterministic nonces: RFC 6979 for ECDSA, built in for Ed25519.
+
+#### In real code
+
+- One nonce used twice gives away the private key. A biased nonce leaks it more slowly.
+- A signature does not prove freshness (add a counter or time), key ownership (certificates) or that the key is safe.
+- 2026: Ed25519 for new systems, ECDSA P-256 where the platform needs it, RSA-PSS for legacy. Plan for ML-DSA and SLH-DSA: ECDSA, EdDSA and RSA are deprecated after 2030 and disallowed after 2035.
+
+</Recap>
+
+</Level>
+
+## What's next
+
+The next lesson, [Certificates and the chain of trust](/learn/computer-science/cryptography/signatures/certificates), answers the question this one leaves open: a signature proves that someone holding a key signed, but how do you know whose key it is? The answer is more signatures: an authority signs a statement that this public key belongs to your bank, and your browser checks the chain.
+
+One challenge before you go. Take your `sign` exercise and sign "pay Bob 5" and "pay Bob 50" with the same nonce k = 13 and d = 9. Using the Schnorr response s = k + e·d, you should get s = 6 and s = 0, with challenges 14 and 7. Before you run it, write down how you would recover d from these two numbers (hint: the unknown k cancels when you subtract). Then do it: d = 6 ÷ 7 on the clock of 19, which is 9.

@@ -311,10 +311,151 @@ function Fourier() {
   )
 }
 
+/** A message with a tag made from it and a key. */
+function MessageAuth() {
+  return (
+    <>
+      <rect x="18" y="44" width="104" height="62" rx="8" className="mf-cell" />
+      {[58, 72, 86].map((y, i) => <rect key={y} x="30" y={y} width={[80, 68, 46][i]} height="7" rx="3" className="mf-soft" />)}
+      <Key x={136} y={30} />
+      <Arrow from={130} to={176} y={75} />
+      <g className="mf-pulse">
+        <rect x="186" y="56" width="76" height="38" rx="8" className="mf-fill" />
+        <text x="224" y="79" textAnchor="middle" className="mf-mono mf-on-fill">tag</text>
+      </g>
+    </>
+  )
+}
+
+/** A page signed with the private key and ticked with the public one. */
+function Signatures() {
+  return (
+    <>
+      <rect x="88" y="18" width="104" height="114" rx="8" className="mf-cell" />
+      {[34, 48, 62].map((y, i) => <rect key={y} x="102" y={y} width={[76, 62, 70][i]} height="7" rx="3" className="mf-soft" />)}
+      <path d="M102 108 C110 84 118 84 118 104 C118 114 128 90 134 98 C140 106 144 104 152 98 H176" className="mf-stroke mf-pulse" />
+      <Key x={28} y={94} />
+      <Key x={222} y={94} solid={false} />
+      <text x="45" y="126" textAnchor="middle" className="mf-mono">sign</text>
+      <text x="239" y="126" textAnchor="middle" className="mf-mono">check</text>
+    </>
+  )
+}
+
+/** Dice in, keys out. */
+function Keys() {
+  const pips = [[0, 0], [2, 0], [1, 1], [0, 2], [2, 2]]
+  return (
+    <>
+      <rect x="26" y="41" width="68" height="68" rx="12" className="mf-cell" />
+      {pips.map(([x, y]) => <circle key={`${x}${y}`} cx={43 + x * 17} cy={58 + y * 17} r="5" className="mf-fill" />)}
+      <path d="M104 75 H136 M136 34 V116 M136 34 H160 M136 75 H160 M136 116 H160" className="mf-line" />
+      {[27, 68, 109].map((y) => <g key={y} className="mf-pulse"><Key x={172} y={y} /></g>)}
+    </>
+  )
+}
+
+/** A lattice of points and a target that misses the nearest one by a little. */
+function PostQuantum() {
+  return (
+    <>
+      {Array.from({ length: 24 }, (_, i) => {
+        const r = Math.floor(i / 6), c = i % 6
+        return <circle key={i} cx={38 + c * 36 + r * 9} cy={27 + r * 32} r="4" className="mf-soft" />
+      })}
+      <path d="M128 91 L142 79" className="mf-stroke" />
+      <circle cx="128" cy="91" r="6" className="mf-fill" />
+      <circle cx="144" cy="77" r="9" className="mf-stroke mf-pulse" />
+    </>
+  )
+}
+
+/** Each letter moved three along: the oldest cipher. */
+function Foundations() {
+  return (
+    <>
+      {["A", "B", "C", "D"].map((ch, i) => (
+        <g key={ch}>
+          <rect x={38 + i * 54} y="26" width="42" height="36" rx="6" className="mf-cell" />
+          <text x={59 + i * 54} y="48" textAnchor="middle" className="mf-mono">{ch}</text>
+          <path d={`M${59 + i * 54} 68 V84 M${54 + i * 54} 79 L${59 + i * 54} 84 L${64 + i * 54} 79`} className="mf-line" />
+          <rect x={38 + i * 54} y="90" width="42" height="36" rx="6" className="mf-fill" />
+          <text x={59 + i * 54} y="112" textAnchor="middle" className="mf-mono mf-on-fill">{"DEFG"[i]}</text>
+        </g>
+      ))}
+    </>
+  )
+}
+
+/** Two phones with a locked message between them. */
+function Protocols() {
+  return (
+    <>
+      {[24, 204].map((x) => (
+        <g key={x}>
+          <rect x={x} y="24" width="52" height="102" rx="9" className="mf-cell" />
+          <rect x={x + 9} y="42" width="34" height="12" rx="4" className="mf-soft" />
+          <rect x={x + 9} y="62" width="26" height="12" rx="4" className="mf-fill" />
+        </g>
+      ))}
+      <Arrow from={84} to={120} y={75} />
+      <g className="mf-pulse"><Lock x={125} y={52} /></g>
+      <Arrow from={160} to={196} y={75} />
+    </>
+  )
+}
+
+/** A lock with a crack through it. */
+function Attacks() {
+  return (
+    <>
+      <path d="M118 66 V48 a22 22 0 0 1 44 0 V66" className="mf-stroke" />
+      <rect x="100" y="64" width="80" height="62" rx="10" className="mf-cell" />
+      <path d="M146 64 L132 84 L150 96 L136 126" className="mf-stroke mf-pulse" />
+      <path d="M30 95 H84 M78 90 L84 95 L78 100 M250 95 H196 M202 90 L196 95 L202 100" className="mf-line" />
+    </>
+  )
+}
+
+/** Five shares around one secret; three are enough. */
+function Advanced() {
+  return (
+    <>
+      {Array.from({ length: 5 }, (_, i) => {
+        const a = (i / 5) * 2 * Math.PI - Math.PI / 2, x = r2(140 + 52 * Math.cos(a)), y = r2(79 + 52 * Math.sin(a))
+        return <g key={i}>{i < 3 && <path d={`M140 79 L${x} ${y}`} className="mf-stroke" />}<circle cx={x} cy={y} r="11" className={i < 3 ? "mf-fill" : "mf-cell"} /></g>
+      })}
+      <circle cx="140" cy="79" r="17" className="mf-fill mf-pulse" />
+      <text x="140" y="83" textAnchor="middle" className="mf-mono mf-on-fill">?</text>
+    </>
+  )
+}
+
+/** A picture whose lit pixels carry a message. */
+function Hidden() {
+  const lit = new Set([4, 9, 10, 17, 22, 28, 31])
+  return (
+    <>
+      {Array.from({ length: 35 }, (_, i) => (
+        <rect key={i} x={73 + (i % 7) * 19.5} y={27 + Math.floor(i / 7) * 19.5} width="17" height="17" rx="3" className={lit.has(i) ? "mf-fill mf-pulse" : i % 3 === 0 ? "mf-cell" : "mf-soft"} />
+      ))}
+    </>
+  )
+}
+
 export const SUBTOPIC_ART: Record<string, () => React.JSX.Element> = {
+  foundations: Foundations,
+  hidden: Hidden,
   symmetric: Symmetric,
+  protocols: Protocols,
+  attacks: Attacks,
+  advanced: Advanced,
   "public-key": PublicKey,
   hashing: Hashing,
+  "message-auth": MessageAuth,
+  signatures: Signatures,
+  keys: Keys,
+  "post-quantum": PostQuantum,
   cenc: Cenc,
   "license-flow": LicenseFlow,
   "adaptive-streaming": AdaptiveStreaming,

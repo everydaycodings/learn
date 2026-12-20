@@ -1,0 +1,76 @@
+{
+  "title": "Is g a generator?",
+  "entry": {
+    "ts": "isGenerator",
+    "python": "is_generator"
+  },
+  "hints": [
+    "A generator reaches every number from 1 to p − 1 before its powers repeat. The function order is already written for you.",
+    "The powers repeat after order(g, p) steps. There are p − 1 numbers to reach.",
+    "return order(g, p) === p - 1. Python: return order(g, p) == p - 1."
+  ],
+  "tests": [
+    {
+      "name": "5 is a generator for 23",
+      "args": [
+        5,
+        23
+      ],
+      "expected": true
+    },
+    {
+      "name": "2 is not: it only reaches 11 numbers",
+      "args": [
+        2,
+        23
+      ],
+      "expected": false
+    },
+    {
+      "name": "22 is not: it only reaches 2",
+      "args": [
+        22,
+        23
+      ],
+      "expected": false
+    },
+    {
+      "name": "1 is never one",
+      "args": [
+        1,
+        23
+      ],
+      "expected": false
+    },
+    {
+      "name": "3 is a generator for 7",
+      "args": [
+        3,
+        7
+      ],
+      "expected": true
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 0,
+      "output": false,
+      "why": "The order of g can be at most p − 1, because 0 is never reached. Compare it with p − 1."
+    },
+    {
+      "test": 4,
+      "output": false,
+      "why": "The order of g can be at most p − 1, because 0 is never reached. Compare it with p − 1."
+    },
+    {
+      "test": 1,
+      "output": true,
+      "why": "This only rejects 1. A generator needs its order to be as large as it can be, which is p − 1."
+    },
+    {
+      "test": 2,
+      "output": true,
+      "why": "This only rejects 1. A generator needs its order to be as large as it can be, which is p − 1."
+    }
+  ]
+}

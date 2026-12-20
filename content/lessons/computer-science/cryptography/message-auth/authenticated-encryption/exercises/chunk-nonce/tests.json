@@ -1,0 +1,189 @@
+{
+  "title": "A nonce that knows its place",
+  "entry": {
+    "ts": "chunkNonce",
+    "python": "chunk_nonce"
+  },
+  "hints": [
+    "The nonce has three parts in a fixed order: the prefix, the chunk number, the last-chunk flag.",
+    "The chunk number is 4 bytes, most significant first. For 258 that is 00 00 01 02.",
+    "The flag is one byte: 1 when last is true and 0 otherwise. The total is 7 + 4 + 1 = 12 bytes."
+  ],
+  "tests": [
+    {
+      "name": "the first chunk of many",
+      "args": [
+        [
+          83,
+          84,
+          82,
+          69,
+          65,
+          77,
+          49
+        ],
+        0,
+        false
+      ],
+      "expected": [
+        83,
+        84,
+        82,
+        69,
+        65,
+        77,
+        49,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "chunk 2 of many",
+      "args": [
+        [
+          83,
+          84,
+          82,
+          69,
+          65,
+          77,
+          49
+        ],
+        2,
+        false
+      ],
+      "expected": [
+        83,
+        84,
+        82,
+        69,
+        65,
+        77,
+        49,
+        0,
+        0,
+        0,
+        2,
+        0
+      ]
+    },
+    {
+      "name": "the last chunk, number 3",
+      "args": [
+        [
+          83,
+          84,
+          82,
+          69,
+          65,
+          77,
+          49
+        ],
+        3,
+        true
+      ],
+      "expected": [
+        83,
+        84,
+        82,
+        69,
+        65,
+        77,
+        49,
+        0,
+        0,
+        0,
+        3,
+        1
+      ]
+    },
+    {
+      "name": "chunk 258: the counter needs two bytes",
+      "args": [
+        [
+          83,
+          84,
+          82,
+          69,
+          65,
+          77,
+          49
+        ],
+        258,
+        false
+      ],
+      "expected": [
+        83,
+        84,
+        82,
+        69,
+        65,
+        77,
+        49,
+        0,
+        0,
+        1,
+        2,
+        0
+      ]
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 2,
+      "output": [
+        83,
+        84,
+        82,
+        69,
+        65,
+        77,
+        49,
+        0,
+        0,
+        0,
+        3
+      ],
+      "why": "The last-chunk flag is missing, so the nonce is 11 bytes. The flag is what makes a cut-off stream fail: the last chunk is sealed with 1, and every other chunk with 0."
+    },
+    {
+      "test": 3,
+      "output": [
+        83,
+        84,
+        82,
+        69,
+        65,
+        77,
+        49,
+        2,
+        1,
+        0,
+        0,
+        0
+      ],
+      "why": "The chunk number is written least significant byte first. The standard order here is most significant first, so 258 is 00 00 01 02."
+    },
+    {
+      "test": 2,
+      "output": [
+        83,
+        84,
+        82,
+        69,
+        65,
+        77,
+        49,
+        1,
+        0,
+        0,
+        0,
+        3
+      ],
+      "why": "The flag goes last, after the 4 bytes of chunk number."
+    }
+  ]
+}

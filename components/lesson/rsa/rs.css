@@ -1,0 +1,44 @@
+/* RSA figures. Blue = data, amber = key, red = locked. Every tone also has a text label, so colour is never the only cue. */
+.rs-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; }
+.rs-name { flex: none; width: 9.5rem; font-size: var(--t-sm); font-weight: 550; color: var(--ink-2); }
+.rs-cells { display: flex; flex-wrap: wrap; gap: 0.35rem; }
+.rs-cell {
+  --c: var(--blue); display: grid; place-items: center; min-width: 2.5rem; height: 2.5rem; padding: 0 0.4rem; border: 1px solid color-mix(in oklab, var(--c) 38%, transparent);
+  border-radius: var(--r-xs); background: color-mix(in oklab, var(--c) 9%, transparent); color: var(--ink); font-size: var(--t-md); font-weight: 550; font-variant-numeric: tabular-nums;
+  transition: background-color 0.3s, border-color 0.3s;
+}
+.rs-cell.is-key { --c: var(--amber); }
+.rs-cell.is-lock { --c: var(--red); }
+.rs-cell.is-hot { background: color-mix(in oklab, var(--c) 30%, transparent); border-color: var(--c); border-width: 1.5px; }
+.rs-cell.is-dim { opacity: 0.3; }
+.rs-cell.is-same { text-decoration: underline; text-decoration-style: double; text-underline-offset: 3px; }
+.rs-pills { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.rs-pill { --c: var(--amber); display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.3rem 0.7rem; border: 1px solid color-mix(in oklab, var(--c) 45%, transparent); border-radius: var(--r-full); background: color-mix(in oklab, var(--c) 10%, transparent); font-size: var(--t-sm); font-weight: 550; font-variant-numeric: tabular-nums; }
+.rs-pill svg { flex: none; width: 1rem; height: 1rem; }
+.rs-fig { display: grid; gap: 1rem; }
+.rs-ctl { display: flex; flex-wrap: wrap; align-items: end; gap: 0.75rem 1.25rem; }
+.rs-ctl .u-field { min-width: 8rem; }
+.rs-word { width: min(100%, 12rem); }
+.rs-word input { width: 100%; min-width: 0; }
+.rs-seg { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0; padding: 0; border: 0; min-width: 0; }
+.rs-seg legend { padding: 0; margin-bottom: 0.4rem; font-size: var(--t-sm); font-weight: 550; color: var(--ink-2); }
+.rs-eq { margin: 0; font-size: var(--t-md); line-height: 1.7; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.rs-table { width: 100%; border-collapse: collapse; font-size: var(--t-md); font-variant-numeric: tabular-nums; }
+.rs-table th, .rs-table td { padding: 0.4rem 0.6rem; border-bottom: 1px solid var(--line); text-align: right; }
+.rs-table th { font-size: var(--t-sm); font-weight: 550; color: var(--ink-2); }
+.rs-table tr.is-hot td { background: color-mix(in oklab, var(--blue) 10%, transparent); font-weight: 600; }
+.rs-scroll { overflow-x: auto; }
+.rs-big { overflow-wrap: anywhere; font-size: var(--t-sm); line-height: 1.5; font-variant-numeric: tabular-nums; color: var(--ink); }
+.rs-lines { display: grid; gap: 0.5rem; margin: 0; padding: 0; list-style: none; }
+.rs-lines li { display: grid; gap: 0.1rem; }
+.rs-lines b { font-size: var(--t-sm); font-weight: 550; color: var(--ink-2); }
+.rs-log { display: grid; gap: 0.4rem; margin: 0; padding: 0; list-style: none; }
+.rs-log li { display: grid; grid-template-columns: 4.5rem minmax(0, 1fr) 7rem; align-items: center; gap: 0.6rem; font-size: var(--t-sm); font-variant-numeric: tabular-nums; }
+.rs-log i { display: block; height: 0.6rem; border-radius: var(--r-xs); background: var(--blue); min-width: 2px; }
+.lesson .rs-stats { grid-template-columns: repeat(auto-fit, minmax(7rem, 1fr)); }
+.rs-hero { margin: 0; }
+.rs-hero .rs-fig { gap: 0.9rem; }
+.rs-arrow { color: var(--ink-2); font-size: var(--t-sm); }
+.rs-hint { color: var(--ink-2); font-size: var(--t-sm); margin: 0; }
+@media (max-width: 480px) { .rs-name { min-width: 100%; } .rs-log li { grid-template-columns: 3.5rem minmax(0, 1fr) 5.5rem; } }
+@media (prefers-reduced-motion: reduce) { .rs-cell { transition: none; } }

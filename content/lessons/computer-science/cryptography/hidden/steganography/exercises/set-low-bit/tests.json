@@ -1,0 +1,71 @@
+{
+  "title": "Set the lowest bit",
+  "entry": {
+    "ts": "setLowBit",
+    "python": "set_low_bit"
+  },
+  "hints": [
+    "A colour value is eight bits. The lowest bit is the one on the right, worth 1. 143 is 10001111 and 142 is 10001110: they differ only in that bit.",
+    "Two steps: first clear the lowest bit, then put the new bit there. Clearing is an AND with 254, which is 11111110 in binary.",
+    "In TypeScript and Python: (value & 254) | bit. The AND keeps the top seven bits and zeroes the last. The OR (the | sign) then puts bit in the empty place."
+  ],
+  "tests": [
+    {
+      "name": "142 with a 1 becomes 143",
+      "args": [
+        142,
+        1
+      ],
+      "expected": 143
+    },
+    {
+      "name": "143 with a 0 becomes 142",
+      "args": [
+        143,
+        0
+      ],
+      "expected": 142
+    },
+    {
+      "name": "143 already has a 1",
+      "args": [
+        143,
+        1
+      ],
+      "expected": 143
+    },
+    {
+      "name": "255 with a 0",
+      "args": [
+        255,
+        0
+      ],
+      "expected": 254
+    },
+    {
+      "name": "0 with a 1",
+      "args": [
+        0,
+        1
+      ],
+      "expected": 1
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 1,
+      "output": 143,
+      "why": "OR can set the lowest bit but never clear it, so a 0 does nothing to an odd number. Clear the lowest bit first (AND with 254), then OR the new bit in."
+    },
+    {
+      "test": 2,
+      "output": 144,
+      "why": "Adding the bit changes the value by a whole step when the lowest bit is already 1: 143 + 1 is 144, and the top bits changed. Clear the lowest bit first, then put the new bit in."
+    },
+    {
+      "test": 0,
+      "output": 1,
+      "why": "That returns only the bit. The other seven bits of the value must stay exactly as they were."
+    }
+  ]
+}

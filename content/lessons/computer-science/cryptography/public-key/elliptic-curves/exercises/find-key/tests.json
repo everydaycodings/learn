@@ -1,0 +1,66 @@
+{
+  "title": "Find the private key by hopping",
+  "entry": {
+    "ts": "findKey",
+    "python": "find_key"
+  },
+  "hints": [
+    "The public point is k times G, so start at G (that is 1 times G) and keep adding G. After each addition you hold the next multiple.",
+    "Count how many multiples you have held. Stop when the point you hold equals the public point.",
+    "Compare points by both coordinates: current[0] === q[0] && current[1] === q[1] in TypeScript, current == q in Python."
+  ],
+  "tests": [
+    {
+      "name": "Alice's public point 5G",
+      "args": [
+        [
+          9,
+          16
+        ]
+      ],
+      "expected": 5
+    },
+    {
+      "name": "Bob's public point 3G",
+      "args": [
+        [
+          10,
+          6
+        ]
+      ],
+      "expected": 3
+    },
+    {
+      "name": "a bigger key: 13G",
+      "args": [
+        [
+          16,
+          4
+        ]
+      ],
+      "expected": 13
+    },
+    {
+      "name": "the generator itself is 1G",
+      "args": [
+        [
+          5,
+          1
+        ]
+      ],
+      "expected": 1
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 0,
+      "output": 4,
+      "why": "The count started at 0, but G itself is 1 times G, so the first point you hold is multiple number 1. Start k at 1."
+    },
+    {
+      "test": 2,
+      "output": 6,
+      "why": "Two different points can share an x: a point and its mirror image, for instance. Compare both x and y."
+    }
+  ]
+}

@@ -1,0 +1,42 @@
+import { ModuloFigure } from "@/components/lesson/primers/figures"
+
+It is 9 o'clock. In five hours it will be 2 o'clock, not 14 o'clock, because a clock starts again after 12. You already do this arithmetic every day.
+
+**Modulo** is that idea with any size of clock. `a mod n` means: divide `a` by `n` and keep only the remainder.
+
+```
+14 mod 12 = 2      12 fits once, 2 left over
+30 mod 12 = 6      12 fits twice, 6 left over
+ 7 mod 12 = 7      12 does not fit, so 7 is left
+```
+
+The answer is always from 0 up to `n - 1`. A mathematician's clock shows 0 where yours shows 12.
+
+<ModuloFigure />
+
+Try it: keep the clock at 12 and add until you pass the top. Then make the clock smaller and watch the same sum land somewhere else.
+
+Adding and multiplying both work on a clock. You can take the remainder whenever you like, and the final answer is the same:
+
+```
+(9 × 5) mod 12      = 45 mod 12 = 9
+(9 × 5 × 7) mod 12  = (9 × 7) mod 12 = 63 mod 12 = 3
+```
+
+That is what keeps the numbers small. You never have to hold the giant result, only its remainder.
+
+Both languages write it as `%`:
+
+```python
+(9 + 5) % 12     # 2
+-3 % 12          # 9
+```
+
+```ts
+(9 + 5) % 12     // 2
+-3 % 12          // -3, so add 12 to get 9
+```
+
+Watch the last line. Below zero the two languages disagree. Python goes backwards round the clock, and TypeScript keeps the minus sign.
+
+<p className="l-primer-why"><strong>Why programmers use this.</strong> It keeps numbers inside a fixed range, and it hides where they came from: knowing that the clock shows 2 does not tell you how many times it went round.</p>

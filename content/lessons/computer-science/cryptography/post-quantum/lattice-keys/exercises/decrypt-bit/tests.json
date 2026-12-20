@@ -1,0 +1,146 @@
+{
+  "title": "Read the bit back",
+  "entry": {
+    "ts": "decryptBit",
+    "python": "decrypt_bit"
+  },
+  "hints": [
+    "First find what is left: d = (v minus u\u00b7s) on the clock. dotMod is given. In TypeScript add q before % q so d is never negative.",
+    "A 0 leaves d near 0, and a 1 leaves d near q / 2. Near 0 includes just below it, like 96, so measure the distance the short way round: min(d, q \u2212 d).",
+    "Return 1 if that distance is more than q // 4 (24), else 0."
+  ],
+  "tests": [
+    {
+      "name": "a 1 with error 3: leftover 51",
+      "args": [
+        [
+          34,
+          36,
+          1,
+          13
+        ],
+        25,
+        [
+          3,
+          1,
+          4,
+          2
+        ],
+        97
+      ],
+      "expected": 1
+    },
+    {
+      "name": "a 0 with error 3: leftover 3",
+      "args": [
+        [
+          34,
+          36,
+          1,
+          13
+        ],
+        74,
+        [
+          3,
+          1,
+          4,
+          2
+        ],
+        97
+      ],
+      "expected": 0
+    },
+    {
+      "name": "a 0 with error -1: leftover 96, just below 0",
+      "args": [
+        [
+          0,
+          0,
+          0,
+          0
+        ],
+        96,
+        [
+          3,
+          1,
+          4,
+          2
+        ],
+        97
+      ],
+      "expected": 0
+    },
+    {
+      "name": "a 1 with error 1: leftover 49",
+      "args": [
+        [
+          0,
+          0,
+          0,
+          0
+        ],
+        49,
+        [
+          3,
+          1,
+          4,
+          2
+        ],
+        97
+      ],
+      "expected": 1
+    },
+    {
+      "name": "leftover 24, exactly a quarter turn",
+      "args": [
+        [
+          0,
+          0,
+          0,
+          0
+        ],
+        24,
+        [
+          3,
+          1,
+          4,
+          2
+        ],
+        97
+      ],
+      "expected": 0
+    },
+    {
+      "name": "leftover 25, one step past",
+      "args": [
+        [
+          0,
+          0,
+          0,
+          0
+        ],
+        25,
+        [
+          3,
+          1,
+          4,
+          2
+        ],
+        97
+      ],
+      "expected": 1
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 2,
+      "output": 1,
+      "why": "96 is only one step below 0 on the clock, so it is a 0 with a small negative error. Comparing d itself with 24 forgets that the clock wraps. Use min(d, q \u2212 d)."
+    },
+    {
+      "test": 5,
+      "output": 0,
+      "why": "Splitting the clock at its half (48) reads anything under 48 as 0. A 1 with a negative error lands below 48, so this misreads it. Split at a quarter and three quarters, which is the distance from 0 being more than 24."
+    }
+  ]
+}

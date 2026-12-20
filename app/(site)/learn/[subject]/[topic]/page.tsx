@@ -1,9 +1,10 @@
 import type { Metadata } from "next"
 import Link from "next/link"
 import { notFound } from "next/navigation"
-import { subjects } from "@/lib/catalog"
+import { entries, subjects } from "@/lib/catalog"
 import { topicLessonCount } from "@/components/home/sections"
 import { CatalogCard } from "@/components/subjects/catalog-card"
+import { LearningPath } from "@/components/subjects/learning-path"
 import { duration, plural } from "@/components/subjects/format"
 import { subjectStyle, topicStyle } from "@/components/subjects/identity"
 import { SubjectMotif, hasMotif } from "@/components/subjects/motif"
@@ -32,6 +33,8 @@ export default async function TopicPage({ params }: Props) {
   if (!hit) notFound()
   const { s, t } = hit
   const count = topicLessonCount(t)
+  const base = `/learn/${s.slug}/${t.slug}`
+  const lessons = entries.filter((e) => e.kind === "lesson" && e.id.startsWith(`${s.slug}/${t.slug}/`))
   const minutes = t.subtopics.flatMap((st) => st.lessons).reduce((n, l) => n + l.minutes, 0)
 
   return (
@@ -59,7 +62,7 @@ export default async function TopicPage({ params }: Props) {
       <section className="s-sec sj-grid-sec" aria-labelledby="sj-subtopics">
         <div className="s-wrap">
           <div className="s-sec-head">
-            <h2 id="sj-subtopics">Subtopics</h2>
+            <h2 id="sj-subtopics">Browse by subtopic</h2>
             <p>Pick a subtopic to see its lessons.</p>
           </div>
           {t.subtopics.length === 0 ? (
@@ -69,7 +72,7 @@ export default async function TopicPage({ params }: Props) {
               {t.subtopics.map((st) => (
                 <CatalogCard
                   key={st.slug}
-                  href={`/learn/${s.slug}/${t.slug}/${st.slug}`}
+                  href={`${base}/${st.slug}`}
                   slug={hasMotif(st.slug) ? st.slug : hasMotif(t.slug) ? t.slug : s.slug}
                   title={st.title}
                   contents={st.lessons.map((l) => l.title)}
@@ -80,6 +83,18 @@ export default async function TopicPage({ params }: Props) {
           )}
         </div>
       </section>
+
+      {count > 0 && (
+        <section className="s-sec" aria-labelledby="sj-path">
+          <div className="s-wrap">
+            <div className="s-sec-head">
+              <h2 id="sj-path">Learning path</h2>
+              <p>Read them in this order, or jump to what you need.</p>
+            </div>
+            <LearningPath topic={t} base={base} lessons={lessons} />
+          </div>
+        </section>
+      )}
     </div>
   )
 }

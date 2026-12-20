@@ -1,0 +1,595 @@
+import { NoisySolver } from "@/components/lesson/lattice/solver"
+import { BitClock } from "@/components/lesson/lattice/bit-clock"
+import { LatticeScrolly } from "@/components/lesson/lattice/scrolly"
+import { LatticePicture } from "@/components/lesson/lattice/picture"
+import { LatticeStepper } from "@/components/lesson/lattice/stepper"
+import { BreakLab } from "@/components/lesson/lattice/lab"
+import { MlKemSizes } from "@/components/lesson/lattice/sizes"
+import { Predict } from "@/components/lesson/predict"
+import { ScrollyStep } from "@/components/lesson/scrolly"
+import { CodeBlock } from "@/components/lesson/code-block"
+import { Callout } from "@/components/lesson/callout"
+import { Term } from "@/components/lesson/term"
+import { Check } from "@/components/lesson/check"
+import { Deeper } from "@/components/lesson/deeper"
+import { PullQuote } from "@/components/lesson/pull-quote"
+import { Level } from "@/components/lesson/level"
+import { Primer } from "@/components/lesson/primer"
+import { Exercise } from "@/components/lesson/exercise"
+import { ExplainBack } from "@/components/lesson/explain-back"
+import { Recap } from "@/components/lesson/recap"
+
+<Level id="idea">
+
+### The lock that has to outlast the machine
+
+Every secure connection starts the same way. Your browser and a server that has never met you must agree on one secret key, while anyone on the wire listens. That step is a <Term id="keyexchange">key exchange</Term>. Once both sides hold the key, a fast cipher such as [AES](/learn/computer-science/cryptography/symmetric/aes-rounds) locks the actual data.
+
+Today's key exchanges rest on maths problems that ordinary computers cannot solve in any useful time. [RSA](/learn/computer-science/cryptography/public-key/rsa-by-hand) relies on the difficulty of splitting a huge number into its prime factors. [Diffie-Hellman](/learn/computer-science/cryptography/public-key/diffie-hellman) and [elliptic curves](/learn/computer-science/cryptography/public-key/elliptic-curves) rely on the difficulty of a discrete logarithm, which is working out how many times a number was multiplied by itself on a clock. You do not need those details here. All you need is that each of them is a puzzle that stays unsolved only as long as nobody has a fast method.
+
+### What a quantum computer would break
+
+A <Term id="quantum">quantum computer</Term> is a different kind of machine. It is not a faster ordinary computer. It is very good at a few special problems and no better than an ordinary one at the rest. In 1994 Peter Shor found that two of those special problems are exactly the two above. <Term id="shor">Shor's algorithm</Term> factors big numbers and solves discrete logarithms quickly on a large enough quantum computer. If such a machine is ever built, RSA, Diffie-Hellman and elliptic curves all fall together.
+
+No machine that large exists. A 2025 estimate by Craig Gidney says breaking a 2048-bit RSA number would take under a million noisy quantum bits and under a week. That is an estimate on paper, not a demonstration, and it is much smaller than the 20 million qubits estimated in 2019. The direction of travel is why the world is replacing these key exchanges now.
+
+What would not break? The second special trick, <Term id="grover">Grover's algorithm</Term>, searches a list in about the square root of the usual number of steps. A search for an AES-256 key normally takes about 2<sup>256</sup> guesses. Here 2<sup>256</sup> means 2 multiplied by itself 256 times, a number with 78 digits. Grover cuts that to about 2<sup>128</sup>, which has 39 digits. That is still far too many. The same square-root cut applies to finding an input for a SHA-256 hash. So the symmetric parts of cryptography, ciphers and hashes, keep working with a long key. Only the public-key parts need replacing.
+
+<PullQuote>Shor breaks the key exchange. Grover only dents the cipher.</PullQuote>
+
+### Harvest now, decrypt later
+
+You might think there is no hurry. There is, because of <Term id="hndl">harvest now, decrypt later</Term>. An attacker can record your encrypted traffic today, including the key exchange at its start, and store it. When a quantum computer exists they break the key exchange from the recording and read everything. For a pizza order that does not matter. For medical records, trade secrets or state secrets that must stay private for 20 years, the damage is done the day the traffic is recorded.
+
+That is why key exchange comes first in the move to quantum-safe cryptography. Signatures mostly can wait a little longer, because a forged signature needs a working quantum computer at the moment of the forgery. They matter for the same reason in the end, and later lessons cover them: [digital signatures](/learn/computer-science/cryptography/signatures/digital-signatures) and [signatures made only of hashes](/learn/computer-science/cryptography/post-quantum/hash-signatures).
+
+### Equations on a clock
+
+The replacement is built from a puzzle that no known quantum method solves quickly. To meet it we need one idea from earlier maths: a clock.
+
+<Primer id="modulo" />
+
+All the numbers in this lesson live on one clock with 97 positions, 0 to 96. After 96 comes 0 again. (Real systems use a bigger clock. ML-KEM, the standard we work towards, has 3329 positions.)
+
+Now a puzzle. I am thinking of four secret numbers. Call them a, b, c and d. I give you clues. The first clue says: take 52 of a, 94 of b, 75 of c and 20 of d, add them up, and wrap the total onto the clock. You get 8. One clue is not enough, but four clues of this kind are. A computer finds a, b, c and d at once, with the same elimination trick you learnt at school for two unknowns.
+
+Here are eight clues. Press the button and a solver uses the first four to find the secret, then checks its answer on the other four. Then switch to clues that each have a tiny error added, and try again.
+
+<div className="l-wide">
+  <NoisySolver />
+</div>
+
+With exact clues the solver wins every time. With tiny errors, each clue is off by at most 1, and the solver's answer is nowhere near the secret. The extra clues are off by large amounts, which tells the solver it failed, but not how to fix it.
+
+That puzzle is called <Term id="lwe">learning with errors</Term>, or LWE. The <Term id="error">errors</Term> are small numbers added on purpose. Nobody knows a fast way to solve it, on an ordinary computer or a quantum one.
+
+### Why a little noise ruins everything
+
+The solver's trick is to combine clues: add one clue to another so a letter cancels. Each combination also adds the clues' errors together. After a few steps the errors have grown as large as the clock itself, and the answer carries no information. Exact clues have no such problem. A small amount of noise at the start becomes a lot at the end.
+
+### A bit hidden on a clock
+
+How do you use a puzzle like that to lock a message? Start with the smallest message, one bit, a 0 or a 1. Store a 0 at position 0 on the clock. Store a 1 half a turn away, at position 48. Then add a few small errors. A 0 now sits near 0, and a 1 sits near 48. Whoever reads it only has to ask which half the hand is in.
+
+The owner of the secret can arrange for the exact part of the sums to cancel, which leaves only the position of the bit plus the small errors. Everyone else faces the noisy puzzle above. The next level shows exactly how.
+
+<Callout kind="note" title="Where the clock picture stops being true">
+  A clock with 97 positions and four secret numbers is a toy. It is useful because you can check every number by hand, and it behaves like the real thing, but it protects nothing: a computer can try all 88 million possible secrets in seconds. ML-KEM works with hundreds of secret numbers and a clock of 3329 positions, and builds its sums from polynomials so they stay fast.
+</Callout>
+
+<Check
+  question="Which part of today's cryptography does a large quantum computer actually break?"
+  options={[
+    "Key exchange based on factoring and discrete logarithms, such as RSA and elliptic curves",
+    "AES-256 encryption",
+    "SHA-256 hashing",
+    "Every cipher, hash and signature",
+  ]}
+  whys={[
+    null,
+    "Grover's algorithm only takes the key search from about 2^256 to about 2^128 steps, which is still far out of reach.",
+    "The same square-root speed-up applies, which leaves about 2^128 steps. A long hash stays safe.",
+    "No. The quantum attacks are specific. Shor's algorithm breaks two particular maths problems, and Grover's only gives a square-root speed-up.",
+  ]}
+  hints={["Which two problems did Shor find a fast method for?", "Which of these is not built on those problems?"]}
+  answer={0}
+>
+  Shor's algorithm breaks factoring and discrete logarithms, which protect RSA, Diffie-Hellman and elliptic curves. The symmetric parts survive with a long key.
+</Check>
+
+<Check
+  question="You run the solver on clues with tiny errors. Why is its answer wrong even though every clue is off by at most 1?"
+  options={[
+    "Combining clues to cancel letters also adds the errors up, until they swamp the answer",
+    "The solver has a bug",
+    "The clock is too small",
+    "Errors are always larger than they look",
+  ]}
+  whys={[
+    null,
+    "The same solver is exactly right on exact clues. It is the errors that change the outcome.",
+    "A bigger clock does not help. The errors still pile up during the solving.",
+    "Each error here really is at most 1. It is the solving steps that make the total large.",
+  ]}
+  hints={["What does the solver do to the clues to cancel a letter?", "What happens to the errors when clues are added together?"]}
+  answer={0}
+>
+  Each solving step adds clues together, and their errors go along. Small errors grow into large ones, and the solver cannot tell the answer from the noise.
+</Check>
+
+<ExplainBack
+  prompt="In your own words: what would a quantum computer break, what would it leave alone, and why do small errors make equations hard?"
+  points={[
+    "Shor's algorithm breaks RSA, Diffie-Hellman and elliptic curves. Grover only dents AES-256 and SHA-256.",
+    "Harvest now, decrypt later: recorded traffic can be broken later, so long-lived secrets are at risk today.",
+    "Exact equations are easy to solve; adding a small error to each makes them very hard.",
+    "A bit can hide on a clock as near 0 or near half a turn, and survive small errors.",
+  ]}
+>
+  A large quantum computer running Shor's algorithm would break the key exchanges we use today, RSA, Diffie-Hellman and elliptic curves. It would barely touch AES-256 or SHA-256, because Grover's algorithm only takes the square root of the number of guesses. Because traffic can be recorded now and broken later, long-lived secrets need protecting first. The replacement is built on learning with errors: clues that would be easy to solve are each given a small error, and the solving steps add the errors up until the answer is lost. A bit hides on a clock as near 0 or near half a turn, so small errors blur it without hiding which half it is in.
+</ExplainBack>
+
+</Level>
+
+<Level id="how">
+
+Level 1 gave the idea. Now we run it on real numbers. If you jumped here: all numbers live on a clock of 97 positions (after 96 comes 0), a quantum computer would break RSA and elliptic curves, and learning with errors means giving each clue a small error. The secret is four numbers, 3 1 4 2, in every figure of this lesson.
+
+### The vocabulary
+
+A <Term id="vector">vector</Term> is a short list of numbers. Our secret `s` is the vector 3 1 4 2. The public matrix `A` is a table of numbers: eight rows, four numbers each.
+
+The <Term id="dot">dot product</Term> of two lists multiplies them place by place and adds the results. For row 0 of `A` (52 94 75 20) and the secret: 52·3 + 94·1 + 75·4 + 20·2 = 590, which wraps on the clock to 8. That is the first clue in level 1.
+
+The **public key** is `A` together with `b = A·s + e`. The vector `e` holds eight small errors, one per row, and it is thrown away. We use the fixed errors 1, −1, 0, 1, −1, 1, 0, −1. A real system draws them at random; here they are fixed so that every language prints the same numbers.
+
+### The key pair, the lock, and the reading
+
+Scroll through the steps. The panel shows the real numbers for each one.
+
+<div className="l-wide">
+<LatticeScrolly>
+
+<ScrollyStep show="secret">
+
+Alice picks the secret `s = 3 1 4 2`. That is all she has to keep. The public matrix `A` comes from a fixed generator, so anyone can rebuild it.
+
+Everything below happens on the clock of 97. The matrix has eight rows because eight clues give enough room to add rows together and still have a few left over.
+
+</ScrollyStep>
+
+<ScrollyStep show="public">
+
+For each row she computes the dot product with `s` and adds that row's error. Row 0: the exact value is 8, the error is +1, so `b` is 9. The eight values `b = 9 66 91 73 57 95 9 33` are the public key, together with `A`.
+
+If the errors were left out, anyone could solve these eight clues, as in level 1. With them in, the school method gives the wrong answer. (On a clock this small a computer can still try every secret. The real sizes rule that out.)
+
+</ScrollyStep>
+
+<ScrollyStep show="encrypt">
+
+Bob wants to send one bit, a 1. He picks some rows at random, here rows 0, 2, 3 and 5, and adds them up. The sum of the chosen rows of `A` is a list of four numbers, `u = 34 36 1 13`. The sum of the chosen entries of `b` is a single number. Because the bit is 1, Bob turns that number half a clock, adding 48. The result is `v = 25`. He sends `u` and `v`.
+
+<Predict
+  answer="74"
+  hint="A 0 adds nothing. Start from the v you saw for the 1 and take away the half turn."
+  why="The same rows with a 0 give the 1's value minus 48: 25 − 48 = −23, which wraps to 74 on the clock. The only difference between the two ciphertexts is half a turn in v."
+  choices={[
+    { value: "74", label: "74", mono: true },
+    { value: "73", label: "73", mono: true },
+    { value: "25", label: "25", mono: true },
+    { value: "0", label: "0", mono: true },
+  ]}
+>
+  For a 1 with these rows, v is 25. What is v for a 0 with the same rows?
+</Predict>
+
+</ScrollyStep>
+
+<ScrollyStep show="decrypt">
+
+Alice has `u` and `v`. She takes `u·s` away from `v`. The dot product of `u = 34 36 1 13` with `s` is 71, so she computes 25 − 71, which wraps to 51. That number is the bit's position plus the errors of the rows Bob picked.
+
+<Predict
+  answer="51"
+  hint="A 1 sits at 48. Add up the errors of the chosen rows 0, 2, 3, 5: they are 1, 0, 1, 1."
+  why="48 + (1 + 0 + 1 + 1) = 51. The errors of the rows Bob added come along inside v, and the exact parts cancel."
+  choices={[
+    { value: "51", label: "51", mono: true },
+    { value: "45", label: "45", mono: true },
+    { value: "3", label: "3", mono: true },
+    { value: "48", label: "48", mono: true },
+  ]}
+>
+  Alice can see that the added-up errors of rows 0, 2, 3 and 5 are 1 + 0 + 1 + 1. Where does a hidden 1 land?
+</Predict>
+
+51 is 46 away from 0 the short way round the clock, much more than a quarter turn, so Alice reads a 1. A hidden 0 would have landed on 3.
+
+<Deeper title="Why does the secret cancel the clues?">
+
+Write `A_i` for row i of `A`. Bob's `v` is the sum of the chosen `b_i`, plus 48 times the bit. Each `b_i` is `A_i·s + e_i`, so `v` is the sum of the chosen `A_i·s`, plus the sum of the chosen `e_i`, plus 48 times the bit. His `u` is the sum of the chosen `A_i`, so `u·s` is the sum of the chosen `A_i·s`, because a dot product can be split over a sum.
+
+Take the second away from the first, and the `A_i·s` parts cancel exactly. What is left is 48 times the bit plus the sum of the chosen errors. That sum is the only thing Alice has to be careful about, and it is the subject of the next section.
+
+</Deeper>
+
+</ScrollyStep>
+
+<ScrollyStep show="share">
+
+One bit is not a key, but eight are enough for a toy. Bob picks eight random bits, 1 0 1 1 0 0 1 0, which is the byte `b2`. He hides each with its own random set of rows and sends the eight pairs. Alice reads them back and gets `b2` too. Both sides hold the same key, and an eavesdropper who sees only `A`, `b` and the eight ciphertexts cannot read it.
+
+This is the shape of a <Term id="kem">key encapsulation mechanism</Term>. Alice publishes a public key. Bob makes a random key and a ciphertext that hides it. Alice recovers the same key. Real ML-KEM hides 256 bits, not 8, and adds a safety step you will meet in level 4.
+
+</ScrollyStep>
+
+</LatticeScrolly>
+</div>
+
+### The error budget
+
+Decryption leaves the bit's position plus the added-up errors of whichever rows Bob chose. For it to read right, those errors must not push the bit across to the other side. The two positions, 0 and 48, are 48 apart. A hand reads as 0 when it is within a quarter turn of 0, that is 24 positions, and as 1 beyond that. The 24 is the <Term id="budget">error budget</Term>.
+
+In our key the worst case is small: the most that any set of rows can add up to is 3. That is far inside the budget. Try other values.
+
+<div className="l-wide">
+  <BitClock />
+</div>
+
+Hide a 1 and drag the errors to about 25 in either direction. The hand crosses a band edge and the reading flips. A hidden 0 does the same on the other side. A negative error on a 0 lands just below 0, at a number like 96, and still reads 0, because only the distance from 0, the short way round, counts.
+
+<Check
+  question="Alice computes v − u·s on the clock of 97 and gets 96. Assuming small errors, what bit was hidden?"
+  options={["0", "1", "It cannot be told", "96"]}
+  whys={[
+    null,
+    "96 is one step below 0 on the clock, so it is near 0, not near 48.",
+    "It can: the distance from 0 the short way round is 1, far below the budget of 24.",
+    "A bit is 0 or 1. 96 is the position on the clock, not the bit.",
+  ]}
+  hints={["On a clock, what comes just before 0?", "Measure the distance from 0 the short way round."]}
+  answer={0}
+>
+  96 is one step before 0, so it is a 0 with an error of −1. The reading uses the distance from 0, the short way round, and 1 is well within the budget.
+</Check>
+
+### Why not make the errors bigger?
+
+Bigger errors make the puzzle harder, and also eat the budget. Too big and even Alice reads the wrong bit. Too small and the solver wins. Real systems pick the error size so that a wrong reading is astronomically rare: FIPS 203 lists the chance of a failed decapsulation as about 2<sup>−139</sup> for ML-KEM-512, 2<sup>−165</sup> for ML-KEM-768 and 2<sup>−175</sup> for ML-KEM-1024. The lab at the end of this lesson lets you find both edges for the toy.
+
+### The lattice picture
+
+There is a second way to see why this is hard, and it explains the word in the title. A <Term id="lattice">lattice</Term> is a regular grid of points, made by repeating a couple of steps in every direction. Imagine a secret point on the grid. Someone blurs it with a small error and hands you the blurred spot. Your task is to find the grid point nearest to it.
+
+If you know the grid by two short steps at right angles, you simply round to the nearest multiple of each step, and you land on the secret point as long as the blur is smaller than about half a step. If you are given the same grid by two long, nearly parallel steps, the same rounding lands on the wrong point. Move the error and see which set of steps still works.
+
+<div className="l-wide">
+  <LatticePicture />
+</div>
+
+The grid is the same in both cases. What changes is how you describe it. In a grid of hundreds of dimensions, with only a bad description of the grid, finding the nearest point is a problem nobody has a fast method for, even with a quantum computer.
+
+<Callout kind="note" title="Where this picture stops being true">
+  The picture is two-dimensional and the secret is a short set of steps. In learning with errors the secret is a short vector rather than a good description of the grid, and the hiding works through the sums in the figures above. The picture explains the difficulty: finding the nearest grid point in many dimensions is hard. It does not show the exact construction.
+</Callout>
+
+<Deeper title="How does ML-KEM make this small and fast?">
+
+ML-KEM keeps the same recipe: a public matrix `A`, a short secret `s`, small errors `e`, and `b = A·s + e`. Two changes make it practical.
+
+First, the numbers are not single numbers. Each entry is a polynomial with 256 coefficients, each on a clock of q = 3329 positions, and polynomials are multiplied with the wrap rule X<sup>256</sup> = −1. One polynomial multiplication replaces 256 small ones, and a trick called the number-theoretic transform makes it fast. Then `A` is a small square table of these polynomials, with k rows and k columns, and `s` and `e` are k polynomials each. This is called module learning with errors, and k is 2, 3 or 4 in ML-KEM-512, 768 and 1024. So the secret of ML-KEM-768 is 3 × 256 = 768 numbers, not 4.
+
+Second, the errors are drawn from a narrow bell-shaped distribution (a centred binomial one) rather than fixed. Each of the 256 bits of the message is hidden in its own coefficient, in the same way as our one bit on the clock, with the error budget kept so tight that a wrong reading is astronomically rare.
+
+A public key is 384 bytes per polynomial (256 coefficients at 12 bits each) plus a 32-byte seed from which `A` is rebuilt, so 384·k + 32 bytes. Level 4 shows the sizes from the standard.
+
+</Deeper>
+
+<ExplainBack
+  prompt="Walk through one bit: how does Bob hide it, and how does Alice read it?"
+  points={[
+    "Bob adds some rows of A (u) and the same rows of b (v), and adds half a turn to v for a 1.",
+    "Alice takes u·s away from v. The secret cancels the exact parts.",
+    "What is left is the bit's position plus the added-up errors.",
+    "She reads 0 if that is within a quarter turn of 0, otherwise 1. If the errors add to more than the budget, she reads wrong.",
+  ]}
+>
+  Bob picks some rows. He adds those rows of the public matrix to get u, adds the same entries of b to get v, and turns v half a clock if the bit is 1. Alice takes u·s away from v. Her secret cancels the exact parts of the sums, which leaves 48 times the bit plus the errors of the chosen rows. If that lands within a quarter turn of 0 she reads 0, otherwise 1. It works while the errors add up to less than the budget of 24.
+</ExplainBack>
+
+</Level>
+
+<Level id="build">
+
+You now know the steps. (If you skipped ahead: the public key is the matrix `A` and `b = A·s + e` on a clock of 97, a bit is hidden by adding chosen rows and turning `v` half a clock, and the secret cancels the rest.) Writing it is the surest way to know it. Six small exercises build the toy, in order. They run in this page, in TypeScript or Python. Each gives you the earlier functions, so you can start at any of them.
+
+### Step by step
+
+First the building block of everything here: multiply, add up, and wrap onto the clock.
+
+<Exercise data={props.exercises["dot-mod"]}>Add up a[i] × s[i] over a list, and bring the total back onto a clock of q positions. For the lesson's first clue the answer is 8.</Exercise>
+
+The public key. Each row of the matrix gets its dot product with the secret and then its small error, all on the clock.
+
+<Exercise data={props.exercises["make-b"]}>Build b from A, the secret s and the errors e. The lesson's answer is 9 66 91 73 57 95 9 33.</Exercise>
+
+Now hide a bit. This is two sums over the chosen rows, and the half turn.
+
+<Exercise data={props.exercises["encrypt-bit"]}>Add the chosen rows of A to get u, add the same entries of b to get v, and add q // 2 to v if the bit is 1. Return [u, v].</Exercise>
+
+Reading it back is the other half. The only trick is that distance from 0 is measured the short way round.
+
+<Exercise data={props.exercises["decrypt-bit"]}>Work out v − u·s on the clock, then return 0 if it is within a quarter turn of 0, and 1 otherwise.</Exercise>
+
+A small helper that matters later: how far an equation is from true, as a signed gap. Error sizes are signed gaps.
+
+<Exercise data={props.exercises["residual"]}>Return b − row·s as the short signed gap on the clock, from −48 to 48.</Exercise>
+
+Finally the attacker's tool. With exact equations, the solver you know from school works on a clock too, and recovers the secret.
+
+<Exercise data={props.exercises["solve-exact"]}>Solve A·s = b on the clock using the first four rows. The last test shows the same solver failing on equations with errors.</Exercise>
+
+### See it run
+
+Below is a complete toy, kept readable instead of fast. The stepper runs it with the running example: pick a language, press play or use the arrow keys, and each step highlights the lines that do it, next to the numbers they produce.
+
+<div className="l-wide">
+  <LatticeStepper listings={props.code.lwe} />
+</div>
+
+All five listings were compiled or run here and print the same eight lines. The generator is a fixed one, so every language gets the same "random" numbers, and the errors are the fixed pattern from level 2. That is what you would never do in real code.
+
+### The full listing
+
+<div className="l-wide">
+  <CodeBlock listings={props.code.lwe} checkedLabel="Run here in five languages: all print the same output" />
+</div>
+
+<Callout kind="pitfall" title="Where first implementations go wrong">
+  The biggest bug is the remainder of a negative number. `(3 - 4) % 97` is −1 in TypeScript, C, Go and Rust, and 96 in Python. Add the clock size before taking the remainder, or use the language's non-negative remainder. The second is reading the bit by comparing the leftover with a number: a 0 with a negative error leaves 96, which is close to 0 and must read 0. Use the distance, the short way round. The third is forgetting that the half turn is added only for a 1.
+</Callout>
+
+<Check
+  question="At error size 8 some messages fail, but at 7 none do. Why does the break come so suddenly?"
+  options={[
+    "Failure needs the added-up errors to reach the budget of 24, and the worst set of rows adds up to 3 times the error size",
+    "The generator changes at size 8",
+    "Bits equal to 1 are always wrong beyond 7",
+    "The clock has 97 positions, and 8 × 97 is large",
+  ]}
+  whys={[
+    null,
+    "The generator does not depend on the error size. Only the errors are scaled.",
+    "A 1 reads right whenever the errors stay within the budget. Size 8 only breaks the rare sets that reach it.",
+    "The size of the clock is not what limits it. The budget is a quarter of the clock, and what counts is the sum of the errors.",
+  ]}
+  hints={["Each error is the size times 1, −1 or 0. How many −1 errors are there?", "Add up the three biggest errors in one direction: what does it come to at size 8?"]}
+  answer={0}
+>
+  Three of the eight errors are +1 and three are −1, so a set of rows can add up to at most 3 times the size. At size 8 that is 24, the edge of the budget. Only the few sets that pick all three of the −1 rows and none of the +1 rows get there, and they break a hidden 1.
+</Check>
+
+<Callout kind="security" title="Do not ship your own lattice cryptography">
+  The code is a good way to understand ML-KEM and a bad thing to deploy. It has four secret numbers, which a loop can try one by one in about two seconds. It uses a fixed generator for what must be secure randomness. It runs in time that depends on the secret. And it has no protection against a forged ciphertext: a real ML-KEM re-encrypts what it decrypts and checks it matches. Level 4 shows a real library.
+</Callout>
+
+</Level>
+
+<Level id="expert">
+
+This level stands alone. A short refresher if you came straight here. Today's key exchanges (RSA, Diffie-Hellman, elliptic curves) would be broken by a large quantum computer running Shor's algorithm, while AES-256 and SHA-256 would survive. Recorded traffic can be broken later (harvest now, decrypt later). The replacement is built on learning with errors: a public matrix `A`, a secret `s`, and `b = A·s + e` with small errors `e`. A key encapsulation mechanism (KEM) lets Bob make a random key and a ciphertext that hides it, and Alice recover the same key.
+
+### ML-KEM and its sizes
+
+<Term id="mlkem">ML-KEM</Term> is the standardised KEM, published by NIST as FIPS 203 in August 2024. It grew out of a design called CRYSTALS-Kyber. It has three parameter sets. A larger set is a bigger `k`, which means more secret numbers and bigger keys. In every set the shared secret is 32 bytes.
+
+<MlKemSizes />
+
+ML-KEM-768 is the common default. ML-KEM-1024 is asked for by some national-security profiles. A note on the words: the public key is called the *encapsulation key* and the private key the *decapsulation key* in the standard.
+
+The other post-quantum standards from the same release, in a sentence each. ML-DSA (FIPS 204) is a lattice-based signature scheme. SLH-DSA (FIPS 205) is a signature scheme built only from hashes, and the [hash signatures lesson](/learn/computer-science/cryptography/post-quantum/hash-signatures) builds its ancestors. NIST has also chosen a second, differently built KEM, HQC, as a backup; its standard was still under development when NIST IR 8547 was published.
+
+### Use it in real code
+
+Never write ML-KEM yourself. Use a maintained library. Two examples I ran for this lesson, and they are not part of the automatic checks the listings above get: Go has ML-KEM in its standard library (`crypto/mlkem`, run here with Go 1.27) and Node 24 can do it with `crypto.encapsulate` (run with Node 24.14, which uses OpenSSL 3.5). Python's `cryptography` 43 and OpenSSL 3.0 have no ML-KEM, so check what your library version offers.
+
+```go
+dk, _ := mlkem.GenerateKey768()          // Alice: private (decapsulation) key
+ek := dk.EncapsulationKey()              // Alice sends this public key
+bobEK, _ := mlkem.NewEncapsulationKey768(ek.Bytes()) // Bob parses it; malformed bytes give an error
+secretBob, ciphertext := bobEK.Encapsulate()          // Bob: 32-byte secret and a ciphertext
+secretAlice, _ := dk.Decapsulate(ciphertext)          // Alice recovers the same secret
+```
+
+Output of the full program, with prints added:
+
+```
+encapsulation key: 1184 bytes
+ciphertext: 1088 bytes
+shared secret: 32 bytes, equal: true
+forged ciphertext: error = <nil> , secret changed: true
+```
+
+```ts
+import { generateKeyPairSync, encapsulate, decapsulate } from "node:crypto"
+
+const { publicKey, privateKey } = generateKeyPairSync("ml-kem-768") // Alice
+const { sharedKey, ciphertext } = encapsulate(publicKey)            // Bob: needs only the public key
+console.log("ciphertext:", ciphertext.length, "bytes")
+console.log("shared secret equal:", decapsulate(privateKey, ciphertext).equals(sharedKey))
+ciphertext[0] ^= 1 // a forged ciphertext
+console.log("forged ciphertext, secret equal:", decapsulate(privateKey, ciphertext).equals(sharedKey))
+```
+
+```
+ciphertext: 1088 bytes
+shared secret equal: true
+forged ciphertext, secret equal: false
+```
+
+Look at the last line of each. The forged ciphertext did not raise an error. Decapsulation returned a different, random-looking key. That is <Term id="implicit">implicit rejection</Term>, and it is deliberate: an error would tell an attacker which forged ciphertexts get through. The failure shows up one step later, when the two sides' keys differ and the first encrypted message fails to authenticate. So always use the shared secret to protect something authenticated, such as AES-GCM, and treat a failure there as a failed handshake.
+
+### The hybrid in TLS
+
+ML-KEM is much younger than elliptic curves, and young maths gets less scrutiny. So TLS 1.3 uses a <Term id="hybrid">hybrid</Term>: <Term id="hybrid">X25519MLKEM768</Term> runs X25519 (an elliptic curve exchange, see [Diffie-Hellman](/learn/computer-science/cryptography/public-key/diffie-hellman)) and ML-KEM-768 side by side. RFC 10024 (August 2026) defines it. The client's key share is 1216 bytes (1184 for the ML-KEM public key and 32 for X25519), the server's is 1120 (1088 and 32), and the two secrets are joined, ML-KEM first, into a 64-byte secret. An attacker must break both to read the connection.
+
+It is already in use. Cloudflare's 2025 year-in-review reports that the share of web traffic from people (not bots) that is post-quantum encrypted grew worldwide from 29% at the start of 2025 to 52% in early December, with a jump when Apple's iOS 26 started offering it by default. Your browsers and servers may already be doing this without you.
+
+### What to do at work in 2026
+
+1. **Make an inventory.** List every place you use RSA, Diffie-Hellman, elliptic curves or their signatures: TLS, VPN, SSH, code signing, certificates, tokens, encrypted backups. You cannot replace what you have not found.
+2. **Rank by how long the data must stay secret.** Harvest now, decrypt later hits long-lived data first. Key exchange comes before signatures.
+3. **Turn on the hybrid where you can.** Upgrade the TLS libraries and terminators so they offer X25519MLKEM768, and check that clients that do not understand it still connect.
+4. **Be able to change algorithms.** Keep algorithm names in configuration rather than code, and keep records of what protects what.
+5. **Know the dates.** NIST IR 8547, final since October 2026, says quantum-vulnerable public-key algorithms (RSA, elliptic curves, Diffie-Hellman) will be deprecated after 2030 and disallowed after 2035. US federal high-value and high-impact systems have earlier deadlines under OMB M-26-15: post-quantum key establishment by 31 December 2030 and signatures by 31 December 2031. Those dates are US federal policy. Your own risk may call for earlier.
+6. **Keep your symmetric parts.** AES-256 and SHA-256 or longer stay as they are.
+
+### Implementation traps
+
+- **Timing leaks.** KyberSlash (2023 to 2024) found that several Kyber and ML-KEM libraries divided a secret value by the number 3329. Division takes a different time for different inputs, and researchers recovered keys by timing it. The libraries were patched. It is the textbook reason to use a maintained, constant-time library and to keep it updated.
+- **Silent failure.** A forged ciphertext gives no error (see above). Never assume a successful decapsulation means the key matches.
+- **Malformed keys.** Parse a received public key with the library's check, as the Go code does. Do not copy raw bytes into a key.
+- **Bad randomness.** Encapsulation needs fresh, strong random bytes. See the [secure random lesson](/learn/computer-science/cryptography/keys/secure-random).
+- **Using the secret raw.** Feed the 32-byte shared secret through a [key derivation function](/learn/computer-science/cryptography/keys/key-derivation) together with context, as TLS does, rather than using it directly in several places.
+- **Home-made hybrids.** Use the combination the standard defines. Do not invent a way to join two secrets.
+- **This lesson's toy.** Four secret numbers, a fixed generator and no forgery check. It is for understanding only.
+
+<Check
+  question="A forged ML-KEM ciphertext reaches the private key owner. What does decapsulation return?"
+  options={[
+    "A different, random-looking key and no error",
+    "An error",
+    "The real key",
+    "A key of all zeros",
+  ]}
+  whys={[
+    null,
+    "An error would tell an attacker which forged ciphertexts are accepted, so ML-KEM does not give one.",
+    "The real key needs the real ciphertext. A changed ciphertext gives a changed key.",
+    "The result looks random, not like zeros. We ran it and the secret changed.",
+  ]}
+  hints={["Look at the last line of the Go and the Node output.", "Why might a library avoid reporting an error?"]}
+  answer={0}
+>
+  Implicit rejection returns an unrelated key. The two sides then hold different keys, and the first authenticated message between them fails.
+</Check>
+
+<Check
+  question="Under NIST IR 8547, which statement matches the timeline for RSA and elliptic curve key establishment in NIST standards?"
+  options={[
+    "Deprecated after 2030 and disallowed after 2035",
+    "Disallowed after 2030",
+    "Deprecated after 2035 and disallowed after 2040",
+    "Allowed forever, because only AES is affected",
+  ]}
+  whys={[
+    null,
+    "2030 starts the deprecation. The disallow date is 2035. Some US federal systems have earlier deadlines, but that is a separate rule.",
+    "Both dates are five years earlier.",
+    "AES is not the problem. Shor's algorithm targets exactly RSA and elliptic curves.",
+  ]}
+  hints={["Two dates, five years apart.", "The first date starts a warning period, the second ends it."]}
+  answer={0}
+>
+  Quantum-vulnerable public-key algorithms are deprecated after 2030 and disallowed after 2035, with earlier deadlines for some US federal systems.
+</Check>
+
+### Try to break it
+
+The lab below runs the toy at an error size you choose. At 0 the solver wins. At size 1 and up the solver fails, until the errors grow so large that even the owner reads the wrong bit. Find both edges.
+
+<BreakLab />
+
+Try these in order. First, drag to 0 and read the solver's output: it recovers 3 1 4 2 and anyone can decrypt. Then move to 1. All 512 cases decrypt right and the solver's answer is wrong. Find the first size at which some of the 512 cases fail: the worst added-up error reaches the budget of 24. Keep going: at size 16, 112 of the 512 cases fail, and the toy is useless for its owner too. Between the two edges is the narrow range where learning with errors works, and real parameters choose the error size and the clock so that both edges are far away.
+
+Then notice the last line. At this toy size a short loop that tries every secret wins at any error size inside the safe range. That is why real keys have hundreds of numbers.
+
+### Interview questions
+
+Questions people really get asked, each with a short answer to compare yours against. Try answering out loud first, then open it.
+
+<Deeper title="What would a quantum computer break, and what would it leave alone?">
+
+Shor's algorithm would break RSA, Diffie-Hellman and elliptic curves, because it factors numbers and solves discrete logarithms quickly. Grover's algorithm gives a square-root speed-up on search, which cuts a 256-bit key search to about 2^128 steps, so AES-256 and SHA-256 stay safe.
+
+</Deeper>
+
+<Deeper title="What is harvest now, decrypt later, and why does it matter now?">
+
+An attacker records encrypted traffic today, including its key exchange, and breaks it once a quantum computer exists. Data that must stay secret for many years is at risk from the day it is recorded, so key exchange is replaced before signatures.
+
+</Deeper>
+
+<Deeper title="What is learning with errors?">
+
+Given a public matrix A and the vector b = A·s + e, where e is a small random error, find the secret s. With e = 0 it is plain linear algebra and easy. With the small errors nobody knows a fast method, on classical or quantum computers. ML-KEM is built on a structured version of it.
+
+</Deeper>
+
+<Deeper title="How does encryption work in LWE?">
+
+To hide a bit, add a random subset of the rows of A to get u, add the same entries of b to get v, and add half the modulus to v if the bit is 1. The owner computes v − u·s, which is the bit's position plus the added-up errors, and reads 0 if it is near 0 and 1 if it is far from 0.
+
+</Deeper>
+
+<Deeper title="When does decryption fail, and how do designers deal with it?">
+
+When the added-up errors exceed about a quarter of the modulus, the bit is read wrong. Designers choose the error size and the modulus so that this is astronomically unlikely. FIPS 203 lists a failure probability of about 2^−139 for ML-KEM-512 and smaller for the other two.
+
+</Deeper>
+
+<Deeper title="What is a KEM, and how does it differ from public-key encryption?">
+
+A key encapsulation mechanism has three functions: key generation, encapsulation (from a public key, make a random shared key and a ciphertext) and decapsulation (from the private key and ciphertext, recover the key). You do not choose the key. You use it afterwards with a cipher such as AES-GCM to protect the data.
+
+</Deeper>
+
+<Deeper title="Why does TLS use a hybrid with X25519?">
+
+ML-KEM is new and less studied than elliptic curves, which are well studied but would fall to a quantum computer. X25519MLKEM768 joins both secrets, so an attacker has to break both. The cost is size: the client sends 1216 bytes instead of 32.
+
+</Deeper>
+
+<Deeper title="What should a team do in 2026?">
+
+Inventory where RSA, Diffie-Hellman and curves are used, rank them by how long the protected data must stay secret, enable hybrid key exchange in TLS, keep algorithms swappable, and plan to the dates in NIST IR 8547: deprecated after 2030, disallowed after 2035, with earlier US federal deadlines.
+
+</Deeper>
+
+<Recap title="Post-quantum keys on one page">
+
+#### The threat
+
+- Shor's algorithm breaks factoring and discrete logarithms: RSA, Diffie-Hellman, elliptic curves. Grover only dents AES-256 and SHA-256.
+- Harvest now, decrypt later: key exchange first.
+
+#### The idea
+
+- Exact equations on a clock are easy to solve. A small error in each makes them hard: learning with errors.
+- A bit hides near 0 or near half a turn. The owner's secret cancels the exact sums and leaves the position plus the added-up errors.
+- Decryption works while the errors add up to less than a quarter turn.
+
+#### The toy
+
+- Clock of 97, secret 3 1 4 2, errors 1 −1 0 1 −1 1 0 −1. b = 9 66 91 73 57 95 9 33.
+- Bit 1 with rows 0, 2, 3, 5: u = 34 36 1 13, v = 25. Alice gets 51, reads 1.
+- Errors scaled by 8 start to break decryption. Without errors a solver recovers the secret.
+
+#### In real code
+
+- ML-KEM (FIPS 203): 768 has public key 1184, ciphertext 1088, shared secret 32 bytes.
+- TLS: X25519MLKEM768, client share 1216 bytes, server share 1120.
+- A forged ciphertext gives a different key, not an error.
+- Use a maintained library. Never your own.
+- NIST IR 8547: deprecated after 2030, disallowed after 2035.
+
+</Recap>
+
+</Level>
+
+## What's next
+
+Key exchange is half of the post-quantum story. The other half is signatures, and the next lesson, [signatures made only of hashes](/learn/computer-science/cryptography/post-quantum/hash-signatures), builds them from a hash function alone, from Lamport's one-time signature to the trees behind SLH-DSA.
+
+One challenge before you go. In the lab, find the smallest error size at which some decryption fails. Before you run it, work out what you expect from the three +1 and three −1 errors of the pattern and the budget of 24, then check.

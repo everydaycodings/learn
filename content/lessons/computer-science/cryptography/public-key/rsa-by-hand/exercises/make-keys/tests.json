@@ -1,0 +1,73 @@
+{
+  "title": "makeKeys: from two primes to a key pair",
+  "entry": {
+    "ts": "makeKeys",
+    "python": "make_keys"
+  },
+  "hints": [
+    "n is p times q. phi is (p - 1) times (q - 1).",
+    "d is the inverse of e modulo phi, not modulo n. modInverse is given to you above.",
+    "Return the three numbers in a list: [n, phi, d]."
+  ],
+  "tests": [
+    {
+      "name": "our key: p=5, q=11, e=3",
+      "args": [
+        5,
+        11,
+        3
+      ],
+      "expected": [
+        55,
+        40,
+        27
+      ]
+    },
+    {
+      "name": "the textbook key: p=61, q=53, e=17",
+      "args": [
+        61,
+        53,
+        17
+      ],
+      "expected": [
+        3233,
+        3120,
+        2753
+      ]
+    },
+    {
+      "name": "p=7, q=13, e=5",
+      "args": [
+        7,
+        13,
+        5
+      ],
+      "expected": [
+        91,
+        72,
+        29
+      ]
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 0,
+      "output": [
+        55,
+        54,
+        -1
+      ],
+      "why": "phi is (p - 1) times (q - 1), not n - 1. It counts the numbers below n that share no factor with n, and that is where the inverse lives."
+    },
+    {
+      "test": 0,
+      "output": [
+        55,
+        40,
+        37
+      ],
+      "why": "d must undo e on the clock of size phi, not on the clock of size n. Pass phi to modInverse."
+    }
+  ]
+}

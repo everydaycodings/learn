@@ -1,0 +1,89 @@
+/* HMAC lesson parts. Blue = data, amber = key and what is made from it. Nothing relies on colour alone: every run has a caption. */
+.hm-run { display: inline-flex; flex-wrap: wrap; gap: 2px; font-family: var(--font-mono), ui-monospace, monospace; font-size: var(--t-xs); line-height: 1; vertical-align: middle; }
+.hm-run i { font-style: normal; padding: 0.2rem 0.25rem; border-radius: var(--r-xs); border: 1px solid color-mix(in oklab, var(--hm) 38%, var(--line)); background: color-mix(in oklab, var(--hm) 9%, var(--surface)); color: var(--ink); font-variant-numeric: tabular-nums; }
+.hm-run em { align-self: center; padding-left: 0.3rem; font-style: normal; font-family: inherit; color: var(--ink-2); }
+.hm-t-data { --hm: var(--blue); }
+.hm-t-key { --hm: var(--amber); }
+.hm-t-faint { --hm: var(--ink-2); }
+.hm-t-faint i { color: var(--ink-2); background: transparent; border-style: dashed; }
+.hm-run i.is-mark { border-color: var(--ink); border-width: 2px; padding: calc(0.2rem - 1px) calc(0.25rem - 1px); font-weight: 600; }
+
+/* byte rows with a caption */
+.hm-rows { display: grid; gap: 0.5rem; margin: 0; }
+.hm-row { display: grid; gap: 0.2rem; min-width: 0; }
+.hm-row > span:first-child { font-size: var(--t-sm); color: var(--ink-2); }
+.hm-row b { color: var(--ink); font-weight: 600; }
+.hm-row.is-off { opacity: 0.4; }
+.hm-val { font-family: var(--font-mono), ui-monospace, monospace; font-size: var(--t-xs); overflow-wrap: anywhere; color: var(--ink); }
+
+/* hero */
+.hm-hero { margin: 0; }
+.hm-hero-panel { display: grid; gap: 1rem; }
+.hm-card { display: grid; gap: 0.6rem; padding: 0.9rem 1rem; border: 1px solid var(--line); border-radius: var(--radius); background: var(--bg); }
+.hm-card h3 { margin: 0; font-size: var(--t-md); font-weight: 650; }
+.hm-card [data-on="false"] { opacity: 0.18; }
+.hm-card [data-on] { transition: opacity 0.5s cubic-bezier(0.16, 1, 0.3, 1); }
+.hm-msg { margin: 0; font-family: var(--font-mono), ui-monospace, monospace; font-size: var(--t-md); overflow-wrap: anywhere; }
+.hm-msg mark { background: none; color: inherit; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 2px; }
+.hm-verdict { display: flex; align-items: center; gap: 0.4rem; margin: 0; font-size: var(--t-md); font-weight: 600; }
+.hm-verdict svg { flex: none; }
+.hm-verdict.is-ok { color: var(--blue); }
+.hm-line { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.2rem 0.6rem; margin: 0; font-size: var(--t-sm); color: var(--ink-2); }
+.hm-line b { font-weight: 550; color: var(--ink); min-width: 7.5rem; }
+.hm-keyline { color: var(--amber-ink); }
+
+/* seal lab, forge lab */
+.hm-lab { display: grid; gap: 1.1rem; }
+.hm-ctl { display: grid; gap: 0.75rem 1rem; grid-template-columns: minmax(0, 1fr); margin: 0; padding: 0; border: 0; min-width: 0; }
+@media (min-width: 40rem) { .hm-ctl.is-two { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.hm-ctl legend { padding: 0; font-size: var(--t-sm); font-weight: 550; color: var(--ink-2); margin-bottom: 0.25rem; }
+.hm-modes { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.hm-btns { display: flex; flex-wrap: wrap; gap: 0.5rem 1rem; align-items: center; }
+.hm-out { display: grid; gap: 0.6rem; }
+.hm-cols { display: grid; gap: 1rem; grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 48rem) { .hm-cols { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.hm-col { display: grid; gap: 0.5rem; align-content: start; padding: 0.9rem 1rem; border: 1px solid var(--line); border-radius: var(--radius); background: var(--bg); min-width: 0; }
+.hm-col h3 { margin: 0; font-size: var(--t-md); font-weight: 650; }
+.hm-res { display: inline-flex; align-items: center; gap: 0.4rem; margin: 0; font-size: var(--t-md); font-weight: 650; }
+.hm-res svg { flex: none; }
+.hm-seg { display: flex; flex-wrap: wrap; gap: 0.35rem; align-items: center; margin: 0; font-family: var(--font-mono), ui-monospace, monospace; font-size: var(--t-sm); }
+.hm-seg > span { padding: 0.2rem 0.45rem; border-radius: var(--r-xs); border: 1px solid color-mix(in oklab, var(--hm) 38%, var(--line)); background: color-mix(in oklab, var(--hm) 9%, var(--surface)); overflow-wrap: anywhere; }
+.hm-seg .is-glue { border-style: dashed; color: var(--ink-2); }
+.hm-diff b { text-decoration: underline; text-underline-offset: 3px; font-weight: 700; }
+
+/* key length figure */
+.hm-keylen { display: grid; gap: 0.9rem; }
+.hm-cells { display: grid; grid-template-columns: repeat(32, minmax(0, 1fr)); gap: 2px; max-width: 32rem; }
+.hm-cells i { aspect-ratio: 1; border-radius: 2px; border: 1px solid color-mix(in oklab, var(--ink-2) 40%, transparent); }
+.hm-cells i.is-key { background: var(--amber); border-color: var(--amber); }
+.hm-cells i.is-hashed { background: color-mix(in oklab, var(--amber) 45%, var(--surface)); border-color: var(--amber); }
+.hm-cells i.is-zero { border-style: dashed; }
+
+/* stepper figure */
+.hm-fig { display: grid; gap: 0.5rem; width: 100%; }
+.hm-fig .hm-run { max-height: 9.5rem; overflow: hidden; }
+
+/* scrolly figure: compact on phones */
+.hm-pass { margin: 0; }
+.hm-pass .hm-rows { gap: 0.3rem; }
+.hm-pass .hm-row { grid-template-columns: minmax(0, 1fr); gap: 0.1rem; }
+.hm-pass .hm-row > span:first-child { font-size: var(--t-xs); }
+.hm-pass .hm-run i { padding: 0.1rem 0.15rem; }
+.hm-pass .hm-row.is-here > span:first-child::before { content: "\2192\00a0"; color: var(--ink); }
+.hm-pass .hm-row.is-here > span:first-child { color: var(--ink); font-weight: 600; }
+.hm-pass .hm-row.is-off { opacity: 0.35; }
+@media (min-width: 1024px) {
+  .hm-pass .hm-rows { gap: 0.6rem; }
+  .hm-pass .hm-row > span:first-child { font-size: var(--t-sm); }
+  .hm-pass .hm-run i { padding: 0.2rem 0.25rem; }
+}
+.hm-note { margin: 0.5rem 0 0; font-size: var(--t-sm); color: var(--ink-2); }
+
+@media (prefers-reduced-motion: reduce) { .hm-card [data-on] { transition: none; } }
+
+.hm-result { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.4rem 1rem; }
+.hm-result output { font-size: var(--t-md); color: var(--ink); overflow-wrap: anywhere; }
+.hm-result .u-link { margin-left: auto; }
+.hm-result .hm-cmp { flex-basis: 100%; }
+.hm-verdict svg, .hm-res svg { width: 1.25rem; height: 1.25rem; max-width: none; }
+.hm-verdict { align-items: flex-start; }

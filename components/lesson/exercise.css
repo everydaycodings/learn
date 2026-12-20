@@ -53,6 +53,7 @@
 
 /* room for both: code on the left, results on the right */
 .lesson :is(.ex-work, .ex-results) { display: grid; gap: 1rem; align-content: start; min-width: 0; }
+.ex-work > * { min-width: 0; }
 .ex-empty { display: none; }
 .lesson .ex { grid-template-columns: minmax(0, 1fr); }
 @media (min-width: 1200px) {

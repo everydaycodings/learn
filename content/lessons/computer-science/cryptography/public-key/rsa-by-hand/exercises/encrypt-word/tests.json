@@ -1,0 +1,89 @@
+{
+  "title": "encryptWord: lock a word with the public key",
+  "entry": {
+    "ts": "encryptWord",
+    "python": "encrypt_word"
+  },
+  "hints": [
+    "Turn each letter into a number with A = 1 up to Z = 26. In code a letter's character code is 64 more than that for capitals.",
+    "Lock each number m with modPow(m, e, n), which is the power m to the e on a clock of size n. modPow is given to you above.",
+    "TypeScript: [...word].map((c) => modPow(c.charCodeAt(0) - 64, e, n)). Python: [mod_pow(ord(c) - 64, e, n) for c in word]."
+  ],
+  "tests": [
+    {
+      "name": "HELLO with n=55, e=3",
+      "args": [
+        "HELLO",
+        55,
+        3
+      ],
+      "expected": [
+        17,
+        15,
+        23,
+        23,
+        20
+      ]
+    },
+    {
+      "name": "one letter: A stays 1",
+      "args": [
+        "A",
+        55,
+        3
+      ],
+      "expected": [
+        1
+      ]
+    },
+    {
+      "name": "KEY: K encrypts to itself",
+      "args": [
+        "KEY",
+        55,
+        3
+      ],
+      "expected": [
+        11,
+        15,
+        5
+      ]
+    },
+    {
+      "name": "the textbook key",
+      "args": [
+        "HI",
+        3233,
+        17
+      ],
+      "expected": [
+        2041,
+        1972
+      ]
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 0,
+      "output": [
+        18,
+        49,
+        21,
+        21,
+        19
+      ],
+      "why": "You used the character code (H is 72) and not the letter's place in the alphabet (H is 8). Subtract 64 first."
+    },
+    {
+      "test": 0,
+      "output": [
+        512,
+        125,
+        1728,
+        1728,
+        3375
+      ],
+      "why": "You raised to the power but forgot the clock. Every answer must be reduced mod n, so it is below 55."
+    }
+  ]
+}

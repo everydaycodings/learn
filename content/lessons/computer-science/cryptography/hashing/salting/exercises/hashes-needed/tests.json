@@ -1,0 +1,119 @@
+{
+  "title": "Count the hashes an attacker needs",
+  "entry": {
+    "ts": "hashesNeeded",
+    "python": "hashes_needed"
+  },
+  "hints": [
+    "Each record has its own salt, so the attacker cracks each one separately. Handle one record at a time and add up the counts.",
+    "For one record: try the guesses in order. Hash each with the record's salt (saltedHash is given), add 1 to the count, and stop when the hash equals the stored one.",
+    "The guess that succeeds counts too. If no guess works, the count is the whole list. The answer is the total over all records."
+  ],
+  "tests": [
+    {
+      "name": "alice alone: hunter2 is the third guess",
+      "args": [
+        [
+          "$s256$5b1e0c7a9d3f42e8a6c1b07d94e2f358$15c9ed2f8edf22e448b7597f8e60718337d8d3cab31d77460e00edd36d592601"
+        ],
+        [
+          "123456",
+          "password",
+          "hunter2",
+          "dragon"
+        ]
+      ],
+      "expected": 3
+    },
+    {
+      "name": "alice and bob share a password but not a salt",
+      "args": [
+        [
+          "$s256$5b1e0c7a9d3f42e8a6c1b07d94e2f358$15c9ed2f8edf22e448b7597f8e60718337d8d3cab31d77460e00edd36d592601",
+          "$s256$c04a7e19b2d85f63e1a9047bd3c6285f$197db0ab4da26ebad0cc310beec8ae4066d2ac006039a0f9365e5c93635b55e7"
+        ],
+        [
+          "123456",
+          "password",
+          "hunter2",
+          "dragon"
+        ]
+      ],
+      "expected": 6
+    },
+    {
+      "name": "alice, bob and dave",
+      "args": [
+        [
+          "$s256$5b1e0c7a9d3f42e8a6c1b07d94e2f358$15c9ed2f8edf22e448b7597f8e60718337d8d3cab31d77460e00edd36d592601",
+          "$s256$c04a7e19b2d85f63e1a9047bd3c6285f$197db0ab4da26ebad0cc310beec8ae4066d2ac006039a0f9365e5c93635b55e7",
+          "$s256$e8216bd0a47c93f5128e6a0db95c7f31$c4a88d2e1c5f481dea87598cedc5743087e64e64aac1a9a3889b829a91ba4a84"
+        ],
+        [
+          "123456",
+          "password",
+          "hunter2",
+          "dragon"
+        ]
+      ],
+      "expected": 10
+    },
+    {
+      "name": "carol's PIN is not in the list",
+      "args": [
+        [
+          "$s256$7d93f1a5c80e264b9a1d5e7f30c2b846$9a9b83c4bc48f9ff95d9f8b756c6f2d89d1cee24f5f86abbc4cb93cd0f462a04"
+        ],
+        [
+          "123456",
+          "password",
+          "hunter2",
+          "dragon"
+        ]
+      ],
+      "expected": 4
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 1,
+      "output": 3,
+      "why": "Only the longest single search was counted. With a different salt for each user nothing is shared, so every record costs its own hashes. Add the counts up."
+    },
+    {
+      "test": 2,
+      "output": 4,
+      "why": "Only the longest single search was counted. With a different salt for each user nothing is shared, so every record costs its own hashes. Add the counts up."
+    },
+    {
+      "test": 0,
+      "output": 2,
+      "why": "The hash that found the password was not counted. A hit is still one hash that had to be computed, so count it before you stop."
+    },
+    {
+      "test": 1,
+      "output": 4,
+      "why": "The hash that found the password was not counted. A hit is still one hash that had to be computed, so count it before you stop."
+    },
+    {
+      "test": 2,
+      "output": 7,
+      "why": "The hash that found the password was not counted. A hit is still one hash that had to be computed, so count it before you stop."
+    },
+    {
+      "test": 0,
+      "output": 4,
+      "why": "Every record was charged the whole list. An attacker stops at a hit, so a record is cheaper when the password comes early."
+    },
+    {
+      "test": 1,
+      "output": 8,
+      "why": "Every record was charged the whole list. An attacker stops at a hit, so a record is cheaper when the password comes early."
+    },
+    {
+      "test": 2,
+      "output": 12,
+      "why": "Every record was charged the whole list. An attacker stops at a hit, so a record is cheaper when the password comes early."
+    }
+  ]
+}

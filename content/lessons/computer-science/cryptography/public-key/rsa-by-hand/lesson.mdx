@@ -1,0 +1,607 @@
+import { WordLock } from "@/components/lesson/rsa/word-lock"
+import { KeyMaker } from "@/components/lesson/rsa/key-maker"
+import { PowerFigure } from "@/components/lesson/rsa/power-figure"
+import { EuclidFigure } from "@/components/lesson/rsa/euclid-figure"
+import { RsaScrolly } from "@/components/lesson/rsa/scrolly"
+import { RsaStepper } from "@/components/lesson/rsa/stepper"
+import { RsaBreakIt } from "@/components/lesson/rsa/break-it"
+import { Textbook } from "@/components/lesson/rsa/textbook"
+import { ScrollyStep } from "@/components/lesson/scrolly"
+import { Predict } from "@/components/lesson/predict"
+import { CodeBlock } from "@/components/lesson/code-block"
+import { Callout } from "@/components/lesson/callout"
+import { Term } from "@/components/lesson/term"
+import { Check } from "@/components/lesson/check"
+import { Deeper } from "@/components/lesson/deeper"
+import { PullQuote } from "@/components/lesson/pull-quote"
+import { Level } from "@/components/lesson/level"
+import { Primer } from "@/components/lesson/primer"
+import { Exercise } from "@/components/lesson/exercise"
+import { ExplainBack } from "@/components/lesson/explain-back"
+import { Recap } from "@/components/lesson/recap"
+
+<Level id="idea">
+
+### The problem with handing over a key
+
+You want to send your friend a secret message, and you have a lock that both of you can work with the same key. The lock is fine. The trouble is the key. Your friend does not have it yet, so it must travel to them, and anything that travels can be copied on the way: by a courier, by a router, by anyone who looks at the box.
+
+Now imagine you have never met this friend, as when your phone talks to a shop's website for the first time. There is no safe place to hand over a key. You need a way to lock a message so that your friend can open it, without either of you having sent a secret first.
+
+That is what **RSA** does. The letters are the initials of the three people who published it in 1978: Rivest, Shamir and Adleman.
+
+### An open padlock anyone can close
+
+Picture your friend making a hundred open padlocks and leaving them in a bowl on a table. Anyone may take one. Snapping it shut needs no key, only a push. Once it is shut, only your friend, who kept the one key, can open it again.
+
+So you take an open padlock, put your message in a box, snap the lock and send it. Everyone on the way can see the box and the bowl of padlocks. None of them can open it.
+
+That is the idea behind RSA, and here is where the picture stops being true. A real RSA lock is not an object. It is a short piece of arithmetic on numbers. And an open padlock, once closed, cannot be undone with anything in the bowl. RSA has the same property, for a reason you will see by the end of this level.
+
+<PullQuote>Anyone can lock. Only one person can unlock.</PullQuote>
+
+### A public key and a private key
+
+RSA gives each person two keys, made together:
+
+- The <Term id="publickey">public key</Term> is the open padlock. You publish it, put it on your website, or send it to strangers. It can lock a message.
+- The <Term id="privatekey">private key</Term> is the key to the padlock. You never send it to anyone. It unlocks what the public key locked.
+
+Both are numbers. The public key is two numbers called **n** and **e**. The private key is one more number, **d**. In this lesson we use small numbers so you can follow every step with a pencil. Real ones have hundreds of digits.
+
+### Why it can be safe: primes
+
+Any key made of numbers raises one question: if the public key is published, why can no one work out the private one from it?
+
+The answer is in a fact about numbers. A <Term id="prime">prime</Term> is a whole number above 1 that only 1 and itself divide with nothing left over: 2, 3, 5, 7, 11, 13 and so on. Every other whole number is a product of primes. The primes that multiply to a number are its **factors**, and finding them is called <Term id="factoring">factoring</Term>.
+
+Now try this. Multiplying is quick:
+
+```
+5 × 11 = 55
+```
+
+Going backwards is not. Someone hands you 55 and asks which two primes multiply to it. You try 2, no. 3, no. 5, yes, so the other is 11. For 55 that takes a few tries. For 8633 you would try divisors for a while before reaching 89, and then 97. For a number of about 617 digits, the size used today, nobody knows a method that finishes in any useful amount of time.
+
+RSA works because the key pair is built from two secret primes, and the public key contains only their product. Everyone can see the product. Only the owner knows the two primes, and the private key needs them.
+
+### Lock a word
+
+Here is our running example for the whole lesson. The secret primes are **5** and **11**. Their product is **55**, which goes in the public key as n. The public key is n = 55 and e = 3. The private key is d = 27. Level 2 shows where the 3 and the 27 come from. For now, take them as given.
+
+To lock a word, first turn each letter into its place in the alphabet: A = 1, B = 2, up to Z = 26. H becomes 8. Then do this to each number:
+
+- **Lock:** multiply the number by itself three times in total (that is the number to the <Term id="exponent">power</Term> 3, written m<sup>3</sup>), then keep only the remainder after dividing by 55.
+- **Unlock:** the same move, with 27 copies instead of 3.
+
+Keeping the remainder after dividing is called modulo. If you have not met it, here is a two-minute primer.
+
+<Primer id="modulo" />
+
+For H, the number is 8. Three copies multiply to 8 × 8 × 8 = 512. Dividing 512 by 55 leaves 17, so H locks to 17. Try your own word below. Press either unlock button and see what comes out.
+
+<WordLock />
+
+Each letter of HELLO turns into its own number, and the two L's give the same locked number, 23. Unlocking with the private key gives back exactly HELLO. Unlocking with the public key does not, because the public key only knows how to lock.
+
+You may have noticed that a few letters lock to themselves. With this key, A, J, K and U do. That is a weakness of such a tiny key, and the next level comes back to it.
+
+<Check
+  question="Eve copies the public key, n = 55 and e = 3, from your website. What can she do with it?"
+  options={[
+    "Unlock messages sent to you",
+    "Lock a message that only you can unlock",
+    "Read your private key off it",
+    "Nothing at all",
+  ]}
+  whys={[
+    "Unlocking needs d, which is not in the public key.",
+    null,
+    "d is not written anywhere in the public key. Building it needs the two primes, and only the owner has them.",
+    "She can lock messages with it, just like anyone else. That is its purpose.",
+  ]}
+  hints={["The public key is the open padlock from the bowl.", "What can a person with an open padlock do?"]}
+  answer={1}
+>
+  The public key locks, and anyone may use it. It is safe to hand to Eve because it cannot unlock anything.
+</Check>
+
+<Check
+  question="What does the safety of this lock rest on?"
+  options={[
+    "The method is kept secret",
+    "Multiplying two primes is quick, but finding them again from the product is not",
+    "The numbers are too small to see",
+    "The letters are scrambled first",
+  ]}
+  whys={[
+    "RSA is fully published. A secret method could not be tested, and this one has been attacked for decades.",
+    null,
+    "Small numbers are the weakness of our example, not a strength. You will break one in level 4.",
+    "The letters are only a way to make numbers. Nothing is scrambled at that step.",
+  ]}
+  hints={["What does the public key contain, and what does the private key need?", "Think of 5 × 11 = 55 and going back."]}
+  answer={1}
+>
+  The public key holds only the product, and the private key needs the two primes. As long as nobody can split a large product quickly, the private key stays private.
+</Check>
+
+<ExplainBack
+  prompt="In your own words: how can a stranger lock a message to you without ever sharing a secret, and why can no one else unlock it?"
+  points={[
+    "You publish a public key, two numbers n and e, and keep a private key d.",
+    "Anyone can lock with the public key. Only the private key unlocks.",
+    "The keys are built from two secret primes, and only their product is published.",
+    "Multiplying primes is quick, but splitting the product back is not, so the private key stays safe.",
+  ]}
+>
+  RSA gives me two keys. The public key, n and e, goes to everyone, like open padlocks in a bowl. A stranger turns their message into numbers and locks each one with it. Only my private key d unlocks. The keys come from two secret primes. The public key shows only their product, and splitting a large product into primes is far too slow, so nobody can rebuild d from what I published.
+</ExplainBack>
+
+</Level>
+
+<Level id="how">
+
+Level 1 gave the picture: a public key locks, a private key unlocks, and both come from two secret primes. Now we do every step with real numbers. If you came straight here: our primes are 5 and 11, the public key is n = 55 and e = 3, the private key is d = 27, and a letter is its place in the alphabet, so A is 1 and H is 8. The locking move is "raise to a power, keep the remainder after dividing by 55".
+
+### Powers on a clock
+
+Think of a clock with 55 hours. The numbers 0 to 54 sit around it, and after 54 you start again at 0. Taking a remainder is going round the clock and seeing where you stop. (The modulo primer in level 1 has a clock you can move.)
+
+Powers work on this clock. Take the locked H, which is 17. To unlock it you need 17 raised to the power 27. That is 17 multiplied by itself 27 times, a number with 34 digits: 1667711322168688287513535727415473. For a real key the exponent is hundreds of digits long, and the full number would not fit in any computer.
+
+The way out is that you may take the remainder after every single multiplication. The answer on the clock is the same, and no number ever gets bigger than 54 × 54.
+
+### Square and multiply
+
+There is a second trick. Do not multiply 27 times. Square instead: multiply a number by itself to get its square, then square that, and so on. Each squaring doubles the exponent: x, x<sup>2</sup>, x<sup>4</sup>, x<sup>8</sup>, x<sup>16</sup>.
+
+Write the exponent in binary, in ones and zeros. If you have not met that, here is a primer.
+
+<Primer id="bits-and-bytes" />
+
+27 in binary is 11011, which means 16 + 8 + 2 + 1. So x<sup>27</sup> = x<sup>16</sup> × x<sup>8</sup> × x<sup>2</sup> × x. Square your way up the list, and for every 1 in the binary number, multiply the square into the answer. Move the sliders. The highlighted rows are the digits that are 1.
+
+<PowerFigure />
+
+<Predict
+  answer="4"
+  hint="Start from x, which costs nothing. How many doublings take you from x to x to the 16th?"
+  why={<>27 in binary is 11011, five digits. The first row is x itself, and each row after it costs one squaring: x to x<sup>2</sup>, x<sup>4</sup>, x<sup>8</sup> and x<sup>16</sup>. That is four, plus three multiplications to join the four rows marked yes. Multiplying one at a time would take 26. For a 2048-bit exponent it is about 2047 squarings, where multiplying one at a time would take a count that is itself 617 digits long.</>}
+  choices={[{ value: "26", label: "26" }, { value: "13", label: "13" }, { value: "4", label: "4" }, { value: "2", label: "2" }]}
+>
+  How many squarings does 7<sup>27</sup> mod 55 need with square and multiply?
+</Predict>
+
+### Making a key
+
+Now the heart: where do 5, 11, 55, 40, 3 and 27 come from? Scroll through the steps. The figure collects the values, and the one you are reading about is stressed.
+
+<div className="l-wide">
+<RsaScrolly>
+
+<ScrollyStep show="primes">
+
+**Choose two primes.** They must be different. We take p = 5 and q = 11. In real life they are random primes of about 309 digits each, and they are the secret. If either leaks, the private key leaks with it.
+
+</ScrollyStep>
+
+<ScrollyStep show="n">
+
+**Multiply them.** n = 5 × 11 = 55. This is the <Term id="modulus">modulus</Term>: the size of the clock. It is public, and it goes in the public key. Because n = 55, every number we lock must be smaller than 55, which is why a letter, 1 to 26, fits.
+
+</ScrollyStep>
+
+<ScrollyStep show="phi">
+
+**Work out phi.** <Term id="phi">phi</Term> = (5 − 1) × (11 − 1) = 4 × 10 = 40. After this many steps, the powers of any number that shares no factor with 55 come back to 1. You will see why that matters in a moment. Only someone who knows 5 and 11 can find 40. From n alone it is as hard as factoring.
+
+</ScrollyStep>
+
+<ScrollyStep show="e">
+
+**Pick the public exponent e.** It must share no factor with phi. The smallest odd number from 3 that qualifies is 3, because 40 = 2 × 2 × 2 × 5 and 3 is not one of those factors. We check that with the greatest common divisor, in the next section: gcd(3, 40) = 1. Real keys use e = 65537, because it is big enough to be safe and its binary form (10000000000000001) has only two 1's, so the power is fast.
+
+</ScrollyStep>
+
+<ScrollyStep show="d">
+
+**Find the private exponent d.** It must satisfy: e × d leaves remainder 1 after dividing by phi. That makes d the <Term id="inverse">inverse</Term> of e on the clock of size 40.
+
+<Predict
+  answer="27"
+  hint="Multiply 3 by each choice and divide the result by 40. Look for remainder 1."
+  why={<>3 × 27 = 81 = 2 × 40 + 1, so the remainder is 1. 3 × 13 = 39 is just short, and 3 × 37 = 111 = 2 × 40 + 31.</>}
+  choices={[{ value: "13", label: "13" }, { value: "27", label: "27" }, { value: "37", label: "37" }, { value: "40", label: "40" }]}
+>
+  Which d makes 3 × d leave remainder 1 after dividing by 40?
+</Predict>
+
+Trying numbers worked here. For big numbers a method called Euclid&apos;s algorithm finds d fast. That is the next section. d = 27 is the private key. The primes 5 and 11, and phi, must stay as secret as d: real keys keep the primes because they make unlocking faster.
+
+</ScrollyStep>
+
+<ScrollyStep show="lock">
+
+**Lock.** To lock the letter H, which is the number 8, compute 8<sup>3</sup> mod 55.
+
+<Predict
+  answer="17"
+  hint="8 × 8 × 8 is 512. Divide 512 by 55 and keep what is left."
+  why={<>55 fits into 512 nine times, which is 495, and 512 − 495 = 17.</>}
+  choices={[{ value: "17", label: "17" }, { value: "8", label: "8" }, { value: "57", label: "57" }, { value: "24", label: "24" }]}
+>
+  What is 8<sup>3</sup> mod 55?
+</Predict>
+
+The same for every letter of HELLO gives 17, 15, 23, 23 and 20. Only n and e were used.
+
+</ScrollyStep>
+
+<ScrollyStep show="unlock">
+
+**Unlock.** Raise each locked number to the power 27 on the clock of 55. 17<sup>27</sup> mod 55 = 8, which is H. The other four give 5, 12, 12 and 15, which are E, L, L and O. The word is back. Only the owner of d could do that step.
+
+</ScrollyStep>
+
+</RsaScrolly>
+</div>
+
+### Pick your own primes
+
+The panel below does the whole recipe for any two primes. Choose them, type a word and watch the keys and the locked word change. It starts on our example. Try p = 3 and q = 11, which makes n = 33. Then try p = 2 and q = 3 and read the message.
+
+<KeyMaker />
+
+Two things to notice. First, the locked numbers are not letters: a letter is 1 to 26, but a locked number can be anything up to n − 1. Second, some letters lock to themselves under some keys. With p = 5 and q = 11, A, J, K and U do, and a word like KEY starts with a K that sits in plain sight. A real key makes this vanishingly unlikely, and padding, which comes in level 4, removes it altogether.
+
+### The greatest common divisor, and Euclid&apos;s algorithm
+
+We twice needed two things: whether a number shares a factor with phi, and the inverse d. Both come from one old method.
+
+The <Term id="gcd">greatest common divisor</Term>, gcd, of two numbers is the biggest number that divides both with nothing left over. gcd(12, 8) = 4. When gcd(e, phi) = 1, the two share no factor and e has an inverse.
+
+Euclid noticed around 300 BC that gcd(a, b) is the same as gcd(b, a mod b). So you can keep replacing a pair by a smaller pair until one number is 0. For 40 and 3: 40 divided by 3 fits 13 times and leaves 1. Then 3 divided by 1 fits 3 times and leaves 0. The last smaller number is 1, so gcd(40, 3) = 1. Move the sliders below and watch the rows.
+
+<EuclidFigure />
+
+Euclid&apos;s rows also hide d. Work backwards from 40 = 13 × 3 + 1: this says 1 = 40 − 13 × 3, which is 3 × (−13) + 40 × 1 = 1. So 3 × (−13) leaves remainder 1 on the clock of 40. And −13 is the same place on that clock as 27. That is d. Doing this bookkeeping as you go is the *extended* Euclidean algorithm, and the code in level 3 does exactly that.
+
+<Deeper title="How does the extended algorithm carry its numbers?">
+
+Run the loop on the remainders, and next to each remainder keep one more number: how many copies of e it is made of. Start with the pair (phi, 0 copies) and (e, 1 copy). Each round, the new remainder is the old one minus q times the next, and the same subtraction is done on the copies. When a remainder reaches 1, its copies number x satisfies e × x leaving remainder 1 (mod phi). For e = 3 and phi = 40 the copies end at −13, and −13 mod 40 = 27.
+
+If the last non-zero remainder is not 1, e and phi share a factor and no inverse exists. Then you cannot use that e.
+
+</Deeper>
+
+### Why unlocking brings the message back
+
+Locking and then unlocking raises a number to the power e, and then to the power d. Together that is the power e × d. For our key, e × d = 3 × 27 = 81, and 81 = 1 + 2 × 40. In other words, e × d is 1 plus a multiple of phi.
+
+Now the key fact: on the clock of size n, the powers of a number that shares no factor with n come back to 1 after phi steps. For example 8<sup>40</sup> mod 55 = 1. So raising to the power 81 is the same as raising to the power 1, plus a few full laps that change nothing. The answer is the original number again. The only reason this works is the link between the three numbers p, q and phi. Without phi there is no d, and without p and q there is no phi.
+
+<Deeper title="The proof, in two lines">
+
+Start with m and the two primes p and q, with e × d = 1 + k × phi, where phi = (p − 1)(q − 1). We want m<sup>e×d</sup> ≡ m (mod n).
+
+Look at the clock of size p first. If p divides m, both sides are 0. Otherwise Fermat&apos;s little theorem says m<sup>p−1</sup> ≡ 1 (mod p). Because p − 1 divides e × d − 1 = k × phi, we get m<sup>e×d</sup> = m × (m<sup>p−1</sup>)<sup>k(q−1)</sup> ≡ m (mod p). The same argument works for q. Since m<sup>e×d</sup> − m is then divisible by both p and q, and those are different primes, it is divisible by n = p × q. So m<sup>e×d</sup> ≡ m (mod n). This also covers numbers like 11 that share a factor with 55: 11<sup>81</sup> mod 55 = 11.
+
+</Deeper>
+
+<Check
+  question="You pick p = 7 and q = 13. What is phi, and which of 4, 5, 6 can be the public exponent e?"
+  options={[
+    "phi = 91, and e = 5",
+    "phi = 72, and e = 5",
+    "phi = 72, and e = 4",
+    "phi = 20, and e = 6",
+  ]}
+  whys={[
+    "91 is n, the product. phi is (7 − 1) × (13 − 1).",
+    null,
+    "72 is right, but 4 shares the factor 4 with 72, so it has no inverse.",
+    "phi is not p + q. It is (p − 1) times (q − 1).",
+  ]}
+  hints={["phi = (p − 1) × (q − 1).", "e must share no factor with phi. 72 = 2 × 2 × 2 × 3 × 3."]}
+  answer={1}
+>
+  phi = 6 × 12 = 72. 5 shares no factor with 72, so gcd(5, 72) = 1. The key then has d = 29, since 5 × 29 = 145 = 2 × 72 + 1. 4 and 6 both share a factor with 72.
+</Check>
+
+<Check
+  question="Why is the private key d hard to find from the public key n = 55, e = 3?"
+  options={[
+    "d is hidden in the letters",
+    "You need phi to find the inverse of e, and phi needs the two primes, which means factoring n",
+    "d is always 27",
+    "It is not hard: e backwards is d",
+  ]}
+  whys={[
+    "Letters play no part in making keys.",
+    null,
+    "d depends on the primes you chose. A different p and q give a different d.",
+    "e and d are not the same digits reversed. They are inverses on a clock of size phi, which only the owner of phi can build.",
+  ]}
+  hints={["What number is d the inverse of e for?", "How would you get phi from n?"]}
+  answer={1}
+>
+  d is the inverse of e on the clock of size phi. phi is (p − 1)(q − 1), which needs p and q. So an attacker who can split n can build d, and one who cannot, cannot.
+</Check>
+
+<ExplainBack
+  prompt="Walk through making an RSA key from p = 5 and q = 11, and explain why unlocking gets the message back."
+  points={[
+    "n = 5 × 11 = 55 and phi = 4 × 10 = 40.",
+    "e = 3 shares no factor with 40, and d = 27 because 3 × 27 = 81 = 2 × 40 + 1.",
+    "Locking raises to e and keeps the remainder after dividing by 55. Unlocking raises to d.",
+    "Together that is the power 81, which is the power 1 plus whole laps of phi = 40, so the number returns.",
+  ]}
+>
+  I choose the primes 5 and 11. n = 55 is their product and goes in the public key. phi = 4 × 10 = 40 stays secret. I pick e = 3 because it shares no factor with 40, and Euclid gives d = 27 because 3 × 27 = 81 leaves remainder 1 after dividing by 40. To lock I raise to 3 on a clock of 55, and to unlock I raise to 27. Overall that is the power 81 = 1 + 2 × 40, and powers return to their start every 40 steps, so I get the number back.
+</ExplainBack>
+
+</Level>
+
+<Level id="build">
+
+You know every step. Here you write them. (If you came straight here: RSA picks two primes p and q, sets n = p × q and phi = (p − 1)(q − 1), chooses e with no factor in common with phi, and finds d with e × d leaving remainder 1 after dividing by phi. Lock is m<sup>e</sup> mod n, unlock is c<sup>d</sup> mod n. Level 2 shows each step.) Seven small exercises add up to the whole thing, and each gives you the earlier functions, so you can start at any of them. They run in this page, in TypeScript or Python.
+
+### Step by step
+
+First, the greatest common divisor. It is the test for an e that works.
+
+<Exercise data={props.exercises["gcd"]}>Write a function that returns the greatest common divisor of two whole numbers.</Exercise>
+
+Next the power on a clock. This is both the lock and the unlock, and it is the one place where the numbers would explode if you did not reduce as you go.
+
+<Exercise data={props.exercises["mod-pow"]}>Return base to the power exp, after taking the remainder when dividing by n. Use square and multiply and never build the huge power. Example: 7 to the 27th mod 55 is 28.</Exercise>
+
+Now d. This is Euclid&apos;s algorithm with its extra column.
+
+<Exercise data={props.exercises["mod-inverse"]}>Return the d between 0 and m − 1 that makes a × d leave remainder 1 when divided by m, or −1 when no such number exists. For a = 3 and m = 40 the answer is 27.</Exercise>
+
+With those, a key pair is three lines.
+
+<Exercise data={props.exercises["make-keys"]}>Given two primes p and q and the public exponent e, return [n, phi, d]. For 5, 11 and 3 the answer is [55, 40, 27].</Exercise>
+
+Locking a word is a modPow for each letter.
+
+<Exercise data={props.exercises["encrypt-word"]}>Lock a word of capital letters: turn each letter into its place in the alphabet, and return one locked number per letter. HELLO gives 17, 15, 23, 23, 20.</Exercise>
+
+Unlocking is the same function with a different exponent, then back to letters.
+
+<Exercise data={props.exercises["decrypt-word"]}>Unlock a list of numbers with d and return the word.</Exercise>
+
+Last, the attacker. If n is small, you can undo the whole scheme by splitting it.
+
+<Exercise data={props.exercises["crack"]}>Find the two primes in n by trial division, smaller first. For 55 the answer is [5, 11]. Once you have them you can rebuild phi and d, exactly as makeKeys did.</Exercise>
+
+### See it run
+
+Below is the complete program in five languages. The stepper runs it on our example. Press play or use the arrow keys, and each step highlights the lines that do it, next to the numbers they produce. Change the primes or the word to see your own.
+
+<div className="l-wide">
+  <RsaStepper listings={props.code.rsa} />
+</div>
+
+All five listings were compiled or run for this lesson, and each prints `n=55 phi=40 e=3 d=27`, then `cipher: 17 15 23 23 20`, then `plain: HELLO`. If your own version prints those lines, it is correct.
+
+### The full listing
+
+<div className="l-wide">
+  <CodeBlock listings={props.code.rsa} checkedLabel="Run here: HELLO locks to 17 15 23 23 20 and unlocks again" />
+</div>
+
+<Callout kind="pitfall" title="Where first versions go wrong">
+  A negative d is the most common. Euclid&apos;s bookkeeping can end on −13, which is correct on the clock of 40 but must be moved into 0 to 39. A close second is computing the power first and taking the remainder last: it works for 8<sup>3</sup> and silently breaks for 17<sup>27</sup>. Finally, a message number of n or more wraps around, so keep letters below n, and check that your primes are different and that n is at least 27.
+</Callout>
+
+<Check
+  question="Your modInverse returns the right number, but for 3 and 40 it gives -13. What happened?"
+  options={[
+    "The gcd was not 1",
+    "The extended Euclid result was not moved into 0 to m − 1",
+    "m was wrong",
+    "The inverse does not exist",
+  ]}
+  whys={[
+    "gcd(3, 40) = 1, so an inverse exists, and the code found it.",
+    null,
+    "m = 40 is right. The same clock position is both −13 and 27.",
+    "It exists: 27. The code only presented it badly.",
+  ]}
+  hints={["−13 and 27 are 40 apart.", "Add m and take the remainder."]}
+  answer={1}
+>
+  −13 and 27 are the same place on the clock of 40. Add m and take the remainder, so the result is 27.
+</Check>
+
+<Callout kind="security" title="Do not ship your own RSA">
+  This RSA works, and that is the point of this level. It is also trivially breakable: your crack function splits any n of this size in a blink. Real keys fix that by size, but there is more. Raw RSA has no padding, so the same message always gives the same lock. It has no protection against changed ciphertexts. And a hand-written big-number power can leak the private key through its timing. Level 4 shows each failure with numbers, and then the real library calls.
+</Callout>
+
+</Level>
+
+<Level id="expert">
+
+This level stands alone. A quick refresher if you came straight here. RSA (named after Rivest, Shamir and Adleman) makes two keys from two secret primes p and q. The public key is n = p × q and an exponent e, and anyone can lock with it by computing m<sup>e</sup> mod n. The private key is d, and unlocking is c<sup>d</sup> mod n. In our example p = 5, q = 11, n = 55, e = 3 and d = 27. A letter is its place in the alphabet, and HELLO locks to 17 15 23 23 20.
+
+### Why textbook RSA is unsafe
+
+What we built is called *textbook* RSA: the bare power, with nothing around it. It is correct and it is a trap. Three experiments show why, each with real numbers. The cube-root one uses a key about 127 bits long, which is still small but large enough that the numbers are not toy values. The other two use our n = 55.
+
+<Textbook />
+
+**Same message, same lock.** There is no randomness in m<sup>e</sup> mod n. BANANA locks to 8 1 49 1 49 1: the three A's are three 1's, and anyone watching sees the pattern. An attacker can also lock guesses with the public key and compare. If the message is one of a few possible answers, such as "yes" or "no", they find it without breaking anything.
+
+**Small message, small exponent.** With e = 3, if the message number m is so small that m<sup>3</sup> is below n, the clock never wraps. The lock is just m<sup>3</sup>, and the ordinary cube root of it gives m back. For the message "hello" on the 127-bit key, m = 448378203247 and the lock is 90143305010218464651239068244550223, and no key is involved at all. On a real 2048-bit n, any message below 2<sup>682</sup> is exposed this way. That is 2 multiplied by itself 682 times, a number with 206 digits, and it covers every message of up to 85 bytes, and a 32-byte key is far below that.
+
+**Locks can be multiplied.** 2 locks to 8 and 3 locks to 27. Multiply them: 8 × 27 = 216, which leaves 51 after dividing by 55. And 51 is the lock of 6 = 2 × 3. Someone who never saw the key made a valid lock of the product. This is called malleability, and it lets an attacker change a hidden number in a controlled way.
+
+### What the real thing adds: padding
+
+Real RSA encryption puts the message through **padding** before it is raised to the power. The standard way is <Term id="oaep">OAEP</Term>, Optimal Asymmetric Encryption Padding. It adds fresh random bytes and a hash of the message, shuffles them together, and only then makes the number. That fixes all three problems at once:
+
+- The same message locks differently each time, because of the random bytes.
+- The number being locked is always about as large as n, so the cube-root shortcut never applies.
+- Changing the locked number breaks the structure, and unlocking fails instead of giving a changed message.
+
+The price is room. OAEP with a hash of h bytes leaves room for k − 2h − 2 bytes of message, where k is the length of n in bytes (this is RFC 8017, section 7.1.1). For a 3072-bit key, k = 384, and with SHA-256 (h = 32) that is 318 bytes. The lock itself is always k bytes long.
+
+Here is the same idea in five languages, using each language&apos;s standard or well-known library. Each program makes a 3072-bit key, locks "attack at dawn", unlocks it, locks it a second time to show the result differs, and flips one bit to show that unlocking fails.
+
+<div className="l-wide">
+  <CodeBlock listings={props.code.oaep} checkedLabel="Run here: locks, unlocks, locks differently twice and rejects a flipped bit" />
+</div>
+
+Four things to take from the code:
+
+1. **Name the hash yourself.** OpenSSL and Node default to SHA-1 for OAEP, which is a dated hash (SHA means Secure Hash Algorithm). Say SHA-256 in every call, and use the same on both sides.
+2. **One failure, no details.** Unlocking fails with a single error. If your code tells the sender *why* it failed (bad length, bad padding, bad hash), you hand them a tool for the attack in "Padding oracles" below.
+3. **The public exponent is 65537.** The libraries pick it for you, and it avoids the e = 3 problems.
+4. **Check your library for known flaws.** The popular Rust crate `rsa` could leak the private key through its timing (advisory RUSTSEC-2023-0071). It took until version 0.10.0, in November 2026, to fix. The Rust listing here calls OpenSSL instead. A library is only safe if you also keep it up to date.
+
+<Callout kind="security" title="Lock keys, not files">
+  RSA locks only a few hundred bytes and is slow. For a real message you lock a fresh random AES (Advanced Encryption Standard) key with RSA and the message with AES-GCM (Galois/counter mode, a way of using AES that also detects tampering). That is called <Term id="hybrid">hybrid encryption</Term>, and it has its own lesson: <a href="/learn/computer-science/cryptography/public-key/hybrid-encryption">hybrid encryption</a>.
+</Callout>
+
+### Key sizes in 2026
+
+The size of n is the size of the key. NIST (the United States National Institute of Standards and Technology) pairs sizes with strength in SP 800-57 Part 1 (Special Publication 800-57): a 2048-bit RSA key is about as hard to break as a 112-bit symmetric key, 3072 bits matches 128, 7680 bits matches 192 and 15360 bits matches 256. For new keys, 3072 bits is a sensible choice, and 2048 is the least that is accepted today.
+
+Our break-it lab measures why size matters.
+
+### Padding oracles
+
+If a server unlocks RSA messages and tells the sender whether the padding was valid, even with only a different error message or a slightly different time, an attacker can decrypt a message by sending many thousands of altered copies and watching the answers. Daniel Bleichenbacher showed this against the old PKCS #1 (Public-Key Cryptography Standards, number 1) version 1.5 padding in 1998, and variants have returned for decades. OAEP and a single, uniform failure are the defence. The attack has its own lesson: <a href="/learn/computer-science/cryptography/attacks/padding-oracle">padding oracles</a>.
+
+### RSA and quantum computers
+
+A large enough quantum computer running <Term id="shor">Shor&apos;s algorithm</Term> could factor n quickly at any size, so a longer key does not rescue RSA. No such machine exists. A 2025 estimate by Craig Gidney puts it at under a million noisy qubits and under a week for a 2048-bit key. NIST IR 8547 (Internal Report 8547, final, October 2026) therefore deprecates RSA after 2030 and disallows it after 2035. The most sensitive United States government systems must switch their key exchange sooner, by the end of 2030. Data locked today can be recorded and unlocked later, which is the reason to start moving early. The replacement is built on different hard problems. One family is in the lesson on <a href="/learn/computer-science/cryptography/post-quantum/lattice-keys">lattice keys</a>.
+
+### RSA for signatures
+
+Run the maths the other way and RSA signs instead of locks: raise a hash of the message to the power d, and anyone can check it with e. That use of the same idea has its own padding, called PSS (Probabilistic Signature Scheme), and its own lesson: <a href="/learn/computer-science/cryptography/signatures/digital-signatures">digital signatures</a>.
+
+<Check
+  question="You lock the word YES under a public key with plain textbook RSA, and the attacker has the key. What can they do without breaking anything?"
+  options={[
+    "Nothing, they do not have d",
+    "Lock YES and NO themselves, and compare with your ciphertext",
+    "Compute phi from n",
+    "Make n smaller",
+  ]}
+  whys={[
+    "The attack does not need d. The public key is all it takes.",
+    null,
+    "That needs the factors of n, which they do not have.",
+    "n is fixed. Nothing the attacker does changes it.",
+  ]}
+  hints={["The public key is available to everyone, including the attacker.", "Textbook RSA is deterministic: same input, same output."]}
+  answer={1}
+>
+  Textbook RSA gives the same lock for the same message every time. With a short list of possible messages, the attacker locks each one and sees which matches. OAEP&apos;s random bytes close that door.
+</Check>
+
+### Try to break it
+
+Now break a key. Eve sees only the public key, n and e, and a locked word. The lab picks two primes of the size you choose, then runs the method of the codebreaker exercise: try each divisor from 2 upward. When it finds a factor, it rebuilds phi and d and reads the word. The panel counts the divisions and times them on your device.
+
+<RsaBreakIt />
+
+Try these in order. At 1 and 2 digits the work is a handful of divisions. At 3 digits it takes 496 divisions, and at 7 digits it takes 4,999,987, which took about 50 milliseconds on the machine that wrote this lesson. Each extra digit multiplies the count by about 10. Now picture 309 digits in each prime.
+
+This is the weakest method, and the best known ones are far faster, but they too grow so quickly that a 2048-bit key stays out of reach. That growth is the safety of RSA. Everything else in this level, padding, key size, and hybrid use, exists to make sure that factoring is the only way in.
+
+<PullQuote>The lock is only as safe as the product is hard to split.</PullQuote>
+
+### Interview questions
+
+Questions people really get asked, each with a short answer to compare yours against. Try answering out loud first, then open it.
+
+<Deeper title="How does RSA work, in one minute?">
+
+Pick two large primes p and q and publish n = p × q and an exponent e. Compute phi = (p − 1)(q − 1) and the private d with e × d leaving remainder 1 after dividing by phi. Lock a message number m as m<sup>e</sup> mod n. Unlock as c<sup>d</sup> mod n. It works because e × d is 1 plus a multiple of phi, and powers on the clock of n repeat every phi steps. It is safe because getting d needs phi, and phi needs the factors of n.
+
+</Deeper>
+
+<Deeper title="Why is factoring n enough to break RSA, and is it required?">
+
+Factoring n gives p and q, so phi, so d: everything. Whether breaking RSA is as hard as factoring is not proved. No better route is known, and the security is based on that belief.
+
+</Deeper>
+
+<Deeper title="What is wrong with textbook RSA?">
+
+It is deterministic, so equal messages give equal locks. A small message with e = 3 never wraps the clock and falls to a plain cube root. Locks can be multiplied, which makes it malleable. All three are fixed by padding such as OAEP.
+
+</Deeper>
+
+<Deeper title="What does OAEP do, and why prefer it to PKCS #1 v1.5?">
+
+OAEP mixes in fresh random bytes and a hash before the power, so the same message locks differently, the locked number is full size, and tampering is detected. The older v1.5 padding has no such proof and is prone to padding oracle attacks. RFC 8017 requires OAEP support for new applications.
+
+</Deeper>
+
+<Deeper title="How would you send a 10 MB file to someone's public key?">
+
+Hybrid encryption. Generate a random AES key, lock the file with AES-GCM, and lock only the key with RSA-OAEP. Send both. RSA handles a few hundred bytes at most and is thousands of times slower than AES.
+
+</Deeper>
+
+<Deeper title="Which key size and exponent would you pick today?">
+
+3072 bits for new keys and e = 65537. 2048 is the minimum accepted, with 112 bits of strength. A small e such as 3 has been the cause of attacks on unpadded messages and on badly built signatures, and 65537 is fast enough and avoids them.
+
+</Deeper>
+
+<Deeper title="What happens to RSA when quantum computers arrive?">
+
+Shor&apos;s algorithm factors n in polynomial time, so RSA breaks at every size, and doubling the key does not help. Anything locked today could be recorded and unlocked later. NIST IR 8547 deprecates RSA after 2030 and disallows it after 2035, and moves to lattice-based replacements.
+
+</Deeper>
+
+<Deeper title="What is a padding oracle?">
+
+A server that tells you, directly or through timing, whether a decrypted message had valid padding. Each answer leaks a little, and thousands of crafted ciphertexts reveal a whole message. Bleichenbacher showed it for PKCS #1 v1.5 in 1998. The defence is OAEP and one identical failure for every reason.
+
+</Deeper>
+
+<Recap title="RSA on one page">
+
+#### The idea
+
+- Public key locks, private key unlocks. Nothing secret travels.
+- Both come from two secret primes. The public key shows only their product n.
+- Splitting n back into primes is the hard part, and it is what keeps d safe.
+
+#### The recipe (our example)
+
+1. p = 5, q = 11, so n = 55 and phi = 4 × 10 = 40.
+2. e = 3 (gcd(3, 40) = 1). d = 27, since 3 × 27 = 81 = 2 × 40 + 1.
+3. Lock m as m<sup>e</sup> mod n. Unlock c as c<sup>d</sup> mod n.
+4. HELLO becomes 17 15 23 23 20 and back.
+
+#### The tools
+
+- Square and multiply: about one squaring per binary digit of the exponent.
+- Euclid for the gcd, and extended Euclid for d.
+
+#### In real code
+
+- Never textbook RSA. Use OAEP with SHA-256, named on both sides.
+- Keys of 3072 bits or more, e = 65537. 2048 is the least accepted.
+- Lock a random AES key with RSA, and the data with AES-GCM.
+- One uniform failure on unlock.
+- RSA is deprecated after 2030 and disallowed after 2035 because of quantum computers.
+
+</Recap>
+
+</Level>
+
+## What's next
+
+RSA lets a stranger lock a message for you. The next lesson, [Diffie-Hellman](/learn/computer-science/cryptography/public-key/diffie-hellman), solves the same problem another way: two strangers build one shared key together, in public, without ever sending it. Later, the RSA numbers turned around prove that a message came from you, in [digital signatures](/learn/computer-science/cryptography/signatures/digital-signatures). And the shape of what will replace RSA is in [lattice keys](/learn/computer-science/cryptography/post-quantum/lattice-keys).
+
+One challenge before you go. Take p = 7, q = 13 and e = 5, and lock the word CAB. Write down the three locked numbers, then use your `crack` function on n and rebuild the private key. Before you run it, predict how many divisions it will try.

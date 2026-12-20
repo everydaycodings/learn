@@ -1,0 +1,99 @@
+{
+  "title": "Double and add: hop a point k times",
+  "entry": {
+    "ts": "multiply",
+    "python": "multiply"
+  },
+  "hints": [
+    "Write k in binary, for example 13 is 1101. Walk its bits from the left. For every bit, first double the running total (add it to itself).",
+    "When the bit is 1, also add the point p to the running total. Start the total at null, the point at infinity.",
+    "In TypeScript, k.toString(2) gives the bits as a string. In Python, bin(k)[2:] does."
+  ],
+  "tests": [
+    {
+      "name": "2G, one doubling",
+      "args": [
+        2,
+        [
+          5,
+          1
+        ]
+      ],
+      "expected": [
+        6,
+        3
+      ]
+    },
+    {
+      "name": "5G, the bits 101",
+      "args": [
+        5,
+        [
+          5,
+          1
+        ]
+      ],
+      "expected": [
+        9,
+        16
+      ]
+    },
+    {
+      "name": "13G, the bits 1101",
+      "args": [
+        13,
+        [
+          5,
+          1
+        ]
+      ],
+      "expected": [
+        16,
+        4
+      ]
+    },
+    {
+      "name": "19G brings us back to infinity",
+      "args": [
+        19,
+        [
+          5,
+          1
+        ]
+      ],
+      "expected": null
+    },
+    {
+      "name": "18G is the mirror image of G",
+      "args": [
+        18,
+        [
+          5,
+          1
+        ]
+      ],
+      "expected": [
+        5,
+        16
+      ]
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 0,
+      "output": [
+        5,
+        1
+      ],
+      "why": "Adding p once per 1 bit counts the bits, not the number. Before each bit, double the running total so earlier bits move up one place, like shifting a binary number left."
+    },
+    {
+      "test": 0,
+      "output": [
+        3,
+        1
+      ],
+      "why": "Each bit must double first and add second. Doing it the other way round multiplies everything, including the last bit, by one extra 2."
+    }
+  ]
+}

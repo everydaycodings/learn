@@ -1,0 +1,44 @@
+/* SHA-256 figures. Every class starts with sh-. Blue is data; nothing here uses amber or red. */
+.sh-words { display: grid; grid-template-columns: repeat(var(--cols, 4), minmax(0, 1fr)); gap: 0.35rem; }
+.sh-w { display: grid; gap: 0.1rem; min-width: 0; padding: 0.3rem 0.4rem; border: 1px solid var(--line-strong); border-radius: var(--r-xs); background: color-mix(in oklab, var(--blue) 8%, transparent); }
+.sh-w i { font-style: normal; font-size: var(--t-xs); color: var(--ink-2); line-height: 1.2; }
+.sh-w b { font-size: var(--t-xs); font-weight: 500; color: var(--ink); letter-spacing: -0.02em; }
+.sh-w.is-hot { border-color: var(--blue); background: color-mix(in oklab, var(--blue) 28%, transparent); }
+.sh-w.is-hot b { font-weight: 650; }
+
+.sh-bytes { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 3px; }
+.sh-by { display: grid; place-items: center; min-height: 1.5rem; border: 1px solid var(--line); border-radius: var(--r-xs); font-size: var(--t-xs); color: var(--ink-2); }
+.sh-by.is-msg { border-color: var(--blue); background: color-mix(in oklab, var(--blue) 28%, transparent); color: var(--ink); }
+.sh-by.is-mark { border: 2px solid var(--blue); color: var(--ink); font-weight: 650; }
+.sh-by.is-len { border-style: dashed; border-color: var(--ink-2); color: var(--ink); background: color-mix(in oklab, var(--ink-2) 14%, transparent); }
+.sh-by.is-zero { opacity: 0.7; }
+
+.sh-bits { display: grid; grid-template-columns: 4.2rem minmax(0, 1fr); align-items: baseline; margin: 0.15rem 0; font-size: var(--t-xs); white-space: pre; color: var(--ink-2); }
+.sh-bits .on { color: var(--ink); font-weight: 700; }
+.sh-bl { color: var(--ink-2); white-space: normal; }
+.sh-legend { margin: 0.5rem 0 0; font-size: var(--t-xs); color: var(--ink-2); }
+
+.sh-fig { display: grid; gap: 0.75rem; min-width: 0; }
+.sh-fig h4 { margin: 0; font-size: var(--t-md); font-weight: 650; }
+.sh-eq { margin: 0; font-size: var(--t-sm); color: var(--ink-2); display: grid; gap: 0.2rem; }
+.sh-eq b { color: var(--ink); font-weight: 600; }
+.sh-eq .mono { font-size: var(--t-xs); }
+.sh-out { display: grid; gap: 0.2rem; padding-top: 0.5rem; border-top: 1px solid var(--line); }
+.sh-out .mono { overflow-wrap: anywhere; font-size: var(--t-xs); }
+.sh-chain { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; font-size: var(--t-sm); }
+.sh-chain > span { padding: 0.35rem 0.5rem; border: 1px solid var(--line-strong); border-radius: var(--r-xs); }
+.sh-chain > span.is-blk { border-color: var(--blue); background: color-mix(in oklab, var(--blue) 14%, transparent); }
+.sh-chain .mono { font-size: var(--t-xs); }
+
+/* digest grid: 256 cells, 16 per row */
+.sh-dg { display: grid; grid-template-columns: repeat(32, minmax(0, 1fr)); gap: 2px; margin: 0; }
+.sh-dg i { aspect-ratio: 1; border-radius: var(--r-xs); background: color-mix(in oklab, var(--ink-2) 16%, transparent); transition: background-color 0.3s cubic-bezier(0.16, 1, 0.3, 1); }
+.sh-dg i.one { background: color-mix(in oklab, var(--ink-2) 52%, transparent); }
+.sh-dg i.diff { background: var(--blue); outline: 1px solid var(--blue); outline-offset: 0; }
+@media (prefers-reduced-motion: reduce) { .sh-dg i { transition: none; } }
+.sh-w b, .sh-by, .sh-bits, .sh-fig .mono, .sh-chain .mono, .sh-out .mono, .sh-lab .mono, .sh-hero .mono { font-family: var(--font-mono), ui-monospace, monospace; }
+.sh-bl { font-family: inherit; }
+.sh-tbl { width: 100%; border-collapse: collapse; font-size: var(--t-xs); }
+.sh-tbl th { text-align: left; font-weight: 550; color: var(--ink-2); padding: 0.2rem 0.3rem 0.35rem 0; vertical-align: bottom; }
+.sh-tbl td { padding: 0.15rem 0.3rem 0.15rem 0; border-top: 1px solid var(--line); }
+.sh-fig hr { border: 0; border-top: 1px solid var(--line); margin: 0.4rem 0; }

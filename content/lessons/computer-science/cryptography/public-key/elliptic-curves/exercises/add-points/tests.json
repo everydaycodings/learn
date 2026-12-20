@@ -1,0 +1,103 @@
+{
+  "title": "Add two points",
+  "entry": {
+    "ts": "add",
+    "python": "add"
+  },
+  "hints": [
+    "Start with the easy cases. The point at infinity is written null, and adding it to anything changes nothing. A point plus its mirror image (same x, opposite y) is also null.",
+    "Otherwise take m = slope(p, q). The new x is m × m - x1 - x2, and the new y is m × (x1 - x3) - y1. Both must be put on the clock with % 17.",
+    "Return the point as [x3, y3]. The mirror image test is: same x, and y1 + y2 is 0 on the clock."
+  ],
+  "tests": [
+    {
+      "name": "G plus G is 2G, using the tangent",
+      "args": [
+        [
+          5,
+          1
+        ],
+        [
+          5,
+          1
+        ]
+      ],
+      "expected": [
+        6,
+        3
+      ]
+    },
+    {
+      "name": "G plus 2G is 3G",
+      "args": [
+        [
+          5,
+          1
+        ],
+        [
+          6,
+          3
+        ]
+      ],
+      "expected": [
+        10,
+        6
+      ]
+    },
+    {
+      "name": "a point plus its mirror image is infinity",
+      "args": [
+        [
+          5,
+          1
+        ],
+        [
+          5,
+          16
+        ]
+      ],
+      "expected": null
+    },
+    {
+      "name": "infinity plus G is G",
+      "args": [
+        null,
+        [
+          5,
+          1
+        ]
+      ],
+      "expected": [
+        5,
+        1
+      ]
+    },
+    {
+      "name": "2G plus 3G is 5G",
+      "args": [
+        [
+          6,
+          3
+        ],
+        [
+          10,
+          6
+        ]
+      ],
+      "expected": [
+        9,
+        16
+      ]
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 0,
+      "output": [
+        6,
+        14
+      ],
+      "why": "The x is right, but y is the third crossing of the line, not its reflection. Flip it over the x-axis: y3 = m × (x1 - x3) - y1."
+    }
+  ]
+}

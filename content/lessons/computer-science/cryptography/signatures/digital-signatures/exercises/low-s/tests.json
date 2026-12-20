@@ -1,0 +1,54 @@
+{
+  "title": "Pick the low s",
+  "entry": {
+    "ts": "lowS",
+    "python": "low_s"
+  },
+  "hints": [
+    "If (r, s) is a good ECDSA signature, so is (r, n − s). Here n is 19. Both are valid, so a rule picks one.",
+    "The rule is: keep the smaller of s and 19 − s.",
+    "In both languages: return the smaller of the two, for example Math.min(s, 19 - s) or min(s, 19 - s)."
+  ],
+  "tests": [
+    {
+      "name": "already low",
+      "args": [
+        4
+      ],
+      "expected": 4
+    },
+    {
+      "name": "high, so flip it",
+      "args": [
+        15
+      ],
+      "expected": 4
+    },
+    {
+      "name": "the middle: 10 flips to 9",
+      "args": [
+        10
+      ],
+      "expected": 9
+    },
+    {
+      "name": "9 is already the lower of 9 and 10",
+      "args": [
+        9
+      ],
+      "expected": 9
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 0,
+      "output": 15,
+      "why": "You always flipped. Flip only when s is the larger of s and 19 − s."
+    },
+    {
+      "test": 2,
+      "output": 10,
+      "why": "10 is above half of 19, so it must flip to 9. Compare against 9: flip when s is larger than 9."
+    }
+  ]
+}

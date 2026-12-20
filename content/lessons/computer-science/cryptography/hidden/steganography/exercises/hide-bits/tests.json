@@ -1,0 +1,123 @@
+{
+  "title": "Hide bits in colour values",
+  "entry": {
+    "ts": "hideBits",
+    "python": "hide_bits"
+  },
+  "hints": [
+    "Value number i carries bit number i. Values after the last bit stay as they are.",
+    "setLowBit is already written for you (it is the first exercise). Call it with channels[i] and bits[i].",
+    "Copy the list with map or a list comprehension. For position i, if i is less than the number of bits use setLowBit(value, bits[i]), otherwise keep value."
+  ],
+  "tests": [
+    {
+      "name": "three values, three bits",
+      "args": [
+        [
+          142,
+          143,
+          200
+        ],
+        [
+          1,
+          0,
+          1
+        ]
+      ],
+      "expected": [
+        143,
+        142,
+        201
+      ]
+    },
+    {
+      "name": "fewer bits than values",
+      "args": [
+        [
+          70,
+          71,
+          72,
+          73,
+          74
+        ],
+        [
+          1,
+          1
+        ]
+      ],
+      "expected": [
+        71,
+        71,
+        72,
+        73,
+        74
+      ]
+    },
+    {
+      "name": "the first values of the lesson picture, bits of the letter M",
+      "args": [
+        [
+          71,
+          121,
+          201,
+          70,
+          120,
+          200,
+          73,
+          123
+        ],
+        [
+          0,
+          1,
+          0,
+          0,
+          1,
+          1,
+          0,
+          1
+        ]
+      ],
+      "expected": [
+        70,
+        121,
+        200,
+        70,
+        121,
+        201,
+        72,
+        123
+      ]
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 0,
+      "output": [
+        143,
+        143,
+        201
+      ],
+      "why": "OR with the bit can only turn a lowest bit on. Where the message bit is 0 and the value is odd (143 here), the 0 never gets in. Clear the lowest bit first."
+    },
+    {
+      "test": 0,
+      "output": [
+        1,
+        0,
+        1
+      ],
+      "why": "That replaced whole colour values with a 0 or a 1, which turns pixels black. Only the lowest bit may change."
+    },
+    {
+      "test": 1,
+      "output": [
+        71,
+        71,
+        73,
+        73,
+        75
+      ],
+      "why": "The message ended after two bits, but the bits were repeated over the rest of the values. Values past the last bit must stay as they were."
+    }
+  ]
+}

@@ -1,0 +1,62 @@
+{
+  "title": "The response: s = k + e·d",
+  "entry": {
+    "ts": "response",
+    "python": "response"
+  },
+  "hints": [
+    "The response mixes the nonce k with the private key d, weighted by the challenge e: s = k + e × d.",
+    "Everything lives on a clock of 19, so after adding and multiplying keep only the remainder when you divide by 19.",
+    "In both languages: (k + e * d) % 19."
+  ],
+  "tests": [
+    {
+      "name": "the lesson's signature: k = 13, e = 14, d = 9",
+      "args": [
+        13,
+        14,
+        9
+      ],
+      "expected": 6
+    },
+    {
+      "name": "a challenge of 0 leaves just the nonce",
+      "args": [
+        5,
+        0,
+        9
+      ],
+      "expected": 5
+    },
+    {
+      "name": "the sum wraps round to exactly 0",
+      "args": [
+        18,
+        18,
+        18
+      ],
+      "expected": 0
+    },
+    {
+      "name": "small numbers",
+      "args": [
+        3,
+        2,
+        4
+      ],
+      "expected": 11
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 0,
+      "output": 139,
+      "why": "You did not wrap round the clock. s lives on a clock of 19, so finish with % 19."
+    },
+    {
+      "test": 0,
+      "output": 17,
+      "why": "You added e and d. The challenge multiplies the private key: s = k + e × d, then take the remainder."
+    }
+  ]
+}

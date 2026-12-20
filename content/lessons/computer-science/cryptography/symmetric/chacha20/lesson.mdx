@@ -1,0 +1,555 @@
+import { Keystream } from "@/components/lesson/chacha/keystream"
+import { QuarterRound } from "@/components/lesson/chacha/quarter"
+import { Spread } from "@/components/lesson/chacha/spread"
+import { StartState } from "@/components/lesson/chacha/figures"
+import { ChaStepper } from "@/components/lesson/chacha/stepper"
+import { ChaBreakIt } from "@/components/lesson/chacha/break-it"
+import { NonceReuse } from "@/components/lesson/chacha/reuse"
+import { CodeBlock } from "@/components/lesson/code-block"
+import { Callout } from "@/components/lesson/callout"
+import { Term } from "@/components/lesson/term"
+import { Check } from "@/components/lesson/check"
+import { Predict } from "@/components/lesson/predict"
+import { Deeper } from "@/components/lesson/deeper"
+import { PullQuote } from "@/components/lesson/pull-quote"
+import { Level } from "@/components/lesson/level"
+import { Primer } from "@/components/lesson/primer"
+import { Exercise } from "@/components/lesson/exercise"
+import { ExplainBack } from "@/components/lesson/explain-back"
+import { Recap } from "@/components/lesson/recap"
+
+<Level id="idea">
+
+### Someone is listening
+
+A message you send passes through many machines you do not control, and any of them can copy it. To keep it private you lock it, so that only your friend can read it. The message before it is locked is the <Term id="plaintext">plaintext</Term>. The locked version is the <Term id="ciphertext">ciphertext</Term>. The secret that locks and unlocks is the <Term id="key">key</Term>.
+
+The AES lesson locks 16 bytes at a time. ChaCha20 does the same job in a different way, and it is the one many phones, VPNs and browsers pick when they cannot rely on special AES hardware. By the end you will be able to explain it, follow it on real numbers, write it yourself and use it safely.
+
+### Everything is bytes
+
+A computer stores a message as a row of <Term id="byte">bytes</Term>, each a number from 0 to 255.
+
+<Primer id="bits-and-bytes" />
+
+Programmers write each byte as two characters of <Term id="hex">hex</Term>, like `4c`.
+
+<Primer id="hex" />
+
+To lock a byte we will mix it with another byte using <Term id="xor">XOR</Term>.
+
+<Primer id="xor" />
+
+### A notebook of random numbers
+
+Here is the simplest lock there is. You and a friend each own the same notebook. Every line holds one random byte. To lock a message, take its first byte and XOR it with the first line of the notebook, take the second byte and XOR it with the second line, and so on. Your friend does the same XOR with the same lines and gets the message back, because XOR with the same byte twice cancels out.
+
+A listener sees only random-looking bytes. This lock is perfect, and it is old: it is called the one-time pad, and [its own lesson](/learn/computer-science/cryptography/foundations/one-time-pad) shows why it cannot be broken. It has one big problem. The notebook must be as long as every message you will ever send, you can never use a line twice, and giving your friend the notebook safely is as hard as giving them the message.
+
+### Grow the notebook from a short key
+
+What if both of you could write the same notebook, line after line, from something short? That is a <Term id="streamcipher">stream cipher</Term>. You share one secret, a 32-byte key. Both computers run the same public recipe on the key, and the recipe produces an endless row of random-looking bytes called the <Term id="keystream">keystream</Term>. The message is locked by XOR with the keystream, exactly as with the notebook.
+
+The recipe in this lesson is ChaCha20. It makes the keystream 64 bytes at a time, and every block of 64 bytes comes from three inputs:
+
+- the **key**, 32 bytes, the secret,
+- a **block counter**, which is 1 for the first block, 2 for the second and so on (the <Term id="counter">counter</Term> picks which 64 bytes of the endless row you get),
+- a **nonce**, 12 bytes, a "number used once" that is like the label of a notebook. It is not secret: it travels next to the ciphertext. A new message gets a new nonce, so it uses a different notebook.
+
+Try it. The figure runs real ChaCha20. Type a message, change the counter and watch the keystream and the locked bytes. Tick the box to unlock.
+
+<Keystream />
+
+Three things to notice. Change one letter and only one locked byte changes. Change the counter and every locked byte changes, because you picked another part of the keystream. And two equal letters in a row almost always give two different locked bytes, because each position has its own keystream byte. XOR with a key byte alone, as in the AES lesson, leaves those patterns. A stream cipher does not, as long as the keystream looks random.
+
+### Why a new nonce for every message
+
+Lock two messages with the same part of the keystream and a listener can XOR the two locked messages. The keystream cancels, and what is left is the two messages XORed together. No key was needed. You will do this yourself in level 4. So the rule is simple: never use the same key and nonce twice.
+
+### Only three tools
+
+How is the keystream made? Using only three operations on numbers of 32 bits. You know one already, XOR. The other two are adding with wrap-around and rotating.
+
+<Primer id="modulo" />
+
+Adding "with wrap-around" means that a sum too big for 32 bits drops its top and starts again, like a clock. In the cipher this is written as addition <Term id="wrap">modulo</Term> 2³². That is 4,294,967,296, a number a bit over four billion.
+
+<Primer id="rotate" />
+
+Add, rotate and XOR: that is all of ChaCha20. The three names make "ARX", and the design has no lookup tables and no decisions that depend on the secret.
+
+<PullQuote>A key, a counter and a nonce in. Sixty-four random-looking bytes out.</PullQuote>
+
+<Check
+  question="Why is XORing the message with a keystream better than XORing every byte with the same key byte?"
+  options={[
+    "XOR with a keystream is slower, so it is safer",
+    "Every position has its own keystream byte, so equal letters give different locked bytes",
+    "The keystream is the message",
+    "The key is not needed any more",
+  ]}
+  whys={[
+    "Speed does not make a cipher safe. ChaCha20 is fast.",
+    null,
+    "The keystream does not depend on the message at all.",
+    "The key makes the keystream. Without it nobody can produce the same one.",
+  ]}
+  hints={["Look at two equal letters in the figure.", "Do they give the same locked byte?"]}
+  answer={1}
+>
+  The keystream changes from byte to byte, so patterns in the message do not show through.
+</Check>
+
+<Check
+  question="You lock two messages with the same key and nonce. What can a listener do without the key?"
+  options={[
+    "Nothing at all",
+    "XOR the two locked messages, which cancels the keystream and leaves the two messages XORed together",
+    "Read only the first message",
+    "Find out the counter",
+  ]}
+  whys={[
+    "That is true only when the keystream is never reused.",
+    null,
+    "Both messages share the same keystream, so one does not come before the other.",
+    "The counter is not secret. It is not what is at risk.",
+  ]}
+  hints={["Write c1 = p1 ⊕ k and c2 = p2 ⊕ k.", "What is c1 ⊕ c2?"]}
+  answer={1}
+>
+  The keystream k appears in both, so it cancels: c1 ⊕ c2 = p1 ⊕ p2.
+</Check>
+
+<ExplainBack
+  prompt="In your own words: how can a short key lock a message of any length, and why must the nonce change for every message?"
+  points={[
+    "The cipher makes an endless keystream from the key, a counter and a nonce.",
+    "The message is XORed with the keystream, and XOR with the same keystream again unlocks it.",
+    "The counter picks which 64-byte block, and the nonce picks which keystream.",
+    "Two messages with the same keystream give a listener the two messages XORed together.",
+  ]}
+>
+  ChaCha20 turns a 32-byte key, a counter and a nonce into 64 random-looking bytes, one block at a time, so the keystream can be as long as you like. Locking is XOR of the message with the keystream, and unlocking is the same XOR. The nonce makes the keystream different for each message. If two messages shared one, XORing their locked forms would cancel it and leave the two messages XORed together.
+</ExplainBack>
+
+</Level>
+
+<Level id="how">
+
+Level 1 said that ChaCha20 makes a keystream from a key, a counter and a nonce using only add, rotate and XOR. Now we follow real numbers. If you came straight here: XOR (⊕) compares two bits and gives 1 only if they differ, and a rotation moves bits left and brings the ones that fall off back on the right. Both have two-minute primers in [level 1](#level-idea). All numbers below are from the standard's own example, RFC 8439 section 2.4.2.
+
+### Sixteen words
+
+ChaCha20 works on <Term id="word">words</Term>: four bytes read as one 32-bit number, written as eight hex digits. Its <Term id="state">state</Term> is 16 words in a 4×4 grid, and the grid is where everything happens.
+
+<StartState />
+
+Row 0 holds four fixed constants. They are 61707865, 3320646e, 79622d32 and 6b206574. Read as text they say "expand 32-byte k", so nobody can suspect they were chosen to hide anything. The key fills rows 1 and 2, eight words. Row 3 starts with the counter, then comes the nonce in three words.
+
+### Little-endian
+
+How do four bytes become one word? ChaCha20 uses the <Term id="littleendian">little-endian</Term> way: the first byte goes in the lowest place. Take the number 258. In hex it is `0102`, with the big end first. Little-endian writes the small end first: `02 01`. So the key bytes `00 01 02 03` make the word `03020100`, and the next four bytes `04 05 06 07` make `07060504`, which are the next two words in the grid above. The same rule is used for the counter, the nonce and the output.
+
+### The quarter-round
+
+The heart of ChaCha20 is a small routine on four words, a, b, c and d. It is called a <Term id="quarterround">quarter-round</Term>. It is four lines, and each line does an add, an XOR and a rotation:
+
+```
+a ← a + b     d ← d ⊕ a     d ← d ⋘ 16
+c ← c + d     b ← b ⊕ c     b ← b ⋘ 12
+a ← a + b     d ← d ⊕ a     d ← d ⋘ 8
+c ← c + d     b ← b ⊕ c     b ← b ⋘ 7
+```
+
+The sign ⋘ means rotate left. The additions wrap at 32 bits, and the rotations are by 16, 12, 8 and 7. The standard's example starts with a = 11111111, b = 01020304, c = 9b8d6f43 and d = 01234567. Step through it. The bits row shows the word that changes: blue squares are 1s.
+
+<QuarterRound />
+
+<Predict
+  answer="12131415"
+  hint="Add the two hex numbers as you would decimal ones, from the right, digit by digit. No digit passes 15 here, so nothing carries."
+  why={<>11111111 + 01020304 = 12131415. Nothing carries here. The XOR of the same two numbers would be 10131215, which is different.</>}
+  choices={[
+    { value: "12131415", label: "12131415", mono: true },
+    { value: "10131215", label: "10131215", mono: true },
+    { value: "11111111", label: "11111111", mono: true },
+    { value: "02030405", label: "02030405", mono: true },
+  ]}
+>
+  The first line is a ← a + b, with a = 11111111 and b = 01020304 in hex. What is a afterwards?
+</Predict>
+
+Why these three operations? Adding mixes numbers in a way that carries from low bits upward. XOR mixes each bit position separately. A rotation moves bits to other positions so that the next add and XOR meet bits they have not met yet. Alone, each is easy to undo. Together, repeated, they are not.
+
+<Deeper title="Why 16, 12, 8 and 7?">
+
+The rotations are the ones Daniel Bernstein chose for ChaCha, and the designer's paper explains the aim: each round should spread each input bit across more of the state than its predecessor Salsa20 did. The amounts are not magic, and no one claims they are the only good ones. On many processors 16 and 8 are also cheap, because they move whole bytes.
+
+</Deeper>
+
+### Columns and diagonals
+
+One quarter-round touches four of the 16 words. A **round** runs the quarter-round four times, on four different sets of four words that do not overlap, so all 16 words are used once. ChaCha20 alternates two ways to pick them.
+
+- A **column round** uses the four columns of the grid: (0, 4, 8, 12), (1, 5, 9, 13), (2, 6, 10, 14), (3, 7, 11, 15).
+- A **diagonal round** uses four diagonals, each wrapping round the grid: (0, 5, 10, 15), (1, 6, 11, 12), (2, 7, 8, 13), (3, 4, 9, 14).
+
+One of each is a double round, and the cipher runs ten double rounds. That is 20 rounds, which gives ChaCha20 its name. Count: 20 rounds of 4 quarter-rounds is 80 quarter-rounds, and with 12 operations each that is 960 operations.
+
+Why the diagonals? A column round mixes each column on its own, so a change in column 0 stays in column 0. The diagonal round takes one word from every column, so the change jumps across. It is the same idea as ShiftRows in AES.
+
+<Predict
+  answer="4"
+  hint="One quarter-round touches four words, and the counter and the nonce words 12 to 15 sit in four different columns. A flipped bit sits in one word, so only one column's quarter-round sees it in round 1."
+  why={<>Round 1 is a column round. The flipped bit is in one column, so only that column&apos;s four words change: 4 of 16. In round 2 the diagonals carry the change into every column, and all 16 words differ.</>}
+  choices={[
+    { value: "1", label: "1 word" },
+    { value: "4", label: "4 words" },
+    { value: "8", label: "8 words" },
+    { value: "16", label: "all 16 words" },
+  ]}
+>
+  We flip one bit of the starting state, in the counter. After round 1, a column round, how many of the 16 words differ from the run without the flip?
+</Predict>
+
+Now see it. Pick a bit to flip, and drag the round slider or press Play. Each square shows how many of that word's 32 bits differ. A fair coin flip for every bit would give about 256 of the 512 bits.
+
+<div className="l-wide">
+  <Spread />
+</div>
+
+By round 2 every word has changed, and by round 3 about half of all the bits differ and stay that way. Real attacks are far from that easy, so 20 rounds is a wide safety margin.
+
+<Deeper title="If 3 rounds already mix everything, why 20?">
+
+Mixing every bit is necessary, not sufficient. An attacker looks for patterns that are weaker than "everything changes", such as bits that change a little more often than half. Published attacks on the key reach only about seven of the 20 rounds, and Bernstein's own paper offers ChaCha8 and ChaCha12 as faster options with a smaller margin. The standard keeps 20, which is two and a half times the mixing work of ChaCha8. It is still fast enough, and the margin is very large. In the lab in level 4 you can see how few rounds are needed for the spread alone.
+
+</Deeper>
+
+### The final addition
+
+After 20 rounds you could write the 16 words out as the keystream. ChaCha20 does one more thing first: it adds the starting state back in, word by word, wrapping at 32 bits. In the example, word 0 is 91e0d6bd after round 20, the starting word 0 is 61707865, and the sum is f3514f22.
+
+Why? Every step of a quarter-round can be undone: subtract, XOR again, rotate right. So the 20 rounds can be run backwards. If the keystream were the state after the rounds, then anyone who knows 64 keystream bytes could run them backwards and read the key out of words 4 to 11. Knowing keystream bytes is not far-fetched: if you know part of a message, XOR it with its locked bytes and you have part of the keystream. The addition hides the way back, because undoing it needs the starting state, which holds the key. You can see the key leak in the lab in level 4.
+
+<Predict
+  answer="back"
+  hint="Think about what the rounds are made of, and whether each step can be undone."
+  why={<>Add, XOR and rotate can each be undone, so the rounds can be run backwards. Without the final addition, 64 known keystream bytes would give back the starting state, and with it the key.</>}
+  choices={[
+    { value: "nothing", label: "Nothing, the rounds cannot be undone" },
+    { value: "back", label: "Run the rounds backwards and read the key" },
+    { value: "faster", label: "Make the cipher faster" },
+    { value: "nonce", label: "Learn the nonce only" },
+  ]}
+>
+  Suppose the final addition were left out. What could someone who knows one block of keystream do?
+</Predict>
+
+### Bytes out, and the counter
+
+The 16 words are written out as bytes, lowest byte first, which is 64 bytes. Word 0 is f3514f22, so the first four keystream bytes are `22 4f 51 f3`, exactly as in the standard. For the next 64 bytes the counter goes from 1 to 2 and the whole thing runs again. Only the counter word changed, yet the next block looks unrelated.
+
+The counter is 32 bits, so a single nonce can give 2³² − 1 blocks of 64 bytes. That is 274,877,906,880 bytes, nearly 256 GiB. A larger message needs a new nonce.
+
+### Why phones like it
+
+AES in software is usually built from lookup tables, and a table lookup can take a different time depending on the secret, which an attacker nearby may measure. Phones and small devices often have no AES hardware, so they would have to use that kind of code. ChaCha20 has no tables and no steps that depend on the secret, so it runs in <em>constant time</em> without any special care: the time it takes does not depend on the key. It also does well on 32-bit chips and on the vector units in phone processors. Google's 2014 note on moving Chrome for Android to ChaCha20-Poly1305 says exactly this: it is fast on mobile and wearable devices, and by design is immune to timing attacks.
+
+Where AES hardware exists, AES-GCM is usually faster, and both are good choices. Level 4 compares them.
+
+<Check
+  question="Why do the diagonal rounds matter?"
+  options={[
+    "Diagonal rounds are faster than column rounds",
+    "A column round keeps each column separate, so only the diagonals carry a change into other columns",
+    "They add the key",
+    "They undo the column rounds",
+  ]}
+  whys={[
+    "The speed is the same. It is the same quarter-round on other words.",
+    null,
+    "The key is already in the starting state. No round adds it again.",
+    "The diagonal round works on new sets of words and does not undo anything.",
+  ]}
+  hints={["Look at the Spread figure after round 1.", "Which words differ, and which do not?"]}
+  answer={1}
+>
+  After a column round the change is still in one column. The diagonal round brings it into all four.
+</Check>
+
+<Check
+  question="The key bytes 00 01 02 03 are read little-endian. Which word do they make?"
+  options={["00010203", "03020100", "00030201", "30201000"]}
+  whys={["That is big-endian, with the first byte on top.", null, "The bytes have been swapped in pairs, which no rule does.", "Nothing here has been shifted by a hex digit."]}
+  hints={["Little-endian puts the first byte in the lowest place."]}
+  answer={1}
+>
+  The last byte, 03, ends up on top, so the word is 03020100, as in row 1 of the grid.
+</Check>
+
+<ExplainBack
+  prompt="In your own words: what does one round of ChaCha20 do to the state, and why is the starting state added back at the end?"
+  points={[
+    "The state is 16 words in a 4×4 grid, filled from constants, the key, a counter and a nonce.",
+    "A quarter-round mixes four words with add, XOR and rotate. A round runs it on four columns or four diagonals.",
+    "Columns and diagonals alternate so that a change reaches every word within two rounds.",
+    "Without the final addition the rounds could be run backwards from the keystream, to reveal the key.",
+  ]}
+>
+  The state is a 4×4 grid of 32-bit words: constants, key, counter and nonce. A round runs a quarter-round (add, XOR, rotate on four words) four times, down the columns or along the diagonals, and the two kinds alternate so changes reach every word. After 20 rounds the starting state is added back in. All the steps are reversible, so without that addition anyone with a known keystream block could run the rounds backwards and read the key.
+</ExplainBack>
+
+</Level>
+
+<Level id="build">
+
+You know the steps. (A refresher if you skipped ahead: the state is 16 words, a quarter-round is four lines of add, XOR and rotate, a round runs it on four columns or four diagonals, and 20 rounds are followed by adding the starting state back.) Writing them is the surest way to know them. Below are five small exercises that run in this page, in TypeScript or Python, and are checked against the numbers of RFC 8439. Each exercise gives you the earlier ones, so you can start anywhere. Hints go from small to large.
+
+### Step by step
+
+First, the rotation. A word is 32 bits wide, and the bits that fall off the left must come back on the right.
+
+<Exercise data={props.exercises["rotl32"]}>Rotate a 32-bit word left by n places.</Exercise>
+
+Now the quarter-round. Twelve operations in four lines. The first line is written, you write the other three.
+
+<Exercise data={props.exercises["quarter-round"]}>Mix four words. The standard's numbers 11111111 01020304 9b8d6f43 01234567 must give ea2a92f4 cb1cf8ce 4581472e 5881c4bb.</Exercise>
+
+Next, the starting state. This is where little-endian matters.
+
+<Exercise data={props.exercises["chacha-state"]}>Fill the 16 words from a 32-byte key, a counter and a 12-byte nonce.</Exercise>
+
+Then one block of keystream: ten double rounds, the final addition and the bytes.
+
+<Exercise data={props.exercises["chacha-block"]}>Run 20 rounds on the state, add the starting state, and write 64 bytes. The standard's first block starts 22 4f 51 f3.</Exercise>
+
+Last, encryption: cut the message into pieces of 64 bytes and XOR each with its own block.
+
+<Exercise data={props.exercises["chacha-encrypt"]}>XOR a message with the keystream. The standard's sunscreen text must start 6e 2e 35 9a.</Exercise>
+
+### See it run
+
+Below is a full ChaCha20 in readable form. The stepper runs it on the standard's example: pick a language, press play or use the arrow keys, and each step highlights the lines that do it, next to the real state. Hot cells are the first quarter-round of that round. Rounds are the numbered steps, and the last two steps are the bytes and the XOR.
+
+<div className="l-wide">
+  <ChaStepper listings={props.code.chacha} checkedLabel="Run here: quarter-round, first block and ciphertext match RFC 8439" />
+</div>
+
+All five listings were run here and print the quarter-round of section 2.1.1, the first block of section 2.4.2 (starting `22 4f 51 f3`) and the ciphertext of section 2.4.2 (starting `6e 2e 35 9a`), then decrypt it back. If your own version prints the same, it is right.
+
+### The full listing
+
+<div className="l-wide">
+  <CodeBlock listings={props.code.chacha} checkedLabel="Run here: quarter-round, first block and ciphertext match RFC 8439" />
+</div>
+
+<Callout kind="pitfall" title="Where first implementations go wrong">
+  In TypeScript, a negative number means a missing `>>> 0`. A quarter-round that is right but a block that is wrong is usually a missing diagonal round, a final addition that was skipped, or words read big-endian. If the first 64 bytes of a long message are right and the rest are wrong, the counter is not going up. If decrypting does not give the message back, check that you use the same counter start for both.
+</Callout>
+
+<Check
+  question="Your block matches the standard but your ciphertext is wrong after byte 64. What is the most likely cause?"
+  options={[
+    "The quarter-round rotates by the wrong amount",
+    "The counter does not go up by one for each new block",
+    "The key is read big-endian",
+    "The final addition is missing",
+  ]}
+  whys={[
+    "That would break the first block too.",
+    null,
+    "That would break the first block too.",
+    "That would break the first block too.",
+  ]}
+  hints={["What is different between the first 64 bytes and the next 64?"]}
+  answer={1}
+>
+  The second block needs counter 2. Without it the keystream repeats every 64 bytes, and equal pieces of the message would show.
+</Check>
+
+<Callout kind="security" title="Do not ship your own ChaCha20">
+  Matching the standard proves the arithmetic. It does not give you tamper detection, safe nonce handling, resistance to timing attacks in a language like Python, or the years of review a library has had. Use a library. Level 4 shows how.
+</Callout>
+
+</Level>
+
+<Level id="expert">
+
+This level stands alone. A refresher: ChaCha20 makes a keystream (random-looking bytes) from a 32-byte key, a block counter and a 12-byte <Term id="nonce">nonce</Term>, and a message is locked by XOR with it. The nonce is public, and must never repeat under one key.
+
+### Use it in real code
+
+Plain ChaCha20 hides a message, but it does not notice when someone changes the ciphertext. Flip one bit of the ciphertext and exactly that bit flips in the plaintext. So real code uses <Term id="aead">authenticated encryption</Term>: ChaCha20 for secrecy and <Term id="poly1305">Poly1305</Term> to add a <Term id="tag">tag</Term>. Here is the standard's own example (RFC 8439 section 2.8.2) in five languages. Each does the same five things: seal, open, tamper, wrong associated data, and reuse a nonce.
+
+<div className="l-wide">
+  <CodeBlock listings={props.code.chachapoly} checkedLabel="Run here: tag matches RFC 8439 section 2.8.2, tampering is rejected, nonce reuse is shown" />
+</div>
+
+Go's standard library has no ChaCha20-Poly1305. Real Go code imports `golang.org/x/crypto/chacha20poly1305`, and the rest of `main` stays the same. The Go listing here ends with a small stand-in with the same shape, so that it runs without a dependency. Do not ship the stand-in.
+
+How to read the code:
+
+1. **Setup.** A 32-byte key and a 12-byte nonce. The test values come from the standard so you can compare. In a real program, make the key with the operating system's secure random generator and keep it in a secrets manager.
+2. **Seal.** Plaintext, nonce and key go in. Ciphertext and a 16-byte tag come out. The tag for the standard's input is `1ae10b594f09e26a7e902ecbd0600691`.
+3. **Open.** The tag is checked first. Only if it matches do you get the message.
+4. **Tamper.** One flipped bit, or different associated data, and opening fails. Treat that failure as a hard error, discard everything and never use the output.
+
+Associated data is information that travels in the clear but is covered by the tag, such as a message number. It, nonce limits and key commitment are covered in [authenticated encryption](/learn/computer-science/cryptography/message-auth/authenticated-encryption).
+
+### What Poly1305 adds
+
+Poly1305 is a fast authenticator. It takes a 32-byte one-time key and a message and gives a 16-byte tag. It works by doing arithmetic modulo 2¹³⁰ − 5, a prime a little under 2¹³⁰, a number with 40 digits. The key must be new for every message, which is why it is called one-time.
+
+Where does a new key per message come from? From ChaCha20 itself. Block 0 of the keystream, which the message encryption never uses, gives the first 32 bytes as the Poly1305 key. That is why encryption starts at counter 1. In the standard's example that key is `7bac2b252db447af09b67a55a4e955840ae1d6731075d9eb2a9375783ed553ff`. The bytes that Poly1305 signs are, in order: the associated data (12 bytes) padded to a multiple of 16, the ciphertext (114 bytes) padded to a multiple of 16, then the two lengths as 8 bytes each, which together is 160 bytes. The lengths stop anyone moving bytes between the data and the ciphertext.
+
+<PullQuote>A key and a nonce, never together twice.</PullQuote>
+
+### The nonce rule, on two real messages
+
+Here are two messages locked with the same key and nonce. This is the mistake from level 1, now with real ChaCha20. The first is `meet me at the bridge at nine`, and the second is `the vault opens at midnight!!`. Both have 29 bytes. XOR the two ciphertexts and the keystream cancels, and you get `190d0054560c104c15544f040d0b5342131d440a0c440f1d47061d4f44`, which is the XOR of the two messages. In the lab, guess the start of message 1 and read the same part of message 2. Tick the box to give message 2 a fresh nonce.
+
+<NonceReuse />
+
+Now do it yourself in code.
+
+<Exercise data={props.exercises["nonce-reuse"]}>Given both ciphertexts and the start of message 1, return the matching start of message 2.</Exercise>
+
+A repeated nonce also repeats the Poly1305 key, because block 0 depends on nothing but the key and the nonce, so the tag protection breaks as well. And the rule is about the pair: if two servers share a key and count nonces from 0, they repeat. A counter that restarts after a crash, a restored backup, or a copied virtual machine repeat too. A fresh random 12-byte nonce for every message avoids the coordination, but at about four billion messages (2³²) under one key the chance that some pair repeats is already around one in 8.6 billion, so random 12-byte nonces need a limit and a key change.
+
+### XChaCha20: a nonce you can pick at random
+
+XChaCha20 fixes that by making the nonce 24 bytes. The first 16 bytes and the key go through a short routine called HChaCha20, which is 20 rounds without the final addition and with a different layout of the state. Its output is a new 32-byte key, a subkey. Then ordinary ChaCha20 runs with that subkey, and the last 8 bytes of the nonce, behind four zero bytes. For key `00 01 02 … 1f` and nonce `00 00 00 09 00 00 00 4a 00 00 00 00 31 41 59 27`, the subkey is `82413b4227b27bfed30e42508a877d73a0f9e4d58a74a853c12ec41326d3ecdc`. Two messages need the same 16 bytes of nonce to get the same subkey, which random 24-byte values make out of reach. So you can draw the nonce at random for every message. WireGuard uses XChaCha20-Poly1305 for one of its messages with a random 24-byte nonce. XChaCha20 is specified in an Internet-Draft that was never finished as an RFC, but it is widely implemented, for example by the Rust crate `chacha20poly1305`.
+
+### ChaCha20-Poly1305 or AES-GCM?
+
+Both are safe, standard and in TLS 1.3, where AES-128-GCM is required and ChaCha20-Poly1305 is recommended. The choice is about the machine:
+
+- **Pick AES-GCM** when the processor has AES instructions, as most servers and recent phones do. It is usually faster there.
+- **Pick ChaCha20-Poly1305** when it does not, or when you want constant-time speed from plain software, as on older phones, small devices and in code that must run everywhere.
+- **Pick XChaCha20-Poly1305** when you want to draw the nonce at random for each message and not keep count.
+
+Neither is a mistake. A wrong nonce policy is.
+
+<Check
+  question="You lock two different messages with the same ChaCha20-Poly1305 key and nonce. What is the worst result?"
+  options={[
+    "Nothing, the nonce is public",
+    "The second message decrypts slower",
+    "Anyone can XOR the ciphertexts to cancel the keystream and learn about both messages, and the one-time authentication key repeats too",
+    "The tag becomes longer",
+  ]}
+  whys={[
+    "The nonce is public, but it must be different each time. It is what keeps the keystream fresh.",
+    "Speed is not affected.",
+    null,
+    "The tag is always 16 bytes.",
+  ]}
+  hints={["What did the figure show when you XORed the two locked messages?"]}
+  answer={2}
+>
+  The keystream and the Poly1305 key both come from the key and the nonce only, so reusing the pair repeats both.
+</Check>
+
+### Try to break it
+
+You have read why each part is there. Now take parts away. The first lab runs real ChaCha20 on the standard's example, flips each of the 128 bits of the counter and nonce in turn, and counts how many of the 512 output bits change. A good cipher gives about 256.
+
+<ChaBreakIt />
+
+Try these in order. With 20 rounds and the final addition the average is 254.7, with between 222 and 284 for any single bit. Slide the rounds down. At 3 rounds the average is 257.6, at 2 rounds it falls to 168.5, and at 1 round to 23.8. So by the spread alone, three rounds look random enough, and what the other 17 buy is a margin against cleverer attacks than counting flipped bits.
+
+Now untick the final addition. At 20 rounds the avalanche is as good as before, with an average of 254.8, but the second line shows that running the rounds backwards from the 64 keystream bytes prints the key `000102…1f`, the real one. The cipher mixes perfectly and gives its key away. Tick the box again and the same attack prints a different, useless result.
+
+Look for the same thing each time: it is not that the output looks wrong. A weaker cipher still looks random. It is that something can be computed that should not be possible.
+
+### Interview questions
+
+Questions people really get asked, each with a short answer to compare yours against. Try answering out loud first, then open it.
+
+<Deeper title="Explain ChaCha20 in a minute.">
+
+ChaCha20 is a stream cipher. It takes a 32-byte key, a block counter and a 12-byte nonce, fills a 4×4 grid of 32-bit words with constants, key, counter and nonce, and runs 20 rounds of quarter-rounds, which are add, XOR and rotate, down the columns and along the diagonals in turn. It adds the starting state back and writes the 64 bytes out as the keystream. XOR with the message locks it, and the same XOR unlocks it.
+
+</Deeper>
+
+<Deeper title="Why add, rotate and XOR?">
+
+They are fast on every processor, need no lookup tables and take the same time whatever the data, which makes the cipher easy to write without timing leaks. Together they are non-linear, because adding with carries is not linear over XOR, so the mix is not a simple formula.
+
+</Deeper>
+
+<Deeper title="Why is the final addition there?">
+
+Every step of the rounds can be undone. If the output were the state after the rounds, anyone with a known keystream block could run them backwards and read the key. Adding the starting state back makes that impossible without knowing the starting state.
+
+</Deeper>
+
+<Deeper title="What happens if you reuse a nonce?">
+
+The keystream repeats. XORing two ciphertexts gives the XOR of the two plaintexts, so knowing or guessing one reveals the other. In ChaCha20-Poly1305 the one-time Poly1305 key repeats too, which breaks the authentication.
+
+</Deeper>
+
+<Deeper title="Why does Poly1305 use block 0 of the keystream?">
+
+A one-time authenticator needs a fresh key for each message. Block 0 depends on the key and nonce, so it is fresh whenever the nonce is, and encryption starts at counter 1 so the two never overlap.
+
+</Deeper>
+
+<Deeper title="ChaCha20-Poly1305 or AES-GCM?">
+
+Both are secure and standard. AES-GCM is usually faster where the processor has AES instructions. ChaCha20-Poly1305 is fast and constant-time in plain software, so it fits devices without AES hardware. Pick by the hardware and the library you trust.
+
+</Deeper>
+
+<Deeper title="What is XChaCha20 for?">
+
+It extends the nonce to 24 bytes by making a subkey from the key and the first 16 bytes of the nonce. With 24 bytes you can pick a random nonce for every message without worrying that two will match.
+
+</Deeper>
+
+<Deeper title="How many bytes can you encrypt under one key and nonce?">
+
+The counter is 32 bits, so 2³² − 1 blocks of 64 bytes, which is 274,877,906,880 bytes, nearly 256 GiB. More than that needs a new nonce.
+
+</Deeper>
+
+<Recap title="ChaCha20 on one page">
+
+#### The idea
+
+- A stream cipher makes a keystream from a key and XORs it with the message.
+- ChaCha20: key (32 bytes), counter, nonce (12 bytes), 64-byte blocks. Never reuse a key and nonce.
+- Only add (wrapping), rotate and XOR on 32-bit words.
+
+#### How a block is made
+
+1. 4×4 state: four constants, eight key words, counter, three nonce words, read little-endian.
+2. Quarter-round: a+=b, d^=a, d⋘16, c+=d, b^=c, b⋘12, a+=b, d^=a, d⋘8, c+=d, b^=c, b⋘7.
+3. 10 double rounds: 4 columns, then 4 diagonals.
+4. Add the starting state back. Write words little-endian: 64 bytes.
+
+#### Numbers to remember
+
+- 20 rounds, 80 quarter-rounds, 12 operations each.
+- Quarter-round test: 11111111 01020304 9b8d6f43 01234567 gives ea2a92f4 cb1cf8ce 4581472e 5881c4bb.
+- First keystream block of RFC 8439 section 2.4.2 starts `22 4f 51 f3`.
+- Maximum under one nonce: 2³² − 1 blocks, nearly 256 GiB.
+
+#### In real code
+
+- Use a library, ChaCha20-Poly1305 with a fresh nonce, and discard everything if the tag fails.
+- Poly1305 key = block 0. Tag = 16 bytes. Counter starts at 1.
+- 24-byte nonce for random nonces: XChaCha20.
+- AES-GCM with AES hardware, ChaCha20-Poly1305 without.
+
+</Recap>
+
+</Level>
+
+## What's next
+
+ChaCha20 locks data with a key and a keystream. The next lesson, [SHA-256 step by step](/learn/computer-science/cryptography/hashing/sha256-steps), starts the Hashing topic: how any file becomes one 32-byte fingerprint. The same add, rotate and XOR you used here are its building blocks.
+
+One challenge before you go. Take your `chacha_block` and switch off the final addition. Run it on the standard's state, then run the 20 rounds backwards on the output: undo each quarter-round from the last to the first. Before you try, write down what you expect to see in words 4 to 11. Then check.

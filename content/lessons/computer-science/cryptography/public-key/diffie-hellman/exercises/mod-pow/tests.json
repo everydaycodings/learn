@@ -1,0 +1,115 @@
+{
+  "title": "modPow: a power on a clock",
+  "entry": {
+    "ts": "modPow",
+    "python": "mod_pow"
+  },
+  "hints": [
+    "Do not compute base ** exp first: for real keys it would have hundreds of digits. Take the remainder after every multiplication, so no number grows past p times p.",
+    "Square and multiply: read the exponent in binary from the lowest digit. When the digit is 1, multiply the answer by the current square. After every digit, square the base and shift the exponent right by one.",
+    "TypeScript: while (exp) { if (exp & 1) result = (result * base) % p; base = (base * base) % p; exp >>= 1 }. Start with result = 1. Python is the same with and no braces."
+  ],
+  "tests": [
+    {
+      "name": "Alice: 5 to the 6, on a clock of 23",
+      "args": [
+        5,
+        6,
+        23
+      ],
+      "expected": 8
+    },
+    {
+      "name": "Bob: 5 to the 15, on a clock of 23",
+      "args": [
+        5,
+        15,
+        23
+      ],
+      "expected": 19
+    },
+    {
+      "name": "2 to the 10th, mod 1000",
+      "args": [
+        2,
+        10,
+        1000
+      ],
+      "expected": 24
+    },
+    {
+      "name": "4 to the 13th, mod 497",
+      "args": [
+        4,
+        13,
+        497
+      ],
+      "expected": 445
+    },
+    {
+      "name": "an exponent of 0 is always 1",
+      "args": [
+        9,
+        0,
+        55
+      ],
+      "expected": 1
+    },
+    {
+      "name": "a big exponent: 5 to the 123456, mod 1000003",
+      "args": [
+        5,
+        123456,
+        1000003
+      ],
+      "expected": 979732
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 0,
+      "output": 7,
+      "why": "This multiplies the base by the exponent. A power is the base multiplied by itself, exp times. Use square and multiply: square the base for each binary digit, and multiply it into the answer when the digit is 1."
+    },
+    {
+      "test": 1,
+      "output": 6,
+      "why": "This multiplies the base by the exponent. A power is the base multiplied by itself, exp times. Use square and multiply: square the base for each binary digit, and multiply it into the answer when the digit is 1."
+    },
+    {
+      "test": 2,
+      "output": 20,
+      "why": "This multiplies the base by the exponent. A power is the base multiplied by itself, exp times. Use square and multiply: square the base for each binary digit, and multiply it into the answer when the digit is 1."
+    },
+    {
+      "test": 0,
+      "output": 20,
+      "why": "One multiplication is missing, so the answer is base to the power exp − 1. Check the loop: it must multiply exp times, or for each binary digit that is 1."
+    },
+    {
+      "test": 1,
+      "output": 13,
+      "why": "One multiplication is missing, so the answer is base to the power exp − 1. Check the loop: it must multiply exp times, or for each binary digit that is 1."
+    },
+    {
+      "test": 2,
+      "output": 512,
+      "why": "One multiplication is missing, so the answer is base to the power exp − 1. Check the loop: it must multiply exp times, or for each binary digit that is 1."
+    },
+    {
+      "test": 0,
+      "output": 15625,
+      "why": "The remainder was never taken, so this is the full power. Take % p after every multiplication, or the numbers grow far too large."
+    },
+    {
+      "test": 1,
+      "output": 30517578125,
+      "why": "The remainder was never taken, so this is the full power. Take % p after every multiplication, or the numbers grow far too large."
+    },
+    {
+      "test": 2,
+      "output": 1024,
+      "why": "The remainder was never taken, so this is the full power. Take % p after every multiplication, or the numbers grow far too large."
+    }
+  ]
+}

@@ -1,0 +1,73 @@
+/* Authenticated encryption lesson parts. Blue = data, amber = keys and what is made from them, red = locked (ciphertext).
+   Nothing relies on colour alone: every run has a caption, changed bytes are outlined and bold, verdicts are words with icons. */
+.ae-run { display: inline-flex; flex-wrap: wrap; gap: 2px; font-family: var(--font-mono), ui-monospace, monospace; font-size: var(--t-xs); line-height: 1; vertical-align: middle; }
+.ae-run i { font-style: normal; padding: 0.2rem 0.25rem; border-radius: var(--r-xs); border: 1px solid color-mix(in oklab, var(--ae) 38%, var(--line)); background: color-mix(in oklab, var(--ae) 9%, var(--surface)); color: var(--ink); font-variant-numeric: tabular-nums; }
+.ae-run em { align-self: center; padding-left: 0.3rem; font-style: normal; color: var(--ink-2); }
+.ae-run i.is-mark { border-color: var(--ink); border-width: 2px; padding: calc(0.2rem - 1px) calc(0.25rem - 1px); font-weight: 700; }
+.ae-t-data { --ae: var(--blue); }
+.ae-t-key { --ae: var(--amber); }
+.ae-t-lock { --ae: var(--red); }
+.ae-t-faint { --ae: var(--ink-2); }
+.ae-t-faint i { background: transparent; border-style: dashed; color: var(--ink-2); }
+
+.ae-rows { display: grid; gap: 0.5rem; margin: 0; }
+.ae-row { display: grid; gap: 0.2rem; min-width: 0; }
+.ae-row > span:first-child { font-size: var(--t-sm); color: var(--ink-2); }
+.ae-row b { color: var(--ink); font-weight: 600; }
+.ae-msg { margin: 0; font-family: var(--font-mono), ui-monospace, monospace; font-size: var(--t-md); overflow-wrap: anywhere; color: var(--ink); }
+.ae-msg mark { background: none; color: inherit; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 2px; }
+.ae-line { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.2rem 0.6rem; margin: 0; font-size: var(--t-sm); color: var(--ink-2); }
+.ae-line b { font-weight: 550; color: var(--ink); min-width: 7.5rem; }
+
+/* verdict with an icon */
+.ae-verdict { display: flex; align-items: flex-start; gap: 0.4rem; margin: 0; font-size: var(--t-md); font-weight: 600; }
+.ae-verdict svg { flex: none; width: 1.25rem; height: 1.25rem; max-width: none; }
+.ae-verdict.is-ok { color: var(--blue); }
+
+/* panels */
+.ae-cols { display: grid; gap: 1rem; grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 48rem) { .ae-cols { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.ae-card { display: grid; gap: 0.6rem; align-content: start; padding: 0.9rem 1rem; border: 1px solid var(--line); border-radius: var(--radius); background: var(--bg); min-width: 0; }
+.ae-card h3 { margin: 0; font-size: var(--t-md); font-weight: 650; }
+.ae-card [data-on] { transition: opacity 0.5s cubic-bezier(0.16, 1, 0.3, 1); }
+.ae-card [data-on="false"] { opacity: 0.18; }
+.ae-hero { margin: 0; }
+.ae-hero-panel { display: grid; gap: 1rem; }
+
+/* labs */
+.ae-lab { display: grid; gap: 1.1rem; min-width: 0; }
+.ae-ctl { display: grid; gap: 0.75rem 1rem; grid-template-columns: minmax(0, 1fr); margin: 0; padding: 0; border: 0; min-width: 0; }
+.ae-ctl legend { padding: 0; font-size: var(--t-sm); font-weight: 550; color: var(--ink-2); margin-bottom: 0.25rem; }
+.ae-pick { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.ae-btns { display: flex; flex-wrap: wrap; gap: 0.5rem 1rem; align-items: center; }
+.ae-out { display: grid; gap: 0.6rem; min-width: 0; }
+.ae-diff b { text-decoration: underline; text-underline-offset: 3px; font-weight: 700; }
+.ae-note { margin: 0; font-size: var(--t-sm); color: var(--ink-2); }
+
+/* the three ways to combine */
+.ae-card > p:not([class]) { margin: 0; font-size: var(--t-md); line-height: 1.55; }
+.ae-card .ae-flow { display: grid; gap: 0.5rem; margin: 0; padding: 0; list-style: none; }
+.ae-card .ae-flow li { margin: 0; }
+.ae-flow li { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0.2rem 0.75rem; align-items: baseline; padding: 0.55rem 0.75rem; border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--surface); font-size: var(--t-md); }
+.ae-flow li > b { font-variant-numeric: tabular-nums; color: var(--ink-2); font-weight: 550; }
+.ae-flow li.is-sent { border-color: var(--line-strong); }
+.ae-tag-sent { font-size: var(--t-sm); color: var(--ink-2); }
+
+/* nonce slider and numbers */
+.ae-stats { display: grid; gap: 0.75rem; grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 40rem) { .ae-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.ae-stat { display: grid; gap: 0.15rem; padding: 0.8rem 1rem; border: 1px solid var(--line); border-radius: var(--radius); background: var(--bg); min-width: 0; }
+.ae-stat .num { font-size: var(--t-xl); font-weight: 650; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+
+/* stream chunks */
+.ae-chunks { display: grid; gap: 0.4rem; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.ae-chunk { padding: 0.4rem 0.5rem; border: 1px solid var(--line-strong); border-radius: var(--r-sm); background: var(--surface); font-size: var(--t-sm); min-width: 0; overflow-wrap: anywhere; }
+.ae-chunk.is-gone { border-style: dashed; opacity: 0.55; }
+.ae-chunk .mono { font-size: var(--t-xs); }
+@media (max-width: 40rem) { .ae-chunks { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* stepper figure */
+.ae-fig { display: grid; gap: 0.5rem; width: 100%; }
+.ae-fig .ae-run { max-height: 9.5rem; overflow: hidden; }
+
+@media (prefers-reduced-motion: reduce) { .ae-card [data-on] { transition: none; } }

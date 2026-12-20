@@ -1,0 +1,106 @@
+{
+  "title": "How far is an equation from true?",
+  "entry": {
+    "ts": "residual",
+    "python": "residual"
+  },
+  "hints": [
+    "Compute the gap b minus (row\u00b7s) on the clock. dotMod is given.",
+    "Bring the gap onto the clock with % q (add q first in TypeScript), so it is between 0 and q \u2212 1.",
+    "A gap above q / 2 is shorter the other way round the clock: subtract q to make it negative. The answer is from \u221248 to 48."
+  ],
+  "tests": [
+    {
+      "name": "an equation that is off by 1",
+      "args": [
+        [
+          52,
+          94,
+          75,
+          20
+        ],
+        [
+          3,
+          1,
+          4,
+          2
+        ],
+        9,
+        97
+      ],
+      "expected": 1
+    },
+    {
+      "name": "off by -1",
+      "args": [
+        [
+          72,
+          84,
+          79,
+          65
+        ],
+        [
+          3,
+          1,
+          4,
+          2
+        ],
+        66,
+        97
+      ],
+      "expected": -1
+    },
+    {
+      "name": "across the top of the clock",
+      "args": [
+        [
+          32,
+          0,
+          0,
+          0
+        ],
+        [
+          3,
+          1,
+          4,
+          2
+        ],
+        2,
+        97
+      ],
+      "expected": 3
+    },
+    {
+      "name": "far away, the short way round is backwards",
+      "args": [
+        [
+          1,
+          0,
+          0,
+          0
+        ],
+        [
+          3,
+          1,
+          4,
+          2
+        ],
+        60,
+        97
+      ],
+      "expected": -40
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 2,
+      "output": -94,
+      "why": "The plain difference -94 is the long way round. The clock wraps, so the real gap is 3. Take the remainder with % q first."
+    },
+    {
+      "test": 3,
+      "output": 57,
+      "why": "That is the gap going forwards only. Past half a clock (48) the short way is backwards, so subtract q and return a negative number."
+    }
+  ]
+}

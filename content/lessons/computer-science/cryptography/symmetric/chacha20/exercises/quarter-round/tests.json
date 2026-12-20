@@ -1,0 +1,91 @@
+{
+  "title": "One quarter-round",
+  "entry": {
+    "ts": "quarterRound",
+    "python": "quarter_round"
+  },
+  "hints": [
+    "A quarter-round is four lines, each an add, an xor and a rotate. Line 1 is a = a + b, then d = d xor a, then d is rotated left by 16.",
+    "Line 2 uses c and d: c = c + d, b = b xor c, b is rotated left by 12. Line 3 repeats line 1 with a rotation of 8, and line 4 repeats line 2 with a rotation of 7.",
+    "In TypeScript write (a + b) >>> 0 so the sum wraps at 32 bits, and in Python write (a + b) & 0xFFFFFFFF. XOR is ^ in both. The rotation is rotl32, supplied above."
+  ],
+  "tests": [
+    {
+      "name": "the example from the standard (RFC 8439, section 2.1.1)",
+      "args": [
+        286331153,
+        16909060,
+        2609737539,
+        19088743
+      ],
+      "expected": [
+        3928658676,
+        3407673550,
+        1166100270,
+        1484899515
+      ]
+    },
+    {
+      "name": "all zeros stay zero",
+      "args": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "expected": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "a single 1 in a",
+      "args": [
+        1,
+        0,
+        0,
+        0
+      ],
+      "expected": [
+        268435457,
+        2155907080,
+        16843024,
+        16777488
+      ]
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 0,
+      "output": [
+        3325975623,
+        1176442400,
+        2718633517,
+        1851057633
+      ],
+      "why": "Every step is right, but the rotations come in the wrong order. The four lines rotate by 16, 12, 8 and 7, in that order."
+    },
+    {
+      "test": 0,
+      "output": [
+        303240213,
+        3625418463,
+        3976168051,
+        1366430512
+      ],
+      "why": "That is half a quarter-round. After the two lines that use rotations 16 and 12, there are two more lines, with rotations 8 and 7, that do the same on the new values."
+    },
+    {
+      "test": 0,
+      "output": [
+        3351539402,
+        2885426774,
+        2055242979,
+        3061840528
+      ],
+      "why": "The adds were done with xor. Lines a = a + b and c = c + d are real additions that wrap at 32 bits. Only d and b are mixed with xor."
+    }
+  ]
+}

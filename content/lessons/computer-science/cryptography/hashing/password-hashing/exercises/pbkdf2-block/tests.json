@@ -1,0 +1,67 @@
+{
+  "title": "One block of PBKDF2",
+  "entry": {
+    "ts": "pbkdf2Block",
+    "python": "pbkdf2_block"
+  },
+  "hints": [
+    "U1 is HMAC(password, salt followed by 00 00 00 01). The four bytes are the block number 1, written big-endian. The password is the key of the HMAC.",
+    "Then U2 = HMAC(password, U1), U3 = HMAC(password, U2), and so on. Each U is made from the one before it, so this needs a loop.",
+    "The answer is every U XORed together, not the last one. Start with t = U1, and after each new U do t = t XOR u, byte by byte. With one iteration there is no loop at all."
+  ],
+  "tests": [
+    {
+      "name": "one iteration is U1 alone",
+      "args": [
+        "hunter2",
+        "5b1e0c7a9d3f42e8a6c1b07d94e2f358",
+        1
+      ],
+      "expected": "eedfe16ce830cc6e1fc7a47376b4937ead8f6ee22d89057bd828b2c3629625b7"
+    },
+    {
+      "name": "two iterations: U1 XOR U2",
+      "args": [
+        "hunter2",
+        "5b1e0c7a9d3f42e8a6c1b07d94e2f358",
+        2
+      ],
+      "expected": "e2509b96891867b970ab390792da6586896cb288a8f6167fe0a24b8a8b3c5339"
+    },
+    {
+      "name": "four iterations, the figure's example",
+      "args": [
+        "hunter2",
+        "5b1e0c7a9d3f42e8a6c1b07d94e2f358",
+        4
+      ],
+      "expected": "bcf718f91446f07e48b3140e01b20b09eda452a21cbec501d55dd513f279fdf8"
+    },
+    {
+      "name": "a thousand iterations",
+      "args": [
+        "hunter2",
+        "5b1e0c7a9d3f42e8a6c1b07d94e2f358",
+        1000
+      ],
+      "expected": "e531193c081516583c1a1483d0ad36b378784a3740f1de99bf6a216e3191077d"
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 0,
+      "output": "412eb49321e6ee07a74abf14f7ce22f3d545d69a816c4904f2c4b7a01daa8e64",
+      "why": "The block number was left out. U1 is HMAC of the salt followed by the four bytes 00 00 00 01, not of the salt alone."
+    },
+    {
+      "test": 1,
+      "output": "0c8f7afa6128abd76f6c9d74e46ef6f824e3dc6a857f1304388af949e9aa768e",
+      "why": "This is U2 alone. PBKDF2 returns every U XORed together, not the last one."
+    },
+    {
+      "test": 1,
+      "output": "ed12f3d115c9aac56adc4af4721285b051e033d79a79851ec08cc516d29a0800",
+      "why": "One iteration too many. U1 already counts as the first, so only iterations minus one more are needed."
+    }
+  ]
+}

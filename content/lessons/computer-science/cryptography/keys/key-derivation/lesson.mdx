@@ -1,0 +1,637 @@
+import { DeriveLab } from "@/components/lesson/kdf/derive-lab"
+import { KdfScrolly } from "@/components/lesson/kdf/scrolly"
+import { StretchLab } from "@/components/lesson/kdf/stretch-lab"
+import { JoinLab } from "@/components/lesson/kdf/join-lab"
+import { KdfStepper } from "@/components/lesson/kdf/stepper"
+import { FileKeys } from "@/components/lesson/kdf/file-keys"
+import { TlsTree } from "@/components/lesson/kdf/tls-tree"
+import { BreakLab } from "@/components/lesson/kdf/break-lab"
+import { ScrollyStep } from "@/components/lesson/scrolly"
+import { Predict } from "@/components/lesson/predict"
+import { CodeBlock } from "@/components/lesson/code-block"
+import { Callout } from "@/components/lesson/callout"
+import { Term } from "@/components/lesson/term"
+import { Check } from "@/components/lesson/check"
+import { Deeper } from "@/components/lesson/deeper"
+import { PullQuote } from "@/components/lesson/pull-quote"
+import { Level } from "@/components/lesson/level"
+import { Primer } from "@/components/lesson/primer"
+import { Exercise } from "@/components/lesson/exercise"
+import { ExplainBack } from "@/components/lesson/explain-back"
+import { Recap } from "@/components/lesson/recap"
+
+<Level id="idea">
+
+### One secret, several jobs
+
+A client and a server have just agreed on a secret. They did it in public, with other people listening: two sides can agree on a number that only they know, even though everything they say to each other is overheard. [Diffie-Hellman](/learn/computer-science/cryptography/public-key/diffie-hellman) shows how. This lesson starts after that, with the secret already in both their hands.
+
+The secret is a row of 32 <Term id="byte">bytes</Term>. A byte is a number from 0 to 255, made of eight bits, and each bit is one on/off switch.
+
+<Primer id="bits-and-bytes" />
+
+Programmers write a byte as two characters of <Term id="hex">hex</Term>, using 0 to 9 and a to f. Our secret, 32 bytes, is 64 characters. We keep it for the whole lesson.
+
+<Primer id="hex" />
+
+```
+9f2e7c41d0b86a35e1f4083c7a95d2b64c81e07fa3592d6bb0c4178e3a5f9d02
+```
+
+Now the two programs want to talk safely, and that takes more than one <Term id="key">key</Term>. A key is a secret value that lets its holder do one thing: lock, unlock or seal a message. Ours need three values.
+
+1. A key for everything the client sends.
+2. A key for everything the server sends.
+3. A starting value for **nonces**. A <Term id="nonce">nonce</Term> is a number that is used once with a key. Many protocols build each message's nonce from a fixed 12-byte base and a message counter, so the base is a third thing to derive.
+
+One secret, three jobs. The tempting answer is to use the secret itself for all three.
+
+### What goes wrong when one key does two jobs
+
+Suppose the client and the server use the one secret as the key in both directions, to seal their messages. (A seal is a short value that only key holders can make, so the receiver can tell that nobody changed the message. The lesson on [HMAC](/learn/computer-science/cryptography/message-auth/hmac) builds one: <Term id="hmac">HMAC</Term> is a hash mixed with a key.)
+
+The client sends `pay=100&to=alice` with its seal. An attacker who listens records both and sends them back to the client. The client checks the seal with its key. It is valid, because the same key made it. The client now believes that the *server* said `pay=100&to=alice`. The message was never meant for that direction, and a check that cannot tell the two directions apart lets it through.
+
+A second failure is quieter. Many ciphers (recipes for locking data, such as AES in counter mode, ChaCha20 and AES-GCM) turn a key and a nonce into a stream of bytes and mix that stream into the message bit by bit with <Term id="xor">XOR</Term>. Using the same key and nonce for two messages reuses the stream.
+
+<Primer id="xor" />
+
+If both sides count their messages from 0 and build the nonce from the count, the client's first message and the server's first message get the same nonce. Under one key that is the same stream twice. XOR the two locked messages and the stream cancels out, leaving the two plain messages mixed together. That is the [one-time pad](/learn/computer-science/cryptography/foundations/one-time-pad) mistake. With a key for each direction, the two never meet.
+
+<PullQuote>One key, one job.</PullQuote>
+
+### A raw secret is not a key
+
+So we need several keys. Why not simply cut the 32 bytes into pieces? Because the secret the two sides agreed on is not a finished key, for three reasons.
+
+- **It has the wrong shape.** We need two keys of 32 bytes and one value of 12. One secret of 32 bytes cannot be cut into those without making each piece weaker, and next month we may need a fourth.
+- **It may have structure.** The number two sides agree on comes out of mathematics, and mathematics leaves patterns. RFC 5869 warns that such outputs are not evenly random, and says so about key exchange results in particular. A key is supposed to be a number nobody can tell apart from random bytes.
+- **It belongs to no job.** Nothing in it says "client to server". Anything that can be made from the secret can be made by anyone who has it, in any role, so every key made from it should say what it is for.
+
+What we want is a recipe with the secret on one side and any number of keys on the other, where each key is unrelated to the others. It is called a <Term id="kdf">key derivation function</Term>. The one in nearly every modern protocol is <Term id="hkdf">HKDF</Term>, the HMAC-based key derivation function, from RFC 5869. It runs in two steps.
+
+### Extract and expand, with a coffee machine
+
+Think of a coffee machine. The beans are your secret: good, but uneven, and you cannot drink beans.
+
+1. **Extract.** Grind the beans and brew one pot. The pot is smooth and even whatever the beans were like. In HKDF this is the <Term id="extract">extract</Term> step. Its output is 32 bytes called the <Term id="prk">PRK</Term>, short for pseudorandom key, and they look like random bytes.
+2. **Expand.** Pour from the pot into as many cups as you like, with a name on each cup. In HKDF this is the <Term id="expand">expand</Term> step. The name on a cup is a short piece of text, the <Term id="info">label</Term>: "client to server key", "server to client key", "nonce base".
+
+The picture stops being true in three places. A cup of coffee uses up some of the pot, but a derived key uses up nothing: the same label always gives the same key, as often as you ask. More cups do not make the pot any stronger, and no amount of pouring makes weak beans good. And the cups are not drinkable by anyone who lacks the pot: knowing one cup tells you nothing about the pot or about any other cup.
+
+The panel at the top of this page shows the whole machine. The 32-byte secret goes in, with a public value called the **salt** that we explain in level 2. Three keys come out, one for each label. Then one bit of the secret is changed, and all three keys change.
+
+### Try it: change an input, watch the keys
+
+The panel below makes the three keys from our secret. Change something and read which keys changed. The text under the keys says it in words, and each key says how many of its bits are different from ours.
+
+<DeriveLab />
+
+Try these in order.
+
+1. Edit one label, say change the `v1` in the first to `v2`. Only the key for that label changes. The other two are exactly as before, bit for bit. The label is the only thing that told that expand apart from the others.
+2. Reset, then change one character of the salt. All three keys change.
+3. Reset, tick "Flip that bit of the secret" with bit 0. All three keys change again, and each has about half of its bits different. For the client key it is 123 of 256 bits. A single flipped bit in a 256-bit secret has scrambled everything.
+
+That is the whole behaviour. The label separates the keys from one another. The secret and the salt decide all of them at once.
+
+<Check
+  question="The client and server use the same key for both directions. Which attack does that allow?"
+  options={[
+    "The attacker can read the key from the seal",
+    "A message the client sent can be played back to the client and pass the check",
+    "The attacker can make the key longer",
+    "Nothing, a key can be used as often as you like",
+  ]}
+  whys={[
+    "A seal does not reveal its key.",
+    null,
+    "The attacker cannot change the key.",
+    "A key can be used many times, but the same key for two directions loses the difference between them.",
+  ]}
+  hints={["Which key does the client check an incoming message with?", "What if the message was the client's own?"]}
+  answer={1}
+>
+  The client's own message carries a seal that its own key made. If the key is the same in both directions, the client's check accepts it. Separate keys make the copy fail, because the client checks with the other direction's key.
+</Check>
+
+<Check
+  question="You change only the label of the server-to-client key. Which keys change?"
+  options={["All three", "Only the server-to-client key", "None", "Only the nonce base"]}
+  whys={[
+    "The label is not an input of the first step, so the others do not see it.",
+    null,
+    "The label is an input of the second step, so the key made with it changes.",
+    "The nonce base has its own label and it did not change.",
+  ]}
+  hints={["Try it in the panel.", "Which step reads the label?"]}
+  answer={1}
+>
+  Extract does not see labels, so the PRK is the same. Each key is its own expand, and only the one with the new label comes out different.
+</Check>
+
+<ExplainBack
+  prompt="In your own words: why should one shared secret not be used directly as two or three different keys, and what does key derivation do instead?"
+  points={[
+    "One key for two jobs lets a message meant for one job pass in the other, for example a message sealed for sending accepted as received.",
+    "Two directions with the same key can reuse a nonce under that key, which breaks the cipher.",
+    "An agreed secret may have structure and has the wrong shape, so it is evened out first (extract) and then turned into keys (expand).",
+    "Each key has its own label, so changing a label changes only that key. Changing the secret or the salt changes all of them.",
+  ]}
+>
+  A shared secret is raw material. If you use it as the key for two jobs, a message sealed for one can be accepted by the other, and two directions can use the same nonce under one key. So the secret goes through a key derivation function. The first step, extract, evens it out into 32 bytes that look random. The second step, expand, makes as many keys as needed, each from its own label such as "client to server key". Change one label and only that key changes. Change one bit of the secret and every key changes.
+</ExplainBack>
+
+</Level>
+
+<Level id="how">
+
+Level 1 gave the shape: a secret goes in, HKDF extracts and then expands, and a label on each output keeps the keys apart. (If you skipped it: a <Term id="key">key</Term> is a secret value for one job, a <Term id="hash">hash</Term> such as SHA-256 turns any bytes into a 32-byte fingerprint, and <Term id="hmac">HMAC</Term> is a hash mixed with a key, so that only key holders can compute it. HMAC is the only tool HKDF uses.) Now we work through both steps on real bytes.
+
+### Extract: one HMAC
+
+In plain words: extract takes the secret and a public value called the <Term id="salt">salt</Term>, and mixes them into 32 bytes. The salt does not have to be secret. Two things come out of this that we want. The result looks random even if the secret has a pattern, and it is completely different if either the secret or the salt is different by even one bit.
+
+In real terms it is one HMAC call:
+
+PRK = HMAC(salt, secret)
+
+The salt is the HMAC key and the secret is the message. Our salt is the text `salt-8e31c2a7d4` (15 bytes), and the PRK is
+
+```
+2f28524127d96a420b724da068215fe8009b195c3ddc1db1c6b5c7d0486a191b
+```
+
+The salt is optional. With no salt, HKDF uses 32 zero bytes as the HMAC key. RFC 5869 says that a salt adds significant strength, that it need not be secret, and that it should be independent of the secret and not chosen by an attacker. A fresh random salt for each session or each file is the usual choice, and it is stored or sent in the open.
+
+### Expand: one block at a time
+
+In plain words: expand takes the PRK and a label, and produces as many bytes as you ask for, 32 at a time. Each block is made from the one before it, the label and a counter.
+
+In real terms, block 1 is HMAC(PRK, label followed by the byte `01`), block 2 is HMAC(PRK, block 1, then the label, then `02`), and so on. The PRK is the HMAC key every time, so only someone with the PRK can make any block. Watch it on our bytes. We ask for 70 bytes, so that you can see the chain.
+
+<div className="l-wide">
+<KdfScrolly>
+
+<ScrollyStep show="extract">
+
+**Step 1: extract.** The HMAC key is the salt and the message is the secret. The result is the PRK, 32 bytes. Everything after this uses the PRK and never sees the secret again.
+
+<Predict
+  answer="salt"
+  hint="The secret goes in as the thing to be mixed. The thing it is mixed with has to be a key."
+  choices={[{ value: "salt", label: "The salt" }, { value: "secret", label: "The secret" }, { value: "label", label: "The label" }]}
+  why={<>PRK = HMAC(salt, secret). The salt is the key, because it can be public, fixed or missing. The secret is the data that gets mixed in.</>}
+>
+In extract, which input is the HMAC key?
+</Predict>
+
+</ScrollyStep>
+
+<ScrollyStep show="t1">
+
+**Step 2: block 1.** Hash the label (31 bytes of text, `example v1 client to server key`) followed by the counter byte `01`, with the PRK as the HMAC key. That makes the first 32 bytes. Our client key, 32 bytes, is exactly this block: it starts `20b37be9 53069924`.
+
+<Predict
+  answer="3"
+  hint="One block gives 32 bytes. How many blocks do 70 bytes need?"
+  choices={[{ value: "1", label: "1" }, { value: "2", label: "2" }, { value: "3", label: "3" }, { value: "70", label: "70" }]}
+  why={<>Two blocks give 64 bytes, which is not enough, so a third is needed. Three blocks give 96 bytes and the last 26 are not used.</>}
+>
+How many HMAC calls will 70 bytes need?
+</Predict>
+
+</ScrollyStep>
+
+<ScrollyStep show="t2">
+
+**Step 3: block 2.** Hash block 1, then the label, then the counter byte `02`. Putting block 1 in front is what chains the blocks: block 2 depends on everything before it.
+
+</ScrollyStep>
+
+<ScrollyStep show="t3">
+
+**Step 4: block 3.** Block 2, the label, and the counter byte `03`. We now have 96 bytes, and want 70.
+
+</ScrollyStep>
+
+<ScrollyStep show="cut">
+
+**Step 5: cut.** Join the blocks and keep the first 70 bytes. The other 26 are thrown away. Our real keys are shorter than one block: the 32-byte keys are block 1 as it is, and the 12-byte nonce base is the first 12 bytes of its own block 1.
+
+</ScrollyStep>
+
+</KdfScrolly>
+</div>
+
+In one line: HKDF(secret, salt, label, length) = Expand(Extract(salt, secret), label, length). Extract is one HMAC call, expand is one more call for every 32 bytes.
+
+<Deeper title="Why is the output called pseudorandom?">
+
+It means that nobody who lacks the PRK can tell the output from random bytes, as far as anyone knows how to check. It is not a mathematical proof that no pattern exists. It rests on HMAC behaving like a random function when its key is unknown, which is what every use of HMAC assumes.
+
+</Deeper>
+
+<Deeper title="When may Extract be skipped?">
+
+RFC 5869 says extract may be skipped when the input is already a strong, evenly random key, for example 32 random bytes from a secrets store. Then that key goes straight to expand as the PRK, and it must be at least 32 bytes. The cost is that the salt is no longer used. The RFC says not to skip it for the output of a key exchange, which is not evenly random. If in doubt, run both steps: it costs one HMAC call.
+
+</Deeper>
+
+<Deeper title="What kind of structure does a key exchange leave?">
+
+Take X25519, a widely used key exchange. Its result is a number below 2 to the power 255, so the top bit of its 32 bytes is always 0. Only 255 of the 256 bits are free. That is a small pattern, but it is exactly what extract is for: an attacker who can tell your key from random has more to work with than one who cannot.
+
+</Deeper>
+
+### Salt, label and length
+
+HKDF has three knobs besides the secret. Only the secret is secret.
+
+- **Salt.** Public and optional. It goes to extract as the HMAC key. A new random salt for each session makes the PRK different each time, even if the same secret turned up again. If none is given, 32 zero bytes are used.
+- **Label** (the RFC calls it *info*). Public text that says what the key is for. It goes to expand. Two different labels give unrelated keys. The label should be a fixed string in your code, with a version in it: `example v1 client to server key`.
+- **Length.** How many bytes to produce, from 1 to 8160. The nonce base is 12, the keys are 32.
+
+### Domain separation: one label for each job
+
+Giving each job its own label so that no two jobs can ever get the same bytes is called <Term id="domain">domain separation</Term>. A fixed list of three labels is easy. It gets harder when the label has to carry data too: "the mail key for user box7".
+
+The obvious way is to write the purpose and then the data: `mail` followed by `box7` gives the bytes of `mailbox7`, in hex `6d61696c626f7837`. There is a hole in it. Now take the purpose `mailbox` with the data `7`. It also gives `mailbox7`. Two different jobs, one label, one key. Try it, and then switch to writing each part's length in front of it.
+
+<JoinLab />
+
+With the lengths, `mail` and `box7` become `04 6d61696c 04 626f7837`, and `mailbox` and `7` become `07 6d61696c626f78 01 37`. They cannot be mixed up, because each starts with how long it is. TLS 1.3 builds its labels this way, as level 4 shows.
+
+<Check
+  question="You derive a key from the label “user” joined to the id “name42”, and another from the label “username” joined to the id “42”, with nothing between. What happens?"
+  options={[
+    "Two different keys, because the labels differ",
+    "The same key, because the joined bytes are the same",
+    "An error, because the labels are different lengths",
+    "Two keys that share their first half",
+  ]}
+  whys={[
+    "The labels differ, but expand only sees the joined bytes, and those are the same.",
+    null,
+    "HKDF takes labels of any length.",
+    "The inputs are identical, so the whole key is identical.",
+  ]}
+  hints={["Write both joined strings.", "What does expand get to see?"]}
+  answer={1}
+>
+  Both give `username42`. Expand never sees where the label stopped, so the two jobs get one key. Put each part's length in front of it.
+</Check>
+
+### How much can you stretch?
+
+Each block is 32 bytes, and the counter that makes the blocks different is one byte. It counts from 1 to 255. So HKDF-SHA-256 can make at most 255 times 32 = 8160 bytes from one PRK and one label. Ask for one more and it refuses. Try it.
+
+<StretchLab />
+
+Two things to take from this.
+
+First, **stretching adds no secrecy.** Our secret has 32 bytes, so there are 2 to the power 256 possibilities for it, a number with 78 digits. An output of 8160 bytes is still decided by those 32 bytes. Someone who guesses the secret derives every byte, and someone who cannot guess it learns nothing. You can make as many keys as you like, and the strength of all of them together is the strength of the secret.
+
+Second, a short output is the start of a long one. Ask for 16 bytes with a label, and you get the first 16 bytes of what you would get for 32 with the same label. Level 4 shows what goes wrong when someone forgets this.
+
+### What HKDF cannot do: make a password strong
+
+A password such as `dragon` is a secret too, and it is tempting to feed it to HKDF to make a key. Do not. HKDF is fast on purpose: for a 32-byte key it makes two HMAC calls. An attacker who has your encrypted file tries guesses, and each guess costs two HMAC calls against HKDF. Against PBKDF2 with 600,000 iterations (the [password hashing](/learn/computer-science/cryptography/hashing/password-hashing) lesson) each guess costs 600,000 HMAC calls, which is 300,000 times more. A guessable secret stays guessable however it is stretched.
+
+When the secret is a password, the order is: first a slow password hash (Argon2id, scrypt or PBKDF2, with its own random salt, see [salting](/learn/computer-science/cryptography/hashing/salting)) to make 32 bytes, and then HKDF to make as many keys as you need from those 32 bytes. The password hash makes guessing slow. HKDF makes one secret into many keys. They do different jobs, in that order.
+
+<Check
+  question="How many HMAC calls does HKDF make to give 70 bytes?"
+  options={["1", "2", "4", "70"]}
+  whys={[
+    "Extract alone is one call. Expand adds more.",
+    "That is the count for 32 bytes: one extract and one expand block.",
+    null,
+    "That is the number of bytes. Each call gives 32.",
+  ]}
+  hints={["Count extract too.", "70 bytes need three blocks."]}
+  answer={2}
+>
+  One for extract, and three for the three blocks of 32 bytes: 1 + 3 = 4.
+</Check>
+
+<Check
+  question="You turn a user's password into an encryption key with HKDF alone. What is the weakness?"
+  options={[
+    "HKDF cannot take text",
+    "A guess costs the attacker only two HMAC calls, so a weak password falls almost at once",
+    "The key will only be 16 bytes",
+    "HKDF needs a hardware module",
+  ]}
+  whys={[
+    "HKDF takes any bytes.",
+    null,
+    "The key can be 32 bytes. Length is not the issue.",
+    "It runs in software like any hash.",
+  ]}
+  hints={["How fast is an HMAC call?", "Which step of the right recipe makes each guess slow?"]}
+  answer={1}
+>
+  HKDF spreads a strong secret over many keys and does not slow a guesser down. Put a slow password hash in front of it.
+</Check>
+
+<ExplainBack
+  prompt="Explain what extract and expand each do, what salt, label and length are for, and why asking for a longer output does not make the key stronger."
+  points={[
+    "Extract is one HMAC with the salt as key and the secret as message. It gives a 32-byte PRK that looks random.",
+    "Expand makes 32-byte blocks, each HMAC(PRK, previous block + label + counter), and cuts the result to the length asked for.",
+    "The salt and the label are public. The salt goes to extract, the label to expand, and different labels give unrelated keys.",
+    "The output is a function of the secret, so any length of output has the secret's strength and no more. The limit is 255 blocks, or 8160 bytes.",
+  ]}
+>
+  Extract mixes the secret and a public salt with one HMAC, using the salt as the key, and gives a 32-byte PRK that looks random. Expand then makes blocks of 32 bytes. Each block is an HMAC under the PRK of the previous block, the label and a one-byte counter that starts at 1, and the result is cut to the length wanted. The label says what the key is for, so different labels give unrelated keys. The counter stops at 255, so there are at most 8160 bytes. But all of it is decided by the secret, so a long output is exactly as strong as the secret and no stronger. A weak password stays weak, so it needs a slow password hash first.
+</ExplainBack>
+
+</Level>
+
+<Level id="build">
+
+You know the recipe. (If you skipped ahead: extract is one HMAC with the salt as key and the secret as message, giving a 32-byte PRK. Expand makes blocks of 32 bytes, each an HMAC under the PRK of the previous block, the label and a counter starting at 1, and keeps the first bytes wanted.) Writing it is the surest way to know it. Four exercises follow, in TypeScript or Python. Each gives you the earlier functions, so you can start at any of them. Hints go from small to large and the solution is always there.
+
+### Step by step
+
+First, the counting that decides how many HMAC calls Expand makes.
+
+<Exercise data={props.exercises["blocks-needed"]}>Return how many 32-byte blocks Expand makes for a given length, or -1 if HKDF would refuse. For 42 bytes the answer is 2.</Exercise>
+
+Now extract. You are given an HMAC function that takes a key and a message.
+
+<Exercise data={props.exercises["extract"]}>Compute the PRK from a salt and a secret. RFC 5869's first test (a 22-byte secret of 0b, the salt 000102030405060708090a0b0c) must give a key that starts 07770936 2c2e32df.</Exercise>
+
+Then expand, the loop with the chain.
+
+<Exercise data={props.exercises["expand"]}>Make the output bytes from a PRK, a label and a length. For RFC 5869's first test the first bytes are 3cb25f25faacd57a.</Exercise>
+
+Last, the join from level 2, which has nothing to do with HMAC and everything to do with getting domain separation right.
+
+<Exercise data={props.exercises["join-info"]}>Join a label and some data so that no two different pairs give the same bytes: the length of each part goes in front of it, in one byte.</Exercise>
+
+### See it run
+
+Below is HKDF built from nothing but the language's own HMAC, kept readable. Pick a language and press play or use the arrow keys, and each step highlights its lines next to the values it produces. Amber marks the secret and everything made from it, and blue marks public data. Change the secret, the salt, the label or the length, and watch which values follow. Raise the length to 70 and you see the three blocks of level 2.
+
+<div className="l-wide">
+  <KdfStepper listings={props.code.hkdf} />
+</div>
+
+The numbers on screen come from the same code as the lesson's checks. Every listing was run here and prints the same PRK and keys for our example, answers RFC 5869's cases 1 and 3 correctly, and refuses to make 8161 bytes. The C version uses OpenSSL's `HMAC` and the Rust version the `hmac` and `sha2` crates, because those languages have no HMAC of their own.
+
+### The full listing
+
+<div className="l-wide">
+  <CodeBlock listings={props.code.hkdf} checkedLabel="Run here: matches RFC 5869 cases 1 and 3, refuses 8161 bytes" />
+</div>
+
+<Callout kind="pitfall" title="Where first implementations go wrong">
+  Most bugs are in expand. The counter is **one byte that starts at 1**, not 0, and it comes *after* the label. Block 2 starts with block 1, and block 1 starts with nothing. Cut the last block to the length asked for. In extract, the salt is the key and the secret is the message, so the two are easy to swap, and an empty salt means 32 zero bytes. Types bite too: a secret written as hex is not the secret's bytes until you decode it, and a label must be the same bytes on both sides, so agree on UTF-8. If your answer matches RFC case 3 (no salt, no label) and not case 1, look at the salt. If it matches for 32 bytes and not for 42, look at the chain.
+</Callout>
+
+<Check
+  question="Your Expand matches the RFC for 32 bytes and not for 42. What is the most likely cause?"
+  options={[
+    "The salt is wrong",
+    "Block 2 did not start with block 1, or its counter was wrong",
+    "The label is too short",
+    "The secret is too short",
+  ]}
+  whys={[
+    "A wrong salt would break 32 bytes too, since it changes the PRK.",
+    null,
+    "The label is the same for both lengths.",
+    "The secret is used before expand. It would break both.",
+  ]}
+  hints={["For 32 bytes only one block is used.", "What does block 2 need that block 1 does not?"]}
+  answer={1}
+>
+  Block 1 has no block before it. Block 2 is the first that needs the chain and a second counter value, so a bug there only shows past 32 bytes.
+</Check>
+
+<Callout kind="security" title="Do not ship your own HKDF">
+  You have built a working HKDF, and that was the point. In real code, call the library. Every language here has one: the next level uses them. It also knows the limits, treats lengths and types the same everywhere, and has been used and reviewed far beyond a few test vectors.
+</Callout>
+
+</Level>
+
+<Level id="expert">
+
+This level stands alone. A quick refresher if you came straight here. <Term id="hkdf">HKDF</Term> turns one <Term id="secret">shared secret</Term> into any number of keys in two steps. <Term id="extract">Extract</Term> is one HMAC with a public <Term id="salt">salt</Term> as the key and the secret as the message, and gives a 32-byte PRK. <Term id="expand">Expand</Term> makes blocks of 32 bytes under the PRK, each from the one before, a public <Term id="info">label</Term> and a counter. Different labels give unrelated keys, the whole thing is decided by the secret, and it is no help against a guessable password.
+
+### Session keys with a real library
+
+Here is the opening problem solved with each language's own HKDF: two direction keys and a nonce base from our 32-byte secret, and a salt.
+
+<div className="l-wide">
+  <CodeBlock listings={props.code.sessionkeys} checkedLabel="Run here: both sides derive the same keys, a reflected message is rejected, one flipped bit changes every key" />
+</div>
+
+### How to read this code
+
+1. **One derive function, three labels.** `derive` is the library call. The labels are `example v1 client to server key`, `example v1 server to client key` and `example v1 nonce base`. The client and server run the same code on their own copy of the secret, and nothing is sent: the keys agree because the inputs do.
+2. **The two sides agree.** The program derives again from a copy of the secret, as the other side would, and finds the same three values. It also confirms that the two direction keys are not equal.
+3. **The attack, and its failure.** The client's message is sealed with its sending key and played back to the client. With one key for both directions the client accepts its own message. With two keys it checks with the server's key, and rejects it. Both results are printed.
+4. **One flipped bit.** All three keys change. This is how a derived key behaves: a wrong secret does not give nearly right keys.
+
+The Go version uses `crypto/hkdf`, added to the standard library in Go 1.24. Python uses the `cryptography` package, Node its built-in `hkdfSync`, C OpenSSL's `EVP_PKEY_HKDF`, and Rust the `hkdf` crate (version 0.12.4, with `sha2` and `hmac`). RustSec lists no advisory for `hkdf` or `hmac`, and its one for `sha2` affects only version 0.9.7.
+
+<Callout kind="note" title="A salt is not an identity">
+  In the listing the salt is a fixed text, so that the keys are the same every time and you can compare them. In a real protocol the salt is fresh for each session, or built from values both sides saw during the handshake. It still need not be secret. What it must not be is a value an attacker can choose or change.
+</Callout>
+
+### One key for each file
+
+The lesson on [authenticated encryption](/learn/computer-science/cryptography/message-auth/authenticated-encryption) ends its section on big files with this problem. A large file is sealed in chunks, and each chunk's nonce holds a prefix that is the same for the whole file, a chunk number, and a flag. Two files sealed under one key with the same prefix would use the same nonce for their first chunks, and that breaks the seal. Seven random bytes of prefix are not enough to make that impossible once a key has sealed many files.
+
+The safe habit is a fresh key for each file, made from a main key and a random salt that is stored beside the file. That is one call: HKDF with the main key as the secret, the file's salt as the salt, and a fixed label such as `file key v1`.
+
+<FileKeys />
+
+Tick the box to give both files the same salt. The keys become equal, and so we are back to a nonce that can repeat under one key. With different salts the two keys share nothing, so each file only has to keep its own nonces apart.
+
+How long must the salt be? Two files with the same salt get the same key, so the question is how many files before two of them draw the same salt. For a 16-byte salt there are 2 to the power 128 values, and the chance of a repeat reaches one half after about 2 to the power 64 files, which is 18,446,744,073,709,551,616. Nobody will seal that many. A salt of 8 bytes would reach one half at about 2 to the power 32, or 4.3 billion files, which is a real number for a large service, so use 16.
+
+<Exercise data={props.exercises["file-key"]}>Make a file's key from the main key and the file's salt, with the label "file key v1" and 32 bytes out. The function hkdf is given to you.</Exercise>
+
+Opening the file later is the same call: read the salt from beside the file, and derive the key again. The salt never has to be secret, and the main key never touches the file.
+
+### TLS 1.3: a tree of keys
+
+The best-known user of HKDF is TLS 1.3, the protocol under HTTPS. Its current specification is RFC 9846 (July 2026), which replaces RFC 8446. Its key schedule, in section 7.1, is a chain of the two steps. Each stage adds a new secret with an extract, and each secret then gives several secrets, each with its own label.
+
+<TlsTree />
+
+Read it from the top. The Early Secret comes from the pre-shared key, or from zeros if there is none, and gives the keys for the first, early data. The Handshake Secret comes from an extract whose salt is derived from the Early Secret and whose input is the secret the two sides agreed on, and it gives the keys that protect the rest of the handshake. The Main Secret adds nothing new, because its input is zeros, and gives the keys that protect the application data, as well as the secrets for exporting keys and for resuming a session.
+
+Three details connect this to what you built.
+
+- **Every output has a label.** The label strings in the figure (`c hs traffic`, `s hs traffic`, `c ap traffic`, and the rest) are the domain separation of level 2. The client and server never share a traffic secret, for exactly the reason in level 1.
+- **The label carries its length.** TLS's `HKDF-Expand-Label` does not pass the label as plain text. The info it gives to expand is a structure with the output length (two bytes), then the label with `tls13 ` in front of it, then the context, which for most secrets is a hash of the whole handshake so far. Putting the length in the info means a 16-byte output and a 32-byte output under the same label are different values and not a prefix of one another. This is the repair for "same label, two lengths" in the lab below.
+- **Keys come from secrets by labels again.** A traffic secret becomes an encryption key with the label `key` and an IV (the nonce base) with the label `iv`, and when a connection updates its keys, the next traffic secret is made from the current one with the label `traffic upd`.
+
+That last step is a **ratchet**: the new secret is made from the old one, and the old one is deleted, so that a thief who takes today's secret cannot work backwards to yesterday's messages. The [double ratchet](/learn/computer-science/cryptography/protocols/double-ratchet) is that idea used on every message of a chat.
+
+### Rotating keys: change the label or the version
+
+When keys must change, for a policy or a bug, the least work is to put a version in the label (`example v1 ...` becomes `example v2 ...`). All the keys change, and old and new can be kept apart. Store the version beside the data, so that you know which label to use to read it.
+
+This separates keys, but it does not protect them from a leak. The label is public, so someone who has the secret and the salt can make the `v2` keys as easily as the `v1` ones. If the secret leaked, you need a new secret, not a new label.
+
+### Where the standards stand
+
+Two NIST publications cover this, and both are being worked on, so check the date before you cite a revision.
+
+- **NIST SP 800-108 Rev. 1** (final August 2022, updated 2 February 2024) is NIST's recommendation for deriving keys from a key that is already strong, using HMAC, CMAC or KMAC. NIST's page also shows a call for comments on a Rev. 2, which closed on 18 December 2026, so look for a draft.
+- **NIST SP 800-56C Rev. 2** (August 2020) is the recommendation for making keys from the result of a key exchange. It uses the same two steps as HKDF, extraction and then expansion. NIST noted on 6 January 2026 that it will revise it.
+
+HKDF with HMAC-SHA-256 is the common practical choice, and RFC 5869 is the reference for it.
+
+### Try to break it: six ways to get it wrong
+
+The panel below runs one mistake at a time, shows the keys that come out, and says whether two of them are equal. Tick "Show the repaired version" to see each one fixed.
+
+<BreakLab />
+
+Go through them in order.
+
+1. **The same label for two keys.** The keys are the same. Every job needs its own label, including the two directions of one connection.
+2. **The same label with two lengths.** The shorter key is the beginning of the longer one. Anyone who learns the long key knows the short one, and the keys are not independent. Give each key its own label (TLS also writes the length into the label).
+3. **Overlapping slices of one output.** Asking for 64 bytes and using bytes 0 to 31 and 16 to 47 as two keys makes 16 bytes of each the same. Either use slices that do not overlap, or better, use one label for each key, so that adding a key later cannot move the others.
+4. **A label and data joined without lengths.** `mail` and `box7` give the same key as `mailbox` and `7`. Put each part's length in front, as the exercise did.
+5. **Skipping extract.** Passing the secret to expand as the PRK ignores the salt: two sessions with different salts get the same keys. It also leaves out the evening-out, which is why RFC 5869 says not to skip it for a key exchange result.
+6. **Salts that differ only in zero bytes.** HMAC pads a short key with zero bytes up to 64, so the salt `abc` and the salt `abc` followed by a zero byte give the same PRK. Make salts a fixed length, 16 random bytes, and the difference cannot arise. (The last mode of the lab is a different mistake, and a worse one: a secret in the label, which is public, gives the secret away.)
+
+<Callout kind="security" title="Never put a secret in the label">
+  The label is public by design. In many protocols it travels in the clear or ends up in logs. A label is a name, such as "client to server key". If anything in it is secret, it belongs in the secret input, and everything the attacker may see belongs in the label or the salt. The lab's last mode shows the label as an eavesdropper would read it.
+</Callout>
+
+<Check
+  question="A developer asks expand for 32 bytes with the label “file key”, and again for 16 bytes with the same label, to use as a MAC key. What is wrong?"
+  options={[
+    "Nothing, they are different lengths",
+    "The 16-byte key is the first half of the 32-byte key, so the two keys share bytes",
+    "HKDF refuses the second call",
+    "The 16-byte key is not random",
+  ]}
+  whys={[
+    "Different lengths do not make different bytes: the output only gets cut sooner.",
+    null,
+    "It works. That is what makes the mistake easy to make.",
+    "It is as random as the first. The problem is that it is not independent.",
+  ]}
+  hints={["Compare the two outputs in the lab.", "Where does the 16-byte answer come from?"]}
+  answer={1}
+>
+  Block 1 does not depend on the length asked for. The 16-byte key is its first 16 bytes. Use two labels.
+</Check>
+
+<Check
+  question="You skip extract and pass the shared secret to expand as the PRK. Two sessions use different salts. What do you get?"
+  options={[
+    "Different keys, because the salts differ",
+    "The same keys, because the salt is only used in extract and was skipped",
+    "An error, because the PRK has no salt",
+    "Keys with half the length",
+  ]}
+  whys={[
+    "The salt is not an input of expand, so it cannot change the keys.",
+    null,
+    "Expand accepts any PRK of 32 bytes or more.",
+    "The length is chosen by the caller.",
+  ]}
+  hints={["Which step uses the salt?", "What does expand take as input?"]}
+  answer={1}
+>
+  The salt enters in extract and nowhere else. Skip extract and the salt never touches the keys.
+</Check>
+
+### Interview questions
+
+Questions people really get asked, each with a short answer to compare yours against. Try answering out loud first, then open it.
+
+<Deeper title="What is HKDF, and why is it two steps?">
+
+HKDF (RFC 5869) turns input keying material into keys. Extract, PRK = HMAC(salt, IKM), concentrates the entropy of a secret that may have structure into one evenly random 32-byte key. Expand, a chain of HMAC(PRK, previous block + info + counter), stretches it into as many bytes as needed, with a label for each use. Two steps because the two jobs differ: extraction needs a salt and is done once, expansion is done once for each key and needs a label.
+
+</Deeper>
+
+<Deeper title="Why not use the Diffie-Hellman output directly as a key?">
+
+It is not uniformly random: for X25519 the top bit is always 0, and for other groups it is an element of a structured set. It also comes in one piece with one meaning, so it cannot give separate keys for each direction or each use. Run it through HKDF, ideally with the public values or the handshake transcript in the info, so the keys are tied to this exchange.
+
+</Deeper>
+
+<Deeper title="What are the salt and the info for? Which must be secret?">
+
+Neither. The salt is the HMAC key of extract: it randomises the PRK, so the same secret in two sessions gives different keys, and it can be reused and is public. The info, or label, is for expand: it binds each output to a purpose, such as a direction or a protocol version. Only the input secret (and the PRK made from it) is secret. A secret in the info leaks it.
+
+</Deeper>
+
+<Deeper title="How would you make two keys, an encryption key and a MAC key, from one master key?">
+
+Two expand calls with different labels, for example `enc v1` and `mac v1`, each asking for the length the algorithm needs. Not one call cut in two overlapping ways, and not the same label with two lengths, because then the shorter key is a prefix of the longer. Adding a third key later does not change the first two, since each has its own label.
+
+</Deeper>
+
+<Deeper title="How would you give every file its own key?">
+
+Make a random 16-byte salt for each file, derive the file key with HKDF from the main key, that salt and a fixed label such as `file key v1`, and store the salt beside the file. The salt need not be secret. Every file then has a different key, so nonces only have to be unique inside a file, and a leaked file key does not reveal the main key or another file's key.
+
+</Deeper>
+
+<Deeper title="Can HKDF turn a password into a key?">
+
+Not safely on its own. HKDF is fast, so guessing the password is as fast as two HMAC calls a guess. Use a password hash built to be slow (Argon2id, scrypt, PBKDF2 with a high count) to make a 32-byte secret, and then HKDF if several keys are needed. The password hash gives slowness, and HKDF gives separation.
+
+</Deeper>
+
+<Deeper title="What is the limit on HKDF's output, and does a long output make a stronger key?">
+
+HKDF-SHA-256 can output at most 255 times 32 = 8160 bytes, because the block counter is one byte starting at 1. A longer output is no stronger: every byte is a function of the PRK, so the strength is capped by the secret's. For a key you want 32 bytes, from a secret with at least that much entropy.
+
+</Deeper>
+
+<Deeper title="How does TLS 1.3 use HKDF?">
+
+Its key schedule is a chain of HKDF-Extract steps, each adding a secret (the pre-shared key, the key exchange result, then zeros) to the one before through a salt made with the label `derived`, and each stage gives secrets by Derive-Secret, with labels such as `c hs traffic` and a hash of the handshake so far as context. HKDF-Expand-Label writes the output length, the label with `tls13 ` in front and the context into the info, so that outputs of different lengths or labels differ. Traffic keys are expanded from traffic secrets with the labels `key` and `iv`, and a key update derives the next secret from the old one with `traffic upd`.
+
+</Deeper>
+
+<Recap title="Key derivation on one page">
+
+#### The idea
+
+- One key, one job. A secret used for two jobs lets one job's messages pass as the other's, and two directions can reuse a nonce under one key.
+- An agreed secret is raw material: it can have structure, it has the wrong shape, and it belongs to no job. HKDF turns it into as many unrelated keys as you need.
+
+#### The recipe
+
+1. Extract: PRK = HMAC(salt, secret). The salt is public and optional (32 zero bytes if none).
+2. Expand: block i = HMAC(PRK, block i-1 + label + counter i), counting from 1. Join the blocks and keep the first `length` bytes. At most 255 blocks, which is 8160 bytes.
+3. Check: our secret and salt `salt-8e31c2a7d4` give the PRK `2f285241 27d96a42 …` and the client key `20b37be9 53069924 …` with the label `example v1 client to server key`. RFC 5869 case 1 gives `3cb25f25 faacd57a …`.
+
+#### Rules
+
+- A different label for every key, including each direction. A version in the label. Never a secret in the label.
+- Join a label and data with their lengths in front, or two different pairs can give one key.
+- Do not skip extract for a key exchange result. Do not use one label for two lengths, or overlapping slices of one output.
+- Stretching adds no secrecy. A password needs a slow password hash first, then HKDF.
+
+#### In real code
+
+- Use the library's HKDF. Session keys: one label for each direction and one for the nonce base. A key for each file: main key, random 16-byte salt stored beside the file, fixed label.
+- TLS 1.3 chains Extract and labelled Expands into a tree of keys, and writes the length and a transcript hash into the label. A ratchet derives the next key from this one and deletes this one.
+- Rotate by version in the label, and remember that a leaked secret needs a new secret.
+
+</Recap>
+
+</Level>
+
+## What's next
+
+[Key management](/learn/computer-science/cryptography/keys/key-management) is about everything around the keys you have just learned to make: where the main key lives, who may use it, how it is rotated, and what happens when it is lost or stolen.
+
+One challenge before you go. Take the `expand` you wrote in level 3 and ask it for 70 bytes with our label, then for 32 bytes with the same label. Compare the first 32 bytes of the two answers before you run it. If you wrote down "the same", you understood why the lab's second mistake is a mistake.

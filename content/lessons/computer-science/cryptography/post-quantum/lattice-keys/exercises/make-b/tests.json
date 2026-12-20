@@ -1,0 +1,145 @@
+{
+  "title": "The public key: equations with errors",
+  "entry": {
+    "ts": "makeB",
+    "python": "make_b"
+  },
+  "hints": [
+    "For each row of A, take its dot product with s on the clock (dotMod is given) and add that row's error.",
+    "After adding the error the number can be below 0 or above q, so bring it back onto the clock with one more % q. In TypeScript, % keeps the minus sign, so write ((x % q) + q) % q.",
+    "TypeScript: A.map((row, i) => (((dotMod(row, s, q) + e[i]) % q) + q) % q). Python: [(dot_mod(row, s, q) + e[i]) % q for i, row in enumerate(A)]."
+  ],
+  "tests": [
+    {
+      "name": "the lesson's public key",
+      "args": [
+        [
+          [
+            52,
+            94,
+            75,
+            20
+          ],
+          [
+            72,
+            84,
+            79,
+            65
+          ],
+          [
+            58,
+            7,
+            14,
+            24
+          ],
+          [
+            13,
+            84,
+            58,
+            4
+          ],
+          [
+            56,
+            81,
+            63,
+            21
+          ],
+          [
+            8,
+            45,
+            48,
+            62
+          ],
+          [
+            70,
+            85,
+            72,
+            4
+          ],
+          [
+            68,
+            5,
+            58,
+            39
+          ]
+        ],
+        [
+          3,
+          1,
+          4,
+          2
+        ],
+        [
+          1,
+          -1,
+          0,
+          1,
+          -1,
+          1,
+          0,
+          -1
+        ],
+        97
+      ],
+      "expected": [
+        9,
+        66,
+        91,
+        73,
+        57,
+        95,
+        9,
+        33
+      ]
+    },
+    {
+      "name": "an error that pushes below 0 wraps to the far side",
+      "args": [
+        [
+          [
+            1,
+            0,
+            0,
+            0
+          ]
+        ],
+        [
+          3,
+          1,
+          4,
+          2
+        ],
+        [
+          -4
+        ],
+        97
+      ],
+      "expected": [
+        96
+      ]
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 0,
+      "output": [
+        8,
+        67,
+        91,
+        72,
+        58,
+        94,
+        9,
+        34
+      ],
+      "why": "These are the exact equations, with no error added. Anyone could solve them. Add e[i] to every row."
+    },
+    {
+      "test": 1,
+      "output": [
+        -1
+      ],
+      "why": "3 \u2212 4 is \u22121, which is not a position on the clock. Wrap it round with % q (in TypeScript, add q first so the result is not negative)."
+    }
+  ]
+}

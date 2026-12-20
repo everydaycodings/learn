@@ -1,0 +1,86 @@
+{
+  "title": "Verify a signed webhook",
+  "entry": {
+    "ts": "checkRequest",
+    "python": "check_request"
+  },
+  "hints": [
+    "The sender signed the text timestamp + \".\" + body with the shared secret. Make that text again and ask hmacHex for its signature.",
+    "Compare it to the signature in the request with sameText (given to you: it takes the same time wherever the two differ). If they differ, the answer is \"bad signature\", and nothing else matters.",
+    "Only then look at the age: if the difference between now and the timestamp is more than 300 seconds in either direction, the answer is \"too old\". Otherwise \"accepted\". Use the absolute difference."
+  ],
+  "tests": [
+    {
+      "name": "a genuine request, 60 seconds old",
+      "args": [
+        "key-4f9a2c",
+        "pay=100&to=alice",
+        1700000000,
+        "a103f3ee5aaa8b63f858dd4a371bcffc24ec2400c15d5227b6ca1829c5b65817",
+        1700000060
+      ],
+      "expected": "accepted"
+    },
+    {
+      "name": "the body was changed after signing",
+      "args": [
+        "key-4f9a2c",
+        "pay=900&to=alice",
+        1700000000,
+        "a103f3ee5aaa8b63f858dd4a371bcffc24ec2400c15d5227b6ca1829c5b65817",
+        1700000060
+      ],
+      "expected": "bad signature"
+    },
+    {
+      "name": "a genuine request, replayed an hour later",
+      "args": [
+        "key-4f9a2c",
+        "pay=100&to=alice",
+        1700000000,
+        "a103f3ee5aaa8b63f858dd4a371bcffc24ec2400c15d5227b6ca1829c5b65817",
+        1700003600
+      ],
+      "expected": "too old"
+    },
+    {
+      "name": "a timestamp 1000 seconds in the future",
+      "args": [
+        "key-4f9a2c",
+        "pay=100&to=alice",
+        1700001000,
+        "71e2c1d793b991909314d3064461ae939cae2f1cf6d871fb019d100cf592d4d8",
+        1700000000
+      ],
+      "expected": "too old"
+    },
+    {
+      "name": "wrong signature and too old: the signature is checked first",
+      "args": [
+        "key-4f9a2c",
+        "pay=900&to=alice",
+        1700000000,
+        "a103f3ee5aaa8b63f858dd4a371bcffc24ec2400c15d5227b6ca1829c5b65817",
+        1700003600
+      ],
+      "expected": "bad signature"
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 0,
+      "output": "bad signature",
+      "why": "The signature covers the timestamp too: the signed text is the timestamp, a dot, then the body. Signing only the body gives a different tag."
+    },
+    {
+      "test": 2,
+      "output": "accepted",
+      "why": "The signature is right, but the request is an hour old. A copy of a genuine request also has a right signature, so the age must be checked as well."
+    },
+    {
+      "test": 3,
+      "output": "accepted",
+      "why": "now minus timestamp is negative for a timestamp in the future, so it is never larger than 300. Use the absolute difference."
+    }
+  ]
+}

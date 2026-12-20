@@ -1,0 +1,68 @@
+{
+  "title": "Check a password against a stored record",
+  "entry": {
+    "ts": "verifyRecord",
+    "python": "verify_record"
+  },
+  "hints": [
+    "A record looks like $s256$<salt hex>$<hash hex>. Splitting it at every $ gives four pieces: an empty one, the name, the salt and the hash.",
+    "Turn the salt text into bytes (fromHex is given), hash salt then password as in the last exercise, and compare the result with the hash stored in the record.",
+    "Return true only when the name is s256 and the hashes are equal. The prelude already has saltedHash from the last exercise."
+  ],
+  "tests": [
+    {
+      "name": "alice types her password",
+      "args": [
+        "$s256$5b1e0c7a9d3f42e8a6c1b07d94e2f358$15c9ed2f8edf22e448b7597f8e60718337d8d3cab31d77460e00edd36d592601",
+        "hunter2"
+      ],
+      "expected": true
+    },
+    {
+      "name": "alice's record, a wrong password",
+      "args": [
+        "$s256$5b1e0c7a9d3f42e8a6c1b07d94e2f358$15c9ed2f8edf22e448b7597f8e60718337d8d3cab31d77460e00edd36d592601",
+        "hunter3"
+      ],
+      "expected": false
+    },
+    {
+      "name": "carol's PIN",
+      "args": [
+        "$s256$7d93f1a5c80e264b9a1d5e7f30c2b846$9a9b83c4bc48f9ff95d9f8b756c6f2d89d1cee24f5f86abbc4cb93cd0f462a04",
+        "2580"
+      ],
+      "expected": true
+    },
+    {
+      "name": "a record that names another scheme",
+      "args": [
+        "$md5$5b1e0c7a9d3f42e8a6c1b07d94e2f358$15c9ed2f8edf22e448b7597f8e60718337d8d3cab31d77460e00edd36d592601",
+        "hunter2"
+      ],
+      "expected": false
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 0,
+      "output": false,
+      "why": "The salt in the record was ignored, so the password was hashed alone and never matches. Read the salt out of the record and put it in front of the password, as when the record was made."
+    },
+    {
+      "test": 2,
+      "output": false,
+      "why": "The salt in the record was ignored, so the password was hashed alone and never matches. Read the salt out of the record and put it in front of the password, as when the record was made."
+    },
+    {
+      "test": 1,
+      "output": true,
+      "why": "Only the name was checked, so any password is accepted. Hash the typed password with the stored salt and compare it with the stored hash."
+    },
+    {
+      "test": 3,
+      "output": true,
+      "why": "A record naming another scheme was accepted. The name has to be s256, or the pieces mean something else."
+    }
+  ]
+}

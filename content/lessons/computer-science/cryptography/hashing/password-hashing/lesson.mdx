@@ -1,0 +1,649 @@
+import { CostLab } from "@/components/lesson/password/cost-lab"
+import { MemoryScrolly } from "@/components/lesson/password/memory"
+import { PbkdfStepper } from "@/components/lesson/password/stepper"
+import { CrackLab } from "@/components/lesson/password/crack-lab"
+import { PolicyLab } from "@/components/lesson/password/policy-lab"
+import { TimingLab } from "@/components/lesson/password/timing-lab"
+import { ScrollyStep } from "@/components/lesson/scrolly"
+import { Predict } from "@/components/lesson/predict"
+import { CodeBlock } from "@/components/lesson/code-block"
+import { Callout } from "@/components/lesson/callout"
+import { Term } from "@/components/lesson/term"
+import { Check } from "@/components/lesson/check"
+import { Deeper } from "@/components/lesson/deeper"
+import { PullQuote } from "@/components/lesson/pull-quote"
+import { Level } from "@/components/lesson/level"
+import { Primer } from "@/components/lesson/primer"
+import { Exercise } from "@/components/lesson/exercise"
+import { ExplainBack } from "@/components/lesson/explain-back"
+import { Recap } from "@/components/lesson/recap"
+
+<Level id="idea">
+
+### Where the last lesson stopped
+
+A site keeps a <Term id="hash">hash</Term> of each password, never the password. A hash is a recipe that turns text into a fixed-size fingerprint: the same text always gives the same fingerprint, and nobody can run it backwards. The [last lesson](/learn/computer-science/cryptography/hashing/salting) added a <Term id="salt">salt</Term>, a random value for each user, stored beside the hash. Equal passwords now give different hashes, and a table of hashes made in advance is useless.
+
+It also ended with a warning. A salt does not make one guess slower. Here are the same four invented users from that lesson, and where each password sits in the thief's guess list of 24 common passwords followed by every four-digit PIN.
+
+<div className="pw-scroll">
+<table className="pw-tbl">
+<caption>The stolen table, and how soon each password is reached</caption>
+<thead><tr><th scope="col">User</th><th scope="col">Password</th><th scope="col">Guess number</th></tr></thead>
+<tbody>
+<tr><td className="pw-name">alice</td><td>hunter2</td><td className="is-num">17</td></tr>
+<tr><td className="pw-name">bob</td><td>hunter2</td><td className="is-num">17</td></tr>
+<tr><td className="pw-name">carol</td><td>2580</td><td className="is-num">2,605</td></tr>
+<tr><td className="pw-name">dave</td><td>dragon</td><td className="is-num">5</td></tr>
+</tbody>
+</table>
+</div>
+
+Dave is found by the fifth guess. Whether that takes a blink or a century depends on one number: how many guesses the thief can make each second.
+
+### The thief's only question
+
+Cracking a stolen hash means trying a guess, hashing it, and comparing. The number of tries per second is the **guess rate**, and it decides everything. The hash that the last lesson used, SHA-256, was built to be fast, because it checks files and signatures. That speed is a gift to the thief.
+
+The thief does not use a laptop. A <Term id="gpu">graphics card</Term> is a chip with thousands of small cores that all do the same simple job at once. It was made to draw pictures, and it is just as good at hashing. One NVIDIA RTX 4090 makes 21,975,500,000 SHA-256 guesses a second. That figure comes from a published benchmark of the cracking program hashcat, and every time figure in this lesson says which guess rate it assumed.
+
+Under the title you can see the same random password stored four ways. The rest of this lesson is about the three that are not the first.
+
+### Try it: how long does a password last?
+
+The lab below shows how long a random password lasts on average, and how long one login takes your own server. Passwords of a given length and set of characters have one possibility per way of choosing: 4 lowercase letters have 26 × 26 × 26 × 26 = 456,976. The thief finds the right one halfway through the list on average.
+
+First make a prediction.
+
+<Predict
+  answer="seconds"
+  hint="Count the possibilities: 26 letters in each of 8 places is a number with 12 digits. Then divide by 21,975,500,000 guesses a second."
+  why={<>8 places with 26 choices each make 208,827,064,576 passwords. On average half are tried, at 21,975,500,000 a second: 4.8 seconds. A fast hash gives a random lowercase password of 8 letters almost no protection.</>}
+  choices={[
+    { value: "seconds", label: "A few seconds" },
+    { value: "days", label: "A few days" },
+    { value: "years", label: "A few years" },
+  ]}
+>
+  A password of 8 random lowercase letters is stored as one pass of SHA-256. One RTX 4090 guesses it. About how long, on average?
+</Predict>
+
+Now use the lab. Leave the storage on SHA-256 and make the password longer first: each extra letter multiplies the time by 26. Then pick PBKDF2, bcrypt or scrypt and move the cost slider. The slider's unit is different for each (iterations, a work factor, a power of two), and level 2 explains them. For now, more is slower. Watch the two numbers move together: the thief's time and your login time.
+
+<CostLab />
+
+Three things to try.
+
+- **Length first.** 8 lowercase letters on SHA-256 is 4.8 seconds. 12 lowercase letters is 25 days.
+- **Cost second.** PBKDF2 with 600,000 iterations makes the same 8 letters last 82 days. scrypt with a 128 MiB table makes them last 3.7 years. Your server pays about a tenth of a second to a half second per login for that.
+- **Both.** Neither is enough alone, and the first is cheaper.
+
+### Slow on purpose
+
+A <Term id="passwordhash">password hash</Term> is a hash built to be slow. The site pays for it once per login. The thief pays for it once per guess, and a guess list has millions of entries. A login that takes a tenth of a second instead of two millionths is invisible to a person. A thief who needs billions of guesses feels every bit of it.
+
+Think of a lock that takes a full second to open. Fine for you at your own door, ruinous for someone who must try a million keys. The picture stops being true in one place. A thief can buy more locks to open in parallel: 100 graphics cards make 100 times as many guesses. The lab has a selector for that.
+
+<PullQuote>A slow hash does not hide a password. It prices every guess.</PullQuote>
+
+Four of them matter. **PBKDF2** repeats a keyed hash many times, and each repeat is an iteration. **bcrypt** is a 1999 design built on a cipher. **scrypt** and **Argon2id** also need a lot of memory, which is the next level's subject.
+
+### A slow hash cannot save a weak password
+
+Dave's `dragon` is guess number 5. If the site stores it with PBKDF2 and 600,000 iterations, the thief makes 14,776 guesses a second, and still finds it in a fraction of a millisecond. A four-digit PIN has only 10,000 possibilities and falls in 0.68 seconds. Trying the whole guess list on all four salted users takes 2.7 seconds.
+
+A slow hash multiplies the cost of every guess, and the list of guesses does not get any shorter. A good password and a slow hash work together.
+
+<Check
+  question="A site changes from one pass of SHA-256 to a password hash that is 10,000 times slower. A user's password was guess number 3 in the thief's list. What changes for that user?"
+  options={[
+    "Nothing much: it is still found after 3 guesses, and 3 slow guesses take no time at all",
+    "The password now takes 10,000 times longer to find, whatever it is",
+    "The password can no longer be found",
+    "The thief needs a new graphics card",
+  ]}
+  whys={[
+    null,
+    "The cost is per guess, and this password is found after only 3 of them. The thief pays 3 slow hashes, which is still a blink.",
+    "A slow hash makes each guess dearer, and a guess that is early in the list is still found.",
+    "The same card works. It just does fewer guesses a second.",
+  ]}
+  hints={["How many guesses does the thief make before reaching number 3?", "What does a slow hash multiply: the number of guesses, or the price of each?"]}
+  answer={0}
+>
+  A slow hash raises the price of every guess. A password near the top of the list is reached after a few guesses, so even slow guesses are quick to add up.
+</Check>
+
+<Check
+  question="You double the length of a random password. What does that do to the number of possibilities?"
+  options={[
+    "Doubles it",
+    "Squares it: a password of twice the length has the possibilities of the short one multiplied by themselves",
+    "Adds 1",
+    "Nothing, only the characters used matter",
+  ]}
+  whys={[
+    "Each extra character multiplies the count by the size of the alphabet. Doubling the length does that many times over.",
+    null,
+    "One extra character multiplies by 26, not adds 1.",
+    "Both length and alphabet count, and length counts more.",
+  ]}
+  hints={["4 lowercase letters have 456,976 possibilities. What do 8 have?", "208,827,064,576 divided by 456,976 is 456,976."]}
+  answer={1}
+>
+  4 letters: 456,976. 8 letters: 456,976 × 456,976 = 208,827,064,576. Length is the cheapest way to add strength.
+</Check>
+
+<ExplainBack
+  prompt="In your own words: why does a site hash passwords with a deliberately slow function, and why does that still not save a very weak password?"
+  points={[
+    "A thief's cost is the guess rate: how many guesses per second.",
+    "A fast hash such as SHA-256 lets one graphics card make about 22 billion guesses a second.",
+    "A password hash is slow on purpose: the site pays once per login, the thief once per guess.",
+    "It multiplies the price of each guess. A password near the top of the guess list is still found at once.",
+  ]}
+>
+  A thief with a stolen table tries guesses, and the only thing that matters is how many they can try each second. A fast hash like SHA-256 lets one graphics card try about 22 billion a second, so a random password of 8 lowercase letters lasts about 5 seconds. A password hash is slow on purpose. The site pays that cost once per login, and the thief pays it for every guess, so the same hardware tries thousands of guesses a second and not billions. It does not make the guess list shorter, so a weak password such as dragon is still found within a few guesses. Strong passwords and a slow hash work together.
+</ExplainBack>
+
+</Level>
+
+<Level id="how">
+
+Level 1 in short: a site stores a salted hash of each password. A thief who steals the table tests guesses, and the number of guesses per second decides how long a password lasts. One RTX 4090 makes 21,975,500,000 SHA-256 guesses a second, so a password hash that is slow on purpose is needed. Numbers in this lesson come from one benchmark of that card.
+
+### PBKDF2: hash again and again
+
+**PBKDF2** (password-based key derivation function 2) is the simplest password hash. It uses <Term id="hmac">HMAC</Term>, which is SHA-256 mixed with a key so that the result depends on the key. For passwords, the password is the key. PBKDF2 does this:
+
+1. Call HMAC with the salt (and a block number, 1) as the message. Call the 32-byte result U1.
+2. Call HMAC again, with U1 as the message. That is U2. Then U3 from U2, and so on, for the number of <Term id="iteration">iterations</Term> you chose.
+3. XOR every U together. That is the answer. XOR combines two bytes bit by bit and gives 1 only where they differ. Here is the two-minute primer if you have not met it.
+
+<Primer id="xor" />
+
+Level 3 writes it and steps through it with real numbers. Here is what matters now.
+
+Every U is made from the one before. The chain cannot be run in parallel, so 600,000 iterations means 600,000 calls to HMAC, one after another, for a single guess.
+
+<Predict
+  answer="600000"
+  hint="Each iteration is one call to HMAC. The first one is the iteration that makes U1."
+  why={<>One call to HMAC per iteration, so 600,000 for 32 bytes of output. A stored hash of 64 bytes would need two blocks and so 1,200,000 calls: the site pays for both, and the attacker needs only the first.</>}
+  choices={[
+    { value: "600000", label: "600,000" },
+    { value: "1200000", label: "1,200,000" },
+    { value: "32", label: "32" },
+  ]}
+>
+  How many HMAC calls does one PBKDF2 hash with 600,000 iterations and a 32-byte result make?
+</Predict>
+
+### Why graphics cards win against iterations
+
+PBKDF2 is slow, and it is also tiny. Each guess needs a few hundred bytes of working space. A graphics card has 16,384 cores, and each one can run its own guess in that space. The card pays for every iteration, but it pays for 16,384 guesses at the same time.
+
+We can measure how big that win is. At the settings of the benchmark, one RTX 4090 against one core of the server's CPU:
+
+<div className="pw-scroll">
+<table className="pw-tbl">
+<caption>How many times faster is one graphics card than one server core?</caption>
+<thead><tr><th scope="col">Hash</th><th scope="col">Setting</th><th scope="col">Card, guesses a second</th><th scope="col">Server core, hashes a second</th><th scope="col">Card is faster by</th></tr></thead>
+<tbody>
+<tr><td className="pw-name">SHA-256</td><td>one pass</td><td className="is-num">21,975,500,000</td><td className="is-num">500,000</td><td className="is-num">43,951 times</td></tr>
+<tr><td className="pw-name">PBKDF2</td><td>1,000 iterations</td><td className="is-num">8,865,700</td><td className="is-num">4,583</td><td className="is-num">1,935 times</td></tr>
+<tr><td className="pw-name">bcrypt</td><td>work factor 5</td><td className="is-num">184,000</td><td className="is-num">351</td><td className="is-num">524 times</td></tr>
+<tr><td className="pw-name">scrypt</td><td>N = 16,384</td><td className="is-num">7,126</td><td className="is-num">22</td><td className="is-num">321 times</td></tr>
+</tbody>
+</table>
+</div>
+
+The server column is measured on one core of an Intel Core i5-12450H. The card column is the hashcat benchmark. Two things stand out.
+
+- **Slowing a hash a thousand times does not close the gap.** The card is still 1,935 times faster than a core at PBKDF2, and the site pays the same slowness the thief does, because both pay per guess.
+- **bcrypt and scrypt narrow it.** bcrypt works on a table of about 4 KiB that is rewritten all the time, and scrypt needs a big table. Both are awkward for a card, which cannot give every core a big private memory.
+
+### Memory: fill, then read
+
+scrypt was designed to make memory the cost. It works in two stages, and the figure beside the text follows a real small run: a table of N = 16 rows. Real settings use N of 16,384 or more, and rows 1,024 bytes long.
+
+<MemoryScrolly>
+
+<ScrollyStep show="fill">
+
+**Fill.** Start from the password and salt. Row 0 is the start. Each following row is made by running a mixing function on the row before. When it is done there is a table of N rows. The rows cannot be made in any other order, because each depends on the one before.
+
+</ScrollyStep>
+
+<ScrollyStep show="read">
+
+**Read.** Now the function reads the table N times, but not in order. Which row it reads next depends on the data it just computed. The first reads in this run are rows 4, 2, 5, 7. Nobody could have known that before computing the row before, so the table has to be there to read from.
+
+<Predict
+  answer="never"
+  hint="Count which numbers in the read list appear at least once."
+  why={<>Of the 16 rows, 6 are never read: rows 0, 3, 6, 8, 12 and 14. Some others are read several times. The reads look random, because they depend on the data. That is the point: an attacker cannot plan which rows to keep.</>}
+  choices={[
+    { value: "all", label: "Every row is read exactly once" },
+    { value: "never", label: "Some rows are read many times and some never" },
+    { value: "last", label: "Only the last row is read" },
+  ]}
+>
+  Look at the reads in the figure. What pattern do they follow?
+</Predict>
+
+</ScrollyStep>
+
+<ScrollyStep show="lean">
+
+**Keeping less.** An attacker with little memory could keep only every fourth row, and rebuild a dropped row from the kept one before it when a read needs it. It works: the answer is the same. The price is time. Keeping 4 rows of 16 costs 61 block mixes where the full table costs 32. Keeping one row of 16 costs 145. Less memory, more time. Multiply the two and you get the attacker's real bill. It does fall, but not for long. We ran the same test on a table of 1,024 rows: keeping one row in 4 cuts the bill to 44% of the full one, one in 16 to 29%, and one in 64 to 27%, while the time grows 17 times. The saving levels off at about a quarter, so nobody gets round the memory. Compare PBKDF2, where there is no memory bill at all.
+
+Try the buttons. Every choice ends with the same result as the full table.
+
+</ScrollyStep>
+
+<ScrollyStep show="gpu">
+
+**What it does to a graphics card.** At the setting OWASP lists first for scrypt, N = 2^17 and r = 8 (each row is 1,024 bytes), one guess needs 128 MiB. A card with 24 GiB of memory fits 192 of them at once. That is 192 guesses in flight, not 16,384. Most of the cores have to wait.
+
+The hardware that wins at PBKDF2 does not win here. It still wins by a good margin, as the table showed, but it wins by 321 times and not by 1,935 times.
+
+</ScrollyStep>
+
+</MemoryScrolly>
+
+### bcrypt, and its 72-byte limit
+
+**bcrypt** dates from 1999 and is still everywhere. Its cost setting is the work factor: each step up doubles the time. At work factor 10 the server in our table needs 85 ms, at 11 it needs 169 ms. It also has a cap that catches people out. It reads only the first 72 bytes of a password. We ran the real bcrypt of a standard system library:
+
+```
+the same bcrypt hash for:   72 a's    73 a's    80 a's        yes, all three
+a different hash for:       71 a's
+```
+
+Everything after byte 72 is ignored. Two passwords that start with the same 72 bytes are the same password to bcrypt. That also matters for bytes, not characters: a character such as `é` takes two bytes, so 40 of them are already 80 bytes and the end of the password is thrown away. A passphrase is easy to make longer than 72 bytes, and the longer part is not protecting anything.
+
+Handle it in one of three ways.
+
+- **Use something else.** Argon2id and scrypt have no such limit. This is the easiest fix for a new system.
+- **Refuse longer passwords**, as OWASP advises, with a clear message. 72 bytes is room for a long passphrase.
+- **Pre-hash with a keyed hash** and give bcrypt the result. OWASP's version is `bcrypt(base64(hmac-sha384(data: password, key: pepper)), salt, cost)`. Base64 of the 48-byte result is 64 characters, under the limit and with no zero bytes. Plain SHA-512 pre-hashing is something OWASP calls dangerous, because bcrypt can stop at a zero byte, and because the plain hash becomes a password that works on its own.
+
+### Argon2id and its three knobs
+
+**Argon2id** won the 2015 Password Hashing Competition and is standardised in RFC 9106. It fills a block of memory too, in blocks of 1,024 bytes, and then mixes it through several passes. It has three settings.
+
+<div className="pw-scroll">
+<table className="pw-tbl pw-wrap">
+<caption>The three knobs of Argon2id</caption>
+<thead><tr><th scope="col">Setting</th><th scope="col">Name</th><th scope="col">What it controls</th></tr></thead>
+<tbody>
+<tr><td className="pw-name">m</td><td>memory</td><td>How much memory one hash uses, in kibibytes (blocks of 1,024 bytes). 19,456 is 19 MiB.</td></tr>
+<tr><td className="pw-name">t</td><td>passes</td><td>How many times it goes over the memory. More passes, more time.</td></tr>
+<tr><td className="pw-name">p</td><td>lanes</td><td>How many parts of the work can run side by side. It uses more cores at the same time on your server.</td></tr>
+</tbody>
+</table>
+</div>
+
+There are three types. Argon2d reads memory in a data-dependent order, like scrypt's read stage. Argon2i uses an order that does not depend on the data, which resists some side-channel attacks. **Argon2id** works as Argon2i for the first half of the first pass over the memory and as Argon2d for the rest, so it has both protections. RFC 9106 says to use Argon2id when unsure, so that is the one to choose.
+
+### Choosing parameters by measuring
+
+Nobody can tell you the right cost. It depends on your server. The advice is the same in all the standards: make it as slow as your login can afford. NIST SP 800-63B-4 puts it as a cost factor "as high as practical without negatively impacting verifier performance", raised over time. OWASP gives minimum settings that are about equally strong. Here is what each took on one core of the machine used in this lesson:
+
+<div className="pw-scroll">
+<table className="pw-tbl pw-wrap">
+<caption>OWASP minimum settings and the time for one hash here</caption>
+<thead><tr><th scope="col">Hash</th><th scope="col">OWASP setting</th><th scope="col">One hash on this core</th></tr></thead>
+<tbody>
+<tr><td className="pw-name">Argon2id</td><td>m = 19,456 KiB (19 MiB), t = 2, p = 1</td><td>not measured here</td></tr>
+<tr><td className="pw-name">scrypt</td><td>N = 2^17, r = 8, p = 1 (128 MiB)</td><td className="is-num">429 ms</td></tr>
+<tr><td className="pw-name">bcrypt</td><td>work factor 10 or more</td><td className="is-num">85 ms</td></tr>
+<tr><td className="pw-name">PBKDF2-HMAC-SHA-256</td><td>600,000 iterations</td><td className="is-num">131 ms</td></tr>
+</tbody>
+</table>
+</div>
+
+The procedure is short: pick the hash, set the settings at the OWASP values, time one hash on the real server under normal load, and raise the cost until a login feels slow but not painful, then check what a flood of logins does (level 4). Write the time down with the date. Your hardware will change and so will the right number.
+
+<Check
+  question="Why does keeping only a quarter of the scrypt table not help an attacker much?"
+  options={[
+    "The answer comes out wrong",
+    "The dropped rows must be rebuilt when a read needs them, so less memory costs more time",
+    "scrypt refuses to run with less memory",
+    "The reads are always in order",
+  ]}
+  whys={[
+    "It comes out right: the figure checks that every choice gives the same result as the full table.",
+    null,
+    "The attacker is free to implement it any way they like. The standard only defines the answer.",
+    "The reads jump around, depending on the data. That is why dropped rows cannot be skipped.",
+  ]}
+  hints={["What happens when a read lands on a row you dropped?", "Count the block mixes in the figure: 61 against 32."]}
+  answer={1}
+>
+  Time and memory trade against each other. The attacker's bill is memory times time. Keeping less of the table lowers it at first, then it levels off at about a quarter of the full price.
+</Check>
+
+<Check
+  question="You must store passwords with bcrypt, and users choose long passphrases. What is a safe way to deal with the 72-byte limit?"
+  options={[
+    "Do nothing: longer passwords just get stronger",
+    "Truncate every password to 20 characters",
+    "Refuse more than 72 bytes with a message, or pre-hash with a keyed hash such as HMAC-SHA-384",
+    "Hash the password with plain SHA-1 first",
+  ]}
+  whys={[
+    "Everything after byte 72 is ignored, so the extra length protects nothing.",
+    "That throws away most of a passphrase and weakens it for no reason.",
+    null,
+    "Plain pre-hashing makes the pre-hash itself a password that works on its own, and SHA-1 is not a good choice anyway.",
+  ]}
+  hints={["What does bcrypt do with byte 73?", "What would let the whole passphrase count, in 72 bytes or fewer?"]}
+  answer={2}
+>
+  Either keep the password within what bcrypt reads, or turn it into a fixed short string with a keyed hash first. Better still, use Argon2id and have no limit.
+</Check>
+
+<ExplainBack
+  prompt="Explain why a graphics card beats PBKDF2 by a huge factor and scrypt by a much smaller one, and what Argon2id adds."
+  points={[
+    "PBKDF2 needs very little memory per guess, so thousands of cores can each run a guess at once.",
+    "scrypt fills a table and reads it in a data-dependent order, so every guess needs its own large memory.",
+    "A card has a fixed amount of memory, so only a few hundred guesses fit at once.",
+    "Argon2id is memory-hard too, with three settings: memory, passes and lanes.",
+  ]}
+>
+  PBKDF2 repeats a hash many times, but each guess needs only a few hundred bytes of working space, so a graphics card gives each of its 16,384 cores its own guess. scrypt fills a large table and then reads it in an order the data chooses. A guess needs the whole table, so a card with 24 GiB of memory fits 192 guesses at N = 2^17, and the other cores wait. An attacker who keeps less of the table must rebuild rows and pays in time. Argon2id uses the same idea with three settings: memory m, passes t and lanes p.
+</ExplainBack>
+
+</Level>
+
+<Level id="build">
+
+Quick recap if you came straight here. A site keeps a salted hash of each password. A thief tries guesses, and the guess rate decides how long a password lasts. PBKDF2 makes each guess slow by calling HMAC (SHA-256 with a key) once per iteration, each call on the result of the one before, and XORing all the results together. This level writes it.
+
+Seven small exercises are spread over this level and the next. Each is a function you need. They run in this page, in TypeScript or Python, and are checked against the real numbers of the running example. HMAC is given to you.
+
+### Step by step
+
+First one block of PBKDF2. Alice's salt is from the last lesson, and her password is `hunter2`.
+
+<Exercise data={props.exercises["pbkdf2-block"]}>Compute block 1 of PBKDF2-HMAC-SHA-256 and return it as hex. For Alice with 4 iterations, the answer starts bcf718f9.</Exercise>
+
+A key longer than 32 bytes needs more blocks. Block numbers count from 1.
+
+<Exercise data={props.exercises["pbkdf2-derive"]}>Join blocks 1, 2, 3 and so on until you have the length asked for, and cut to that length. With the RFC 7914 test inputs the answer starts 55ac046e.</Exercise>
+
+Last, the formula behind every time in this lesson.
+
+<Exercise data={props.exercises["crack-seconds"]}>Return the average seconds to find a random password, given the alphabet size, the length and the guesses per second. Four digits at 1,000 a second is 5 seconds.</Exercise>
+
+### See it run
+
+The hashes in the figure are written in hex, two characters for each byte. A primer for that.
+
+<Primer id="hex" />
+
+The whole thing is one small program. The listing computes one block, joins blocks, and checks itself twice: against the test vector in RFC 7914, and against the platform's own PBKDF2 for Alice. Pick a language and press the arrows or play. It uses only the language's own HMAC.
+
+<div className="l-wide">
+  <PbkdfStepper listings={props.code.pbkdf2} />
+</div>
+
+It was compiled or run in all five languages, and each prints the same three lines. Alice, `hunter2`, 1,000 iterations gives `e531193c` and ends `91077d`, and the library agrees.
+
+### The full listing
+
+<div className="l-wide">
+  <CodeBlock listings={props.code.pbkdf2} checkedLabel="Run here: PBKDF2 from scratch, the RFC 7914 vector and a library cross-check" />
+</div>
+
+<Callout kind="pitfall" title="Ask for 32 bytes, no more">
+  A SHA-256 PBKDF2 block is 32 bytes. If a site stores 64 bytes, the site computes two blocks, but an attacker needs only the first to test a guess and compares it with the first half of the stored value. The defender pays double and the attacker pays the same. Ask for the size of one block. NIST SP 800-63B-4 says the same: the length of the stored value should be the output length of the hash.
+</Callout>
+
+<Callout kind="pitfall" title="The block number">
+  U1 is HMAC of the salt followed by the block number, as four bytes: 00 00 00 01 for the first block. Leaving it out gives the wrong answer from the first byte, and starting the count at 0 gives wrong answers in every block.
+</Callout>
+
+<Callout kind="security" title="Do not ship this one">
+  The code above is correct and it is slow in a way that helps nobody: it runs one HMAC at a time, and the pure-JavaScript version in this lesson is about 300 times slower than the platform's own PBKDF2. A slow implementation forces you to pick a lower cost, while the attacker uses the fastest code there is. Call the language's own PBKDF2, or better, an Argon2id library.
+</Callout>
+
+<Check
+  question="Your PBKDF2 matches the standard's test vector for one iteration but not for two. What is most likely wrong?"
+  options={[
+    "The salt",
+    "You returned the last U instead of XORing all of them, or you hashed the wrong thing in the loop",
+    "The block number",
+    "The hash is SHA-1",
+  ]}
+  whys={[
+    "A wrong salt would break the one-iteration answer too.",
+    null,
+    "A wrong block number would break the one-iteration answer too.",
+    "The one-iteration answer would also be wrong.",
+  ]}
+  hints={["Which part of the code only runs when there are two or more iterations?", "What is the input of the second HMAC call?"]}
+  answer={1}
+>
+  With one iteration there is no loop, so the first block is just U1. The loop is where a wrong input or a missing XOR shows.
+</Check>
+
+</Level>
+
+<Level id="expert">
+
+This level stands alone. A <Term id="hash">hash</Term> turns text into a fixed-size fingerprint. A site stores a <Term id="salt">salt</Term>ed hash of each password. A thief tests guesses, and the guess rate decides everything: one graphics card makes 21,975,500,000 SHA-256 guesses a second, so a <Term id="passwordhash">password hash</Term> that is slow on purpose, and for the best ones hungry for memory, is used instead. The settings below are the ones that OWASP and NIST list now.
+
+### Settings in use today
+
+<div className="pw-scroll">
+<table className="pw-tbl pw-wrap">
+<caption>OWASP Password Storage Cheat Sheet, read December 2026</caption>
+<thead><tr><th scope="col">Use</th><th scope="col">Settings</th></tr></thead>
+<tbody>
+<tr><td className="pw-name">First choice</td><td>Argon2id, m = 19,456 KiB (19 MiB), t = 2, p = 1. Equivalent: m = 47,104 and t = 1; m = 12,288 and t = 3; m = 9,216 and t = 4; m = 7,168 and t = 5.</td></tr>
+<tr><td className="pw-name">If Argon2id is not available</td><td>scrypt with N = 2^17 (128 MiB), r = 8, p = 1. Equivalent: N = 2^16 and p = 2; N = 2^15 and p = 3; N = 2^14 and p = 5; N = 2^13 and p = 10.</td></tr>
+<tr><td className="pw-name">Legacy systems</td><td>bcrypt with work factor 10 or more, and passwords limited to 72 bytes.</td></tr>
+<tr><td className="pw-name">Where FIPS 140 is required</td><td>PBKDF2-HMAC-SHA-256 with 600,000 iterations (SHA-512: 220,000)</td></tr>
+</tbody>
+</table>
+</div>
+
+RFC 9106 gives two larger sets for Argon2id: t = 1, p = 4, 2 GiB of memory first, and t = 3, p = 4, 64 MiB if memory is short. NIST SP 800-63B-4 requires passwords to be salted and hashed with a suitable password hashing scheme, and says an approved one from SP 800-132 or newer NIST guidance should be used. The salt must be at least 32 bits, and the cost factor should be "as high as practical", stored with each record so it can be raised.
+
+### Register, log in, upgrade
+
+<div className="l-wide">
+  <CodeBlock listings={props.code.pwstore} checkedLabel="Run here: register, verify, log in and upgrade the cost, with scrypt" />
+</div>
+
+The listing is a whole small login system. It uses scrypt from the language's own library: Python's `hashlib.scrypt`, Node's `crypto.scrypt`, OpenSSL's `EVP_PBE_scrypt` and the `scrypt` crate for Rust.
+
+<Callout kind="note" title="Go has no scrypt in its standard library">
+  Go keeps scrypt in a separate package, `golang.org/x/crypto`, which is outside the standard library. The Go listing uses `crypto/pbkdf2` instead, with the cost level L meaning 10 × 2^L iterations. The records, the flow and the printed lines are identical.
+</Callout>
+
+Read it in three parts.
+
+1. **Register.** Draw a fresh 16-byte salt, derive the hash with the cost setting, and write one record: `$scrypt$ln=12,r=8,p=1$<salt>$<hash>`. The cost and the salt travel inside the record. This follows the PHC string format that real libraries use, in hex here for readability.
+2. **Verify.** Split the record, read the cost out of it, derive again with those settings, and compare in constant time.
+3. **Log in.** Look up the name. Check the password. If it is right and the record's cost is below today's setting, hash the password again at the new cost and replace the record.
+
+Run it and every language prints the same lines: Alice registered at cost 12; a wrong password refused and the cost stays 12; the right password accepted and the cost is now 14; once more, and it stays 14; an unknown name refused, after one hash was computed; and two records for one password are not equal.
+
+### Upgrade on login
+
+A hash cannot be recomputed without the password. When you raise the cost, the old records stay as they are, still working, because each one carries its own settings. At the next successful login the site holds the real password for a moment. That is the one time it can hash it again with the new settings.
+
+The test is small. A record needs a new hash if it is made with another scheme, or its cost is below the cost you want now. A record with a higher cost must be left alone: never go down.
+
+<Exercise data={props.exercises["needs-rehash"]}>Return true when a record names another scheme, or its ln is below the wanted ln. Here a record made at ln 16 must not be re-hashed to 14.</Exercise>
+
+Users who never come back keep old records. After a time, you can wrap those: treat the old hash as the input of the new scheme, as the [salting lesson](/learn/computer-science/cryptography/hashing/salting) showed for plain hashes, and say in the record that it is wrapped.
+
+### Comparing in constant time
+
+The check ends with a comparison of two hashes. A normal comparison stops at the first byte that differs, so it answers a little faster when the first byte is wrong than when the last one is. Over many tries the time leaks how many leading bytes were right. Because the thing compared is a hash of a guess, the leak is hard to use, but there is no reason to accept it. Use the library's constant-time compare: `hmac.compare_digest`, `crypto.timingSafeEqual`, `CRYPTO_memcmp`, the `subtle` crate or `crypto/subtle`. The listing does.
+
+<Exercise data={props.exercises["same-bytes"]}>Compare two lists of bytes without stopping at the first difference. Lists of different lengths are not equal, and a list that is the start of another must not match.</Exercise>
+
+### Who has an account? Login timing
+
+The slow hash gives something away. Suppose a login for a name that does not exist is refused at once, because there is no record to check, and a login for a real name takes 131 ms. An attacker with a list of e-mail addresses learns which have accounts, from timing alone, and has a list of targets for password guessing.
+
+The fix is in the listing: for an unknown name, check the password against a dummy record anyway, with the same cost. The refusal then takes the same time.
+
+There is a catch, and our own listing has it. The dummy uses today's cost, while a user who has not logged in since you raised the cost still has an older, cheaper record. We timed it: with Alice's record at cost 12 and the dummy at 14, her name was refused in 8 ms and an unknown name in 30 ms. So the gap is back, the other way round. Upgrading at login never reaches people who stay away. To close it, wrap every old record up to today's cost soon after you raise it, as described above.
+
+The lab shows a login with and without the dummy, and also what the slow hash costs your server when someone floods the login.
+
+<TimingLab />
+
+Two more defences work together with it.
+
+- **Rate limiting.** NIST SP 800-63B-4 (section 3.2.2) requires verifiers to limit consecutive failed attempts on an account to no more than 100, by disabling that authenticator, and suggests ways to ease the sting for real users: bot checks, a wait that grows after each failure (30 seconds up to an hour) and risk-based checks. Do it before the hash, so a flood does not make the server do the expensive work.
+- **Denial of service.** A hash that takes 131 ms of a core means 8 cores check about 61 logins a second. At scrypt N = 2^17 it is about 19. An attacker who sends a few hundred login requests a second keeps every core busy without ever guessing right. Limit requests per address and per account first, cap the size of what you accept, and keep the hashing on workers that cannot starve the rest of the site.
+
+### Password policy that helps
+
+Everyone has met the rule: eight characters, a capital, a digit and a symbol. NIST SP 800-63B-4 (section 3.1.1.2) drops it. What it asks for now:
+
+- **At least 15 characters** when the password is the only factor, and at least 8 when it is one of several. Accept at least 64, and everything people type, spaces and any Unicode text included, counting each character once.
+- **A blocklist.** Refuse passwords that are known to be common or breached, and say why.
+- **No composition rules.** The standard says verifiers shall not impose them, and shall not require periodic changes. A change is forced only when there is evidence of compromise.
+- **Paste and password managers allowed.** No hints and no security questions.
+
+Test your own passwords against both policies in the lab. The old rules accept `Tr0ub4dor&3` and the new ones refuse it for being short.
+
+<PolicyLab />
+
+Practise the policy check and the breach lookup. The breach lookup is the part with the clever trick, explained next.
+
+<Exercise data={props.exercises["check-password"]}>Return "too short", "on the blocklist" or "ok", with a minimum of 15 characters and no composition rules.</Exercise>
+
+### Checking breached passwords without sending the password
+
+Have I Been Pwned keeps a large list of breached passwords and lets anyone query it. You do not want to send it your users' passwords. Its range service solves that with a small trick, <Term id="kanon">k-anonymity</Term>.
+
+1. Hash the password with SHA-1. That is what the service is keyed by. (SHA-1 is weak for signatures. Here it is only a way to name the password.) `password` hashes to `5BAA61E4C9B93F3F0682250B6CF8331B7EE68FD8`.
+2. Send only the first 5 characters: `5BAA6`. There are 1,048,576 possible prefixes, so many different passwords share each one.
+3. The service answers with every hash suffix that starts that way, each with a count: lines like `1E4C9B93F3F0682250B6CF8331B7EE68FD8:3`. The service needs no key. It can pad its answers to between 800 and 1,000 lines (the request header `Add-Padding: true`), so the size of an answer says nothing.
+4. You look for the rest of your hash in the answer. Found means the password is breached.
+
+The service never sees the password or its full hash.
+
+<Exercise data={props.exercises["breach-count"]}>Given a password and the service's text answer, return the count that goes with the password, or 0.</Exercise>
+
+### Password managers, passkeys and key derivation
+
+- **Password managers** make random passwords of 20 or more characters free. In the lab at the start, 20 random characters of 94 kinds last longer than the age of the universe even on plain SHA-256. A manager that fills in the password also helps against fake sites. NIST requires that verifiers allow them.
+- **Passkeys** remove the password. The device proves it holds a private key by signing a challenge, and the site stores only a public key, so a stolen database has nothing to crack. See [Passkeys: logging in without a password](/learn/computer-science/cryptography/protocols/passkeys).
+- **Turning a password into a key.** The same functions turn a password into an encryption key, for a password manager vault or a disk. That job is called password-based key derivation, and it uses PBKDF2, scrypt or Argon2id for the same reason: the input is guessable. HKDF, the tool in [Key derivation: one secret, many keys](/learn/computer-science/cryptography/keys/key-derivation), is for inputs that are already random and must not be fed a password directly. Run the password hash first, then HKDF to make several keys from the result.
+
+### Try to break it
+
+Now be the thief. The panel below holds the four users from the start, each with its own salt, hashed with PBKDF2-HMAC-SHA-256 by your browser's own crypto. The guess list is the 24 common passwords then every four-digit PIN. The work runs in small slices so the page stays alive, and Stop ends it.
+
+Start at one iteration and watch the first users fall. Then raise it.
+
+<CrackLab />
+
+Try them in order.
+
+- **1 iteration.** Dave falls at guess 5, Alice and Bob at 17, and Carol at 2,605. The whole list costs 40,096 hashes: instant.
+- **1,000 iterations.** Still quick, but you now see a rate in hashes a second.
+- **100,000 and 600,000.** Each hash is a noticeable fraction of a second in your browser. Press Stop when you have seen the rate, then read the projection: the whole list against all four users would take hours, in a browser that is much slower than a graphics card. The thief's card does 14,776 at 600,000 iterations, which brings the whole job to 2.7 seconds.
+
+The last number is the lesson. At the setting OWASP asks for, a card still finds Carol's PIN in 0.18 seconds (2,605 guesses at 14,776 a second). The cost buys safety for long passwords, and a weak one needs a better password.
+
+### Interview questions
+
+Questions people get asked. Try them out loud first, then open the answer.
+
+<Deeper title="Why not store passwords with SHA-256, even with a salt?">
+
+A salt stops tables made in advance and makes the attacker pay per user. It does not slow one guess. SHA-256 is built to be fast, and one RTX 4090 makes about 22 billion guesses a second, so a random password of 8 lowercase letters lasts about 5 seconds. A password hash adds the cost per guess.
+
+</Deeper>
+
+<Deeper title="What makes a password hash different from a normal hash?">
+
+It takes a salt as a separate input, it has a cost setting, and it is slow on purpose. Memory-hard ones (scrypt, Argon2id) also need a large amount of memory for each guess, which limits how many guesses special hardware can run at once.
+
+</Deeper>
+
+<Deeper title="PBKDF2, bcrypt, scrypt or Argon2id: which and why?">
+
+Argon2id first: memory-hard, standardised in RFC 9106, and OWASP's first choice at m = 19 MiB, t = 2, p = 1. scrypt if it is not available. bcrypt on legacy systems, at work factor 10 or more and with the 72-byte limit handled. PBKDF2 with 600,000 iterations when FIPS 140 compliance is required. A graphics card is about 1,935 times faster than a core at PBKDF2 and 321 times at scrypt, which is the case for memory-hardness.
+
+</Deeper>
+
+<Deeper title="What is wrong with bcrypt and long passphrases?">
+
+bcrypt reads only the first 72 bytes. Everything after is ignored, so two passwords with the same first 72 bytes are the same password. Refuse longer input, pre-hash with a keyed hash such as HMAC-SHA-384 and base64 (64 characters), or use Argon2id. Count bytes, not characters.
+
+</Deeper>
+
+<Deeper title="How do you choose the cost?">
+
+Measure on your own server. Start from the OWASP settings and raise them until a login is slow but acceptable, with a flood in mind. NIST says as high as practical without hurting the verifier, and to raise it over time. Store the settings in each record.
+
+</Deeper>
+
+<Deeper title="You raise the cost. What happens to the existing users?">
+
+Nothing at once. Each record carries its settings, so old ones still verify. At the next successful login, the site hashes the typed password again with the new settings and replaces the record. Records that never log in can be wrapped.
+
+</Deeper>
+
+<Deeper title="How can a login page leak which users exist, and how do you stop it?">
+
+By timing, and by different messages. If an unknown name is refused without computing the hash, it comes back much faster than a known name. Hash a dummy record for unknown names, use one message for both cases, and rate-limit before hashing.
+
+</Deeper>
+
+<Deeper title="What does NIST SP 800-63B-4 say about passwords?">
+
+At least 15 characters when single-factor, 8 for multi-factor, and accept at least 64. Check against a blocklist. No composition rules and no periodic changes, only a forced change when compromise is suspected. Allow paste and password managers, no hints or security questions. Store salted and hashed with a suitable scheme, a salt of at least 32 bits and a high cost. Limit consecutive failed attempts to no more than 100.
+
+</Deeper>
+
+<Recap title="Storing passwords safely on one page">
+
+#### The problem
+
+- A salt makes every user cost separately. It does not make one guess slower.
+- Time to crack = possibilities ÷ 2 ÷ guesses per second. One RTX 4090 makes 21,975,500,000 SHA-256 guesses a second: 8 random lowercase letters last 4.8 seconds.
+
+#### The slow hash
+
+- PBKDF2: HMAC chained and XORed, many iterations. Needs no memory, so a graphics card is 1,935 times faster than a server core.
+- scrypt: fill a table, read it in a data-dependent order. A card fits 192 guesses at N = 2^17, and is 321 times faster than a core.
+- Argon2id: memory m, passes t, lanes p. bcrypt: work factor, and a 72-byte limit.
+
+#### Settings, as of OWASP's sheet
+
+- Argon2id m = 19 MiB, t = 2, p = 1. scrypt N = 2^17, r = 8, p = 1. bcrypt 10 or more. PBKDF2-HMAC-SHA-256 600,000.
+- Measure on your server, and store the settings in each record.
+
+#### At login
+
+- Verify in constant time. Hash a dummy for unknown names. Rate-limit before hashing: no more than 100 consecutive failures, NIST 3.2.2.
+- If the record is weaker than today's settings, re-hash at a successful login.
+
+#### Policy
+
+- 15 characters or more, a blocklist, no composition rules, no forced rotation, paste allowed.
+- Breach check: send the first 5 characters of the SHA-1. Passkeys remove the password.
+
+</Recap>
+
+</Level>
+
+## What's next
+
+A slow, salted hash makes every guess expensive and leaves a weak password weak. The next lesson in this topic, [SHA-3 and the sponge](/learn/computer-science/cryptography/hashing/sha3-sponge), looks at a hash built in a completely different way. Before it, one challenge. Take the lab at the top of level 1 and find the shortest password of 94 kinds of characters that lasts a year against one card, stored with bcrypt at work factor 12. Write down your guess, then check it.

@@ -1,0 +1,70 @@
+{
+  "title": "Rotate right on 32 bits",
+  "entry": {
+    "ts": "rotr",
+    "python": "rotr"
+  },
+  "hints": [
+    "A rotation moves every bit n places to the right, and the n bits that fall off the right end come back in on the left. A word has 32 bits, so the bits that wrap around start 32 - n places to the left.",
+    "Build the result from two shifts joined by | (OR): x >> n moves the bits that stay, and x << (32 - n) puts the wrapped bits in their new place.",
+    "In TypeScript use >>> for the right shift and finish with >>> 0, which cuts the answer back to 32 bits. In Python finish with & 0xFFFFFFFF."
+  ],
+  "tests": [
+    {
+      "name": "one bit at the right end wraps to the left end",
+      "args": [
+        1,
+        1
+      ],
+      "expected": 2147483648
+    },
+    {
+      "name": "a byte moves to the far side",
+      "args": [
+        305419896,
+        8
+      ],
+      "expected": 2014458966
+    },
+    {
+      "name": "the first word of the schedule for abc",
+      "args": [
+        1633837952,
+        7
+      ],
+      "expected": 12764359
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 0,
+      "output": 0,
+      "why": "That is a plain shift. It forgets the bits that fall off the right end, but a rotation brings them back in on the left. Add the second half: x << (32 - n)."
+    },
+    {
+      "test": 1,
+      "output": 1193046,
+      "why": "That is a plain shift. It forgets the bits that fall off the right end, but a rotation brings them back in on the left. Add the second half: x << (32 - n)."
+    },
+    {
+      "test": 0,
+      "output": 2,
+      "why": "That rotated left instead of right. The bits should travel towards the least significant end, so the part that wraps around is x << (32 - n)."
+    },
+    {
+      "test": 1,
+      "output": 878082066,
+      "why": "That rotated left instead of right. The bits should travel towards the least significant end, so the part that wraps around is x << (32 - n)."
+    },
+    {
+      "test": 2,
+      "output": 2972827696,
+      "why": "That rotated left instead of right. The bits should travel towards the least significant end, so the part that wraps around is x << (32 - n)."
+    },
+    {
+      "test": 0,
+      "output": -2147483648,
+      "why": "The pieces are right, but in TypeScript << and | give a signed 32-bit number, so a top bit shows up as a negative value. Finish with >>> 0 to read it as unsigned again."
+    }
+  ]
+}

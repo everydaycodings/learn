@@ -1,0 +1,77 @@
+{
+  "title": "Add up on a clock",
+  "entry": {
+    "ts": "dotMod",
+    "python": "dot_mod"
+  },
+  "hints": [
+    "Multiply each a[i] by s[i] and add the results into one total.",
+    "A total can be much bigger than the clock. The last step is the remainder after dividing by q: % q.",
+    "TypeScript: let t = 0; for (let i = 0; i < a.length; i++) t += a[i] * s[i]; return t % q. Python: sum(x * y for x, y in zip(a, s)) % q."
+  ],
+  "tests": [
+    {
+      "name": "the first equation of the lesson",
+      "args": [
+        [
+          52,
+          94,
+          75,
+          20
+        ],
+        [
+          3,
+          1,
+          4,
+          2
+        ],
+        97
+      ],
+      "expected": 8
+    },
+    {
+      "name": "a short sum that needs no wrapping",
+      "args": [
+        [
+          1,
+          2,
+          3
+        ],
+        [
+          1,
+          1,
+          1
+        ],
+        7
+      ],
+      "expected": 6
+    },
+    {
+      "name": "two big numbers that wrap",
+      "args": [
+        [
+          96,
+          96
+        ],
+        [
+          1,
+          1
+        ],
+        97
+      ],
+      "expected": 95
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 0,
+      "output": 590,
+      "why": "That is the plain sum, 52\u00b73 + 94\u00b71 + 75\u00b74 + 20\u00b72. It was never brought back onto the clock. Finish with % q."
+    },
+    {
+      "test": 2,
+      "output": 192,
+      "why": "The plain sum is 192, which is past the end of a clock of 97. Take the remainder with % q."
+    }
+  ]
+}

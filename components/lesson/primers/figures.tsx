@@ -94,3 +94,59 @@ export function XorFigure() {
     </figure>
   )
 }
+
+/** Primer 4: rotate and shift side by side, starting from the same byte. */
+export function RotateFigure() {
+  const START = 0b10010110
+  const [rot, setRot] = useState(START)
+  const [shift, setShift] = useState(START)
+  const [n, setN] = useState(0)
+  return (
+    <figure className="pf" role="group" aria-label="Rotating a byte compared with shifting it">
+      <div className="pf-row"><b>Rotated left by {n}</b><Bits value={rot} /></div>
+      <div className="pf-row"><b>Shifted left by {n}</b><Bits value={shift} /></div>
+      <div className="pf-acts">
+        <button type="button" className="pf-act" onClick={() => { setRot(((rot << 1) | (rot >> 7)) & 255); setShift((shift << 1) & 255); setN(n + 1) }}>Move one place left</button>
+        <button type="button" className="pf-act" onClick={() => { setRot(START); setShift(START); setN(0) }}>Start again</button>
+      </div>
+      <p className="pf-val" aria-live="polite">
+        {n === 0 ? "Both rows start the same." : rot === START ? "The rotated row is back where it began. Nothing was lost." : shift === 0 ? "Every bit of the shifted row has fallen off." : `The rotated row still has ${bitsOf(rot).filter(Boolean).length} bits on. The shifted row has ${bitsOf(shift).filter(Boolean).length}.`}
+      </p>
+      <figcaption className="pf-cap">A rotation brings the bit that falls off back in on the right. A shift fills the gap with 0.</figcaption>
+    </figure>
+  )
+}
+
+/** Primer 5: a clock with n hours; add to a start and see where you land. */
+export function ModuloFigure() {
+  const [n, setN] = useState(12)
+  const [a, setA] = useState(9)
+  const [b, setB] = useState(5)
+  const sum = a + b, left = sum % n, laps = Math.floor(sum / n)
+  const at = (i: number, r: number) => [100 + r * Math.sin((i / n) * 2 * Math.PI), 100 - r * Math.cos((i / n) * 2 * Math.PI)].map((v) => Math.round(v * 100) / 100)
+  const [hx, hy] = at(left, 58)
+  const range = (label: string, value: number, set: (v: number) => void, min: number, max: number) => (
+    <label className="pf-range"><span>{label} <strong>{value}</strong></span><input type="range" className="u-range" min={min} max={max} value={value} onChange={(e) => set(+e.target.value)} /></label>
+  )
+  return (
+    <figure className="pf" role="group" aria-label="A clock with any number of hours">
+      <div className="pf-clock">
+        <svg viewBox="0 0 200 200" role="img" aria-label={`A clock with ${n} hours, pointing at ${left}`}>
+          <circle cx="100" cy="100" r="96" className="pf-face" />
+          <path d={`M100 100 L${hx} ${hy}`} className="pf-hand" />
+          {Array.from({ length: n }, (_, i) => {
+            const [x, y] = at(i, 79)
+            return <g key={i}>{i === left && <circle cx={x} cy={y} r="13" className="pf-hit" />}<text x={x} y={y + 5} textAnchor="middle" className={i === left ? "on" : undefined}>{i}</text></g>
+          })}
+        </svg>
+        <div>
+          {range("Start at", a, setA, 0, 30)}
+          {range("Add", b, setB, 0, 30)}
+          {range("Hours on the clock", n, setN, 2, 16)}
+        </div>
+      </div>
+      <p className="pf-val" aria-live="polite">{a} + {b} = {sum}. The clock goes round {laps} {laps === 1 ? "time" : "times"} and stops at <strong>{left}</strong>, so {sum} mod {n} = {left}.</p>
+      <figcaption className="pf-cap">Only the place where the hand stops is kept. The number of laps is forgotten.</figcaption>
+    </figure>
+  )
+}

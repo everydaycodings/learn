@@ -1,0 +1,536 @@
+import { FlipLab } from "@/components/lesson/aead/flip-lab"
+import { Combine } from "@/components/lesson/aead/combine"
+import { AttackLab } from "@/components/lesson/aead/attack-lab"
+import { SwapLab } from "@/components/lesson/aead/swap-lab"
+import { EtmStepper } from "@/components/lesson/aead/stepper"
+import { NonceLimit } from "@/components/lesson/aead/nonce-limit"
+import { StreamLab } from "@/components/lesson/aead/stream-lab"
+import { KeyCommit } from "@/components/lesson/aead/key-commit"
+import { CodeBlock } from "@/components/lesson/code-block"
+import { Callout } from "@/components/lesson/callout"
+import { Term } from "@/components/lesson/term"
+import { Check } from "@/components/lesson/check"
+import { Deeper } from "@/components/lesson/deeper"
+import { PullQuote } from "@/components/lesson/pull-quote"
+import { Predict } from "@/components/lesson/predict"
+import { Level } from "@/components/lesson/level"
+import { Primer } from "@/components/lesson/primer"
+import { Exercise } from "@/components/lesson/exercise"
+import { ExplainBack } from "@/components/lesson/explain-back"
+import { Recap } from "@/components/lesson/recap"
+
+<Level id="idea">
+
+### Locked is not the same as untouched
+
+You are the payments service of a small shop. Every few seconds a message arrives from the checkout, locked so that nobody on the network can read it. One of them says, once unlocked, `PAY 100 TO ALICE`. You unlock it with the shared <Term id="key">key</Term>, send Alice 100, and move on.
+
+Somebody sits between the checkout and you. They cannot read the message. They do not have the key. Can they still do harm?
+
+They can. They can change bytes in the locked message and send it on. You unlock what arrives, and it reads `PAY 900 TO ALICE`. You pay 900. Nothing told you that anything was wrong.
+
+The lock did its job: it kept the message secret. But "secret" and "untouched" are two separate promises, and a lock only makes the first. This lesson is about getting both.
+
+A picture helps, and then it needs a correction. A letter in a locked box is secret, but a box can be swapped or opened and re-closed with another lock. A jar with a safety seal on the lid is the better picture for the second promise: you cannot read the label through the lid, but when the seal is broken, you know. That is where the picture stops being true. A jar seal can be glued back by a patient thief. The seal we use here is a short value that only the holders of a secret key can make, so it cannot be put back without the key.
+
+<PullQuote>Hiding a message and protecting it are two different jobs.</PullQuote>
+
+### What you need first
+
+The message is made of bytes, and the lock works byte by byte. Three small ideas, each a two-minute read.
+
+<Primer id="bits-and-bytes" />
+
+<Primer id="hex" />
+
+The lock in this lesson is built on <Term id="xor">XOR</Term>, which mixes two bytes into one, and which undoes itself when applied twice.
+
+<Primer id="xor" />
+
+### The lock we will use
+
+The lock is AES, the Advanced Encryption Standard, a public recipe that scrambles 16 bytes at a time with a key. Our message, `PAY 100 TO ALICE`, is exactly 16 characters, so it is one block. A recipe that handles longer messages is called a mode. The one used here is <Term id="ctr">counter mode</Term>, CTR for short. Here is all you need to know about it.
+
+- AES scrambles a number made of a 12-byte <Term id="nonce">nonce</Term> (a number used once, different for every message, not secret) followed by a counter 1, 2, 3 and so on.
+- What comes out is a long row of bytes that looks random: the <Term id="keystream">keystream</Term>.
+- The ciphertext is the message XOR the keystream, byte by byte. To unlock, the receiver makes the same keystream and XORs again.
+
+With our key `00 01 02 … 0f` and nonce `20 21 22 … 2b` (the same ones as in the [block modes lesson](/learn/computer-science/cryptography/symmetric/block-modes)), the 16 bytes of `PAY 100 TO ALICE` become the <Term id="ciphertext">ciphertext</Term> `69 20 4d f5 ff ae d2 b5 8c d4 d9 82 c4 dc 06 3e`.
+
+### The listener edits the amount
+
+Counter mode has a property that is very useful for speed and very dangerous for trust. Byte *i* of the ciphertext is byte *i* of the message XOR byte *i* of the keystream. So if you XOR any value into ciphertext byte *i*, the receiver gets the message byte XOR that same value. The keystream is not in the way, and you do not need to know it.
+
+To turn the digit `1` into `9`, XOR `0x31 ⊕ 0x39 = 0x08` into the ciphertext byte that holds that digit. That is a single bit. The previous lesson showed that flipping one bit flips one bit. Here you choose which bit, because you know the message has the shape `PAY ` followed by an amount, and the amount starts at the fifth byte.
+
+Try it. Pick the amount you want the receiver to read. The figure works out the edit, applies it to the ciphertext, and shows two receivers. One only decrypts. The other checks a seal first, and the seal is what the rest of the lesson builds.
+
+<FlipLab />
+
+Whatever amount you choose, the first receiver pays it. Notice how little changed: a few bytes of the ciphertext, and the other bytes of the message are untouched. The attacker did not break the lock. They never needed to.
+
+<Predict
+  answer="byte4"
+  choices={[
+    { value: "byte4", label: "Only the byte at the amount's position" },
+    { value: "all", label: "Every byte of the message" },
+    { value: "none", label: "Nothing, the lock stops edits" },
+  ]}
+  hint="XOR works on one byte at a time, and the keystream bytes are independent of each other."
+  why="Counter mode is a plain XOR with a keystream. A change at one ciphertext position shows up at that same position and nowhere else, which is what lets the attacker aim."
+>
+  Turning 100 into 900 touches one ciphertext byte. How much of the decrypted message changes?
+</Predict>
+
+### The seal
+
+The fix is to attach to the message a short value that the receiver can check. It is called a <Term id="mac">MAC</Term>, short for message authentication code, and its value is the <Term id="tag">tag</Term>. A MAC takes the message and a secret key and gives out the tag. The receiver, who has the same key, makes the tag again from what arrived and compares it with the one that came with the message.
+
+The tag has two properties that matter here. It changes completely if any part of the message changes. And without the key, nobody can make a tag that fits a message they choose. The attacker can still edit the ciphertext, but they cannot make a new tag for the edit. The receiver's check fails, and the message is thrown away.
+
+You already know a MAC. The [previous lesson](/learn/computer-science/cryptography/message-auth/hmac) builds one called HMAC from a hash, a fixed public recipe that turns any input into a short fingerprint (here SHA-256, which gives 32 bytes): it hashes the message twice, mixed with two versions of the key. This lesson uses it as a building block and asks the next question: how do you combine a cipher and a MAC so that the result is safe? The answer is not obvious, and several well-known designs got it wrong.
+
+Real libraries wrap the combination in one call, called <Term id="aead">AEAD</Term>, authenticated encryption with associated data. By the end of this lesson you will know exactly what is inside that call.
+
+<Check
+  question="The listener changes one byte of a counter-mode ciphertext, and the receiver only decrypts. What does the receiver get?"
+  options={[
+    "An error, because the lock was broken",
+    "Noise, because the whole message is scrambled",
+    "The message with the same byte changed, and no sign of it",
+    "The original message",
+  ]}
+  whys={[
+    "A plain cipher has no check. It cannot tell a changed ciphertext from a genuine one.",
+    "That would happen in some other modes, but in counter mode the change stays in one place.",
+    null,
+    "The change is not undone by decryption, it passes straight through.",
+  ]}
+  hints={["Look at the first receiver in the figure.", "What does XOR do to a single byte?"]}
+  answer={2}
+>
+  Counter mode copies every ciphertext change into the plaintext at the same place, and a plain cipher has nothing that could notice.
+</Check>
+
+<Check
+  question="Why can the attacker not simply make a new tag for the edited message?"
+  options={[
+    "Tags are too long to compute",
+    "They do not have the secret key the tag is made with",
+    "The receiver ignores tags it has not seen before",
+    "The tag is hidden inside the ciphertext",
+  ]}
+  whys={[
+    "A tag is quick to compute, for whoever has the key.",
+    null,
+    "The receiver has no list of tags. It makes its own and compares.",
+    "In the simplest design the tag travels in the open, next to the message.",
+  ]}
+  hints={["What does the tag depend on besides the message?"]}
+  answer={1}
+>
+  The tag is a function of the message and the key. Anyone can alter the message, but only a key holder can produce the matching tag.
+</Check>
+
+<ExplainBack
+  prompt="In your own words: why can someone who cannot read a locked message still change what it says, and what stops them?"
+  points={[
+    "Encryption hides a message, but it does not stop anyone changing it.",
+    "In counter mode, a change to a ciphertext byte is copied to the same plaintext byte, so an attacker who knows the format can choose the new value.",
+    "A tag made with a secret key lets the receiver tell that the message was changed.",
+    "The attacker cannot make a new tag without the key, so the receiver rejects the edit.",
+  ]}
+>
+  A lock keeps people from reading, not from editing. Counter mode lets someone who knows the message format change a chosen byte without the key. A tag, made from the message and a secret key, lets the receiver see that something changed, and nobody without the key can make a fitting tag for an edit.
+</ExplainBack>
+
+</Level>
+
+<Level id="how">
+
+This level stands alone. A quick refresher if you came straight here. Counter mode (CTR) locks a message by XORing it with a keystream made from AES, a key and a nonce, so a change to one ciphertext byte changes the same plaintext byte. A <Term id="mac">MAC</Term> makes a short tag from a message and a secret key, and nobody without the key can make a tag that fits. We write encrypt as locking and a tag as sealing.
+
+### Three ways to put them together
+
+You have a cipher and a MAC. In what order do you use them? Three orders have names, and the order matters more than you would think.
+
+- <Term id="eam">Encrypt-and-MAC</Term>: lock the message, and make a tag from the original message. Send both.
+- <Term id="mte">MAC-then-encrypt</Term>: make a tag from the message, add it to the message, and lock both together.
+- <Term id="etm">Encrypt-then-MAC</Term>: lock the message, then make a tag from the ciphertext. Send both.
+
+Each is used in a real system, and two of them have a flaw. The figure shows each one, what travels, what the receiver must do, and the flaw measured on our payment message.
+
+<Combine />
+
+Read the three flaws again, because each is a different kind of failure.
+
+**Encrypt-and-MAC** leaks through the tag. The tag is computed from the plaintext and the key, and the nonce plays no part. So two equal messages have equal tags, even though the nonce makes the ciphertexts different. The cipher was careful to hide that two messages are equal, and the tag undoes it.
+
+**MAC-then-encrypt** fails on the receiver's side. The tag is inside the lock, so the receiver must decrypt before it can check anything. With a block cipher in CBC mode (each 16-byte block is mixed with the previous one, and the message is filled out to whole blocks with extra bytes called <Term id="padding">padding</Term>), the receiver also has to look at the padding before it reaches the tag. It tends to give two different error messages, "bad padding" and "bad tag". The listener asks 256 questions, and the replies give away one byte of the message. Do it for every byte, and the whole message is out. This kind of leak is called an <Term id="oracle">oracle</Term>, and it has a [lesson of its own](/learn/computer-science/cryptography/attacks/padding-oracle). SSL and early TLS used this order for their CBC suites.
+
+**Encrypt-then-MAC** has neither problem. The receiver checks the tag on exactly the bytes that arrived, before it decrypts anything. If the tag fails, it stops. Nothing is revealed by the reply, and no cipher code ever touches a forged message.
+
+<Predict
+  answer="etm"
+  choices={[
+    { value: "eam", label: "Encrypt-and-MAC" },
+    { value: "mte", label: "MAC-then-encrypt" },
+    { value: "etm", label: "Encrypt-then-MAC" },
+  ]}
+  hint="Which order lets the receiver check the tag before it decrypts anything?"
+  why="Only encrypt-then-MAC makes the tag a function of what is sent. The receiver can check it first, so a forged message is never decrypted."
+>
+  You want the receiver to reject a forged message before doing anything with its bytes. Which order lets it?
+</Predict>
+
+<PullQuote>Check before you use. A message you have not verified is something an attacker wrote.</PullQuote>
+
+That idea has a name: the cryptographic doom principle. Doing anything with a message before verifying its tag, even decrypting it, invites an attack. Encrypt-then-MAC is the order that makes it easy to obey.
+
+### What the tag must cover
+
+Encrypt-then-MAC is safe only if the tag covers everything the receiver acts on. A real message is more than a ciphertext. It has a **header**, such as a version or a row number, that is sent in the open. It has a **nonce**. And it has **lengths**: where the header ends, where the ciphertext starts.
+
+Each of those, left out of the tag, becomes a way in. Here is the figure again, with the attacker as you. Choose how the sender sealed the message, and then choose what to change on the way. Start with "no header", and change the header to `row=42`.
+
+<AttackLab schemes={["etm-ct", "etm-nohdr", "etm-nononce", "etm-nolen", "etm"]} initial="etm-nohdr" />
+
+Work through the rows. With the tag over the ciphertext alone, every edit but the ciphertext one goes through. Leave out the header and it can be changed, so a message for row 17 can be read as a message for row 42. Leave out the nonce and a changed nonce makes the receiver decrypt with a different keystream: the message it accepts is noise, and it does not know. Leave out the lengths, and the attacker moves the boundary. The header, the nonce and the ciphertext are joined into one string of bytes before the tag is made, so shifting a byte from the header into the nonce gives the same string and the same tag. The receiver now accepts a shortened header with a message that is noise.
+
+Only the last row, with the header, the nonce, the ciphertext and both lengths in the tag, rejects every edit except the exact copy.
+
+<Callout kind="pitfall" title="Replays are not edits">
+  The exact copy is accepted in every row, and that is correct for the tag: it is a genuine message. Stopping a copy needs something inside the sealed data that makes each message different, such as a counter that the receiver remembers. Level 4 returns to it.
+</Callout>
+
+### Associated data
+
+The header is the example of something that is sent in the open but must not change. A general name for it is <Term id="aad">associated data</Term>: **sent in the open, but sealed**. It is not encrypted, so anyone can read it, but it is covered by the tag, so nobody can change it.
+
+The most useful kind is the place a record belongs. Say each user's payment is stored in a database row, and the row is sealed with the same key everywhere. An attacker with write access to the database but not the key copies Alice's genuine record into Mallory's row. Every record opens, because every record is genuine, and now Mallory's page shows Alice's payment. The fix is to seal the row number with each record as associated data. A record only opens in the row it was sealed for.
+
+Try both, then switch the row number on.
+
+<SwapLab />
+
+### One call that does it all
+
+Writing encrypt-then-MAC by hand has too many choices, and every one is a place to go wrong: what to cover, how to join the parts, how to compare. So modern libraries offer the combination as one operation, <Term id="aead">AEAD</Term>. You give it a key, a nonce, the message and the associated data. It gives back a ciphertext and a tag. To open, you give it all of those back, and it either returns the message or fails.
+
+Two AEADs are everywhere.
+
+- **AES-GCM** uses AES in counter mode, and a polynomial hash called <Term id="ghash">GHASH</Term> for the tag. Many processors have instructions for it, so it is very fast. It takes a 12-byte nonce and gives a 16-byte tag.
+- <Term id="chacha">**ChaCha20-Poly1305**</Term> uses the ChaCha20 stream cipher and a one-time authenticator called Poly1305. It is fast on processors without AES instructions. It also takes a 12-byte nonce and gives a 16-byte tag. Its input to the authenticator is the associated data, the ciphertext and both lengths, which is the same idea as our tag, built in (RFC 8439 section 2.8).
+
+Both are encrypt-then-MAC in spirit, with a MAC designed for the job instead of HMAC.
+
+<Deeper title="How is the GCM tag built?">
+
+HMAC hashes. GHASH does something else: it treats the data as the coefficients of a polynomial and evaluates it at a secret point. The secret point is **H**, which is AES of sixteen zero bytes under the key. It works in a number system of 2¹²⁸ elements where addition is XOR (the same system AES uses for bytes, but with 128-bit values).
+
+For our message, with the key `00 … 0f`, the nonce `20 … 2b` and the associated data `v1|row=17`:
+
+- H is `c6a13b37878f5b826f4f8162a1c8d879`.
+- The data fed to GHASH is three blocks of 16 bytes: the associated data `76317c726f773d3137` followed by seven zero bytes, the ciphertext `90b44b84b7c04929ef07af953d86d73b`, and a length block holding the associated data length in bits (72, or `48` in hex) and the ciphertext length in bits (128, or `80` in hex).
+- GHASH takes them in order: XOR the block into a running value, then multiply by H. The running value after the three blocks is `edbab2b4c75a603b531dd565b66826c1`.
+- Finally the tag is that value XOR a mask, which is AES of the nonce followed by the counter 1: `396114d5ce9ee295d89bf9c38895457b`. The result is the tag `d4dba66109c482ae8b862ca63efd63ba`.
+
+Each of these values was computed by this lesson's own GHASH code and the tag was checked against the published test cases of the GCM specification and against the platform's AES-GCM.
+
+The structure is the same as our tag: everything that must be covered goes in, and the lengths come last. The multiplication by H is where changing any block spreads into every later step. Because the tag is a polynomial in H, repeating a nonce is so damaging: two tags made with the same mask cancel the mask out, and the attacker can solve for H.
+
+</Deeper>
+
+<Callout kind="security" title="Never use plaintext before the tag has been checked">
+  A good AEAD library either returns a message that was verified or returns nothing. The danger is in code that does it in pieces: streaming decryption that hands you bytes as they arrive and a tag at the end, or decrypting first to see whether the message looks right. Until the tag has passed, the bytes in your hand were chosen by whoever sent them. Do not parse them, write them to disk, or act on them.
+</Callout>
+
+<Check
+  question="A database stores each record sealed with the key, with no associated data. What can someone with write access to the database do?"
+  options={[
+    "Read every record",
+    "Copy a record into another row, and the application accepts it there",
+    "Change the key",
+    "Nothing, since they have no key"
+  ]}
+  whys={[
+    "They cannot read what is encrypted. They can only move it.",
+    null,
+    "The key is not in the database.",
+    "They cannot edit a record, but they can still move whole records, and every one is genuine.",
+  ]}
+  hints={["Try the checkboxes in the figure."]}
+  answer={1}
+>
+  A moved record is genuine, so its tag fits. Sealing the row number as associated data makes the tag depend on the place.
+</Check>
+
+<Check
+  question="Which of these must the tag in encrypt-then-MAC cover?"
+  options={[
+    "Only the ciphertext",
+    "The header, the nonce, the ciphertext and the lengths",
+    "The plaintext",
+    "The key",
+  ]}
+  whys={[
+    "Everything else can then be changed without notice, as the figure showed.",
+    null,
+    "Then it would be encrypt-and-MAC, and it leaks equality.",
+    "The key makes the tag. It is never inside it.",
+  ]}
+  hints={["What did each row of the figure leave out?"]}
+  answer={1}
+>
+  Anything the receiver acts on and the attacker can touch has to be covered, including where one part ends and the next begins.
+</Check>
+
+<ExplainBack
+  prompt="In your own words: which way of combining a cipher and a MAC is safe, and what must the tag cover?"
+  points={[
+    "Encrypt, then make the tag from the ciphertext, so the receiver can check before decrypting.",
+    "Encrypt-and-MAC leaks that two messages are equal, and MAC-then-encrypt makes the receiver decrypt first and leak through error messages.",
+    "The tag must cover the header, the nonce, the ciphertext and the lengths.",
+    "Associated data is sent in the open and sealed, so a record cannot be moved to another place.",
+  ]}
+>
+  Use encrypt-then-MAC: the tag is computed over exactly what is sent, so the receiver checks it before it decrypts anything. It has to cover the header, the nonce, the ciphertext and both lengths, or those can be changed unnoticed. Associated data is the part that is not hidden but is sealed, like a row number. AES-GCM and ChaCha20-Poly1305 do all this in one call.
+</ExplainBack>
+
+</Level>
+
+<Level id="build">
+
+You know the design: encrypt, then seal everything that is sent. Writing it is the surest way to know it. Below are five small exercises that add up to encrypt-then-MAC, and a step player that runs the finished code. They run in this page in TypeScript or Python, and they are checked against the real lesson numbers. Each exercise gives you the helpers it needs, so you can start at any of them.
+
+### Step by step
+
+First the edit that started it all. Write the function that changes a ciphertext so it decrypts to the amount you want. It is the attack, and writing it makes clear why a tag is not optional.
+
+<Exercise data={props.exercises["flip-to"]}>Edit a counter-mode ciphertext so that it decrypts to a different text at a chosen position, without the key.</Exercise>
+
+Now the defence. The tag covers the header, the nonce, the ciphertext and both lengths. Write the function that joins them.
+
+<Exercise data={props.exercises["mac-input"]}>Join the header, the nonce, the ciphertext and the two 8-byte lengths into the bytes the tag covers.</Exercise>
+
+With that, you can seal. AES-128 in counter mode, and HMAC-SHA-256 with a separate key, are given to you.
+
+<Exercise data={props.exercises["seal"]}>Encrypt the message, make the tag over what is sent, and return the ciphertext followed by the tag.</Exercise>
+
+And open. The order is the whole point: check, then decrypt.
+
+<Exercise data={props.exercises["open"]}>Rebuild the tag from what arrived, compare, and decrypt only if it fits. Return null (None in Python) otherwise.</Exercise>
+
+One more piece belongs here, and it comes back in level 4. A big file is sealed in chunks, and each chunk needs its own nonce. Write the nonce that also records the chunk's place.
+
+<Exercise data={props.exercises["chunk-nonce"]}>Build the 12-byte nonce for one chunk: a 7-byte prefix, the chunk number as 4 bytes, and a last-chunk flag.</Exercise>
+
+### See it run
+
+Below is the finished code. The step player runs it on our message: press play or use the arrow keys, and each step highlights the lines that do it, next to the bytes it makes. You can change the message and the header, and watch the tag change with them.
+
+<div className="l-wide">
+  <EtmStepper listings={props.code.etm} />
+</div>
+
+All five listings were run here and print the same bytes: the ciphertext `69204df5ffaed2b58cd4d982c4dc063e` and the tag `6286a771ac3329f85125fc16de6b06acf927e651692e0042b5b4b871504a2077`. The first matches counter mode in this lesson's own code, and the tag matches HMAC-SHA-256 from the platform. The tag input is 53 bytes: 9 of header, 12 of nonce, 16 of ciphertext and two lengths of 8 bytes each.
+
+### The full listing
+
+<div className="l-wide">
+  <CodeBlock listings={props.code.etm} checkedLabel="Run here: output matches the lesson's own AES-CTR and HMAC" />
+</div>
+
+<Callout kind="pitfall" title="Where first implementations go wrong">
+  Most bugs are about what is covered and in what order. If a tag fails on a message you did not touch, the sender and the receiver are building the tag input differently, often because one of them leaves out the lengths or writes them in a different byte order. If an edit to the header is accepted, the header is not in the tag input. If you used one key for both the cipher and the MAC, change it: two jobs, two keys. And if your open function calls the cipher before the comparison, move the comparison up.
+</Callout>
+
+<Check
+  question="In open, the tag fits but the message was never decrypted yet. Which order is correct?"
+  options={[
+    "Decrypt, then compare tags, then return the plaintext",
+    "Compare tags first, and decrypt only if they are equal",
+    "Decrypt twice and compare",
+    "Compare the lengths and skip the tag",
+  ]}
+  whys={[
+    "The decrypted bytes then exist before they are verified. If the code can be made to fail in between, an attacker learns from how it fails.",
+    null,
+    "Two decryptions of the same bytes are equal, whoever wrote them.",
+    "Lengths are part of the tag input. They do not replace the tag.",
+  ]}
+  hints={["Which order did the figure show for encrypt-then-MAC?"]}
+  answer={1}
+>
+  A forged message should never reach the cipher. Compare first, with a comparison that takes the same time wherever the two tags differ.
+</Check>
+
+<Callout kind="security" title="Do not ship your own composition">
+  This code is correct and checked, and it is still the wrong thing to put in a product. You have to get right, forever, which parts the tag covers, the byte order of the lengths, two separate keys, a comparison that takes the same time, a nonce that never repeats, and what happens on errors. A reviewed AEAD library does all of that behind one call, and the next level uses one.
+</Callout>
+
+</Level>
+
+<Level id="expert">
+
+This level stands alone. A quick refresher if you came straight here. An <Term id="aead">AEAD</Term> such as AES-GCM turns a key, a <Term id="nonce">nonce</Term> (a number used once, never repeated under one key), a message and some <Term id="aad">associated data</Term> (sent in the open but sealed) into a ciphertext and a 16-byte <Term id="tag">tag</Term>. Opening gives back the message or fails, and a failure means something that was sealed was changed.
+
+### Use it in real code
+
+Here is what you actually ship: AES-256-GCM from a library, in a small stored record. Every listing does the same things.
+
+1. **Make a header.** A version byte and a key id. They are stored in the open.
+2. **Pick a fresh random nonce.** 12 bytes from the system's secure random source, new for every record.
+3. **Seal with associated data.** The header and the context (which row this belongs to) are sealed with the message.
+4. **Store** `header ‖ nonce ‖ ciphertext ‖ tag`, which is 2 + 12 + 16 + 16 = 46 bytes for our message.
+5. **Open.** Check the length, the version and the key id, then open with the same header and context. Any failure is one rejection.
+
+The version byte lets you change the format later and still read old records. The key id lets you rotate keys: new records use the new key, and old records still name the key that made them. Both live in the header, and both are sealed as associated data, so neither can be changed.
+
+<div className="l-wide">
+  <CodeBlock listings={props.code.envelope} checkedLabel="Run here: sealed, opened, five attacks printed" />
+</div>
+
+The last lines are the attacks, and the output is checked. A changed ciphertext, a record moved to another row, an unknown version and an unknown key id are all rejected. The sixth line says `replayed : accepted`. That is not a bug: the copy is a genuine record. We come back to that below.
+
+### Choosing a nonce
+
+Every AEAD needs a nonce that never repeats under one key. There are two ways to get one.
+
+**Random.** Take 12 bytes from the secure random source. It needs no memory and no coordination between servers, which is why it is the default. The cost is a chance of repeating by accident, which grows with the square of the number of messages (the birthday problem). NIST SP 800-38D requires the total number of messages under one key to stay at or below 2³², about four billion, when nonces are random. Move the slider to see what the chance of a repeat is at each size.
+
+<NonceLimit />
+
+At 2³² messages the chance that any two nonces match is 1 in 2³³, which is 8,589,934,592. At 2⁴⁸ messages it is about 2 in 5. The limit is there to keep the chance small enough to ignore. When you reach it, switch to a new key.
+
+**Counter.** Count 1, 2, 3 and so on. It never repeats if the counter is never lost, so the hard part is state: every restart must continue from where it stopped, and two servers that share a key must not both count from zero. NIST allows 96-bit nonces made this way (a "deterministic construction") without the 2³² limit. Pick it when one process owns the key and the counter can be saved safely, such as an encrypted connection.
+
+What if you cannot be sure? Two designs make a repeat survivable.
+
+- **AES-GCM-SIV** (RFC 8452) makes the keystream depend on the message as well. If a nonce is repeated, an observer learns only that two messages were equal, and nothing else. It is the answer when nonces come from many machines that cannot share a counter.
+- **XChaCha20-Poly1305** has a 192-bit nonce, so a random one is safe: the chance of a repeat among 2⁶⁴ messages is about 2⁻⁶⁵, as the slider shows. It is not misuse resistant, but it removes the reason to worry. Its specification is an Internet-Draft that expired without becoming an RFC, so check that your library supports it before you plan around it.
+
+ChaCha20-Poly1305 with a 12-byte nonce has the same rule as AES-GCM: a repeated nonce reveals the XOR of the two plaintexts and the one-time key of the tag (RFC 8439 says the one-time key and the keystream are then identical).
+
+### Key commitment
+
+An AEAD tells you that the message came from someone who holds the key. It does not tell you which key. With AES-GCM and ChaCha20-Poly1305, an attacker who gets to choose both keys can build one ciphertext and tag that **both** keys accept, each giving a different message. The property it lacks is called <Term id="commitment">key commitment</Term>.
+
+The tag is a polynomial in the secret H, so with two keys the attacker solves one equation for one block of the ciphertext, and both tags come out equal. The figure runs exactly that on this lesson's code. The ciphertext below is 48 bytes, built once. Key A reads block 0 as `PAY 100 TO ALICE`. Key B reads block 1 as `PAY 900 TO MALLO`. Everything else is noise, and each key accepts it.
+
+<KeyCommit />
+
+Node's real AES-GCM opens these bytes under both keys, and the lesson's tests check that every time they run. This is not a flaw in how you use AES-GCM. It matters when an attacker can pick the keys: a system that checks "does this key open it?" to find the right key, a messaging service that has to show who wrote a reported message, a file format that should have one meaning. Real attacks of this kind are described by Albertini and others (USENIX Security 2022).
+
+What to do:
+
+- Store a **key check** next to the ciphertext, such as HMAC-SHA-256 of a fixed label under the key, and compare it first. Keep all 32 bytes. An attacker who chooses both keys can look for two that share a short check, and for 16 bytes that takes about 2⁶⁴ tries (2 multiplied by itself 64 times), which is too few. The figure does this with the full 32 bytes.
+- Or use a design that has the property. A design built on HMAC, like our encrypt-then-MAC, commits to its MAC key, because finding two keys that give one HMAC tag would mean finding a hash collision. Derive the cipher key and the MAC key from one secret, so that the commitment covers both.
+- If neither key is chosen by an attacker, you can ignore it. Most systems are in this case, which is why AEAD libraries do not add it.
+
+### Big files: seal in chunks
+
+You cannot seal a 5 GB file in one call. Most libraries need it all in memory, and you must not use any plaintext before the tag checks. So the file is cut into chunks, and each chunk is sealed on its own.
+
+Each chunk is a genuine AEAD message, so each is safe on its own. But a stream is more than its chunks. An attacker can **cut off the end**, **remove the first chunk**, **swap two chunks**, or **repeat one**, and every remaining chunk still opens. The receiver sees a valid file that is not the file that was sent.
+
+The fix is to put the chunk's place in its nonce: a 7-byte prefix shared by the whole file, the chunk number as 4 bytes, and a byte that is 1 only on the last chunk. You wrote it as an exercise. A swapped chunk now opens under the wrong nonce, a repeated one the same, and a cut stream fails, because its new last chunk was sealed with 0 and the receiver opens it as the last one, with 1.
+
+One rule is easy to miss. Chunk 0 of two files sealed with the same key and the same prefix would use the same nonce, which breaks everything above. So the prefix must be new for every file. Seven random bytes are not enough for many files under one key: the chance of a repeat reaches one half at about 316 million files, and is worth worrying about long before that. The safe habit is a fresh key for each file, made with [key derivation](/learn/computer-science/cryptography/keys/key-derivation) from a main key and a random salt stored with the file.
+
+<StreamLab />
+
+Look at what is released before the failure. The receiver of a stream gives out chunks as it goes, so the chunks before the bad one were already handed over. Decide which your code does: wait for the whole file, or accept that a truncated file is truncated, and mark it.
+
+<Callout kind="security" title="Each chunk is verified. The file is not, until the last chunk is.">
+  A stream that stops at chunk 7 of 10 is a failure, not a short file. Treat it as one. Do not use the first seven chunks as if they were the file unless your design says it is safe for the reader to see an early part.
+</Callout>
+
+### What AEAD does not stop
+
+An AEAD protects a message while it travels and sits. A few things are outside it.
+
+- **Replay.** A genuine message sent again is still genuine. Put a counter, an id or a time in what is sealed and let the receiver remember the last one it saw. The previous lesson's webhook example does this with a timestamp.
+- **Length.** The ciphertext is as long as the message plus the tag. Anyone can see that "yes" and "no, I do not want to pay" are different lengths. If the length matters, pad the message to a fixed size before sealing.
+- **Traffic patterns.** Who sends how much to whom and when, and how often, is visible. A message every Monday at nine is a pattern whatever it says.
+- **The endpoints.** The receiver holds the key and the plaintext. A breach there is outside everything in this lesson.
+
+### Try to break it
+
+Now take the attacker's seat against every scheme at once. Choose how the sender sealed the message, and try each change: the amount, the header, the nonce, the tag, a moved boundary, or 256 questions to the receiver. A bad combination shows a **Forgery**, and a good one shows a rejection with no plaintext released.
+
+<AttackLab schemes={["none", "eam", "mte", "etm-ct", "etm-nohdr", "etm-nononce", "etm-nolen", "etm"]} initial="none" />
+
+Try these in order. With encryption only, the amount edit works with nothing to stop it. Under encrypt-and-MAC and MAC-then-encrypt the amount edit is rejected, but notice the line "Decrypted before checking: yes". For MAC-then-encrypt, ask the 256 questions, and see the byte come out. Then go through the encrypt-then-MAC rows and find, for each, the one edit that goes through, until you reach the last row where none does except the exact copy.
+
+Look for the same thing each time: the lock was never the problem. Each failure is a question the receiver should have asked before it acted.
+
+### Interview questions
+
+Questions people really get asked, each with a short answer to compare yours against. Try answering out loud first, then open it.
+
+<Deeper title="Why is encryption alone not enough?">
+Encryption hides a message but does not detect changes. With a stream-like mode such as counter mode, an attacker who knows or guesses the message format can change chosen bytes by XORing into the ciphertext, and the receiver decrypts the altered message without any error. You need integrity as well, from a MAC or an AEAD.
+</Deeper>
+
+<Deeper title="Encrypt-then-MAC, MAC-then-encrypt or encrypt-and-MAC?">
+Encrypt-then-MAC. The tag covers what is sent, so the receiver checks it before it decrypts and a forged message is never processed. MAC-then-encrypt forces decryption first, which leaks through padding and error behaviour in CBC. Encrypt-and-MAC makes the tag a function of the plaintext, so equal messages give equal tags. In practice, use an AEAD, which does it correctly in one call.
+</Deeper>
+
+<Deeper title="What is associated data and why use it?">
+Data that is sent in the open but covered by the tag, such as a version, a user id or a row number. It stops a valid ciphertext from being moved to another context, because the tag only fits where it was sealed.
+</Deeper>
+
+<Deeper title="What must the MAC cover in encrypt-then-MAC?">
+The header, the nonce, the ciphertext and the lengths. A header left out can be changed, a nonce left out makes the receiver decrypt garbage and accept it, and without lengths an attacker can move bytes between header, nonce and ciphertext because the joined string, and so the tag, does not change.
+</Deeper>
+
+<Deeper title="How many messages can you seal under one AES-GCM key?">
+With random 96-bit nonces, NIST SP 800-38D limits the total to 2³² messages per key, to keep the chance of a repeated nonce low. After that, rotate the key. With a counter nonce there is no such limit, but you must never repeat a counter, including after a restart. If you cannot guarantee that, consider AES-GCM-SIV or XChaCha20-Poly1305.
+</Deeper>
+
+<Deeper title="What happens if a nonce repeats in AES-GCM?">
+Two messages share a keystream, so the XOR of the ciphertexts is the XOR of the plaintexts, which leaks both when one is partly known. The value that masks the tag also repeats, which lets an attacker solve for the hash key H and forge messages. AES-GCM-SIV limits the damage to revealing that two messages were equal.
+</Deeper>
+
+<Deeper title="What is key commitment, and does it matter?">
+The property that a ciphertext opens under only one key. AES-GCM and ChaCha20-Poly1305 lack it: with both keys known, an attacker can build one ciphertext and tag that both accept, each giving a different message. It matters when an attacker can choose keys, such as in message reporting or when a service tries several keys to find the right one. Fix it with a stored key check, or use a committing design.
+</Deeper>
+
+<Deeper title="How do you encrypt a very large file?">
+In chunks, each sealed with an AEAD. Put a prefix, the chunk number and a last-chunk flag into each chunk's nonce, so that reordering, repeating and truncating are all detected. Use a fresh key for each file, so that nonces never repeat between files. Decide what to do with chunks released before a later one fails.
+</Deeper>
+
+<Recap title="Authenticated encryption on one page">
+
+#### The idea
+
+- Encryption hides a message. It does not stop edits.
+- In counter mode, XORing a value into a ciphertext byte XORs it into the plaintext byte: `100` becomes `900` with one flipped bit.
+- A tag from a MAC, made with a secret key, lets the receiver see that nothing changed.
+
+#### Combining them
+
+- Encrypt, then MAC the ciphertext. Check the tag before you decrypt.
+- Encrypt-and-MAC leaks equal messages. MAC-then-encrypt leaks through errors.
+- The tag covers header, nonce, ciphertext and lengths. Associated data is sent in the open and sealed.
+- AES-GCM and ChaCha20-Poly1305 do all of it in one call: 12-byte nonce, 16-byte tag.
+
+#### In real code
+
+- Use a library AEAD. Store version, key id, nonce, ciphertext and tag, and seal the header and context as associated data.
+- Random 96-bit nonces: at most 2³² messages per key. A repeated nonce breaks GCM. AES-GCM-SIV or XChaCha20-Poly1305 when you cannot be sure.
+- Add a key check if an attacker can choose keys. Seal big files in chunks with the number and a last flag in the nonce.
+- Never use plaintext before the tag has passed. AEAD does not stop replay, hide length or hide traffic patterns.
+
+</Recap>
+
+</Level>
+
+## What's next
+
+This was the last lesson on message authentication. Everything so far has leaned on one word: key. The next part is about keys themselves, and it starts with the first question, [where do random numbers come from](/learn/computer-science/cryptography/keys/secure-random), and why guessable ones give everything away.
+
+Before you go, two links back. The two keys of encrypt-then-MAC can come from one secret through [key derivation](/learn/computer-science/cryptography/keys/key-derivation), and the leak that sank MAC-then-encrypt is the subject of [the padding oracle](/learn/computer-science/cryptography/attacks/padding-oracle).
+
+One challenge. In the full listing of level 3, delete the two lengths from the tag input. Before you run it, write down which edit from the level 2 figure now goes through, and why. Then check.

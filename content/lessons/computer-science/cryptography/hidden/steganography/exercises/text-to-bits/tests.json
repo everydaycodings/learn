@@ -1,0 +1,147 @@
+{
+  "title": "Turn bytes into bits",
+  "entry": {
+    "ts": "toBits",
+    "python": "to_bits"
+  },
+  "hints": [
+    "A byte is eight bits. The letter M is the byte 77, which is 01001101. Eight bits come out for each byte, top bit first.",
+    "For bit position i from 7 down to 0, the bit is (byte >> i) & 1. The shift moves that bit to the right-hand end, and the AND with 1 keeps only it.",
+    "Loop over the bytes, and inside it loop i from 7 down to 0, adding (byte >> i) & 1 to the result."
+  ],
+  "tests": [
+    {
+      "name": "the letter M (77)",
+      "args": [
+        [
+          77
+        ]
+      ],
+      "expected": [
+        0,
+        1,
+        0,
+        0,
+        1,
+        1,
+        0,
+        1
+      ]
+    },
+    {
+      "name": "two bytes",
+      "args": [
+        [
+          72,
+          105
+        ]
+      ],
+      "expected": [
+        0,
+        1,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        0,
+        1,
+        0,
+        0,
+        1
+      ]
+    },
+    {
+      "name": "a small byte keeps its leading zeros",
+      "args": [
+        [
+          5
+        ]
+      ],
+      "expected": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        1
+      ]
+    },
+    {
+      "name": "MEET",
+      "args": [
+        [
+          77,
+          69,
+          69,
+          84
+        ]
+      ],
+      "expected": [
+        0,
+        1,
+        0,
+        0,
+        1,
+        1,
+        0,
+        1,
+        0,
+        1,
+        0,
+        0,
+        0,
+        1,
+        0,
+        1,
+        0,
+        1,
+        0,
+        0,
+        0,
+        1,
+        0,
+        1,
+        0,
+        1,
+        0,
+        1,
+        0,
+        1,
+        0,
+        0
+      ]
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 0,
+      "output": [
+        1,
+        0,
+        1,
+        1,
+        0,
+        0,
+        1,
+        0
+      ],
+      "why": "These are the right bits in the wrong order: the lowest bit came first. The reader will rebuild each byte from the top bit down, so write the top bit first."
+    },
+    {
+      "test": 2,
+      "output": [
+        1,
+        0,
+        1
+      ],
+      "why": "Python's bin() leaves off leading zeros, so 5 gave only three bits. Every byte must give exactly eight, or everything after it shifts."
+    }
+  ]
+}

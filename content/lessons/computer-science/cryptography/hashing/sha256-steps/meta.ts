@@ -1,0 +1,221 @@
+import type { GlossaryEntry, LangId, LessonMeta, LevelMeta, Reference } from "@/lib/lesson-types"
+
+const langs: LangId[] = ["python", "c", "rust", "go", "ts"]
+
+const glossary: Record<string, GlossaryEntry> = {
+  bit: { term: "Bit", definition: "One on/off switch, written 0 or 1. Eight bits make a byte." },
+  byte: { term: "Byte", definition: "Eight bits, so a number from 0 to 255. Text, files and keys are all rows of bytes." },
+  hex: { term: "Hex", definition: "Hexadecimal: a way to write a byte as exactly two characters, 0 to 9 and a to f. The byte 255 is ff." },
+  xor: { term: "XOR", definition: "Exclusive or, written ⊕ or ^. Compares two bits and gives 1 only if they differ." },
+  hash: { term: "Hash function", definition: "A fixed public recipe that turns any message into a short, fixed-size number. It has no key and no way back." },
+  digest: { term: "Digest", definition: "The output of a hash function. For SHA-256 it is 32 bytes (256 bits), usually shown as 64 hex digits." },
+  sha: { term: "SHA-256", definition: "Secure Hash Algorithm with a 256-bit output. It belongs to the SHA-2 family, defined in the US standard FIPS 180-4." },
+  avalanche: { term: "Avalanche effect", definition: "Changing one input bit changes about half of the output bits, in a way that looks random." },
+  preimage: { term: "Preimage", definition: "A message that hashes to a given digest. A good hash makes finding one as hard as guessing all 2^256 possibilities." },
+  collision: { term: "Collision", definition: "Two different messages with the same digest. They must exist, because there are more messages than digests, but a good hash makes them impossible to find." },
+  birthday: { term: "Birthday bound", definition: "A collision among n-bit digests shows up after about 2^(n/2) tries, not 2^n, in the same way that 23 people are enough for a shared birthday. For SHA-256 that is 2^128." },
+  padding: { term: "Padding", definition: "The bytes added after a message so its length is a multiple of 64: a byte 0x80, zeros, and the message length in bits." },
+  block: { term: "Block", definition: "The 64-byte (512-bit) piece SHA-256 mixes in at a time. A longer message is cut into blocks." },
+  word: { term: "Word", definition: "Four bytes treated as one 32-bit number. SHA-256 works on words, written as 8 hex digits." },
+  schedule: { term: "Message schedule", definition: "The 64 words made from one block: the 16 words of the block itself, then 48 more, each mixed from four earlier ones." },
+  rotr: { term: "Rotate right", definition: "Move every bit of a word n places right, with the bits that fall off the right end coming back on the left." },
+  sigma: { term: "Sigma functions", definition: "Four small mixing functions made from rotations, shifts and XOR. The small ones (σ) build the schedule, the big ones (Σ) are used in each round." },
+  ch: { term: "Ch (choose)", definition: "For each bit position, e decides: where e has a 1 take the bit from f, where it has a 0 take the bit from g." },
+  maj: { term: "Maj (majority)", definition: "For each bit position, the value that at least two of a, b and c share." },
+  round: { term: "Round", definition: "One pass of the same mixing step. SHA-256 runs 64 rounds on every block, each changing the eight working variables." },
+  variables: { term: "Working variables", definition: "The eight 32-bit words a to h that every round rewrites. They start as the running value and end as the block's result." },
+  chaining: { term: "Chaining value", definition: "The eight words that carry the state from one block to the next. The digest is the chaining value after the last block." },
+  md: { term: "Merkle-Damgård", definition: "The design where a message is padded, cut into blocks and fed one by one through a fixed compression function, each block starting from the last result." },
+  lenext: { term: "Length extension", definition: "Because the digest is the whole running value, anyone holding sha256(m) can carry on hashing and get sha256(m || padding || more) without knowing m." },
+  mac: { term: "MAC", definition: "Message authentication code: a tag made from a message and a secret key, so that only someone with the key can make or check it. HMAC is the usual one built from a hash." },
+  checksum: { term: "Checksum", definition: "A short number that catches accidental damage, such as CRC-32. It is easy to change on purpose, so it proves nothing about an attacker." },
+}
+
+const references: Reference[] = [
+  { title: "FIPS 180-4: Secure Hash Standard (SHS)", href: "https://nvlpubs.nist.gov/nistpubs/FIPS/NIST.FIPS.180-4.pdf", note: "The standard itself: padding in section 5.1, the schedule and the rounds in section 6.2, the constants in sections 4.2 and 5.3." },
+  { title: "NIST hash functions project page", href: "https://csrc.nist.gov/projects/hash-functions", note: "Which hashes are approved (SHA-2 in FIPS 180-4, SHA-3 in FIPS 202) and the history of SHA-1's retirement." },
+  { title: "The first collision for full SHA-1 (shattered.io)", href: "https://shattered.io/", note: "The 2017 collision: about nine quintillion SHA-1 computations, by CWI Amsterdam and Google." },
+  { title: "SHA-1 is a Shambles: the first chosen-prefix collision", href: "https://sha-mbles.github.io/", note: "Why a collision attack is a practical break, and its cost estimate." },
+  { title: "RFC 2104: HMAC", href: "https://www.rfc-editor.org/rfc/rfc2104", note: "The construction that fixes length extension: hash twice with the key mixed in before each." },
+]
+
+const levels: LevelMeta[] = [
+  {
+    id: "idea",
+    title: "The idea",
+    promise: "Explain what a hash is, what it can and cannot do, and why one changed letter gives a new fingerprint.",
+    minutes: 12,
+    learned: [
+      "A hash function turns any message, a letter or a whole film, into a fixed-size fingerprint called a digest.",
+      "It has no key and no way back: you cannot recover the message from its digest, and nobody can unlock it.",
+      "SHA-256 always gives 32 bytes, and the same message always gives the same digest.",
+      "Change one bit of the message and about half the digest bits change, which is the avalanche effect.",
+      "Hashing is not encryption. Encryption can be undone with a key, hashing cannot be undone at all.",
+    ],
+    review: [
+      {
+        id: "no-key",
+        question: "What is the main difference between hashing a file and encrypting it?",
+        options: ["Hashing is faster", "Hashing has no key and no way back; encryption uses a key and can be undone", "Hashing makes the file smaller but readable", "Encryption has a fixed output size"],
+        answer: 1,
+        why: "Encryption is a lock with a key, so the message can be recovered. A hash throws information away on purpose, so there is nothing to unlock.",
+      },
+      {
+        id: "fixed-size",
+        question: "You hash a one-letter message and a ten-gigabyte video with SHA-256. How big are the two digests?",
+        options: ["1 byte and 10 gigabytes", "Both 32 bytes", "Both the size of their input", "Both 64 bytes"],
+        answer: 1,
+        why: "SHA-256 always gives 256 bits, which is 32 bytes. Its 64 hex digits are just those 32 bytes written two characters each.",
+      },
+      {
+        id: "avalanche",
+        question: "Two messages differ in a single letter. About how many of the 256 digest bits differ?",
+        options: ["1", "About 8", "About 128, half of them", "None, the digests match"],
+        answer: 2,
+        why: "Every output bit behaves like a coin flip that depends on the whole message, so about half differ. That is the avalanche effect.",
+      },
+      {
+        id: "same-in-same-out",
+        question: "You hash the same text on two different computers, years apart. What do you get?",
+        options: ["Two different digests, because of a random salt", "The same digest, every time", "The same digest only on the same computer", "Digests that differ by one bit"],
+        answer: 1,
+        why: "A hash has no randomness and no key. The same bytes in always give the same digest out, which is what makes it useful as a fingerprint.",
+      },
+    ],
+  },
+  {
+    id: "how",
+    title: "How it works",
+    promise: "Follow the message abc through padding, the 64-word schedule and 64 rounds, with the real numbers.",
+    minutes: 14,
+    learned: [
+      "The message is padded to a multiple of 64 bytes: a byte 0x80, zeros, then its length in bits.",
+      "Each 64-byte block becomes 16 words, which are stretched to a schedule of 64 words using rotations, shifts and XOR.",
+      "Eight working variables are rewritten 64 times, using Ch, Maj, the big sigmas and a round constant from a prime's cube root.",
+      "After the rounds the result is added back onto the start values, and a longer message chains one block into the next.",
+    ],
+    review: [
+      {
+        id: "pad-length",
+        question: "How many bytes is the padded form of abc, and what is in its last byte?",
+        options: ["3 bytes, the letter c", "64 bytes, with 0x18 (24 bits) last", "64 bytes, with 0x03 last", "32 bytes, with 0x80 last"],
+        answer: 1,
+        why: "abc is 3 bytes, which is 24 bits, or 0x18. Padding adds 0x80, then zeros, then that length in the last 8 bytes, to make exactly one 64-byte block.",
+      },
+      {
+        id: "why-length",
+        question: "Why does padding end with the message length?",
+        options: ["So the hash is faster", "So that messages of different lengths always end in different final blocks", "To make the digest 32 bytes", "To hide the message"],
+        answer: 1,
+        why: "The last block always holds the length, so messages of different lengths never finish with the same block. The argument that collisions are hard to find relies on it. The 80 byte is what marks where the message stops.",
+      },
+      {
+        id: "only-a-e",
+        question: "In one round, how many of the eight variables get a brand new value?",
+        options: ["All eight", "Two: a and e", "One: a", "None, they only move"],
+        answer: 1,
+        why: "a gets T1 + T2 and e gets d + T1. The other six move one place along (b gets the old a, and so on).",
+      },
+      {
+        id: "add-back",
+        question: "Why does the compression add the working variables back onto the start values?",
+        options: ["To save memory", "Because the rounds alone could be run backwards; the addition destroys that", "To make the output 32 bytes", "To use the key"],
+        answer: 1,
+        why: "Every round on its own is reversible. Adding the start value back is the step that cannot be undone without knowing that start value, which is what makes the compression one-way.",
+      },
+    ],
+  },
+  {
+    id: "build",
+    title: "Build it",
+    promise: "Write SHA-256 yourself, one tested function at a time, and match the standard's digest of abc.",
+    minutes: 15,
+    learned: [
+      "You wrote rotate right, padding, the message schedule, one round, the compression of a block and the full hash.",
+      "You joined them into a SHA-256 that gives ba7816bf... for abc and matches the standard on the two-block test.",
+      "Everything is kept to 32 bits, and every word is read and written big-endian.",
+      "Your own SHA-256 is for learning. Use a library, which hashes a file in pieces without loading it.",
+    ],
+    review: [
+      {
+        id: "mask",
+        question: "Your schedule has words larger than 2^32. What is missing?",
+        options: ["A bigger table of constants", "Keeping 32 bits after each addition (>>> 0 or & 0xFFFFFFFF)", "More rounds", "Reading the bytes little-endian"],
+        answer: 1,
+        why: "Words are 32 bits wide, and the sums wrap around. Without the mask, bigger numbers leak into later rounds and every digest is wrong.",
+      },
+      {
+        id: "one-block-ok",
+        question: "Your hash is right for abc but wrong for a 56-byte message. What is the likely cause?",
+        options: ["The round constants", "Blocks are not chained: each one restarts from the start values", "The schedule", "The rotation"],
+        answer: 1,
+        why: "abc is one block, so a missing chain does not show. A 56-byte message needs a second block, which must start from the first block's result.",
+      },
+      {
+        id: "endian",
+        question: "The bytes 61 62 63 80 become which word?",
+        options: ["0x80636261", "0x61626380", "0x00000080", "0x61626300"],
+        answer: 1,
+        why: "SHA-256 reads the first byte as the biggest part of the word, so the bytes appear in the same order in the hex word.",
+      },
+      {
+        id: "ship",
+        question: "Your SHA-256 gives the standard's test digests. Why should you still use a library for real work?",
+        options: ["Test digests are not trusted", "A library is much faster, handles files in chunks and is reviewed", "Python cannot run SHA-256", "Libraries use a different algorithm"],
+        answer: 1,
+        why: "Correct output is the easy part. Libraries use the processor's SHA instructions, stream huge inputs, and have been reviewed and tested for years.",
+      },
+    ],
+  },
+  {
+    id: "expert",
+    title: "Use it and break it",
+    promise: "Hash files safely in real code, say when a hash is the wrong tool, and answer interview questions.",
+    minutes: 14,
+    learned: [
+      "Hash a file by feeding chunks into a library hash object, and compare digests in constant time.",
+      "A checksum catches accidents, a hash fingerprints, and only a MAC such as HMAC proves who made a message.",
+      "MD5 and SHA-1 have real collisions and should not be used for anything that needs trust.",
+      "sha256(secret || message) is broken by length extension: use HMAC. A plain fast hash is also wrong for passwords.",
+    ],
+    review: [
+      {
+        id: "secret-prefix",
+        question: "A server signs messages with sha256(secret + message). What can an attacker with one tag do?",
+        options: ["Recover the secret", "Add text to the message and compute a valid tag without the secret", "Nothing: the secret is hidden", "Break SHA-256"],
+        answer: 1,
+        why: "The tag is the whole running value, so the attacker carries on hashing from it (length extension). Use HMAC.",
+      },
+      {
+        id: "birthday",
+        question: "Roughly how many SHA-256 hashes before a random collision is likely?",
+        options: ["2^256", "2^128", "2^64", "2^32"],
+        answer: 1,
+        why: "The birthday bound halves the exponent: with 2^256 possible digests a collision is expected after about 2^128 tries, far beyond reach.",
+      },
+      {
+        id: "password",
+        question: "Why is plain SHA-256 a poor way to store passwords?",
+        options: ["It is not collision resistant", "It is far too fast, so an attacker can try billions of guesses per second", "The digest is too short", "It can be reversed"],
+        answer: 1,
+        why: "A hash that is quick for files is quick for guesses too. Passwords need salt and a deliberately slow, memory-hungry function.",
+      },
+      {
+        id: "compare",
+        question: "You check a downloaded file's hash against a published one. What is the safest way to compare?",
+        options: ["With == on the hex strings, it is fine either way", "With a constant-time comparison function", "Compare only the first 8 characters", "Hash the digest again"],
+        answer: 1,
+        why: "An ordinary comparison stops at the first difference and can leak how much matched. When the value is secret-adjacent, use the library's constant-time compare. It is a good habit even for public digests.",
+      },
+    ],
+  },
+]
+
+export const meta: LessonMeta = {
+  langs,
+  code: ["sha256", "filehash"],
+  exercises: ["rotr", "pad", "schedule", "round", "compress", "sha256"],
+  levels,
+  glossary,
+  references,
+}

@@ -196,6 +196,24 @@
 .sj-art { padding: clamp(1rem, 3vw, 2rem); background: var(--surface); border: 1px solid var(--line); border-radius: 16px; }
 .sj-art svg { display: block; width: 100%; height: auto; }
 .sj-grid-sec { border-top: 0; }
+
+/* Learning path: numbered parts, each a heading beside hairline rows of lessons. */
+.sj-path, .sj-steps { margin: 0; padding: 0; list-style: none; }
+.sj-part { display: grid; gap: 1rem 2.5rem; padding-block: 2rem; border-top: 1px solid var(--line); }
+.sj-part:first-child { border-top: 0; padding-top: 0; }
+@media (min-width: 900px) { .sj-part { grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr); } }
+.sj-part-n { color: var(--subj); font-size: 0.8125rem; font-weight: 600; }
+.sj-part-head h3 { margin-top: 0.25rem; font-size: 1.3125rem; font-weight: 620; line-height: 1.25; letter-spacing: -0.015em; }
+.sj-part-head h3 a:hover { color: var(--subj); }
+.sj-part-head p { margin-top: 0.5rem; max-width: 26rem; color: var(--ink-2); font-size: 0.9375rem; line-height: 1.55; }
+.sj-steps li + li { border-top: 1px solid var(--line); }
+.sj-step { display: grid; grid-template-columns: 1.75rem minmax(0, 1fr) auto; gap: 0.75rem; align-items: baseline; min-height: 2.75rem; padding: 0.65rem 0.5rem; border-radius: 8px; transition: background-color 0.2s; }
+.sj-step:hover { background: color-mix(in oklab, var(--subj) 10%, transparent); }
+.sj-step:focus-visible, .sj-part-head a:focus-visible { outline: 2px solid var(--subj); outline-offset: 2px; }
+.sj-step-n { color: var(--subj); font-weight: 600; text-align: right; }
+.sj-step-min { display: inline-flex; align-items: center; gap: 0.4rem; color: var(--ink-2); font-size: 0.8125rem; }
+.sj-step-min svg { color: var(--subj); }
+@media (prefers-reduced-motion: reduce) { .sj-step { transition: none; } }
 .sj-empty { color: var(--ink-2); font-size: 0.9375rem; }
 
 /* latest lessons */

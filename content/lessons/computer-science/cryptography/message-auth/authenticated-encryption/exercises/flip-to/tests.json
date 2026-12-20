@@ -1,0 +1,282 @@
+{
+  "title": "Change the amount without the key",
+  "entry": {
+    "ts": "flipTo",
+    "python": "flip_to"
+  },
+  "hints": [
+    "In counter mode the ciphertext is plaintext XOR keystream. If you XOR a ciphertext byte with some value, the plaintext byte is XORed with the same value.",
+    "To turn the plaintext byte p into q, XOR the ciphertext byte with p XOR q. The keystream cancels out, so you never need it.",
+    "For each position i of the text, do out[offset + i] ^= oldText[i] XOR newText[i]. In TypeScript use charCodeAt(i), in Python ord(). Leave every other byte alone."
+  ],
+  "tests": [
+    {
+      "name": "our payment: 100 becomes 900",
+      "args": [
+        [
+          105,
+          32,
+          77,
+          245,
+          255,
+          174,
+          210,
+          181,
+          140,
+          212,
+          217,
+          130,
+          196,
+          220,
+          6,
+          62
+        ],
+        4,
+        "100",
+        "900"
+      ],
+      "expected": [
+        105,
+        32,
+        77,
+        245,
+        247,
+        174,
+        210,
+        181,
+        140,
+        212,
+        217,
+        130,
+        196,
+        220,
+        6,
+        62
+      ]
+    },
+    {
+      "name": "our payment: 100 becomes 999",
+      "args": [
+        [
+          105,
+          32,
+          77,
+          245,
+          255,
+          174,
+          210,
+          181,
+          140,
+          212,
+          217,
+          130,
+          196,
+          220,
+          6,
+          62
+        ],
+        4,
+        "100",
+        "999"
+      ],
+      "expected": [
+        105,
+        32,
+        77,
+        245,
+        247,
+        167,
+        219,
+        181,
+        140,
+        212,
+        217,
+        130,
+        196,
+        220,
+        6,
+        62
+      ]
+    },
+    {
+      "name": "the name: ALICE becomes MALLO",
+      "args": [
+        [
+          105,
+          32,
+          77,
+          245,
+          255,
+          174,
+          210,
+          181,
+          140,
+          212,
+          217,
+          130,
+          196,
+          220,
+          6,
+          62
+        ],
+        11,
+        "ALICE",
+        "MALLO"
+      ],
+      "expected": [
+        105,
+        32,
+        77,
+        245,
+        255,
+        174,
+        210,
+        181,
+        140,
+        212,
+        217,
+        142,
+        201,
+        217,
+        9,
+        52
+      ]
+    },
+    {
+      "name": "an edit that changes nothing",
+      "args": [
+        [
+          105,
+          32,
+          77,
+          245,
+          255,
+          174,
+          210,
+          181,
+          140,
+          212,
+          217,
+          130,
+          196,
+          220,
+          6,
+          62
+        ],
+        4,
+        "100",
+        "100"
+      ],
+      "expected": [
+        105,
+        32,
+        77,
+        245,
+        255,
+        174,
+        210,
+        181,
+        140,
+        212,
+        217,
+        130,
+        196,
+        220,
+        6,
+        62
+      ]
+    },
+    {
+      "name": "a different ciphertext, two letters at position 2",
+      "args": [
+        [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        2,
+        "ab",
+        "cd"
+      ],
+      "expected": [
+        0,
+        1,
+        0,
+        5,
+        4,
+        5
+      ]
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 0,
+      "output": [
+        105,
+        32,
+        77,
+        245,
+        198,
+        158,
+        226,
+        181,
+        140,
+        212,
+        217,
+        130,
+        196,
+        220,
+        6,
+        62
+      ],
+      "why": "You XORed the ciphertext with the new text alone. The old text is still in the keystream, so you must XOR with old and new together: old XOR new."
+    },
+    {
+      "test": 0,
+      "output": [
+        105,
+        32,
+        77,
+        245,
+        8,
+        0,
+        0,
+        181,
+        140,
+        212,
+        217,
+        130,
+        196,
+        220,
+        6,
+        62
+      ],
+      "why": "You returned the XOR of old and new where the ciphertext bytes should be. That value must be XORed into the ciphertext, not put in place of it."
+    },
+    {
+      "test": 0,
+      "output": [
+        97,
+        32,
+        77,
+        245,
+        255,
+        174,
+        210,
+        181,
+        140,
+        212,
+        217,
+        130,
+        196,
+        220,
+        6,
+        62
+      ],
+      "why": "The edit landed at the start of the ciphertext. It has to start at offset, where the amount sits."
+    }
+  ]
+}

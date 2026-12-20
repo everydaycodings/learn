@@ -1,0 +1,570 @@
+import { Smooth } from "@/components/lesson/ecc/smooth"
+import { EccScrolly } from "@/components/lesson/ecc/scrolly"
+import { ClockAdd } from "@/components/lesson/ecc/clock"
+import { Hops, Exchange } from "@/components/lesson/ecc/hops"
+import { EccStepper } from "@/components/lesson/ecc/stepper"
+import { BreakIt } from "@/components/lesson/ecc/break-it"
+import { SizeBars } from "@/components/lesson/ecc/size-bars"
+import { ScrollyStep } from "@/components/lesson/scrolly"
+import { Predict } from "@/components/lesson/predict"
+import { CodeBlock } from "@/components/lesson/code-block"
+import { Callout } from "@/components/lesson/callout"
+import { Term } from "@/components/lesson/term"
+import { Check } from "@/components/lesson/check"
+import { Deeper } from "@/components/lesson/deeper"
+import { PullQuote } from "@/components/lesson/pull-quote"
+import { Level } from "@/components/lesson/level"
+import { Primer } from "@/components/lesson/primer"
+import { Exercise } from "@/components/lesson/exercise"
+import { ExplainBack } from "@/components/lesson/explain-back"
+import { Recap } from "@/components/lesson/recap"
+
+<Level id="idea">
+
+### A game on a curve
+
+Here is a small game. You will play it for a few minutes, and then you will see why it protects the data of millions of people.
+
+The board is a curve, a smooth line that wiggles across the page. A point on the page is two numbers: **x**, how far to the right, and **y**, how far up. The curve is every point whose two numbers fit one fixed equation. This one is y² = x³ − 3x + 3 (y² means y times y, and x³ means x times x times x), and you do not need to solve it. You only need to know that it is a <Term id="curve">curve of a certain family</Term> called *elliptic curves*, which has two handy properties: a straight line through two of its points nearly always meets it in exactly one more place, and it is a mirror image of itself across the horizontal axis. (The exceptions come up in a moment.)
+
+The game has one move, and it is called **adding two points**. Take any two points P and Q on the curve.
+
+1. Draw the straight line through P and Q.
+2. The line meets the curve in a third place. Call it R.
+3. Flip R over the horizontal axis, straight up or straight down to the other side. That new point is the answer, **P + Q**.
+
+That is the whole rule. Try it. Drag P and Q, or focus one and use the arrow keys, and watch the dashed line, the third crossing R and the sum.
+
+<Smooth />
+
+The sum is always on the curve again, so you can add it to something else. The curve is a closed world: points go in, a point comes out.
+
+The curve you just played on is a drawing. It uses the ordinary numbers, with every decimal. Real software never does this, because computers round decimals and the answers would drift. Level 2 swaps the smooth line for a scatter of dots on a clock, where every number is exact. The rule stays the same.
+
+### Two special moves
+
+What if P and Q are the same point? There is no second point to draw a line through. The answer is to use the line that just touches the curve at P and follows its direction, the <Term id="tangent">tangent</Term>. Press "Put Q on P" above. The line becomes the tangent, and P + P, the point doubled, comes out the same way as before.
+
+What if the line is straight up and down? A vertical line meets the curve at P and at its mirror image, and nowhere else. There is no third crossing. Press "Put Q under P". The game gives this a name: the <Term id="infinity">point at infinity</Term>. It is an extra point that lives off the page and works as **zero**. Add it to any point and nothing changes. A point plus its mirror image makes it.
+
+With a zero and a way to add, you can count. Pick one starting point **G**, the <Term id="generator">generator</Term>. Then G + G is 2G, 2G + G is 3G, and so on. Each one is a hop to a new place on the curve.
+
+### Hopping forward is easy, back is hard
+
+Here is the same game on a very small board, and it is the one we will keep for the whole lesson. The board is a scatter of 18 dots on a 17 by 17 grid, and the starting point is G = (5, 1). Each hop adds G again.
+
+The first hop is at G. The second is at 2G, the third at 3G. The 18 dots are all visited, in a jumbled order that looks like nothing, and one more hop reaches the point at infinity, the zero. Then it starts again.
+
+Look at how scrambled the trail is. 13G is at (16, 4). Nothing about the number 13 tells you that.
+
+Now two questions, and the difference between them is the whole idea.
+
+**Forward:** where is 13G? You can hop 13 times. But you can also be smart, and there is a shortcut. Add a point to itself, and you get the 2nd hop. Add that to itself, and you get the 4th, then the 8th, then the 16th. Each doubling doubles how far you have gone, so ten doublings reach hop 1,024. With a few extra additions you land on exactly any hop you like. A computer that wants a hop number as big as 2²⁵⁶ (2 multiplied by itself 256 times, a number with 78 digits) needs only about 256 doublings, not that many hops.
+
+**Back:** the point (16, 4) is where some hop landed. Which hop number was it? There is no shortcut like doubling. You can try hop 1, hop 2, hop 3 and so on until you land on it. On 18 dots that takes moments. On a curve with about 2²⁵⁶ dots it is a trail no computer could finish.
+
+<PullQuote>Hopping forward is a few hundred steps. Counting the hops back would take longer than the universe has existed.</PullQuote>
+
+That is a **one-way street**, and one-way streets are what locks are made of.
+
+### A private key is a number, a public key is a point
+
+Now give the two ends names.
+
+- Pick a secret whole number, say 7. This is your <Term id="privatekey">private key</Term>: how many hops you took. Nobody else is told it.
+- Hop the generator that many times. The place you land is your <Term id="publickey">public key</Term>. You can print it on a poster, because working back from a landing spot to a hop count is the hard direction.
+
+Slide the number of hops and watch where you land.
+
+<Hops />
+
+Together with a second person, the same one-way street becomes a way to agree on a secret in public. That is for level 2. The whole family is called <Term id="ecc">elliptic-curve cryptography</Term>, or ECC for short.
+
+If you have met <Term id="rsa">RSA</Term>, the other main public-key system, this does the same job: a public number, a private number and a one-way street between them. The difference is size. For the same strength, the curve key is 256 bits and the RSA key is 3,072. That is a twelfth, and it is why phones and web servers like curves.
+
+<Check
+  question="Which of these is the rule for adding two different points P and Q on the curve?"
+  options={[
+    "Add the x numbers, and add the y numbers",
+    "Draw the line through P and Q, find the third crossing with the curve, and flip it over the horizontal axis",
+    "Draw the line through P and Q and use the third crossing as it is",
+    "Go to the point halfway between them",
+  ]}
+  whys={[
+    "Adding coordinates would take a point off the curve most of the time. The game needs the answer to land on the curve again.",
+    null,
+    "The third crossing alone does not work as an answer. It is the flip that gives the arithmetic a zero and makes every point have a partner.",
+    "The midpoint is usually not on the curve.",
+  ]}
+  hints={["There are three steps: line, third crossing, and one more.", "What do you do to the third crossing before calling it the answer?"]}
+  answer={1}
+>
+  A line, its third crossing, then the flip over the axis. All three steps matter, and the flip is the one people forget.
+</Check>
+
+<Check
+  question="You have the point where 13 hops landed. Why can nobody easily find the number 13?"
+  options={[
+    "Because 13 is a secret number the curve hides",
+    "Because forward has a shortcut (doubling) but backward has none, so they would have to try hop counts one by one",
+    "Because the curve changes every hour",
+    "Because computers cannot count past 12",
+  ]}
+  whys={[
+    "Nothing is hidden by the curve itself. The equation and G are public.",
+    null,
+    "The curve is fixed, and everyone knows it. That is on purpose.",
+    "Computers count far past 12. The trouble is that the count needed is astronomically large on a real curve.",
+  ]}
+  hints={["What does doubling help with, forward or backward?"]}
+  answer={1}
+>
+  Hopping is quick, because doubling skips ahead. Going back has no such skip, and on a big curve there are too many hop counts to try.
+</Check>
+
+<ExplainBack
+  prompt="In your own words: how do you add two points on a curve, and what is the one-way street that keys are built on?"
+  points={[
+    "Draw a line through the two points, take its third crossing with the curve, and flip it over the horizontal axis.",
+    "Adding a point to itself uses the tangent, and a point plus its mirror image is the point at infinity, the zero.",
+    "Hopping G forward k times is quick, using doubling.",
+    "Finding k from where you landed is not quick. Private key is k, public key is the landing point.",
+  ]}
+>
+  Adding two points on an elliptic curve means drawing the line through them, finding its third meeting with the curve, and flipping that point over the horizontal axis. Add a point to itself with the tangent, and a point to its mirror image to get the point at infinity, which acts as zero. Starting at a fixed point G and adding it again and again makes a trail of hops. Doubling lets you reach a far hop in a few steps, but nothing lets you work back from a landing point to the hop count. So the hop count is the private key and the landing point is the public key.
+</ExplainBack>
+
+</Level>
+
+<Level id="how">
+
+Level 1 gave you the game. Now we play it with exact numbers. If you jumped here: adding two points means drawing the line through them, taking its third crossing with the curve and flipping that over the horizontal axis. A point added to itself uses the tangent, and a point plus its mirror image makes the point at infinity, which is zero.
+
+### Why the smooth curve is not used
+
+The smooth curve has two problems for a computer. Its numbers are decimals, which are rounded and so are never quite exact, and the numbers can grow without limit. Cryptography needs every number to be exact and to fit a fixed size. The fix is to put the arithmetic on a clock.
+
+<Primer id="modulo" />
+
+A clock with a <Term id="prime">prime</Term> number of hours, such as 17, is special. Every number from 1 to 16 has a partner, its <Term id="inverse">inverse</Term>, that multiplies with it to give 1. That is how you divide on a clock. On the clock of 17, the inverse of 2 is 9, because 2 × 9 = 18, and 18 is 1 on a clock of 17. So "divide by 2" means "multiply by 9". A set of numbers where you can add, subtract, multiply and divide and always stay inside the set is a <Term id="field">finite field</Term>.
+
+Now put the curve on the clock. Keep the same kind of equation, but let x and y be the numbers 0 to 16 and only ask that both sides leave the same remainder after dividing by 17. Our running curve is
+
+**y² = x³ + 2x + 2 (mod 17)**
+
+with G = (5, 1). Check G: y² is 1, and x³ + 2x + 2 is 125 + 10 + 2 = 137, which leaves 1 after dividing by 17 (17 × 8 = 136). The two sides match. The curve is no longer a line. It is **18 dots** on a 17 by 17 grid.
+
+You can still add the dots, with the same line-and-flip story, but the line now wraps round the clock like a ball rolling off the edge and coming back in at the other side. Nobody draws it. We get the answer from formulas, which come next. First, scroll through the five steps of the rule, on the smooth curve and then on the clock.
+
+<div className="l-wide">
+<EccScrolly>
+
+<ScrollyStep show="chord">
+
+Pick two points, P and Q. Draw the straight line through them and carry it on both ways. A curve like this one is shaped so that a line through two of its points, unless it is vertical, meets the curve exactly once more, counting a touch as two meetings. That third meeting is R.
+
+</ScrollyStep>
+
+<ScrollyStep show="reflect">
+
+Flip R over the horizontal axis and the new point is **P + Q**. Why flip? Because this makes the rule behave like adding numbers. The three points on one line (P, Q and R) are defined to add up to zero, so P + Q is the partner of R, which is its mirror image. Every point has a mirror partner, so every addition can be undone.
+
+</ScrollyStep>
+
+<ScrollyStep show="tangent">
+
+<Predict
+  answer="tangent"
+  hint="Think of the line you would get if Q slid onto P."
+  why="As Q slides towards P, the line through them turns until it just touches the curve at P. That limit is the tangent. It meets the curve at P twice and once more at R, and the rest of the rule is unchanged."
+  choices={[
+    { value: "horizontal", label: "A horizontal line" },
+    { value: "tangent", label: "The tangent at P" },
+    { value: "vertical", label: "A vertical line" },
+  ]}
+>
+When P and Q are the same point, which line do you draw to add P to itself?
+</Predict>
+
+Doubling a point is how you take big steps, so this case matters most.
+
+</ScrollyStep>
+
+<ScrollyStep show="mirror">
+
+If P and Q are mirror images, the line between them is vertical and meets the curve only at those two points. There is no R. The answer is defined to be the <Term id="infinity">point at infinity</Term>, the zero of this arithmetic. Adding zero to any point changes nothing, and a point plus its mirror image is zero, as 5 + (−5) = 0 for ordinary numbers.
+
+</ScrollyStep>
+
+<ScrollyStep show="clock">
+
+On the clock the curve is 18 dots. Mirror images are still partners: the mirror of (x, y) is (x, 17 − y), because y and 17 − y add to 17, which is 0 on the clock. The dashed line in the next figure is the mirror. The five hops G to 5G are joined, and notice how scrambled the trail is.
+
+<Predict
+  answer="9,1"
+  hint="Keep the x, and make the y add up with 16 to give 17."
+  why="5G is (9, 16). Its mirror keeps x = 9 and changes y to 17 − 16 = 1. So (9, 1) is the dot that, added to 5G, gives zero. It is also 14G, because 5G + 14G = 19G is the point at infinity."
+  choices={[
+    { value: "9,1", label: "(9, 1)", mono: true },
+    { value: "8,16", label: "(8, 16)", mono: true },
+    { value: "16,9", label: "(16, 9)", mono: true },
+  ]}
+>
+Which dot, added to 5G = (9, 16), gives the point at infinity?
+</Predict>
+
+</ScrollyStep>
+
+</EccScrolly>
+</div>
+
+### The formulas, in numbers you can check
+
+A computer does not draw lines. It uses three formulas, all on the clock of 17. To add P = (x₁, y₁) and Q = (x₂, y₂):
+
+1. Find the <Term id="slope">slope</Term> m of the line: rise over run. For two different points m = (y₂ − y₁) ÷ (x₂ − x₁). For a point added to itself, m comes from the tangent: m = (3 × x₁² + 2) ÷ (2 × y₁), where the 2 is the 2 in our equation.
+2. The new x is m² − x₁ − x₂.
+3. The new y is m × (x₁ − x₃) − y₁, which is the third crossing flipped over the axis.
+
+Every ÷ is a multiplication by an inverse, and every result is put back on the clock. Here is G + G, using the tangent. The top is 3 × 25 + 2 = 77, which is 9 on the clock. The bottom is 2 × 1 = 2, with inverse 9. So m = 9 × 9 = 81, and 81 leaves 13 after dividing by 17 (17 × 4 = 68). Then x = 13² − 5 − 5 = 159, and 159 leaves 6. And y = 13 × (5 − 6) − 1 = −14, which on the clock is 3. So 2G = (6, 3).
+
+<Deeper title="Where does the tangent slope come from?">
+
+The curve is y² = x³ + ax + b. Following a tiny step along it, the left side changes by 2y times the change in y, and the right side by (3x² + a) times the change in x. Those changes must match, so the change in y over the change in x, the slope, is (3x² + a) ÷ 2y. This is the standard "implicit derivative" from calculus, and the clock version uses the same formula, so you can take it on trust, as the check against all 19 × 19 sums on the tiny curve does.
+
+</Deeper>
+
+Now try it yourself. Pick any two of the 18 dots, with the lists or by pressing the dots, and read the working underneath.
+
+<ClockAdd />
+
+Pick the same dot twice for a doubling, and pick a dot and its mirror to see the vertical case. Notice that every sum is again one of the 18 dots, or the point at infinity. The set is closed.
+
+### Count the hops: the order
+
+Start at G and keep adding G. Where does it end? The tiny curve has 18 dots plus the point at infinity, which makes **19** points in all. The hops G, 2G, 3G, ..., 18G visit every one of the 18 dots, and one more hop gives 19G, the point at infinity. Then the cycle repeats. The number of hops to get back to zero, 19, is called the <Term id="order">order</Term> of G.
+
+Because 19 is prime, there is no smaller loop to get stuck in: every dot reaches every other. That is why the curve was chosen. Real curves are picked the same way, so that the order of G is a huge prime. The set of points with this addition is a <Term id="group">group</Term>.
+
+<Deeper title="Is 19 a coincidence? How many dots can a curve have?">
+
+A curve over a clock of p has between about p + 1 − 2√p and p + 1 + 2√p points (Hasse's bound). For p = 17 that range is 10 to 26, and 19 sits inside it. Which exact count you get depends on a and b. Brute force over all 17 values of b for a = 2 gives counts from 11 to 24, and b = 2 happens to give a prime. For P-256 the same trick, done with a clever algorithm, gives a group of prime order of about 2²⁵⁶.
+
+</Deeper>
+
+### Keys on the dots
+
+Now the keys. The <Term id="privatekey">private key</Term> is a number d from 1 to 18. The <Term id="publickey">public key</Term> is the dot d·G. Going from d to the dot is quick, and going from the dot back to d means finding which of 18 trails ended there. With 18 dots a person could look it up. With 2²⁵⁶ dots, nobody can. The name of the hard step is the <Term id="dlog">discrete logarithm problem</Term>.
+
+Two people can use this to agree on a secret while everyone watches. This is <Term id="ecdh">ECDH</Term>, *elliptic-curve Diffie–Hellman*, the elliptic-curve version of the key agreement in [Diffie–Hellman paint mixing](/learn/computer-science/cryptography/public-key/diffie-hellman).
+
+1. Alice picks a private number a and sends the point A = a·G. Bob picks b and sends B = b·G.
+2. Alice hops Bob's point a times and gets a·(b·G) = (ab)·G. Bob hops Alice's b times and gets b·(a·G) = (ab)·G.
+3. Both have the same point. A watcher saw only A and B. To get the shared point they would have to work back from A to a, which is the hard direction.
+
+Try it on the tiny curve. The defaults are the numbers the code uses later, Alice 5 and Bob 3.
+
+<Exchange />
+
+Alice sends (9, 16) and Bob sends (10, 6). They both land on (3, 16), which is 15G, since 5 × 3 = 15. Change the keys and the two lines still agree. That is the whole trick.
+
+<Check
+  question="On the clock of 17, what is the slope of the line through G = (5, 1) and 2G = (6, 3)?"
+  options={["2, because (3 − 1) ÷ (6 − 5) = 2 ÷ 1", "13", "5", "There is none"]}
+  whys={[
+    null,
+    "13 is the tangent slope at G, used to add G to itself. Here the two points are different, so use rise over run.",
+    "5 is the x of G. The slope is rise divided by run.",
+    "The slope exists: the run is 6 − 5 = 1, and the inverse of 1 is 1.",
+  ]}
+  hints={["Rise is y₂ − y₁. Run is x₂ − x₁."]}
+  answer={0}
+>
+  Rise 2 over run 1 is 2. Divide by 1 by multiplying by its inverse, 1. The new x is 2² − 5 − 6 = −7, which is 10 on the clock. The result is 3G = (10, 6).
+</Check>
+
+<Check
+  question="Alice's private key is 5 and Bob's is 3. What do they each compute?"
+  options={["8G, by adding the keys", "15G = (3, 16), by multiplying the keys, reached by two different routes", "2G, by subtracting", "Nothing the same"]}
+  whys={[
+    "Adding would need a sum of hops. The two people multiply instead: a hops of Bob's b hops.",
+    null,
+    "Subtracting does not match what happens. Each side hops the other's point.",
+    "They do compute the same point, and that is the point of the scheme.",
+  ]}
+  hints={["Alice hops Bob's point five times, and Bob's point is 3 hops of G."]}
+  answer={1}
+>
+  Five hops of three hops is 15 hops. Three hops of five hops is also 15. The order of multiplying cannot matter.
+</Check>
+
+<ExplainBack
+  prompt="Explain how two people agree on a secret point, using the tiny curve."
+  points={[
+    "Everyone knows the curve and G, and the clock is the prime 17.",
+    "Each person picks a secret number of hops and sends only the point where they land.",
+    "Each hops the other's point their own number of times and gets the same point, (ab)G.",
+    "A watcher has only the two landing points, and would have to find the hop counts, which is the hard direction.",
+  ]}
+>
+  Everyone knows the curve y² = x³ + 2x + 2 on a clock of 17 and the starting dot G = (5, 1). Alice picks a secret number, say 5, and sends the dot you reach after 5 hops, (9, 16). Bob picks 3 and sends (10, 6). Alice hops Bob's dot 5 times and Bob hops Alice's 3 times, and they both land on (3, 16), because 5 × 3 and 3 × 5 are the same 15 hops of G. A watcher saw the two landing dots but not the hop counts, and finding a hop count is the hard direction.
+</ExplainBack>
+
+</Level>
+
+<Level id="build">
+
+You know the rule and the numbers. (If you came straight here: points are added with a line-and-flip rule that becomes three formulas on a clock of 17, G = (5, 1) on the curve y² = x³ + 2x + 2, and 19 hops of G return to the point at infinity.) Six small exercises build everything. They run in this page in TypeScript or Python, and the tests use the numbers above. Each exercise gives you the functions before it, so you can start anywhere. Hints go from small to large.
+
+### Step by step
+
+Dividing on a clock is multiplying by an inverse. For a clock this small you can find it by trying every number.
+
+<Exercise data={props.exercises["inverse"]}>Find the number x on the clock of 17 with a × x = 1.</Exercise>
+
+The slope of the line through two points, with the special case of the tangent when they are the same point.
+
+<Exercise data={props.exercises["slope"]}>Return the slope of the line through two points, using the tangent if they are the same.</Exercise>
+
+Addition itself. Handle infinity first, then the mirror pair, then the formulas.
+
+<Exercise data={props.exercises["add-points"]}>Add two points, each [x, y] or null for the point at infinity.</Exercise>
+
+A point you are sent must be on the curve. This one is short, and it is the check that stops a whole class of attacks in level 4.
+
+<Exercise data={props.exercises["on-curve"]}>Return whether a point satisfies y² = x³ + 2x + 2 on the clock of 17.</Exercise>
+
+Now the multiplication, in about two steps per bit. 13 is 1101 in binary. Hopping 13 times would be 12 additions. Double-and-add does it with 4 doublings and 3 additions, and the first of those hits infinity, which costs nothing.
+
+<Predict
+  answer="b"
+  hint="Count the bits of 13, and then the 1 bits."
+  why="13 is 1101: four bits and three of them are 1. So there are 4 doublings and 3 additions. The first doubling is of the point at infinity and the first addition adds to infinity, so only the middle steps do real work. For a 256-bit key it is at most 256 doublings and 256 additions, never 2²⁵⁶ hops."
+  choices={[
+    { value: "a", label: "13 doublings" },
+    { value: "b", label: "4 doublings and 3 additions" },
+    { value: "c", label: "2 doublings and 11 additions" },
+  ]}
+>
+13·G in double-and-add: how many doublings and additions?
+</Predict>
+
+<Exercise data={props.exercises["multiply"]}>Compute k·G for k from 1 to 19 with double and add.</Exercise>
+
+Finally the attacker's side. The trail of hops is the only way back on this board, so the attacker walks it.
+
+<Exercise data={props.exercises["find-key"]}>Given the public point k·G, find k by adding G one hop at a time.</Exercise>
+
+That last function is the whole attack on the tiny curve: at most 17 additions. Note what you wrote: it is a loop that visits every dot. Make the curve 2²⁵⁶ points and the loop never ends.
+
+### See it run
+
+Below is the arithmetic from the exercises in one program. Pick a language and a private key and press play. Each bit of the key doubles the running total and sometimes adds G, and the dots show where the total is after every bit.
+
+<div className="l-wide">
+  <EccStepper listings={props.code.ecc} />
+</div>
+
+Every listing was run here and prints the same seven lines. They check 2G = (6, 3), 13G = (16, 4) and 19G = infinity, the keys (9, 16) and (10, 6) for Alice and Bob, and the shared point (3, 16). The same numbers come from `lib/ecc.ts`, which the page's figures use, and that library is checked against a published P-256 test vector (RFC 5903) as well as all 19 × 19 sums on the tiny curve.
+
+### The full listing
+
+<div className="l-wide">
+  <CodeBlock listings={props.code.ecc} checkedLabel="Run here: prints 2G, 13G, 19G and the shared point" />
+</div>
+
+<Callout kind="pitfall" title="Where first implementations go wrong">
+  Most bugs are in the special cases. A point added to its own mirror image has no slope, and the code must return infinity before it tries to divide. A point added to itself needs the tangent slope, not rise over run. The point at infinity must pass through add unchanged, both ways round. In TypeScript, % keeps the minus sign, so add the clock size before taking the remainder again. And the loop that finds an inverse is fine for 17 but far too slow for real primes: they use the extended Euclidean algorithm, which finds an inverse in a few hundred steps.
+</Callout>
+
+<Check
+  question="Your add function works until it meets G and 18G (the mirror pair), where it crashes. What is missing?"
+  options={[
+    "A check for the vertical line: when the x numbers match and the y numbers add to 0 on the clock, return infinity before dividing",
+    "A bigger prime",
+    "A square root",
+    "A faster loop",
+  ]}
+  whys={[
+    null,
+    "The prime is not the problem. The line between G and 18G is vertical, whatever the clock.",
+    "Adding two points never needs a square root.",
+    "The crash is a division by zero, not a slow loop.",
+  ]}
+  hints={["What is the run between two points with the same x?", "What should a vertical line give?"]}
+  answer={0}
+>
+  The run is 0, and 0 has no inverse. A vertical line has no third crossing, so the sum is the point at infinity and the function must say so first.
+</Check>
+
+<Callout kind="security" title="Do not ship your own curve code">
+  You have a working elliptic-curve library. That is the point of this level, and the reason to put it away. Its running time depends on the bits of the secret key, so an attacker timing it can learn the key. It trusts every point it is given. It uses slow arithmetic, and its curve has 19 points. Real code uses a tested library and a standard curve, which the next level shows.
+</Callout>
+
+</Level>
+
+<Level id="expert">
+
+This level stands alone. A quick refresher if you came straight here: an elliptic curve, over a clock of a prime p, is a set of points (x, y) with y² = x³ + ax + b on the clock. Points can be added with a line-and-flip rule, and the order of G is how many hops of G return to the point at infinity. A private key is a number d, a public key is the point d·G, and ECDH (elliptic-curve Diffie–Hellman) is two people hopping each other's public point to get the same point.
+
+### The curves people really use
+
+Real curves have the same shape as the tiny one, with much bigger numbers. Each is a fixed, public choice of the prime p, the curve numbers, G and its order, so nobody picks their own.
+
+- <Term id="p256">**P-256**</Term> (also called secp256r1 and prime256v1) is the curve of NIST (the US National Institute of Standards and Technology), y² = x³ − 3x + b over the prime p = 2²⁵⁶ − 2²²⁴ + 2¹⁹² + 2⁹⁶ − 1. G has a 256-bit prime order. TLS 1.3 (Transport Layer Security, the protocol behind HTTPS) defines it as a key-agreement group.
+- <Term id="curve25519">**Curve25519**</Term> works over the prime 2²⁵⁵ − 19 and is written in another form, a Montgomery curve, so that a whole key agreement needs only the x coordinate. Its key agreement is called X25519, and TLS 1.3 defines it as well. It was designed so the safe way to code it is also the easy way.
+- <Term id="secp256k1">**secp256k1**</Term> is y² = x³ + 7 over a 256-bit prime. Bitcoin uses it.
+
+Which one to use is usually not your choice. A protocol or a platform names the curve, and your job is to call the library with that name and not invent parameters.
+
+### Keys a twelfth of the size
+
+The reason people moved from RSA to curves is key size. The best known attack on a curve is the hopping of level 2, made cleverer: it needs about the square root of the number of points. A curve with 2²⁵⁶ points then costs about 2¹²⁸ steps (2 multiplied by itself 128 times, about 3 followed by 38 zeros), and RSA needs a modulus of 3,072 bits to cost the same. NIST's comparison table puts it this way.
+
+<SizeBars />
+
+At 128-bit strength, a 256-bit curve key matches a 3,072-bit RSA key. That is 256 ÷ 3,072, a twelfth, and the gap widens with strength: at 256 bits the RSA side is 15,360 bits and the curve side 512. Smaller keys mean smaller certificates, faster handshakes and less battery.
+
+### Key agreement in real code
+
+Here is ECDH on P-256 in five languages, with libraries and not our own code. To let you check the answer, both private keys are the ones from RFC 5903, the standard that publishes P-256 test values. Real code uses a random private key and never a number in the source. The shared secret printed by every listing is `d6840f6b42f6edafd13116e0e12565202fef8e9ece7dce03812464d04b9442de`, which is the value in the RFC.
+
+<div className="l-wide">
+  <CodeBlock listings={props.code.ecdh} checkedLabel="Run here: both sides agree, and an off-curve point is rejected" />
+</div>
+
+Whichever language you pick, the steps are the same.
+
+1. **Make the keys.** The private key is a number. The library hops G that many times for the public point. A public key travels as 65 bytes: a 04 marker, then x and y as 32 bytes each.
+2. **Agree.** Each side combines its own private key with the other side's public point. The result is the x coordinate of the shared point, 32 bytes, and both sides get the same one.
+3. **Validate.** The last lines change one bit of a public key and try to load it. The library refuses, because the point is not on the curve.
+
+<Callout kind="security" title="Never use the shared point as a key">
+  The 32 bytes ECDH returns are the x coordinate of a point. They are not random bytes, and they are the same every time for the same two keys. Pass them through a <Term id="kdf">key derivation function</Term> (see [key derivation](/learn/computer-science/cryptography/keys/key-derivation)), with the two public keys and the protocol name mixed in, and use the output as the key. Use fresh, temporary keys for every session (so-called ephemeral keys), so that stealing a key later cannot unlock old traffic.
+</Callout>
+
+### Validate every point you receive
+
+Look back at the add formulas of level 2. The constant b of the curve never appears. The slope uses a, and the new x and y use only the old ones. So a program that adds points will happily add points that are not on its curve. They are on a different curve, one with another b, and the formulas work there too.
+
+This is the **<Term id="invalidcurve">invalid-curve attack</Term>**. Suppose a server takes a public point from a client, multiplies it by its long-lived private key d, and uses the answer. An attacker sends a point on another curve that has a small order r, which means r hops come back to zero. The server's answer d·Q then depends only on d mod r. The attacker learns a small piece of d, then repeats it with other curves and other small orders and joins the pieces with the Chinese remainder theorem. A handful of points reveal the whole key. The one-way street is never broken: the attacker only reads the key out through the server.
+
+The defence is checking, and the standard lists exactly what. NIST SP 800-56A section 5.6.2.3.3 says a public key must pass these four tests:
+
+1. It is not the point at infinity.
+2. Its x and y are numbers in the right range, 0 to p − 1.
+3. It satisfies the curve equation. This is the check from your exercise.
+4. Its order is the right one: n times the point is infinity. (For curves whose group order is prime, as P-256's, the third check already guarantees this.)
+
+Curve25519 handles it differently: any 32 bytes are a valid input to X25519, the library multiplies the same way in every case, and the curve is built so that a point on its twisted twin is harmless. You still should reject an all-zero result, as RFC 7748 advises.
+
+<Callout kind="security" title="Let the library validate, and test that it does">
+  Load public keys through the library's own parser, never by building a point from raw numbers. The last lines of the ECDH listing above show it rejecting a point with one flipped bit. A server that returns anything computed from an unchecked point is the vulnerable case.
+</Callout>
+
+### Constant time
+
+Your double-and-add does extra work on a 1 bit and not on a 0 bit. Over a network, or from another program on the same computer, the difference in time can be measured, and enough measurements give the key away. Real libraries run the same steps whatever the bits are. One way is the <Term id="ladder">Montgomery ladder</Term>: for every bit, it does exactly one addition and one doubling, and only the roles of two registers change. `lib/ecc.ts` has a version, and it gives the same results as double-and-add for every k up to 40 on the tiny curve and for the P-256 key of the RFC. RFC 7748 describes the same ladder for X25519. The library also has to avoid branching on, and indexing memory by, secret bits, which a short ladder written in a high-level language does not do for you. This is another reason not to ship your own.
+
+<Callout kind="note" title="Deterministic and random numbers">
+  Elliptic-curve signatures need a fresh random number for every signature, and reusing one gives the private key away. That is a separate lesson: [digital signatures](/learn/computer-science/cryptography/signatures/digital-signatures).
+</Callout>
+
+### The quantum clock
+
+Everything on this page rests on the hard direction: from where you landed to how many hops. A large enough <Term id="quantum">quantum computer</Term> running Shor's algorithm can do that, for elliptic curves as it can for RSA. Such machines do not exist today, but recordings of encrypted traffic can be stored now and read later. NIST's plan, in IR 8547, is to deprecate this kind of public-key cryptography after 2030 and disallow it after 2035. Longer curve keys do not help much, because the quantum attack needs only a small amount of extra work as keys grow. The replacement is a different kind of hard problem, noisy lattice equations, which [post-quantum keys from noisy equations](/learn/computer-science/cryptography/post-quantum/lattice-keys) explains.
+
+### Try to break it
+
+Two ways in. The first is the honest attack: find the private key from the public point by hopping. On 19 points it is instant, and the table shows how the work grows with the size of the group. The second is the invalid-curve attack on a server that never checks, and the same server with the check switched on.
+
+<BreakIt />
+
+Try these in order. First slide the secret key and watch the count: the attacker needs d − 1 additions, which is never more than 17. Then read the table. At 64 bits of group size the best attack needs about 2³² hops, a few seconds at a billion per second. At 128 bits it needs 2⁶⁴, hundreds of years. At 256 bits it needs 2¹²⁸ hops, about 10²² years. Now switch to the second attack. Press "Send point" three times with the check off, and the three answers reveal the key modulo 3, 4 and 5, which together give the whole key (any number below 60 is fixed by them). Switch the check on and repeat. The server refuses each point, because none is on its curve, and the attacker learns nothing.
+
+### Interview questions
+
+Questions people really get asked, each with a short answer to compare yours against. Try answering out loud first, then open it.
+
+<Deeper title="Explain elliptic-curve cryptography in a minute.">
+
+An elliptic curve over a finite field is a set of points with a rule for adding two points, found by drawing a line and flipping a crossing, written as formulas on a clock. Take a fixed starting point G. A private key is a whole number d, and the public key is d·G, found fast by double-and-add. Going back from d·G to d is the discrete logarithm problem, and no known method beats about the square root of the group size. That is why a 256-bit curve gives about 128 bits of strength.
+
+</Deeper>
+
+<Deeper title="Why are elliptic-curve keys so much smaller than RSA keys?">
+
+Factoring, which breaks RSA, has clever sub-exponential methods that use the structure of numbers, so RSA moduli have to be large. For well-chosen curves, only generic methods are known, which cost about the square root of the group size. So a 256-bit group gives 128 bits of strength, and RSA needs 3,072 bits for the same. NIST SP 800-57 lists 3072 against 256 to 383 bits at 128-bit strength.
+
+</Deeper>
+
+<Deeper title="How does ECDH work, and what does an eavesdropper see?">
+
+Each side picks a private number and sends d·G. Each multiplies the other's point by its own private number, and both reach (ab)·G. The eavesdropper sees G, a·G and b·G and would have to solve the discrete logarithm to get a or b. Plain ECDH does not authenticate anyone, so an active attacker can sit in the middle, which is why it is paired with signatures or certificates. The x coordinate goes through a KDF to make keys.
+
+</Deeper>
+
+<Deeper title="What is double-and-add, and what does it cost?">
+
+To compute k·P, scan the bits of k from the top. Double the running total for every bit, and add P when the bit is 1. That is about one doubling per bit and one addition per 1 bit, so a 256-bit k takes at most 256 doublings and 256 additions, instead of 2²⁵⁶ additions. The naive version leaks the bits of k through timing, so real libraries use a constant-time form such as the Montgomery ladder.
+
+</Deeper>
+
+<Deeper title="What is the point at infinity, and why do we need it?">
+
+It is the zero of the group. Without it, a point plus its mirror image would have no answer, because the line between them is vertical and meets the curve nowhere else. With it, every point has an opposite, adding zero changes nothing, and n·G = ∞ defines the order of G. In code it is a special value (null, None, or a flag), and the add function must test for it before dividing.
+
+</Deeper>
+
+<Deeper title="What is an invalid-curve attack and how do you stop it?">
+
+The addition formulas never use the curve constant b. A server that multiplies any point it receives by its private key can be fed points of small order from other curves, and each answer leaks the key modulo that small order. After a few such points the attacker puts the pieces together. Stop it by validating every received point: not infinity, coordinates in range, the curve equation holds, and the order is right. Or use a design such as X25519 that is safe for any input.
+
+</Deeper>
+
+<Deeper title="How do P-256, Curve25519 and secp256k1 differ, and which should you pick?">
+
+All three work with numbers of about 256 bits and give about 128 bits of strength. P-256 and secp256k1 have a prime number of points. Curve25519 has 8 times a prime, and its key agreement is designed so that the extra 8 does no harm. P-256 is the NIST curve and is required wherever standards-based government or compliance rules apply. Curve25519 (X25519 for key agreement) is a Montgomery curve built to be quick and hard to implement wrongly. secp256k1 is a Koblitz curve (a = 0) used by Bitcoin. Pick whatever your protocol names, and prefer X25519 where you have the choice.
+
+</Deeper>
+
+<Deeper title="Are elliptic curves safe against quantum computers?">
+
+No. Shor's algorithm solves the discrete logarithm problem on a quantum computer in polynomial time, so a large enough machine recovers private keys from public ones, for curves and for RSA. Such machines do not exist yet, but data recorded today could be read later. NIST plans to deprecate these schemes after 2030 and disallow them after 2035 (NIST IR 8547), and the replacements are lattice-based schemes such as ML-KEM and ML-DSA.
+
+</Deeper>
+
+<Recap title="Elliptic curves on one page">
+
+#### The idea
+
+- To add two points on the curve: draw the line through them, take its third crossing with the curve, and flip it over the horizontal axis.
+- A point added to itself uses the tangent. A point plus its mirror image is the point at infinity, the zero.
+- Hopping G forward k times is quick, using double-and-add. Counting the hops back is the discrete logarithm problem, and it is hard.
+- Private key: a number d. Public key: the point d·G.
+
+#### On a clock
+
+- The smooth curve is a picture. Real curves live on a clock of a prime p, so they are dots and every number is exact.
+- Slope = (y₂ − y₁) ÷ (x₂ − x₁), or (3x₁² + a) ÷ 2y₁ for a point added to itself. Dividing is multiplying by the modular inverse.
+- x₃ = m² − x₁ − x₂. y₃ = m(x₁ − x₃) − y₁.
+- Tiny curve: y² = x³ + 2x + 2 mod 17, G = (5, 1), order 19. 2G = (6, 3), 13G = (16, 4), 19G = infinity.
+- ECDH: Alice 5, Bob 3 send (9, 16) and (10, 6) and both reach 15G = (3, 16).
+
+#### In real code
+
+- Use a library and a standard curve: P-256 or X25519. Never your own parameters or code.
+- Validate every received public point: not infinity, in range, on the curve, correct order.
+- Run the shared x coordinate through a KDF. Use ephemeral keys.
+- Constant-time multiplication, such as the Montgomery ladder.
+- 256-bit curve against 3072-bit RSA for the same 128-bit strength. Both fall to a large quantum computer, and NIST plans to retire them after 2030 to 2035.
+
+</Recap>
+
+</Level>
+
+## What's next
+
+You can now agree on a key with someone's public point. The next lesson, [hybrid encryption](/learn/computer-science/cryptography/public-key/hybrid-encryption), uses that to lock a whole file for them. Curves are also the base for signatures: [digital signatures](/learn/computer-science/cryptography/signatures/digital-signatures) shows how a private key proves who wrote a message, with ECDSA and Ed25519. For what replaces curves once quantum computers arrive, read [post-quantum keys from noisy equations](/learn/computer-science/cryptography/post-quantum/lattice-keys). And [key derivation](/learn/computer-science/cryptography/keys/key-derivation) is what to do with the shared point.
+
+One challenge before you go. On the tiny curve, take an Alice key of 7 and a Bob key of 12. Before you run it, work out which point they will share, and why it is the same whichever of them multiplies. Then check with your `multiply` function. If you said 84 hops, and 84 on a group of 19 means 8, you understood the lesson.

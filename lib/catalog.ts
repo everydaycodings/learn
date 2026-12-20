@@ -8,7 +8,7 @@ export type Lesson = {
   added: string // ISO date
   langs: string[]
 }
-export type Subtopic = { slug: string; title: string; lessons: Lesson[] }
+export type Subtopic = { slug: string; title: string; blurb?: string; lessons: Lesson[] } // blurb: why this part comes here, shown on the topic's learning path
 export type Topic = { slug: string; title: string; blurb: string; subtopics: Subtopic[] }
 export type Subject = {
   slug: string
@@ -43,26 +43,123 @@ export const subjects: Subject[] = [
         blurb: "How secrets survive a hostile network.",
         subtopics: [
           {
-            slug: "symmetric",
-            title: "Symmetric ciphers",
+            slug: "foundations",
+            title: "Foundations",
+            blurb: "What a secret message is, the old ways to make one, and the words the rest of the course uses.",
             lessons: [
-              L("aes-rounds", "How AES rounds work", "How a message is locked with a key, from bytes and XOR up to a working AES you write yourself.", 55, "2026-12-10", ["python", "c", "rust", "go", "ts"]),
-              L("block-modes", "ECB, CBC, CTR, GCM", "Electronic codebook, cipher block chaining, counter and Galois/counter mode: why a penguin leaks through the first, and how the others fix it.", 18, "2026-12-02", ["python", "c", "rust", "go", "ts"]),
-              L("chacha20", "ChaCha20 in a nutshell", "Quarter-rounds, counters and why phones love it.", 12, "2026-11-21"),
+              L("encode-hash-encrypt", "Encoding, hashing and encryption are different", "Three things that all turn text into gibberish, and only one that keeps a secret. Learn to tell them apart, and what each is for.", 50, "2026-12-19", ["python", "c", "rust", "go", "ts"]),
+              L("classical-ciphers", "Classical ciphers and how to crack them", "Caesar, substitution and Vigenère: lock a message the old way, then break it by counting letters.", 50, "2026-12-19", ["python", "c", "rust", "go", "ts"]),
+              L("one-time-pad", "The one-time pad: a perfect cipher nobody uses", "The only cipher that can never be broken, why it is proven safe, and what happens when its key is used twice.", 50, "2026-12-19", ["python", "c", "rust", "go", "ts"]),
             ],
           },
           {
-            slug: "public-key",
-            title: "Public-key crypto",
+            slug: "symmetric",
+            title: "Symmetric ciphers",
+            blurb: "One shared key locks and unlocks. The workhorse that protects nearly all data.",
             lessons: [
-              L("rsa-by-hand", "RSA by hand with tiny primes", "Pick p and q, find e and d, encrypt a word on paper.", 16, "2026-11-30", ["python", "java", "ts"]),
-              L("diffie-hellman", "Diffie–Hellman paint mixing", "Agree on a secret while everyone watches.", 10, "2026-12-14"),
+              L("aes-rounds", "How AES rounds work", "How a message is locked with a key, from bytes and XOR up to a working AES you write yourself.", 55, "2026-12-10", ["python", "c", "rust", "go", "ts"]),
+              L("block-modes", "ECB, CBC, CTR, GCM", "Electronic codebook, cipher block chaining, counter and Galois/counter mode: why a penguin leaks through the first, and how the others fix it.", 18, "2026-12-02", ["python", "c", "rust", "go", "ts"]),
+              L("chacha20", "ChaCha20 in a nutshell", "A cipher made of only add, rotate and XOR: how quarter-rounds turn a key and a counter into a stream that hides your message.", 55, "2026-12-19", ["python", "c", "rust", "go", "ts"]),
             ],
           },
           {
             slug: "hashing",
             title: "Hashing",
-            lessons: [L("sha256-steps", "SHA-256 step by step", "Padding, message schedule and 64 rounds of mixing.", 20, "2026-11-12", ["python", "c", "go"])],
+            blurb: "Fingerprints for data: how they are made, and how to store passwords with them.",
+            lessons: [
+              L("sha256-steps", "SHA-256 step by step", "How any file becomes one 32-byte fingerprint: padding, the message schedule and 64 rounds of mixing.", 55, "2026-12-19", ["python", "c", "rust", "go", "ts"]),
+              L("salting", "Salt, pepper and rainbow tables", "Why two people with the same password must not have the same hash, and how one random value per user ruins an attacker's shortcuts.", 55, "2026-12-19", ["python", "c", "rust", "go", "ts"]),
+              L("password-hashing", "Storing passwords safely", "Why a fast hash is the wrong tool for passwords, and how bcrypt, scrypt and Argon2 make every guess expensive.", 56, "2026-12-19", ["python", "c", "rust", "go", "ts"]),
+              L("sha3-sponge", "SHA-3 and the sponge", "A hash built in a completely different way: soak the message up, squeeze the fingerprint out.", 50, "2026-12-19", ["python", "c", "rust", "go", "ts"]),
+              L("merkle-trees", "Merkle trees: prove one piece of a million", "How a tree of hashes lets you check one file, one block or one transaction with only a handful of fingerprints.", 50, "2026-12-19", ["python", "c", "rust", "go", "ts"]),
+            ],
+          },
+          {
+            slug: "message-auth",
+            title: "Message authentication",
+            blurb: "Prove that a message was not changed. Built from the hashes you just met, then joined with encryption.",
+            lessons: [
+              L("hmac", "HMAC: proof that a message is untouched", "Hash-based message authentication codes: how a shared key turns a hash into a seal that nobody else can forge.", 54, "2026-12-19", ["python", "c", "rust", "go", "ts"]),
+              L("authenticated-encryption", "Authenticated encryption: secret and untampered", "Why encryption alone lets an attacker edit your message, and how AEAD (authenticated encryption with associated data) stops it.", 55, "2026-12-19", ["python", "c", "rust", "go", "ts"]),
+            ],
+          },
+          {
+            slug: "keys",
+            title: "Keys and randomness",
+            blurb: "Every lock so far needed a key. Where good keys come from, how one becomes many, and how to look after them.",
+            lessons: [
+              L("secure-random", "Random numbers an attacker cannot guess", "Why an ordinary random function gives your keys away, and how a secure generator is seeded, stretched and used.", 50, "2026-12-19", ["python", "c", "rust", "go", "ts"]),
+              L("key-derivation", "Key derivation: one secret, many keys", "How HKDF, a key derivation function built from HMAC, turns one raw shared secret into separate, safe keys.", 54, "2026-12-19", ["python", "c", "rust", "go", "ts"]),
+              L("key-management", "Looking after keys: storage, wrapping and rotation", "Where keys live, how envelope encryption works, and how to replace a key without locking yourself out.", 50, "2026-12-19", ["python", "c", "rust", "go", "ts"]),
+            ],
+          },
+          {
+            slug: "public-key",
+            title: "Public-key crypto",
+            blurb: "How two people who have never met can share a secret in public.",
+            lessons: [
+              L("rsa-by-hand", "RSA by hand with tiny primes", "Pick two primes, make a public and a private key, and encrypt a word on paper. Then see what real RSA adds.", 55, "2026-12-19", ["python", "c", "rust", "go", "ts"]),
+              L("diffie-hellman", "Diffie–Hellman paint mixing", "How two strangers agree on a secret while everyone watches: paint, then powers on a clock, then X25519, the man in the middle and the quantum-safe hybrid.", 56, "2026-12-19", ["python", "c", "rust", "go", "ts"]),
+              L("elliptic-curves", "Elliptic curves: adding points", "How bouncing between points on a curve gives the same one-way street as RSA, with keys a twelfth of the size.", 55, "2026-12-19", ["python", "c", "rust", "go", "ts"]),
+              L("hybrid-encryption", "Hybrid encryption: lock a file for someone", "How to encrypt a large file to a public key: wrap a fresh symmetric key, as HPKE (hybrid public key encryption) does.", 50, "2026-12-19", ["python", "c", "rust", "go", "ts"]),
+            ],
+          },
+          {
+            slug: "signatures",
+            title: "Digital signatures",
+            blurb: "Prove who wrote something, to everyone, and know whose key you are looking at.",
+            lessons: [
+              L("digital-signatures", "How a digital signature works", "Sign with a private key, check with a public one: from the idea to Schnorr, ECDSA and Ed25519, and the one reused number that gives the key away.", 54, "2026-12-19", ["python", "c", "rust", "go", "ts"]),
+              L("certificates", "Certificates and the chain of trust", "How your browser knows a public key really belongs to your bank: certificates, authorities and the checks that link them.", 50, "2026-12-19", ["python", "c", "rust", "go", "ts"]),
+            ],
+          },
+          {
+            slug: "protocols",
+            title: "Crypto in real systems",
+            blurb: "Everything so far, put together in tools you use every day.",
+            lessons: [
+              L("tokens-and-jwt", "Signed tokens and JWT", "What is inside a JSON Web Token, how a server checks it, and the classic mistakes that let anyone log in as admin.", 50, "2026-12-19", ["python", "c", "rust", "go", "ts"]),
+              L("passkeys", "Passkeys: logging in without a password", "How your phone proves it is you by signing a challenge, and why a fake website gets nothing.", 50, "2026-12-19", ["python", "c", "rust", "go", "ts"]),
+              L("double-ratchet", "How Signal keeps chats private", "The double ratchet: a new key for every message, so a stolen phone does not open the past.", 50, "2026-12-19", ["python", "c", "rust", "go", "ts"]),
+            ],
+          },
+          {
+            slug: "attacks",
+            title: "How crypto breaks",
+            blurb: "How sound maths still fails in real code, and how to write code that does not.",
+            lessons: [
+              L("padding-oracle", "The padding oracle: decrypting by asking", "How a server that only says \"bad padding\" gives away a whole message, one byte at a time.", 50, "2026-12-19", ["python", "c", "rust", "go", "ts"]),
+              L("timing-attacks", "Timing attacks: secrets leak through the clock", "How the time a comparison takes reveals a secret, and how constant-time code closes the gap.", 50, "2026-12-19", ["python", "c", "rust", "go", "ts"]),
+            ],
+          },
+          {
+            slug: "post-quantum",
+            title: "Post-quantum crypto",
+            blurb: "What a quantum computer would break, and what replaces it.",
+            lessons: [
+              L("lattice-keys", "Post-quantum keys from noisy equations", "Why a quantum computer breaks RSA and elliptic curves, and how small random errors make the replacement, ML-KEM (a lattice-based way to share a key).", 53, "2026-12-19", ["python", "c", "rust", "go", "ts"]),
+              L("hash-signatures", "Signatures made only of hashes", "Lamport's one-time signature and the trees that grew from it into SLH-DSA, a standard built to survive quantum computers.", 50, "2026-12-19", ["python", "c", "rust", "go", "ts"]),
+            ],
+          },
+          {
+            slug: "hidden",
+            title: "Hidden messages",
+            blurb: "A different goal: hiding that there is a message at all, and finding the ones that are hidden.",
+            lessons: [
+              L("steganography", "Steganography: hiding that there is a message", "Encryption hides what you say. Steganography hides that you said anything: tuck a secret into the pixels of a photo and get it back.", 54, "2026-12-20", ["python", "c", "rust", "go", "ts"]),
+              L("steganalysis", "Finding hidden messages", "Steganalysis: how statistics betray a secret that the eye cannot see, and why almost nothing is hidden perfectly.", 50, "2026-12-20", ["python", "c", "rust", "go", "ts"]),
+              L("watermarks", "Digital watermarks and fingerprints", "Marks meant to survive copying: how a photo, a film or AI-made content can carry proof of where it came from, and how marks get removed.", 50, "2026-12-20", ["python", "c", "rust", "go", "ts"]),
+            ],
+          },
+          {
+            slug: "advanced",
+            title: "Advanced ideas",
+            blurb: "Things that sound impossible: splitting a secret, proving without showing, computing on locked data.",
+            lessons: [
+              L("secret-sharing", "Secret sharing: any three of five", "Split a secret into pieces so that any few rebuild it and fewer learn nothing, with Shamir's method.", 50, "2026-12-19", ["python", "c", "rust", "go", "ts"]),
+              L("zero-knowledge", "Zero-knowledge proofs: prove it without showing it", "Convince someone you know a secret while telling them nothing about it, from a cave story to a real proof.", 50, "2026-12-19", ["python", "c", "rust", "go", "ts"]),
+              L("homomorphic-encryption", "Computing on locked data", "Homomorphic encryption: add numbers you cannot see, and get an answer only the owner can open.", 50, "2026-12-19", ["python", "c", "rust", "go", "ts"]),
+            ],
           },
         ],
       },
@@ -213,7 +310,7 @@ export const entries: Entry[] = subjects.flatMap((s) => {
     out.push({ kind: "topic", id: `${s.slug}/${t.slug}`, title: t.title, href: th, path: [s.title], subject: s, summary: t.blurb })
     for (const st of t.subtopics) {
       const sh = `${th}/${st.slug}`
-      out.push({ kind: "subtopic", id: `${s.slug}/${t.slug}/${st.slug}`, title: st.title, href: sh, path: [s.title, t.title], subject: s })
+      out.push({ kind: "subtopic", id: `${s.slug}/${t.slug}/${st.slug}`, title: st.title, href: sh, path: [s.title, t.title], subject: s, summary: st.blurb })
       for (const l of st.lessons)
         out.push({ kind: "lesson", id: `${s.slug}/${t.slug}/${st.slug}/${l.slug}`, title: l.title, href: `${sh}/${l.slug}`, path: [s.title, t.title, st.title], subject: s, summary: l.summary, lesson: l })
     }

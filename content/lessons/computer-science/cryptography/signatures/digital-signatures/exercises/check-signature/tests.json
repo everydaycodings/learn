@@ -1,0 +1,106 @@
+{
+  "title": "Check a signature: s·G = R + e·Q",
+  "entry": {
+    "ts": "checkSignature",
+    "python": "check_signature"
+  },
+  "hints": [
+    "Work out both sides of the equation as points: the left is s times G, the right is R plus e times Q.",
+    "multiply(k, point) and add(p, q) are given. Both return [x, y], or null (None in Python) for the point at infinity.",
+    "Return whether the two points are equal. In TypeScript compare with JSON.stringify(a) === JSON.stringify(b), in Python a == b."
+  ],
+  "tests": [
+    {
+      "name": "the genuine signature",
+      "args": [
+        [
+          7,
+          6
+        ],
+        [
+          16,
+          4
+        ],
+        14,
+        6
+      ],
+      "expected": true
+    },
+    {
+      "name": "s one too big",
+      "args": [
+        [
+          7,
+          6
+        ],
+        [
+          16,
+          4
+        ],
+        14,
+        7
+      ],
+      "expected": false
+    },
+    {
+      "name": "a different challenge",
+      "args": [
+        [
+          7,
+          6
+        ],
+        [
+          16,
+          4
+        ],
+        13,
+        6
+      ],
+      "expected": false
+    },
+    {
+      "name": "a different R",
+      "args": [
+        [
+          7,
+          6
+        ],
+        [
+          9,
+          16
+        ],
+        14,
+        6
+      ],
+      "expected": false
+    },
+    {
+      "name": "s = 13 mirrors the left side to the same x, but another y",
+      "args": [
+        [
+          7,
+          6
+        ],
+        [
+          16,
+          4
+        ],
+        14,
+        13
+      ],
+      "expected": false
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 0,
+      "output": false,
+      "why": "You left out e. The right side is R + e·Q: multiply Q by the challenge before adding."
+    },
+    {
+      "test": 4,
+      "output": true,
+      "why": "You compared only the x coordinates. A point and its mirror image share an x, so compare both x and y."
+    }
+  ]
+}

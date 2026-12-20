@@ -1,0 +1,579 @@
+import { ShaAvalanche } from "@/components/lesson/sha256/avalanche"
+import { ShaScrolly } from "@/components/lesson/sha256/walk"
+import { ShaStepper } from "@/components/lesson/sha256/stepper"
+import { LengthExtension, Birthday } from "@/components/lesson/sha256/lab"
+import { ScrollyStep } from "@/components/lesson/scrolly"
+import { Predict } from "@/components/lesson/predict"
+import { CodeBlock } from "@/components/lesson/code-block"
+import { Callout } from "@/components/lesson/callout"
+import { Term } from "@/components/lesson/term"
+import { Check } from "@/components/lesson/check"
+import { Deeper } from "@/components/lesson/deeper"
+import { PullQuote } from "@/components/lesson/pull-quote"
+import { Level } from "@/components/lesson/level"
+import { Primer } from "@/components/lesson/primer"
+import { Exercise } from "@/components/lesson/exercise"
+import { ExplainBack } from "@/components/lesson/explain-back"
+import { Recap } from "@/components/lesson/recap"
+
+<Level id="idea">
+
+### Is this the same file?
+
+You download a program that is two gigabytes long. The website says it is genuine. How do you know the file on your disk is exactly the file they published, and that no byte was lost on the way or swapped by someone in the middle?
+
+You could compare every byte with the original, but then you need the original, and if you had that you would not have needed to download. What you want is something short that both sides can write down: a **fingerprint** of the file. The site publishes the fingerprint. You work out the fingerprint of your copy. If the two match, the files match.
+
+A <Term id="hash">hash function</Term> makes that fingerprint. You give it any message, a single letter or a whole film, and it gives back a short, fixed-size number called the <Term id="digest">digest</Term>. The one in this lesson is <Term id="sha">SHA-256</Term>. Its digest is always 256 bits long. By the end you will be able to explain it, follow it step by step, write it yourself and use it safely.
+
+### Everything is bytes
+
+A computer stores a message, a file or a photo as a row of <Term id="byte">bytes</Term>. A byte is a number from 0 to 255, and it is built from eight <Term id="bit">bits</Term>, each a switch that is 0 or 1. A hash works on those bytes, whatever they stand for. If bytes are new to you, this short primer covers all you need here.
+
+<Primer id="bits-and-bytes" />
+
+Programmers write each byte in <Term id="hex">hex</Term>, as two characters like `61`. A SHA-256 digest is 32 bytes, so it is written as 64 hex characters.
+
+<Primer id="hex" />
+
+### A first fingerprint
+
+Here is the standard's own example. The message is the three letters `abc`, which are the bytes `61 62 63`. Hashed with SHA-256 it gives:
+
+`ba7816bf 8f01cfea 414140de 5dae2223 b00361a3 96177a9c b410ff61 f20015ad`
+
+(The spaces are only there so you can read it. They are not part of the digest.) That is 32 bytes. Hash the same three letters tomorrow, on another computer or in another language, and you get exactly these 32 bytes again. A hash has no randomness and no secret. It is a fixed public recipe.
+
+The picture of a fingerprint is useful and it stops being true in one place. A human fingerprint belongs to exactly one person. A digest has 256 bits, so there are 2²⁵⁶ possible digests: 2 multiplied by itself 256 times, a number with 78 digits. That is enormous, but there are even more possible messages, so some different messages must share a digest. The point of a good hash is that nobody can find such a pair, not that none exist.
+
+### The fingerprint machine
+
+Type anything into message A, and anything into message B. The squares show each digest, 256 squares for 256 bits. A strong grey square is a 1 and a faint one is a 0. A blue square in the lower picture is a bit that is different from message A.
+
+<ShaAvalanche />
+
+It opens on `abc` and `abd`, which differ in one letter. The two digests differ in 122 of their 256 bits. Try `abc` against `Abc`, where the capital A differs from `a` by a single input bit: 131 digest bits differ. Try `abc` against `abc ` with a space on the end: 119. Whatever you change, about half the bits change, which is 128, and nothing about the pattern tells you where the change was.
+
+That is the <Term id="avalanche">avalanche effect</Term>, and it is the first of four things a good hash must do.
+
+### Four promises
+
+- **Fixed size.** The digest is 32 bytes for a three-letter message and for a thirty-gigabyte file.
+- **One-way.** Given a digest, there is no practical way to find a message that produces it. This is called finding a <Term id="preimage">preimage</Term>. The fastest known way is to guess, and there are 2²⁵⁶ numbers to guess from.
+- **Collision resistant.** Nobody can find two different messages with the same digest. Two such messages are a <Term id="collision">collision</Term>.
+- **Avalanche.** A tiny change to the message gives a completely different digest, so a damaged or edited file never looks nearly right.
+
+<PullQuote>The same message always gives the same digest. A different message almost never does.</PullQuote>
+
+### A hash is not encryption
+
+People mix these up because both turn readable bytes into a mess. They are different tools.
+
+Encryption locks a message with a **key**, and the key can unlock it again. Nothing is lost. A hash has **no key** and **no way back**. Its output is the same size for every input, so most of the message has been thrown away on purpose, and nobody, including you, can get it back. If someone gives you only the digest of a secret, you cannot unlock it. You can only guess candidate messages and hash each guess to see whether it matches.
+
+That has a consequence we meet again in level 4: because a hash is so fast to check, guessing a short or common message (a weak password, say) can be done billions of times a second. A hash is a fingerprint, not a safe.
+
+<Check
+  question="You publish the SHA-256 digest of a file next to the download. What can a reader do with it?"
+  options={[
+    "Recover the file from the digest",
+    "Hash their copy and check that the digests match",
+    "Decrypt the file with it",
+    "Nothing, because digests change every time",
+  ]}
+  whys={[
+    "A digest has 32 bytes however big the file is, so most of the file is gone. It cannot be turned back.",
+    null,
+    "There is no key and nothing locked. A hash is not encryption.",
+    "The same bytes always give the same digest. That is what makes the check work.",
+  ]}
+  hints={["What does the reader have, and what do they compute?", "The check needs the same recipe applied to their copy."]}
+  answer={1}
+>
+  Same bytes in, same digest out. If the two digests match, the copy is the file that was fingerprinted. If one bit differs, about half the digest changes and the mismatch is obvious.
+</Check>
+
+<Check
+  question="Two messages differ in one letter. About how many of the 256 digest bits should differ?"
+  options={["1", "About 8", "About 128, half of them", "None"]}
+  whys={[
+    "That would make a nearly right digest for a nearly right message. An attacker could use that pattern, so a good hash avoids it.",
+    "Far too few. A good hash spreads a change over the whole digest.",
+    null,
+    "Equal digests would mean a collision, which is what a good hash prevents.",
+  ]}
+  hints={["Look at the number under the squares in the figure.", "It was 122, 131 and 119, never far from 128."]}
+  answer={2}
+>
+  About half. Each output bit behaves like a fair coin flip that depends on the whole message.
+</Check>
+
+<ExplainBack
+  prompt="In your own words: what does SHA-256 do to a file, and how is that different from encrypting it?"
+  points={[
+    "Any size of input gives a fixed 32-byte digest.",
+    "The same input always gives the same digest, and a one-bit change gives a very different one.",
+    "There is no key and no way back, so it cannot be decrypted.",
+    "It is used to check that two copies of something are the same.",
+  ]}
+>
+  SHA-256 reads a message of any size and gives back 32 bytes, its digest. The same message always gives the same digest, and changing one bit changes about half the digest, so a damaged copy is easy to spot. There is no key and no way back: most of the message is thrown away, so the digest cannot be decrypted. It works as a fingerprint for checking that two copies match.
+</ExplainBack>
+
+</Level>
+
+<Level id="how">
+
+Level 1 showed what SHA-256 does. Now we follow the three letters `abc` through it, with the real numbers from the standard (FIPS 180-4, the *Federal Information Processing Standard* that defines it). If you skipped ahead: a byte is written as two hex characters, and a <Term id="word">word</Term> in this lesson is four bytes, written as 8 hex characters. Both have two-minute primers in [level 1](#level-idea).
+
+### The plan
+
+SHA-256 does not look at the whole message at once. It works in pieces of 64 bytes (512 bits), called <Term id="block">blocks</Term>. The recipe is:
+
+1. **Pad** the message so that its length is a multiple of 64 bytes.
+2. Keep a running value of eight words. It starts at fixed numbers.
+3. For each block, **mix** the block into the running value with 64 rounds of scrambling.
+4. After the last block, the running value is the digest.
+
+Three small tools are used for the scrambling, and all of them are cheap on a processor. The first is a **rotation**, which moves every bit of a word to the right and brings the ones that fall off back on the left. The second is XOR, which gives 1 where two bits differ. The third is addition that wraps around at 2³², which is *clock arithmetic*, or modulo. Each has a short primer.
+
+<Primer id="rotate" />
+
+<Primer id="xor" />
+
+<Primer id="modulo" />
+
+### Watch it hash abc
+
+Scroll through the steps. The panel shows the real values for `abc`. Blue marks what a step touched.
+
+<div className="l-wide">
+<ShaScrolly>
+
+<ScrollyStep show="pad/0">
+
+**Padding.** The message is the bytes `61 62 63`. To fill a block, SHA-256 adds three things: one byte `80`, which is a single 1 bit followed by zeros, then as many zero bytes as it takes, then the **length of the message in bits** in the last 8 bytes. Three bytes are 24 bits, which is `18` in hex.
+
+<Predict
+  answer="18"
+  hint="The length is counted in bits, not bytes. How many bits are in three bytes?"
+  why={<>Three bytes are 3 × 8 = 24 bits, and 24 in hex is <code>18</code>. The padded block is 64 bytes, and its last byte is <code>18</code>.</>}
+  choices={[{ value: "03", label: "03", mono: true }, { value: "18", label: "18", mono: true }, { value: "80", label: "80", mono: true }, { value: "40", label: "40", mono: true }]}
+>
+  The last byte of the padded block holds the message length. What is it, in hex?
+</Predict>
+
+Why the `80`? It marks where the message stops. With only zeros as filler, `abc` and `abc` followed by a zero byte would fill the same block and get the same digest. Why the length as well? It makes two messages of different lengths always end in different final blocks, and the designers' argument that collisions are hard to find relies on that. If there is no room for the marker and the 8 length bytes after the message, the padding spills into a second block.
+
+</ScrollyStep>
+
+<ScrollyStep show="words/0">
+
+**Sixteen words.** The 64 bytes are grouped four at a time, biggest byte first, into 16 words called W0 to W15. W0 is `61626380`: our three letters and the `80` marker. W15 is the length, `00000018`. Everything else is zero.
+
+SHA-256 does all its arithmetic on these 32-bit words, because that is what a processor handles in one step.
+
+</ScrollyStep>
+
+<ScrollyStep show="sigma/0">
+
+**The small sigmas.** To make the scrambling thorough, SHA-256 needs more than 16 words. It will make 48 more, and for that it uses two small mixing functions, the <Term id="sigma">sigmas</Term>, written σ0 and σ1 (the Greek letter sigma).
+
+σ0 takes a word, rotates it right by 7, rotates the same word right by 18, shifts it right by 3 (a shift drops the bits that fall off instead of wrapping them), and XORs the three results. σ1 does the same with the amounts 17, 19 and 10. The figure shows σ0 on W0, bit by bit. One rotation alone is easy to undo. Three different cuts of the same word XORed together are not.
+
+</ScrollyStep>
+
+<ScrollyStep show="schedule/17">
+
+**The message schedule.** Word number *t* (for *t* from 16 to 63) is built from four earlier words: the one 16 back, σ0 of the one 15 back, the one 7 back and σ1 of the one 2 back. Add the four, keeping 32 bits.
+
+The figure builds W17. Its ingredients are W1, σ0(W2), W10 and σ1(W15), and W15 is the length, so the length starts spreading into the schedule at once. Every later word is built from earlier ones, so one changed input bit soon appears in many words. The result of this step, 64 words, is the <Term id="schedule">message schedule</Term>.
+
+</ScrollyStep>
+
+<ScrollyStep show="chmaj/0">
+
+**Choose and majority.** Each round also uses two bit-by-bit decisions. <Term id="ch">Ch</Term> takes three words e, f and g. At every bit position, if e has a 1 it takes that bit from f, and if e has a 0 it takes it from g. So e *chooses* between f and g.
+
+<Term id="maj">Maj</Term> takes a, b and c, and at every position gives whichever value at least two of them share, a vote of three. Both are non-linear, which means they cannot be written as simple XORs, and that is what stops the whole thing from being solved as a sum. Two **big sigmas**, Σ0 and Σ1, do for a and e what the small ones did for the schedule: three rotations XORed, with amounts 2, 13, 22 and 6, 11, 25.
+
+</ScrollyStep>
+
+<ScrollyStep show="constants/0">
+
+**Where the constants come from.** Each round also adds a fixed number K, and the eight working variables start at fixed numbers. They are not chosen by hand, which is the point. Take the first eight primes. The start values are the first 32 bits after the decimal point of their square roots, and the round constants are the same for the cube roots of the first 64 primes.
+
+The square root of 2 is 1.4142..., and its fractional bits give `6a09e667`. The cube root of 2 gives `428a2f98`. Nobody can claim they hid a trapdoor in numbers that anyone can recompute. The code in this lesson recomputes them with exact integer arithmetic and checks them against the standard.
+
+</ScrollyStep>
+
+<ScrollyStep show="round/0">
+
+**One round.** The <Term id="variables">eight working variables</Term> a to h start as the eight start values. A <Term id="round">round</Term> makes two numbers:
+
+- **T1** = h + Σ1(e) + Ch(e, f, g) + K + W, where K is this round's constant and W is this round's schedule word.
+- **T2** = Σ0(a) + Maj(a, b, c).
+
+Then everything slides one place along: b gets the old a, c the old b, and so on down to h. Only two variables are new: **a becomes T1 + T2** and **e becomes d + T1**. For round 0 of `abc`, T1 is `54da50e8` and T2 is `08909ae5`, so a becomes `5d6aebcd` and e becomes `fa2a4622`. The standard prints those same values.
+
+<Predict
+  answer="2"
+  hint="Count which variables are computed from T1 and T2, and which only move."
+  why={<>Only a and e get new values: a = T1 + T2 and e = d + T1. The other six variables just take their left neighbour&apos;s old value.</>}
+  choices={[{ value: "1", label: "1" }, { value: "2", label: "2" }, { value: "4", label: "4" }, { value: "8", label: "8" }]}
+>
+  After a round, how many of the eight variables hold a freshly computed value?
+</Predict>
+
+</ScrollyStep>
+
+<ScrollyStep show="round/1">
+
+**Round 1** repeats the same step on the new variables, with the next constant and the next schedule word. The new a is `5a6ad9ad` and the new e is `78ce7989`. The old a (`5d6aebcd`) has slid into b, and so on.
+
+Because the eight variables slide along, a value computed in one round is used again in the next three or four rounds in different roles. That is how one bit's influence spreads to every variable.
+
+</ScrollyStep>
+
+<ScrollyStep show="round/63">
+
+**Round 63** is the last. After 64 rounds the variables bear no visible relation to the input, and a is `506e3058`. But the rounds on their own are not the whole story, because each of them could in principle be run backwards.
+
+</ScrollyStep>
+
+<ScrollyStep show="addback/0">
+
+**Adding back.** The last step of mixing a block is to add each final variable to the start value it came from, wrapping at 2³². For `abc`, the start value a is `6a09e667` and the final a is `506e3058`, so the sum is `ba7816bf`, the first word of the digest. Do that for all eight words and you have the 32 bytes from level 1.
+
+This addition is what makes the mixing one-way. Anyone who knows only the sum cannot split it into the two numbers that made it.
+
+</ScrollyStep>
+
+<ScrollyStep show="blocks/0">
+
+**More than one block.** The 56-letter message from the standard (`abcdbcde...nopq`) is 56 bytes, and the marker and length need 9 more. That makes 65, one too many for a single block, so the padding spills into a second. SHA-256 mixes block 1 into the start values, and the result of that becomes the starting running value for block 2. This is the <Term id="chaining">chaining value</Term>.
+
+The design, padding then a chain of fixed-size blocks, is called <Term id="md">Merkle-Damgård</Term>, after the two researchers who described it. Remember that the digest is the whole running value after the last block. That detail matters in level 4.
+
+</ScrollyStep>
+
+</ShaScrolly>
+</div>
+
+### Why these pieces?
+
+<Deeper title="Why 64 rounds?">
+
+It is a safety margin. Each round spreads a change a little further, and published attacks on cut-down versions of SHA-256 reach well short of all 64 rounds before the cost explodes. The designers chose 64 so that there is a large gap between what is broken and what is used. More rounds cost speed and add nothing a user would notice, fewer would shrink the margin.
+
+</Deeper>
+
+<Deeper title="Why are there so many rotations and XORs?">
+
+A rotation moves bits without losing any, XOR combines them without carries, and addition makes carries ripple upwards. Each on its own is easy to analyse and easy to undo. Mixing all three means a pattern in the input becomes a tangle of rotated, XORed and carried copies of itself. They also cost one processor instruction each, which keeps SHA-256 fast.
+
+</Deeper>
+
+<Check
+  question="Why does padding finish with the length of the message?"
+  options={[
+    "To make the digest 32 bytes",
+    "So that two messages of different lengths always end in different final blocks",
+    "To hide the message from attackers",
+    "Because the processor needs it for speed",
+  ]}
+  whys={[
+    "The digest size comes from the eight words of the running value, not from padding.",
+    null,
+    "The length is not secret and hides nothing. Anyone can work it out.",
+    "Speed does not need it. It is a safety rule.",
+  ]}
+  hints={["Take two messages, one of 3 bytes and one of 60. Compare the last 8 bytes after padding.", "The last block is the last thing mixed in. What does the length guarantee about it?"]}
+  answer={1}
+>
+  The last block always carries the length, so messages of different lengths can never finish with the same block. The argument that SHA-256 resists collisions depends on it. Marking where the message stops is the job of the `80` byte.
+</Check>
+
+<Check
+  question="In one round, which statement is true?"
+  options={[
+    "All eight variables are recomputed from scratch",
+    "Only a and e get new values, and the others slide along",
+    "Only h changes",
+    "The variables are shuffled randomly",
+  ]}
+  whys={[
+    "Six of the eight simply take their neighbour's old value.",
+    null,
+    "h is dropped off the end and its value is used inside T1, but it is not the one that changes.",
+    "Nothing is random. The same inputs always give the same round.",
+  ]}
+  hints={["Which two lines of the round make a new number?", "T1 + T2 gives a, and d + T1 gives e."]}
+  answer={1}
+>
+  a becomes T1 + T2 and e becomes d + T1. The rest slide one place. Because of that slide, a new value stays in play for several rounds.
+</Check>
+
+<ExplainBack
+  prompt="Explain how SHA-256 hashes abc, in order, to a friend."
+  points={[
+    "Pad: add 80, zeros, then the length in bits, to make 64 bytes.",
+    "Cut the block into 16 words and stretch them to a schedule of 64 words.",
+    "Run 64 rounds on eight variables with Ch, Maj, the big sigmas and a round constant.",
+    "Add the result back onto the start values: that is the digest. A longer message chains block after block.",
+  ]}
+>
+  First the three bytes are padded with `80`, zeros and their length in bits (24) to fill one 64-byte block. The block becomes 16 words, stretched to 64 by mixing earlier words with rotations and shifts. Eight working variables start at fixed numbers from square roots of primes. Sixty-four rounds rewrite them using Ch, Maj, rotations of a and e, a constant from a cube root of a prime, and one schedule word each. Finally each variable is added back onto its start value, which gives the 32-byte digest `ba7816bf...`. For a longer message the result of each block is the start of the next.
+</ExplainBack>
+
+</Level>
+
+<Level id="build">
+
+You now know every step. (If you skipped ahead: a round rewrites eight 32-bit variables with Ch, Maj and rotations, and level 2 shows each step on the real numbers for `abc`.) Writing them yourself is the surest way to understand them. Below are six small exercises. They run in this page, in TypeScript or Python, and are checked against the standard's numbers. Each one gives you the earlier functions, so you can start at any of them.
+
+### Step by step
+
+First, rotation. A word has 32 bits, so a rotation is two shifts joined together.
+
+<Exercise data={props.exercises["rotr"]}>Rotate a 32-bit word right by n places. Rotating 1 right by 1 gives 2147483648, which is a single 1 in the top bit.</Exercise>
+
+Padding is the part where mistakes hide, because a one-block message never shows the spill into a second block.
+
+<Exercise data={props.exercises["pad"]}>Pad a list of bytes: add 0x80, zeros, and the length in bits as 8 bytes, so the total is a multiple of 64. For abc the result is 64 bytes and ends in 0x18.</Exercise>
+
+The schedule turns 16 words into 64. The small sigmas are made from the rotation you just wrote.
+
+<Exercise data={props.exercises["schedule"]}>Stretch 16 words to 64: each new word is the word 16 back, plus σ0 of the word 15 back, plus the word 7 back, plus σ1 of the word 2 back, all kept to 32 bits.</Exercise>
+
+One round updates the eight variables. Ch, Maj and the big sigmas are written for you.
+
+<Exercise data={props.exercises["round"]}>Run one round: compute T1 and T2, then return the eight new variables. For round 0 of abc the new a is 0x5d6aebcd.</Exercise>
+
+Now 64 rounds, then the add back that makes the mixing one-way.
+
+<Exercise data={props.exercises["compress"]}>Mix one block into a running value: build the schedule, run 64 rounds, and add the result onto the starting words. Starting from the standard's start values with the block for abc, the first word is 0xba7816bf.</Exercise>
+
+Finally, join them: pad, cut into blocks, chain the blocks and write out 32 bytes.
+
+<Exercise data={props.exercises["sha256"]}>Hash a list of bytes with SHA-256. The standard's input abc must give ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad.</Exercise>
+
+### See it run
+
+Below is a complete SHA-256, written to be read and not to be fast. The stepper runs it on a message you type (the default is `abc`). Pick a language, press play or use the arrow keys, and each step highlights the code that does it, next to the real values. Use the scrubber to jump to any of the 64 rounds, and edit the message to watch the whole schedule change.
+
+<div className="l-wide">
+  <ShaStepper listings={props.code.sha256} />
+</div>
+
+The listings were compiled or run here, in all five languages, against the standard's two examples: `abc`, and the 56-letter message that needs two blocks. If your own version prints those two digests it is correct.
+
+### The full listing
+
+<div className="l-wide">
+  <CodeBlock listings={props.code.sha256} checkedLabel="Run here: matches the NIST examples for abc and 56 letters" />
+</div>
+
+<Callout kind="pitfall" title="Where first implementations go wrong">
+  If every message gives a wrong digest, check that you keep 32 bits after every addition, and that you read each group of four bytes biggest byte first. If short messages pass but a 56-byte one fails, you forgot to chain: the second block must start from the first block's result and not from the start values. And if one length works but its neighbour does not, check the padding at the edge: a message of 55 bytes fits in one block, and one of 56 needs two.
+</Callout>
+
+<Check
+  question="Your SHA-256 matches the standard for abc but is wrong for the 56-byte message. What is the most likely cause?"
+  options={[
+    "The round constants are wrong",
+    "The blocks are not chained: block 2 restarts from the start values",
+    "The rotation is wrong",
+    "The schedule is wrong",
+  ]}
+  whys={[
+    "Wrong constants would already break abc.",
+    null,
+    "A wrong rotation would break abc as well.",
+    "A wrong schedule would break abc too.",
+  ]}
+  hints={["abc fits in one block. What does a second block need that a first does not?", "Where does block 2 start from?"]}
+  answer={1}
+>
+  Everything used by a one-block message is correct, so the part only a second block exercises is the chain. Block 2 must start from the running value block 1 left.
+</Check>
+
+<Callout kind="security" title="Do not ship your own SHA-256">
+  You have built a correct SHA-256, and that is the reason to put it away. A library uses the processor's own SHA instructions where there are any, hashes huge files in pieces without holding them in memory, and has been tested far harder than a page of code. The next level shows how to use one.
+</Callout>
+
+</Level>
+
+<Level id="expert">
+
+This level stands alone. A quick refresher if you came straight here. A <Term id="hash">hash function</Term> turns any message into a fixed-size <Term id="digest">digest</Term> with no key and no way back. SHA-256 pads a message to 64-byte <Term id="block">blocks</Term>, mixes each into a running value of eight 32-bit words with 64 rounds, and the final running value is the 32-byte digest. XOR (⊕) gives 1 only where two bits differ.
+
+### Hash a file in real code
+
+Use a library, and feed it the file in pieces. A hash object keeps the running value inside it. You call *update* with each chunk, and *finalize* once at the end, which adds the padding and returns the digest. The file never has to fit in memory.
+
+The listing does this on the 56-byte standard message in 4-byte pieces so the loop shows. Real code reads 64 KiB or more at a time. It then compares the result with the published digest using a constant-time comparison, and also tries one with a changed digit to show a mismatch.
+
+<div className="l-wide">
+  <CodeBlock listings={props.code.filehash} checkedLabel="Run here: 14 chunks, matches, and rejects a changed digit" />
+</div>
+
+Three habits come out of that listing. Feed chunks, never read the whole file into one string. Take the digest from the library. And compare digests with the library's constant-time function: an ordinary comparison stops at the first difference, which can leak how much of a *secret* value matched. For a public file hash it hardly matters, but it is the habit you want for the next section, where the value is secret.
+
+### Hash, checksum or MAC?
+
+Three things look alike and do different jobs.
+
+- A <Term id="checksum">checksum</Term>, such as CRC-32, is a short number that catches accidental damage, like a flipped bit on a bad cable. It is quick, and it is easy to change on purpose to any value you like, so it proves nothing against an attacker.
+- A **hash** like SHA-256 is a fingerprint that nobody can forge a matching file for. But anyone can compute it. If an attacker can change both the file and the published digest, the check proves nothing, so the digest must come from somewhere you trust.
+- A <Term id="mac">MAC</Term>, the *message authentication code*, uses a secret key too. Only someone with the key can make or check it, so it proves who sent the message. The usual MAC built from a hash is [HMAC](/learn/computer-science/cryptography/message-auth/hmac).
+
+### Not MD5, not SHA-1
+
+MD5 and SHA-1 are older hashes with the same overall design. Both have been broken for collisions. In February 2017 researchers at CWI Amsterdam and Google published the first collision for full SHA-1: two different PDF files with the same digest, after about nine quintillion SHA-1 computations. In 2020 a chosen-prefix collision made the attack practical, at an estimated cost of tens of thousands of dollars. MD5 fell much earlier. NIST (the US standards body) deprecated SHA-1 in 2011 and has set out a plan to retire it. Do not use either for signatures, certificates or anything where an attacker can choose the input. Using them to name files in a cache is a different matter, but there is no reason to choose them even there. Use SHA-256, or SHA-3.
+
+<Callout kind="note" title="How big is 2^128?">
+  The *birthday bound* says that a collision among *n*-bit digests is expected after about 2^(*n*/2) tries, not 2^*n*, in the same way that 23 people in a room are enough for two to share a birthday. For SHA-256 that is 2^128 hashes. No computer built or imaginable does that many, which is why SHA-256 has no known collision.
+</Callout>
+
+### Find a collision yourself
+
+To feel the birthday bound, shrink the digest. The lab hashes the messages `msg-0`, `msg-1` and so on with real SHA-256, but keeps only the first few bits. It stops when two share the same short digest. With 16 bits there are 65,536 possible values, but the lab finds a collision after only 172 messages. At 24 bits it needs 8,434, and at 28 bits 23,426. The answer always lands near the square root of the number of possible values.
+
+<Birthday />
+
+Try it at 8, 16 and 28 bits, and see how little the count grows as the number of possible values grows by a factor of a million. Now picture the same lab at 256 bits.
+
+### Break it: length extension
+
+SHA-256 has one property that surprises people. Its digest is the *whole* running value after the last block. So if you know `sha256(m)`, you can load that value into the machine, pretend you have just finished a block, and carry on hashing more text. You get a valid hash of a longer message without ever knowing `m`. This is <Term id="lenext">length extension</Term>.
+
+It is a real problem when someone builds a MAC the obvious way, `tag = sha256(secret + message)`. An attacker who sees one message and its tag can add text. The padding SHA-256 put after the original message becomes part of the new message, so the forged message has odd bytes in the middle, but the server will accept it.
+
+In the lab the server signs `amount=100&to=alice` with a hidden 16-byte secret. You see only the message and the tag. Add `&amount=9999` and the lab forges a tag that the server accepts, and the secret stays unknown. Two things to try. Change the guess for the secret's length to anything but 16: the forgery is rejected, because the padding depends on the length (an attacker would just try each length until one works). Then switch on HMAC and watch the same attack fail.
+
+<LengthExtension />
+
+HMAC hashes twice, with the key mixed in before each hash, so the outer hash hides the running value and no one can carry on from the tag. It is the standard fix, and the subject of the [HMAC lesson](/learn/computer-science/cryptography/message-auth/hmac). Never build your own `hash(secret + message)`.
+
+<Callout kind="security" title="Why plain SHA-256 is wrong for passwords">
+  SHA-256 is built to be fast, and a fast hash is exactly what a password thief wants: a stolen list of hashes can be tried against billions of guesses a second. Passwords need a salt (a random value stored with each one) and a deliberately slow, memory-hungry function. See [salting](/learn/computer-science/cryptography/hashing/salting) and [storing passwords safely](/learn/computer-science/cryptography/hashing/password-hashing).
+</Callout>
+
+### Other hashes, and who uses SHA-256
+
+- **SHA-3** is a different design, the sponge, standardised in 2015 by NIST. It does not have length extension, and it is a good fallback if SHA-2 ever fell. See [the sponge lesson](/learn/computer-science/cryptography/hashing/sha3-sponge).
+- **BLAKE3** is a very fast modern hash built on a tree of blocks, so it can use many processor cores at once. It is not meant for passwords.
+- **Git** names every file, folder and commit by its hash. It used SHA-1 and now has a mode that uses SHA-256. Fingerprints are exactly what a version history is made of.
+- **Bitcoin and other blockchains** link every block to the one before it by the hash of the previous block, so changing history would change every later hash. Bitcoin's mining is a search for a block whose double SHA-256 starts with many zero bits. The idea of hashing things into a chain, or into a tree, is in [Merkle trees](/learn/computer-science/cryptography/hashing/merkle-trees).
+
+<Check
+  question="A server signs requests with sha256(secret + message). What is wrong with that?"
+  options={[
+    "SHA-256 is too slow",
+    "Anyone who has one valid request and its tag can add text and compute a valid tag without the secret",
+    "The secret can be read from the tag",
+    "SHA-256 has too few bits",
+  ]}
+  whys={[
+    "Speed is not the problem here.",
+    null,
+    "The attacker never learns the secret. They only extend the hash.",
+    "256 bits is plenty. The flaw is in how the hash is used.",
+  ]}
+  hints={["What is the digest, exactly, after the last block?", "Think about the lab above."]}
+  answer={1}
+>
+  The tag is the complete running value, so the attacker restarts the hash from it and continues. Use HMAC.
+</Check>
+
+### Interview questions
+
+Questions people really get asked, each with a short answer to compare yours against. Try answering out loud first, then open it.
+
+<Deeper title="What is a hash function, and what makes a good one?">
+
+A hash function maps any input to a fixed-size output. A cryptographic hash must also be one-way (hard to find an input for a given digest), second-preimage resistant (hard to find a different input with the same digest as a given one) and collision resistant (hard to find any two inputs with the same digest). It should also show the avalanche effect: changing one input bit changes about half the output bits.
+
+</Deeper>
+
+<Deeper title="Hashing versus encryption?">
+
+Encryption is reversible with a key and keeps all the information. A hash has no key and discards information, so it cannot be reversed. Use encryption to keep data secret and hashing to fingerprint it.
+
+</Deeper>
+
+<Deeper title="Describe SHA-256 in a minute.">
+
+Pad the message with a 1 bit, zeros and its 64-bit length to a multiple of 512 bits. Start from eight fixed 32-bit words. For each 512-bit block, expand it to a schedule of 64 words using rotations, shifts and XOR, run 64 rounds that update eight working variables using Ch, Maj, two sigma functions and a round constant, and add the result back onto the running value. After the last block the eight words are the 256-bit digest.
+
+</Deeper>
+
+<Deeper title="What is the birthday bound, and why does it matter for hash length?">
+
+Among n-bit digests, a collision is expected after about 2^(n/2) hashes, so a hash gives only n/2 bits of collision resistance. That is why SHA-256 gives 128 bits against collisions and 256 against preimages, and why a 128-bit hash like MD5 is weak even before its design flaws.
+
+</Deeper>
+
+<Deeper title="Why not MD5 or SHA-1?">
+
+Both have practical collision attacks. SHA-1 had its first collision in 2017 and a chosen-prefix collision in 2020, which can be used to forge certificates or signatures. Anything that relies on collision resistance must use SHA-256 or SHA-3.
+
+</Deeper>
+
+<Deeper title="What is a length-extension attack, and how do you avoid it?">
+
+Hashes built as Merkle-Damgård (MD5, SHA-1, SHA-256, SHA-512) output their full internal state, so from H(secret || m) one can compute H(secret || m || padding || extra) without the secret. Avoid it by using HMAC for keyed hashing, or a hash that is not vulnerable (SHA-3, BLAKE3, or the truncated SHA-512/256).
+
+</Deeper>
+
+<Deeper title="Can you use SHA-256 to store passwords?">
+
+Not by itself. It is designed to be fast, so an attacker with stolen digests can test billions of guesses per second, and identical passwords give identical digests. Use a slow, memory-hard password hash (Argon2id, scrypt or bcrypt) with a per-user salt.
+
+</Deeper>
+
+<Deeper title="Hash, checksum, MAC: which when?">
+
+A checksum catches accidents and can be forged. A hash gives a fingerprint anyone can compute, so it is only as trustworthy as where you got the expected digest from. A MAC such as HMAC needs a shared secret, and proves that the sender had it and that the message was not changed.
+
+</Deeper>
+
+<Recap title="SHA-256 on one page">
+
+#### The idea
+
+- A hash turns any message into a fixed-size digest. SHA-256 gives 32 bytes (64 hex digits).
+- No key and no way back. The same input always gives the same output.
+- One flipped input bit changes about half of the 256 output bits (avalanche).
+- Good hashes are preimage resistant and collision resistant.
+
+#### The recipe
+
+1. Pad: message, `80`, zeros, length in bits (8 bytes). Total a multiple of 64.
+2. Each 64-byte block becomes 16 words, stretched to 64 (schedule) with σ0 and σ1.
+3. Eight variables a to h start from the running value, and 64 rounds rewrite them: T1, T2, new a and new e, with Ch, Maj, Σ0, Σ1, a constant K and a word W.
+4. Add the result back onto the running value. The final running value is the digest.
+
+#### The numbers to remember
+
+- Block 64 bytes, word 4 bytes, digest 32 bytes, 64 rounds.
+- Constants from the cube roots of the first 64 primes, start values from the square roots of the first 8.
+- `abc` gives `ba7816bf 8f01cfea 414140de 5dae2223 b00361a3 96177a9c b410ff61 f20015ad`.
+
+#### In real code
+
+- Use a library, feed it in chunks, compare digests in constant time.
+- Not MD5 or SHA-1. Collisions need about 2^128 work for SHA-256.
+- A MAC is HMAC, not sha256(secret + message), because of length extension.
+- Passwords need a salt and a slow function, not plain SHA-256.
+
+</Recap>
+
+</Level>
+
+## What's next
+
+The next lesson is about [salt](/learn/computer-science/cryptography/hashing/salting): what goes wrong when passwords are stored as plain hashes, and the first half of the fix. For the hash with a key that cures the length-extension flaw above, go to [HMAC](/learn/computer-science/cryptography/message-auth/hmac).
+
+One challenge before you go. Take the `sha256` function you wrote in level 3 and skip the add-back at the end of the compression, so that the variables after round 63 are the output. Hash `abc`, and write down before you run it whether the digest will still look random. Then think about what an attacker could do with the rounds if they could run them backwards. The answer is why the add-back is there.

@@ -2,8 +2,74 @@
 import type { LessonDef } from "@/lib/lesson-types"
 import { meta as aesMeta } from "@/content/lessons/computer-science/cryptography/symmetric/aes-rounds/meta"
 import { meta as modesMeta } from "@/content/lessons/computer-science/cryptography/symmetric/block-modes/meta"
+import { meta as chachaMeta } from "@/content/lessons/computer-science/cryptography/symmetric/chacha20/meta"
+import { meta as sha256Meta } from "@/content/lessons/computer-science/cryptography/hashing/sha256-steps/meta"
+import { meta as passwordMeta } from "@/content/lessons/computer-science/cryptography/hashing/password-hashing/meta"
+import { meta as hmacMeta } from "@/content/lessons/computer-science/cryptography/message-auth/hmac/meta"
+import { meta as rsaMeta } from "@/content/lessons/computer-science/cryptography/public-key/rsa-by-hand/meta"
+import { meta as dhMeta } from "@/content/lessons/computer-science/cryptography/public-key/diffie-hellman/meta"
+import { meta as eccMeta } from "@/content/lessons/computer-science/cryptography/public-key/elliptic-curves/meta"
+import { meta as signaturesMeta } from "@/content/lessons/computer-science/cryptography/signatures/digital-signatures/meta"
+import { meta as certsMeta } from "@/content/lessons/computer-science/cryptography/signatures/certificates/meta"
+import { meta as randomMeta } from "@/content/lessons/computer-science/cryptography/keys/secure-random/meta"
+import { meta as kdfMeta } from "@/content/lessons/computer-science/cryptography/keys/key-derivation/meta"
+import { meta as latticeMeta } from "@/content/lessons/computer-science/cryptography/post-quantum/lattice-keys/meta"
+import { meta as basicsMeta } from "@/content/lessons/computer-science/cryptography/foundations/encode-hash-encrypt/meta"
+import { meta as classicalMeta } from "@/content/lessons/computer-science/cryptography/foundations/classical-ciphers/meta"
+import { meta as otpMeta } from "@/content/lessons/computer-science/cryptography/foundations/one-time-pad/meta"
+import { meta as saltMeta } from "@/content/lessons/computer-science/cryptography/hashing/salting/meta"
+import { meta as sha3Meta } from "@/content/lessons/computer-science/cryptography/hashing/sha3-sponge/meta"
+import { meta as merkleMeta } from "@/content/lessons/computer-science/cryptography/hashing/merkle-trees/meta"
+import { meta as aeadMeta } from "@/content/lessons/computer-science/cryptography/message-auth/authenticated-encryption/meta"
+import { meta as hybridMeta } from "@/content/lessons/computer-science/cryptography/public-key/hybrid-encryption/meta"
+import { meta as keymgmtMeta } from "@/content/lessons/computer-science/cryptography/keys/key-management/meta"
+import { meta as jwtMeta } from "@/content/lessons/computer-science/cryptography/protocols/tokens-and-jwt/meta"
+import { meta as passkeysMeta } from "@/content/lessons/computer-science/cryptography/protocols/passkeys/meta"
+import { meta as ratchetMeta } from "@/content/lessons/computer-science/cryptography/protocols/double-ratchet/meta"
+import { meta as oracleMeta } from "@/content/lessons/computer-science/cryptography/attacks/padding-oracle/meta"
+import { meta as timingMeta } from "@/content/lessons/computer-science/cryptography/attacks/timing-attacks/meta"
+import { meta as shamirMeta } from "@/content/lessons/computer-science/cryptography/advanced/secret-sharing/meta"
+import { meta as zkMeta } from "@/content/lessons/computer-science/cryptography/advanced/zero-knowledge/meta"
+import { meta as homoMeta } from "@/content/lessons/computer-science/cryptography/advanced/homomorphic-encryption/meta"
+import { meta as hashsigMeta } from "@/content/lessons/computer-science/cryptography/post-quantum/hash-signatures/meta"
+import { meta as stegoMeta } from "@/content/lessons/computer-science/cryptography/hidden/steganography/meta"
+import { meta as detectMeta } from "@/content/lessons/computer-science/cryptography/hidden/steganalysis/meta"
+import { meta as watermarkMeta } from "@/content/lessons/computer-science/cryptography/hidden/watermarks/meta"
 import { Nutshell } from "@/components/lesson/aes/nutshell"
 import { ModesHero } from "@/components/lesson/modes/hero"
+import { ChachaHero } from "@/components/lesson/chacha/hero"
+import { Sha256Hero } from "@/components/lesson/sha256/hero"
+import { PasswordHero } from "@/components/lesson/password/hero"
+import { HmacHero } from "@/components/lesson/hmac/hero"
+import { RsaHero } from "@/components/lesson/rsa/hero"
+import { DhHero } from "@/components/lesson/dh/hero"
+import { EccHero } from "@/components/lesson/ecc/hero"
+import { SignaturesHero } from "@/components/lesson/signatures/hero"
+import { CertsHero } from "@/components/lesson/certs/hero"
+import { RandomHero } from "@/components/lesson/random/hero"
+import { KdfHero } from "@/components/lesson/kdf/hero"
+import { LatticeHero } from "@/components/lesson/lattice/hero"
+import { BasicsHero } from "@/components/lesson/basics/hero"
+import { ClassicalHero } from "@/components/lesson/classical/hero"
+import { OtpHero } from "@/components/lesson/otp/hero"
+import { SaltHero } from "@/components/lesson/salt/hero"
+import { Sha3Hero } from "@/components/lesson/sha3/hero"
+import { MerkleHero } from "@/components/lesson/merkle/hero"
+import { AeadHero } from "@/components/lesson/aead/hero"
+import { HybridHero } from "@/components/lesson/hybrid/hero"
+import { KeymgmtHero } from "@/components/lesson/keymgmt/hero"
+import { JwtHero } from "@/components/lesson/jwt/hero"
+import { PasskeysHero } from "@/components/lesson/passkeys/hero"
+import { RatchetHero } from "@/components/lesson/ratchet/hero"
+import { OracleHero } from "@/components/lesson/oracle/hero"
+import { TimingHero } from "@/components/lesson/timing/hero"
+import { ShamirHero } from "@/components/lesson/shamir/hero"
+import { ZkHero } from "@/components/lesson/zk/hero"
+import { HomoHero } from "@/components/lesson/homo/hero"
+import { HashsigHero } from "@/components/lesson/hashsig/hero"
+import { StegoHero } from "@/components/lesson/stego/hero"
+import { DetectHero } from "@/components/lesson/detect/hero"
+import { WatermarkHero } from "@/components/lesson/watermark/hero"
 
 export type { LessonDef }
 
@@ -20,4 +86,205 @@ export const lessonRegistry: Record<string, LessonDef> = {
     Hero: ModesHero,
     load: () => import("@/content/lessons/computer-science/cryptography/symmetric/block-modes/lesson.mdx"),
   },
+  "computer-science/cryptography/symmetric/chacha20": {
+    dir: "content/lessons/computer-science/cryptography/symmetric/chacha20",
+    meta: chachaMeta,
+    Hero: ChachaHero,
+    load: () => import("@/content/lessons/computer-science/cryptography/symmetric/chacha20/lesson.mdx"),
+  },
+  "computer-science/cryptography/hashing/sha256-steps": {
+    dir: "content/lessons/computer-science/cryptography/hashing/sha256-steps",
+    meta: sha256Meta,
+    Hero: Sha256Hero,
+    load: () => import("@/content/lessons/computer-science/cryptography/hashing/sha256-steps/lesson.mdx"),
+  },
+  "computer-science/cryptography/hashing/password-hashing": {
+    dir: "content/lessons/computer-science/cryptography/hashing/password-hashing",
+    meta: passwordMeta,
+    Hero: PasswordHero,
+    load: () => import("@/content/lessons/computer-science/cryptography/hashing/password-hashing/lesson.mdx"),
+  },
+  "computer-science/cryptography/message-auth/hmac": {
+    dir: "content/lessons/computer-science/cryptography/message-auth/hmac",
+    meta: hmacMeta,
+    Hero: HmacHero,
+    load: () => import("@/content/lessons/computer-science/cryptography/message-auth/hmac/lesson.mdx"),
+  },
+  "computer-science/cryptography/public-key/rsa-by-hand": {
+    dir: "content/lessons/computer-science/cryptography/public-key/rsa-by-hand",
+    meta: rsaMeta,
+    Hero: RsaHero,
+    load: () => import("@/content/lessons/computer-science/cryptography/public-key/rsa-by-hand/lesson.mdx"),
+  },
+  "computer-science/cryptography/public-key/diffie-hellman": {
+    dir: "content/lessons/computer-science/cryptography/public-key/diffie-hellman",
+    meta: dhMeta,
+    Hero: DhHero,
+    load: () => import("@/content/lessons/computer-science/cryptography/public-key/diffie-hellman/lesson.mdx"),
+  },
+  "computer-science/cryptography/public-key/elliptic-curves": {
+    dir: "content/lessons/computer-science/cryptography/public-key/elliptic-curves",
+    meta: eccMeta,
+    Hero: EccHero,
+    load: () => import("@/content/lessons/computer-science/cryptography/public-key/elliptic-curves/lesson.mdx"),
+  },
+  "computer-science/cryptography/signatures/digital-signatures": {
+    dir: "content/lessons/computer-science/cryptography/signatures/digital-signatures",
+    meta: signaturesMeta,
+    Hero: SignaturesHero,
+    load: () => import("@/content/lessons/computer-science/cryptography/signatures/digital-signatures/lesson.mdx"),
+  },
+  "computer-science/cryptography/signatures/certificates": {
+    dir: "content/lessons/computer-science/cryptography/signatures/certificates",
+    meta: certsMeta,
+    Hero: CertsHero,
+    load: () => import("@/content/lessons/computer-science/cryptography/signatures/certificates/lesson.mdx"),
+  },
+  "computer-science/cryptography/keys/secure-random": {
+    dir: "content/lessons/computer-science/cryptography/keys/secure-random",
+    meta: randomMeta,
+    Hero: RandomHero,
+    load: () => import("@/content/lessons/computer-science/cryptography/keys/secure-random/lesson.mdx"),
+  },
+  "computer-science/cryptography/keys/key-derivation": {
+    dir: "content/lessons/computer-science/cryptography/keys/key-derivation",
+    meta: kdfMeta,
+    Hero: KdfHero,
+    load: () => import("@/content/lessons/computer-science/cryptography/keys/key-derivation/lesson.mdx"),
+  },
+  "computer-science/cryptography/post-quantum/lattice-keys": {
+    dir: "content/lessons/computer-science/cryptography/post-quantum/lattice-keys",
+    meta: latticeMeta,
+    Hero: LatticeHero,
+    load: () => import("@/content/lessons/computer-science/cryptography/post-quantum/lattice-keys/lesson.mdx"),
+  },
+  "computer-science/cryptography/foundations/encode-hash-encrypt": {
+    dir: "content/lessons/computer-science/cryptography/foundations/encode-hash-encrypt",
+    meta: basicsMeta,
+    Hero: BasicsHero,
+    load: () => import("@/content/lessons/computer-science/cryptography/foundations/encode-hash-encrypt/lesson.mdx"),
+  },
+  "computer-science/cryptography/foundations/classical-ciphers": {
+    dir: "content/lessons/computer-science/cryptography/foundations/classical-ciphers",
+    meta: classicalMeta,
+    Hero: ClassicalHero,
+    load: () => import("@/content/lessons/computer-science/cryptography/foundations/classical-ciphers/lesson.mdx"),
+  },
+  "computer-science/cryptography/foundations/one-time-pad": {
+    dir: "content/lessons/computer-science/cryptography/foundations/one-time-pad",
+    meta: otpMeta,
+    Hero: OtpHero,
+    load: () => import("@/content/lessons/computer-science/cryptography/foundations/one-time-pad/lesson.mdx"),
+  },
+  "computer-science/cryptography/hashing/salting": {
+    dir: "content/lessons/computer-science/cryptography/hashing/salting",
+    meta: saltMeta,
+    Hero: SaltHero,
+    load: () => import("@/content/lessons/computer-science/cryptography/hashing/salting/lesson.mdx"),
+  },
+  "computer-science/cryptography/hashing/sha3-sponge": {
+    dir: "content/lessons/computer-science/cryptography/hashing/sha3-sponge",
+    meta: sha3Meta,
+    Hero: Sha3Hero,
+    load: () => import("@/content/lessons/computer-science/cryptography/hashing/sha3-sponge/lesson.mdx"),
+  },
+  "computer-science/cryptography/hashing/merkle-trees": {
+    dir: "content/lessons/computer-science/cryptography/hashing/merkle-trees",
+    meta: merkleMeta,
+    Hero: MerkleHero,
+    load: () => import("@/content/lessons/computer-science/cryptography/hashing/merkle-trees/lesson.mdx"),
+  },
+  "computer-science/cryptography/message-auth/authenticated-encryption": {
+    dir: "content/lessons/computer-science/cryptography/message-auth/authenticated-encryption",
+    meta: aeadMeta,
+    Hero: AeadHero,
+    load: () => import("@/content/lessons/computer-science/cryptography/message-auth/authenticated-encryption/lesson.mdx"),
+  },
+  "computer-science/cryptography/public-key/hybrid-encryption": {
+    dir: "content/lessons/computer-science/cryptography/public-key/hybrid-encryption",
+    meta: hybridMeta,
+    Hero: HybridHero,
+    load: () => import("@/content/lessons/computer-science/cryptography/public-key/hybrid-encryption/lesson.mdx"),
+  },
+  "computer-science/cryptography/keys/key-management": {
+    dir: "content/lessons/computer-science/cryptography/keys/key-management",
+    meta: keymgmtMeta,
+    Hero: KeymgmtHero,
+    load: () => import("@/content/lessons/computer-science/cryptography/keys/key-management/lesson.mdx"),
+  },
+  "computer-science/cryptography/protocols/tokens-and-jwt": {
+    dir: "content/lessons/computer-science/cryptography/protocols/tokens-and-jwt",
+    meta: jwtMeta,
+    Hero: JwtHero,
+    load: () => import("@/content/lessons/computer-science/cryptography/protocols/tokens-and-jwt/lesson.mdx"),
+  },
+  "computer-science/cryptography/protocols/passkeys": {
+    dir: "content/lessons/computer-science/cryptography/protocols/passkeys",
+    meta: passkeysMeta,
+    Hero: PasskeysHero,
+    load: () => import("@/content/lessons/computer-science/cryptography/protocols/passkeys/lesson.mdx"),
+  },
+  "computer-science/cryptography/protocols/double-ratchet": {
+    dir: "content/lessons/computer-science/cryptography/protocols/double-ratchet",
+    meta: ratchetMeta,
+    Hero: RatchetHero,
+    load: () => import("@/content/lessons/computer-science/cryptography/protocols/double-ratchet/lesson.mdx"),
+  },
+  "computer-science/cryptography/attacks/padding-oracle": {
+    dir: "content/lessons/computer-science/cryptography/attacks/padding-oracle",
+    meta: oracleMeta,
+    Hero: OracleHero,
+    load: () => import("@/content/lessons/computer-science/cryptography/attacks/padding-oracle/lesson.mdx"),
+  },
+  "computer-science/cryptography/attacks/timing-attacks": {
+    dir: "content/lessons/computer-science/cryptography/attacks/timing-attacks",
+    meta: timingMeta,
+    Hero: TimingHero,
+    load: () => import("@/content/lessons/computer-science/cryptography/attacks/timing-attacks/lesson.mdx"),
+  },
+  "computer-science/cryptography/advanced/secret-sharing": {
+    dir: "content/lessons/computer-science/cryptography/advanced/secret-sharing",
+    meta: shamirMeta,
+    Hero: ShamirHero,
+    load: () => import("@/content/lessons/computer-science/cryptography/advanced/secret-sharing/lesson.mdx"),
+  },
+  "computer-science/cryptography/advanced/zero-knowledge": {
+    dir: "content/lessons/computer-science/cryptography/advanced/zero-knowledge",
+    meta: zkMeta,
+    Hero: ZkHero,
+    load: () => import("@/content/lessons/computer-science/cryptography/advanced/zero-knowledge/lesson.mdx"),
+  },
+  "computer-science/cryptography/advanced/homomorphic-encryption": {
+    dir: "content/lessons/computer-science/cryptography/advanced/homomorphic-encryption",
+    meta: homoMeta,
+    Hero: HomoHero,
+    load: () => import("@/content/lessons/computer-science/cryptography/advanced/homomorphic-encryption/lesson.mdx"),
+  },
+  "computer-science/cryptography/post-quantum/hash-signatures": {
+    dir: "content/lessons/computer-science/cryptography/post-quantum/hash-signatures",
+    meta: hashsigMeta,
+    Hero: HashsigHero,
+    load: () => import("@/content/lessons/computer-science/cryptography/post-quantum/hash-signatures/lesson.mdx"),
+  },
+  "computer-science/cryptography/hidden/steganography": {
+    dir: "content/lessons/computer-science/cryptography/hidden/steganography",
+    meta: stegoMeta,
+    Hero: StegoHero,
+    load: () => import("@/content/lessons/computer-science/cryptography/hidden/steganography/lesson.mdx"),
+  },
+  "computer-science/cryptography/hidden/steganalysis": {
+    dir: "content/lessons/computer-science/cryptography/hidden/steganalysis",
+    meta: detectMeta,
+    Hero: DetectHero,
+    load: () => import("@/content/lessons/computer-science/cryptography/hidden/steganalysis/lesson.mdx"),
+  },
+  "computer-science/cryptography/hidden/watermarks": {
+    dir: "content/lessons/computer-science/cryptography/hidden/watermarks",
+    meta: watermarkMeta,
+    Hero: WatermarkHero,
+    load: () => import("@/content/lessons/computer-science/cryptography/hidden/watermarks/lesson.mdx"),
+  },
 }
+
+/** Whether a registered lesson has content yet. A stub has neither levels nor code. */
+export const writtenLesson = (id: string) => { const m = lessonRegistry[id]?.meta; return !!m && ((m.levels?.length ?? 0) > 0 || m.code.length > 0) }

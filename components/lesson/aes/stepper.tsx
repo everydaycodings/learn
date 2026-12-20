@@ -142,7 +142,7 @@ export function AesStepper({ listings }: { listings: CodeListing[] }) {
     </>
   )
 
-  return <StepPlayer label="Implement AES step by step" listings={listings} steps={steps} ticks={ticks} header={header} />
+  return <StepPlayer label="Implement AES step by step" listings={listings} steps={steps} ticks={ticks} header={header} checkedLabel="Checked against FIPS-197" />
 }
 
 function Field({ id, label, value, error, onChange }: { id: string; label: string; value: string; error: string | null; onChange: (v: string) => void }) {

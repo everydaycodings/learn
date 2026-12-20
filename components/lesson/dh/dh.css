@@ -1,0 +1,71 @@
+/* Diffie–Hellman figures. Blue = data (public values), amber = key (secrets, the shared secret), red = locked.
+   Paint chips are their own fixed colours and always carry a text label, so colour is never the only cue. */
+.dh-fig { display: grid; gap: 1rem; min-width: 0; }
+.dh-ctl { display: flex; flex-wrap: wrap; align-items: end; gap: 0.75rem 1.25rem; }
+.dh-ctl .u-field { min-width: 9rem; flex: 1 1 9rem; }
+.dh-seg { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0; padding: 0; border: 0; min-width: 0; }
+.dh-seg legend { padding: 0; margin-bottom: 0.4rem; font-size: var(--t-sm); font-weight: 550; color: var(--ink-2); }
+.dh-eq { margin: 0; font-size: var(--t-md); line-height: 1.7; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.dh-cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+.dh-col { display: grid; gap: 0.6rem; align-content: start; min-width: 0; padding: 0.75rem; border: 1px solid var(--line); border-radius: var(--radius); }
+.dh-col > h4 { margin: 0; font-size: var(--t-md); font-weight: 650; }
+.dh-col.is-open { border-style: dashed; }
+.dh-row { display: grid; gap: 0.25rem; min-width: 0; }
+.dh-row > .u-cap { font-weight: 550; }
+.dh-row[data-off] { opacity: 0.3; }
+
+/* a paint chip: swatch plus a name that says which paint it is */
+.dh-chip { display: inline-flex; align-items: center; gap: 0.5rem; min-width: 0; padding: 0.3rem 0.65rem 0.3rem 0.3rem; border: 1px solid var(--line-strong); border-radius: var(--r-full); background: var(--surface); font-size: var(--t-sm); line-height: 1.3; }
+.dh-chip i { flex: none; width: 1.75rem; height: 1.75rem; border-radius: 50%; border: 2px solid var(--ink-2); }
+.dh-chip.is-secret { border-style: dashed; }
+.dh-chip.is-secret i { border-style: dashed; }
+.dh-chip.is-shared { border-width: 2px; border-color: var(--ink); }
+.dh-chip b { font-weight: 600; }
+.dh-chip small { display: block; font-size: var(--t-xs); color: var(--ink-2); }
+.dh-chips { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+
+/* a number tag: blue for a public value, amber for a secret */
+.dh-num { --c: var(--blue); display: inline-flex; align-items: baseline; gap: 0.4rem; padding: 0.2rem 0.6rem; border: 1px solid color-mix(in oklab, var(--c) 38%, transparent); border-radius: var(--r-xs); background: color-mix(in oklab, var(--c) 9%, transparent); font-size: var(--t-md); font-variant-numeric: tabular-nums; }
+.dh-num.is-key { --c: var(--amber); }
+.dh-num.is-lock { --c: var(--red); }
+.dh-num b { font-weight: 650; }
+.dh-num small { font-size: var(--t-xs); color: var(--ink-2); }
+.dh-num.is-hot { background: color-mix(in oklab, var(--c) 28%, transparent); border-color: var(--c); border-width: 1.5px; }
+.dh-nums { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+
+.dh-eve { display: grid; gap: 0.5rem; padding: 0.75rem; border: 1px dashed var(--line-strong); border-radius: var(--radius); }
+.dh-eve > .u-cap { font-weight: 550; color: var(--ink); }
+.dh-same { display: flex; flex-wrap: wrap; gap: 0.5rem 1rem; align-items: center; }
+
+/* hero */
+.dh-hero { margin: 0; }
+.dh-hero .dh-fig { gap: 0.8rem; }
+.dh-hero .dh-row { opacity: 1; transition: opacity 0.4s cubic-bezier(0.16, 1, 0.3, 1); }
+.dh-hero .dh-row[data-off] { opacity: 0.15; }
+
+/* tables and strips */
+.dh-scroll { overflow-x: auto; }
+.dh-table { width: 100%; border-collapse: collapse; font-size: var(--t-md); font-variant-numeric: tabular-nums; }
+.dh-table th, .dh-table td { padding: 0.4rem 0.6rem; border-bottom: 1px solid var(--line); text-align: right; }
+.dh-table th { font-size: var(--t-sm); font-weight: 550; color: var(--ink-2); }
+.dh-table tr.is-hot td { background: color-mix(in oklab, var(--blue) 10%, transparent); font-weight: 600; }
+.dh-strip { display: flex; flex-wrap: wrap; gap: 0.3rem; margin: 0; padding: 0; list-style: none; }
+.dh-strip li { display: grid; gap: 0.1rem; justify-items: center; min-width: 2.6rem; padding: 0.25rem 0.3rem; border: 1px solid var(--line); border-radius: var(--r-xs); font-size: var(--t-sm); font-variant-numeric: tabular-nums; }
+.dh-strip li small { font-size: var(--t-xs); color: var(--ink-2); }
+.dh-strip li.is-hit { border-color: var(--blue); background: var(--blue-soft); font-weight: 650; }
+.dh-strip li.is-one { border-style: dashed; }
+.dh-ring { width: 100%; max-width: 15rem; height: auto; justify-self: center; }
+.dh-ring text { font-size: 9px; fill: var(--ink); font-variant-numeric: tabular-nums; text-anchor: middle; dominant-baseline: central; }
+.dh-ring circle.dh-ring-node { fill: var(--surface); stroke: var(--line-strong); stroke-width: 1; }
+.dh-ring circle.is-visited { stroke: var(--blue); stroke-width: 1.5; fill: var(--blue-soft); }
+.dh-ring path { fill: none; stroke: var(--blue); stroke-width: 1; }
+.dh-log { display: grid; gap: 0.4rem; margin: 0; padding: 0; list-style: none; }
+.dh-log li { display: grid; grid-template-columns: 4.5rem minmax(0, 1fr) 8rem; align-items: center; gap: 0.6rem; font-size: var(--t-sm); font-variant-numeric: tabular-nums; }
+.dh-log i { display: block; height: 0.6rem; border-radius: var(--r-xs); background: var(--blue); min-width: 2px; }
+.lesson .dh-stats { grid-template-columns: repeat(auto-fit, minmax(7rem, 1fr)); }
+.dh-lines { display: grid; gap: 0.5rem; margin: 0; padding: 0; list-style: none; }
+.dh-lines li { display: grid; gap: 0.1rem; }
+.dh-lines b { font-size: var(--t-sm); font-weight: 550; color: var(--ink-2); }
+.dh-pair { display: grid; gap: 0.25rem; }
+@media (max-width: 480px) { .dh-cols { grid-template-columns: minmax(0, 1fr); } .dh-log li { grid-template-columns: 3.5rem minmax(0, 1fr) 6rem; } }
+@media (prefers-reduced-motion: reduce) { .dh-hero .dh-row { transition: none; } }

@@ -1,0 +1,96 @@
+{
+  "title": "Discrete logarithm by brute force",
+  "entry": {
+    "ts": "discreteLog",
+    "python": "discrete_log"
+  },
+  "hints": [
+    "Eve knows g, the public value A and p. She tries x = 1, 2, 3, ... and checks whether g to the power x equals A. Keep a running power instead of calling modPow each time.",
+    "Start with power = 1. In each loop multiply power by g (on the clock of p) and check whether it equals A. The loop counter is the answer.",
+    "for (let x = 1; x < p; x++) { power = (power * g) % p; if (power === A) return x }. After the loop, return -1: no such x exists."
+  ],
+  "tests": [
+    {
+      "name": "Alice's secret from her public value 8",
+      "args": [
+        5,
+        8,
+        23
+      ],
+      "expected": 6
+    },
+    {
+      "name": "Bob's secret from his public value 19",
+      "args": [
+        5,
+        19,
+        23
+      ],
+      "expected": 15
+    },
+    {
+      "name": "the powers come back to 1 after 22 steps",
+      "args": [
+        5,
+        1,
+        23
+      ],
+      "expected": 22
+    },
+    {
+      "name": "2 on a clock of 23 reaches 3 at step 8",
+      "args": [
+        2,
+        3,
+        23
+      ],
+      "expected": 8
+    },
+    {
+      "name": "4 never reaches 5: no answer",
+      "args": [
+        4,
+        5,
+        23
+      ],
+      "expected": -1
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 0,
+      "output": 5,
+      "why": "The answer is one too small. The first power g^1 is the number g itself, so it is step 1, not step 0."
+    },
+    {
+      "test": 1,
+      "output": 14,
+      "why": "The answer is one too small. The first power g^1 is the number g itself, so it is step 1, not step 0."
+    },
+    {
+      "test": 2,
+      "output": 21,
+      "why": "The answer is one too small. The first power g^1 is the number g itself, so it is step 1, not step 0."
+    },
+    {
+      "test": 0,
+      "output": 8,
+      "why": "This returns the power itself, which is just A again. The discrete logarithm is how many steps it took: return the counter k."
+    },
+    {
+      "test": 1,
+      "output": 19,
+      "why": "This returns the power itself, which is just A again. The discrete logarithm is how many steps it took: return the counter k."
+    },
+    {
+      "test": 2,
+      "output": 1,
+      "why": "This returns the power itself, which is just A again. The discrete logarithm is how many steps it took: return the counter k."
+    },
+    {
+      "test": 4,
+      "output": 0,
+      "why": "When there is no answer the function must return -1, because 0 could be confused with a real exponent."
+    }
+  ]
+}

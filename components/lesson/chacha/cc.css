@@ -1,0 +1,77 @@
+/* ChaCha20 lesson parts. Blue = data, amber = key and anything made from it, red = locked. Every class starts with cc-. */
+.cc-mono, .cc-grid text, .cc-bytes li, .cc-bits, .cc-num-mono { font-family: var(--font-mono), ui-monospace, monospace; }
+.cc-num { font-variant-numeric: tabular-nums; }
+
+/* the 4x4 grid of 32-bit words */
+.cc-grid { margin: 0; }
+.cc-grid svg { display: block; width: 100%; max-width: 21rem; height: auto; overflow: visible; }
+.cc-grid .cc-cell rect { fill: color-mix(in oklab, var(--cc) 9%, var(--surface)); stroke: color-mix(in oklab, var(--cc) 38%, var(--line)); stroke-width: 1; transition: fill 0.3s, stroke 0.3s; }
+.cc-grid .cc-cell text { font-size: 14px; font-weight: 500; fill: var(--ink); font-variant-numeric: tabular-nums; }
+.cc-grid .cc-cell.is-hot rect { fill: color-mix(in oklab, var(--cc) 30%, var(--surface)); stroke: var(--cc); stroke-width: 1.5; }
+.cc-grid .cc-cell.is-heat rect { fill: color-mix(in oklab, var(--cc) calc(var(--h) * 70%), var(--surface)); }
+.cc-grid .cc-cell.is-heat.is-zero text { fill: var(--ink-2); }
+.cc-grid .cc-cell.is-heat text { font-size: 17px; }
+.cc-data { --cc: var(--blue); }
+.cc-key { --cc: var(--amber); }
+.cc-lock { --cc: var(--red); }
+.cc-plain { --cc: var(--ink-2); }
+.cc-grid .cc-row-label { font-size: 10px; fill: var(--ink-2); font-family: var(--font-sans, inherit); }
+
+/* rows of bytes: message, keystream, ciphertext */
+.cc-bytes { display: grid; gap: 0.4rem; --c: var(--blue); }
+.cc-bytes.cc-key { --c: var(--amber); }
+.cc-bytes.cc-lock { --c: var(--red); }
+.cc-bytes ol { display: grid; grid-template-columns: repeat(16, minmax(0, 1fr)); gap: 3px; margin: 0; padding: 0; list-style: none; max-width: 36rem; }
+.lesson .cc-bytes li { margin: 0; display: grid; place-items: center; aspect-ratio: 1 / 1.1; border: 1px solid var(--c); border-radius: var(--r-xs); background: color-mix(in oklab, var(--c) 12%, transparent); color: var(--ink); font-size: var(--t-xs); font-variant-numeric: tabular-nums; }
+.cc-bytes .cc-label { margin: 0; font-size: var(--t-sm); font-weight: 550; color: var(--ink-2); }
+.cc-bytes li.is-hit { background: color-mix(in oklab, var(--c) 40%, transparent); }
+@media (max-width: 640px) { .cc-bytes ol { grid-template-columns: repeat(8, minmax(0, 1fr)); } }
+
+/* figure frames */
+.lesson .cc-fig { display: grid; gap: 1rem; min-width: 0; }
+.cc-ctl { display: flex; flex-wrap: wrap; align-items: end; gap: 0.5rem 1.5rem; min-width: 0; }
+.cc-ctl .u-field { width: min(100%, 17rem); }
+.cc-ctl input.cc-text { font-family: var(--font-mono), ui-monospace, monospace; }
+.cc-pair { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.25rem; align-items: start; }
+@media (min-width: 48rem) { .cc-pair { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
+.cc-box { display: grid; gap: 0.5rem; min-width: 0; align-content: start; }
+
+/* quarter-round */
+.cc-qr-words { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.5rem; }
+.cc-qr-word { display: grid; gap: 0.15rem; padding: 0.5rem 0.4rem; border: 1px solid var(--line-strong); border-radius: var(--r-sm); background: var(--bg); text-align: center; min-width: 0; }
+.cc-qr-word b { font-size: var(--t-sm); font-weight: 650; color: var(--ink-2); }
+.cc-qr-word span { font-size: var(--t-sm); overflow-wrap: anywhere; }
+.cc-qr-word.is-on { border-color: var(--blue); background: var(--blue-soft); }
+.cc-qr-word.is-on b { color: var(--ink); }
+.cc-bits { display: grid; grid-template-columns: repeat(32, minmax(0, 1fr)); gap: 2px; margin: 0; padding: 0; list-style: none; }
+.lesson .cc-bits li { margin: 0; aspect-ratio: 1; display: grid; place-items: center; border-radius: var(--r-xs); background: color-mix(in oklab, var(--ink-2) 14%, transparent); color: var(--ink); font-size: var(--t-xs); line-height: 1; }
+.cc-bits li.is-on { background: var(--blue); color: var(--bg); font-weight: 650; }
+.cc-bits li.gap { margin-left: 3px; }
+@media (max-width: 640px) { .cc-bits { grid-template-columns: repeat(16, minmax(0, 1fr)); } }
+.cc-step-nav { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+.cc-op { margin: 0; font-size: var(--t-lg); font-weight: 650; }
+
+/* spread */
+.cc-spread-grid { max-width: 21rem; }
+.cc-readout { margin: 0; font-size: var(--t-md); color: var(--ink); }
+.cc-readout b { font-variant-numeric: tabular-nums; }
+
+/* labs */
+.lesson .cc-lab { display: grid; gap: 1.25rem; min-width: 0; }
+.cc-lab fieldset { margin: 0; padding: 0; border: 0; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1.5rem; }
+.cc-lab .cc-slider { width: min(100%, 16rem); }
+.cc-key-line { margin: 0; overflow-wrap: anywhere; font-size: var(--t-sm); }
+.cc-key-line.is-leak { color: var(--ink); font-weight: 600; }
+.cc-hero-pair { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.25rem; align-items: start; }
+@media (min-width: 40rem) { .cc-hero-pair { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); } }
+.cc-hero-bar { display: grid; grid-template-columns: repeat(20, 1fr); gap: 2px; margin: 0.25rem 0 0; }
+.cc-hero-bar i { height: 6px; border-radius: var(--r-xs); background: var(--line-strong); }
+.cc-hero-bar i.on { background: var(--blue); }
+.cc-x { margin: 0; text-align: center; color: var(--ink-2); font-size: var(--t-md); }
+.cc-fine { margin: 0.25rem 0 0; font-size: var(--t-sm); color: var(--ink-2); }
+.cc-our { display: inline-flex; align-items: center; gap: 0.4rem; }
+@media (prefers-reduced-motion: reduce) { .cc-grid .cc-cell rect { transition: none; } }
+.cc-bytes ol.cc-n8 { grid-template-columns: repeat(8, minmax(0, 1fr)); }
+.cc-lab p, .cc-fig p, .cc-box p { overflow-wrap: anywhere; min-width: 0; }
+.cc-qr-word { padding-inline: 0.2rem; }
+.cc-box .cc-qr-word span, .cc-qr-words .cc-qr-word span { overflow-wrap: normal; font-size: var(--t-xs); }

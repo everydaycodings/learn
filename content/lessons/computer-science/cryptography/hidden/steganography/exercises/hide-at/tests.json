@@ -1,0 +1,123 @@
+{
+  "title": "Hide bits where a key says",
+  "entry": {
+    "ts": "hideAt",
+    "python": "hide_at"
+  },
+  "hints": [
+    "This is the hiding step again, with one change: bit number i goes to the place order[i], not to place i.",
+    "Copy the list. For each i, set the lowest bit of the copy at index order[i] to bits[i]. setLowBit is written above.",
+    "const out = channels.slice(), then for each i: out[order[i]] = setLowBit(out[order[i]], bits[i]). Return out."
+  ],
+  "tests": [
+    {
+      "name": "three bits to places 4, 0 and 2",
+      "args": [
+        [
+          10,
+          11,
+          12,
+          13,
+          14,
+          15
+        ],
+        [
+          1,
+          0,
+          1
+        ],
+        [
+          4,
+          0,
+          2
+        ]
+      ],
+      "expected": [
+        10,
+        11,
+        13,
+        13,
+        15,
+        15
+      ]
+    },
+    {
+      "name": "the order matters",
+      "args": [
+        [
+          100,
+          101,
+          102,
+          103
+        ],
+        [
+          1,
+          1,
+          1,
+          1
+        ],
+        [
+          3,
+          1,
+          0,
+          2
+        ]
+      ],
+      "expected": [
+        101,
+        101,
+        103,
+        103
+      ]
+    },
+    {
+      "name": "a bit that is already there",
+      "args": [
+        [
+          7,
+          8,
+          9
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          2,
+          1
+        ]
+      ],
+      "expected": [
+        7,
+        8,
+        9
+      ]
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 0,
+      "output": [
+        11,
+        10,
+        13,
+        13,
+        14,
+        15
+      ],
+      "why": "That hid the bits in places 0, 1, 2 and ignored the order. Bit i belongs at the place order[i]."
+    },
+    {
+      "test": 0,
+      "output": [
+        15,
+        10,
+        13,
+        13,
+        14,
+        15
+      ],
+      "why": "That read from the place order[i] but wrote to place i. The hidden bit must go back to the same place it was read from."
+    }
+  ]
+}

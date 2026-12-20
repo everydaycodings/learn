@@ -1,0 +1,608 @@
+import { SealLab } from "@/components/lesson/hmac/seal-lab"
+import { HmacScrolly } from "@/components/lesson/hmac/scrolly"
+import { KeyLength } from "@/components/lesson/hmac/keylen"
+import { HmacStepper } from "@/components/lesson/hmac/stepper"
+import { ForgeLab } from "@/components/lesson/hmac/forge-lab"
+import { ScrollyStep } from "@/components/lesson/scrolly"
+import { Predict } from "@/components/lesson/predict"
+import { CodeBlock } from "@/components/lesson/code-block"
+import { Callout } from "@/components/lesson/callout"
+import { Term } from "@/components/lesson/term"
+import { Check } from "@/components/lesson/check"
+import { Deeper } from "@/components/lesson/deeper"
+import { PullQuote } from "@/components/lesson/pull-quote"
+import { Level } from "@/components/lesson/level"
+import { Primer } from "@/components/lesson/primer"
+import { Exercise } from "@/components/lesson/exercise"
+import { ExplainBack } from "@/components/lesson/explain-back"
+import { Recap } from "@/components/lesson/recap"
+
+<Level id="idea">
+
+### Locked is not the same as untouched
+
+You send your bank a short message: `pay=100&to=alice`. You lock it with encryption, so nobody on the way can read it. That is good, but it leaves a question open. How does the bank know that nobody *changed* it?
+
+Changing a locked message does not need the key. Here is why that is easier than it sounds. A computer stores each character as a number, and the number is a row of <Term id="byte">bytes</Term> made of bits. A bit is one on/off switch, 0 or 1.
+
+<Primer id="bits-and-bytes" />
+
+The digit `1` is stored as the number 49, which is `00110001` in bits. The digit `9` is stored as 57, which is `00111001`. Put them side by side.
+
+```
+1   49   00110001
+9   57   00111001
+              ^ one bit differs
+```
+
+One bit apart. Many ways of locking data work by mixing each bit of the message with a bit of a secret stream, using <Term id="xor">XOR</Term>. With such a lock, flipping one bit of the locked message flips the same bit of the unlocked one. An attacker who has never seen the key can turn `100` into `900` by flipping the one bit worth 8. They cannot read the message, and they do not need to.
+
+<Primer id="xor" />
+
+So hiding a message and protecting it are two different jobs. The second job needs the receiver to be able to check: *is this exactly what the sender sent?*
+
+### A seal that only key holders can make
+
+Think of a letter closed with a wax seal. If the seal is broken or does not match, you know someone opened it. Only the owner of the signet ring can make a seal that matches.
+
+We want the same for data: a short value that travels with the message, that the receiver can check, and that only the sender can make. We will call it the **seal**. Its proper name is a <Term id="tag">tag</Term>, and the whole idea is a <Term id="mac">message authentication code</Term>, a MAC.
+
+The picture stops being true in two places. A wax seal is a drawing that a skilled forger can copy, but a tag is a number that nobody can make without the secret, however skilled. And with wax, only the owner has the ring. With a MAC the sender and the receiver both hold the same secret <Term id="key">key</Term>, so the receiver can make seals too. Level 4 returns to what that costs.
+
+<PullQuote>A seal is a short value that only key holders can make.</PullQuote>
+
+### First try: a hash
+
+We already own a tool that turns a message into a short value. A <Term id="hash">hash function</Term> such as SHA-256 turns any bytes into 32 bytes, always the same 32 for the same input. It is a fingerprint. Our message `pay=100&to=alice` has the fingerprint below, written in <Term id="hex">hex</Term>, two characters per byte.
+
+<Primer id="hex" />
+
+```
+5cd63491742102ae3451fd9f9adc55c6431949715aaa4564dfe43d702c2661aa
+```
+
+Change the message to `pay=900&to=alice` and the fingerprint becomes `c164649cf07079e50728e440d53536b6196ec3d4d4e945c2c5b1046d88367cd3`. Of the 256 bits, 121 changed. A hash does notice changes. (How SHA-256 does it is the subject of [its own lesson](/learn/computer-science/cryptography/hashing/sha256-steps).)
+
+So: send the message with its hash, and the receiver hashes what arrived and compares. Try it, and play the attacker. Edit the message, then press the button that re-seals it.
+
+<SealLab />
+
+Choose "Plain hash" and press the button. The attacker changed the message and made a new hash, and the check says valid. A hash has no key, so anyone can compute one. It protects against accidents such as a bad download, and it protects against nobody who is trying.
+
+### Second try: mix in a key
+
+The fix is to make the seal depend on something the attacker does not have. Mix a shared secret key into the hash, so that the seal is a function of the message *and* the key. That is what HMAC does, and its exact recipe is level 2.
+
+Switch the panel above to "HMAC with a shared key". Edit the message: the seal breaks. Press the attacker button: it still breaks, because the attacker had to guess a key, and the receiver checks against the real one. Now put the message back and change a single character of the key: the seal breaks again, with about half of its 256 bits different. Only the real message with the real key gives a valid seal.
+
+### The receiver's job
+
+Nothing is decrypted and nothing is looked up. The receiver does three things.
+
+1. Take the message that arrived.
+2. Make the seal again from it, with the shared key.
+3. Compare it with the seal that arrived. Equal means untouched. Different means reject it.
+
+The moving figure at the top of this page does exactly that, with our running example: the message `pay=100&to=alice` and the key `key-4f9a2c`. We keep that pair for the whole lesson.
+
+<Check
+  question="An attacker cannot read your encrypted message. Why might the receiver still want a seal?"
+  options={[
+    "Encrypted messages are always too long",
+    "The attacker may be able to change it without reading it",
+    "The key is sent along with the message",
+    "A seal makes the message smaller",
+  ]}
+  whys={[
+    "Length is not the issue. A seal adds bytes.",
+    null,
+    "Sending the key would defeat the lock. The key is shared in advance.",
+    "A seal adds 32 bytes. It never shrinks anything.",
+  ]}
+  hints={["Think of the 1 that became a 9.", "Which job did encryption do, and which job is left?"]}
+  answer={1}
+>
+  Hiding and protecting are separate jobs. The seal lets the receiver notice any change, whether or not the attacker could read the message.
+</Check>
+
+<Check
+  question="Why does a plain SHA-256 hash not work as a seal?"
+  options={[
+    "It is too short to compare",
+    "SHA-256 cannot be run twice",
+    "Whoever changes the message can compute the new hash, because there is no key",
+    "The hash changes every time it is computed",
+  ]}
+  whys={[
+    "32 bytes is plenty to compare. Length is not the problem.",
+    "It can be run any number of times.",
+    null,
+    "The same input always gives the same hash. That is why anyone can recompute it.",
+  ]}
+  hints={["Press the attacker button in the plain hash mode.", "What did the attacker need to make the new hash?"]}
+  answer={2}
+>
+  The recipe is public and needs no secret. The attacker edits the message, hashes it, and swaps in the new hash. A key is what an attacker does not have.
+</Check>
+
+<ExplainBack
+  prompt="In your own words: why is an encrypted message not automatically safe from changes, and how does a seal with a key help?"
+  points={[
+    "Encryption hides the message, but an attacker may still change it without reading it, for example by flipping a bit.",
+    "A plain hash is no seal, because anyone can recompute it for the changed message.",
+    "A seal made from the message and a secret key can only be made by key holders.",
+    "The receiver makes the seal again from what arrived and compares. Different message or different key gives a different seal.",
+  ]}
+>
+  Locking a message does not stop someone from changing it. Flipping one bit of a locked message can turn 100 into 900. So the sender adds a seal: a short value made from the message and a secret key that sender and receiver share. A plain hash would not do, since anyone can hash the changed message. With the key mixed in, only key holders can make a seal that fits. The receiver makes the seal again from the message that arrived and compares. If the message or the key is different, the seals differ, and the receiver rejects it.
+</ExplainBack>
+
+</Level>
+
+<Level id="how">
+
+Level 1 gave the idea: a seal made from the message and a shared <Term id="key">key</Term>. (If you skipped it: a <Term id="hash">hash</Term> such as SHA-256 turns any bytes into a 32-byte fingerprint, and ⊕ is <Term id="xor">XOR</Term>, which compares two bits and gives 1 only if they differ.) Now we work out the recipe. The obvious one fails, and the failure explains the real one.
+
+### The obvious recipe: hash the key, then the message
+
+The first idea is: seal = SHA-256(key followed by message). For our example that is the hash of the 26 bytes `key-4f9a2c` + `pay=100&to=alice`.
+
+```
+97fd8bb3ec02984c8af4e39ceb995132a86901ff19926439e58b17774523354e
+```
+
+An attacker who sees this seal and the message cannot hash anything themselves without the key. It looks safe, and it is not. To see why, we need one fact about how SHA-256 works inside.
+
+SHA-256 reads its input in pieces of 64 bytes, called <Term id="block">blocks</Term>. It keeps a running value of 32 bytes, its <Term id="state">state</Term>, and each block updates it. At the end it adds some padding so that the input fills whole blocks: a byte `80`, then zero bytes, then the length of the input in bits written as 8 bytes. The state after the last padded block is the hash. So **the 32 bytes of output are the whole state**.
+
+That is the problem. Here is a real forgery against our seal, step by step.
+
+1. The key and message are 26 bytes. SHA-256 pads them with 38 bytes: `80`, then 29 zero bytes, then the length 26 × 8 = 208 bits as 8 bytes, ending in `d0`. Together that is exactly 64 bytes, one block.
+2. So the seal is the state after that one block. The attacker has the seal, so the attacker has that state.
+3. The attacker loads it and keeps hashing, with new text of their choice, here `&to=mallory`. Out comes a new seal, `2d193572b843671bf12981daa0f485abf16b521cf15ea31e08212fa6897cb39b`.
+4. They send the message, then the 38 padding bytes, then `&to=mallory`: 65 bytes in all.
+5. The server computes SHA-256(key + that message). It reads block one, which is the key, the message and the padding, and reaches the same state as before. Then it reads the added text. The result is the attacker's seal, and the server accepts.
+
+The attacker never learned the key. This is called a <Term id="extension">length extension</Term> attack. It needs only a guess at the key's length (there are few to try), and a server that lets the later `to=` win. You will run it yourself in level 4, and write its one tricky function.
+
+<Callout kind="note" title="Which hashes can be extended?">
+  Any hash whose output is its whole state. SHA-256 and SHA-512 are such hashes. SHA-384 and the SHA-3 family keep part of the state back, so this attack does not work on them. HMAC works safely with all of them, which is why it is the one to learn.
+</Callout>
+
+### Put the key at the end instead?
+
+SHA-256(message followed by key) cannot be extended, since the key comes last. It has a different weakness. Suppose someone finds two different messages of the same length that leave the hash in the same internal state. Attacks on MD5 and SHA-1 produce collisions of this kind. Appending the same key to both gives the same seal, for any key. They have a free forgery: get the key holder to seal one message, and present the other.
+
+The key point is *where* the work happens. With the key at the end, the attacker searches for such messages on their own computer, with no key at all. We will see that HMAC takes this away from them. No such pair is known for SHA-256, so this is a weakness in the design, not an attack on today's hash.
+
+### The real recipe: two passes
+
+HMAC (RFC 2104) hashes twice, each time with the key mixed in again. Watch it on our example. The figure shows the real bytes. Each row is one value, and the highlighted rows are the ones the step is about.
+
+<div className="l-wide">
+<HmacScrolly>
+
+<ScrollyStep show="key">
+
+**Step 1: make the key exactly 64 bytes.** SHA-256 reads 64 bytes at a time, so HMAC first turns the key into one whole block. Our key `key-4f9a2c` is 10 bytes. Zero bytes are added after it until it is 64 bytes long.
+
+<Predict
+  answer="54"
+  hint="64 minus the length of the key."
+  choices={[{ value: "10", label: "10" }, { value: "54", label: "54" }, { value: "64", label: "64" }, { value: "0", label: "0" }]}
+  why={<>The key is 10 bytes and the block is 64, so 64 − 10 = 54 zero bytes.</>}
+>
+Our key is 10 bytes. How many zero bytes are added?
+</Predict>
+
+A key longer than 64 bytes is hashed first, which makes it 32 bytes, and then padded the same way. The figure shows only the first bytes of each long value.
+
+</ScrollyStep>
+
+<ScrollyStep show="ipad">
+
+**Step 2: make the inner key.** Every byte of the key block is XORed with the fixed byte `36`. It is called the inner pad, *ipad*. The first byte of our key is `6b`, the letter k.
+
+<Predict
+  answer="5d"
+  hint="XOR compares bit by bit: 6b is 01101011 and 36 is 00110110."
+  choices={[{ value: "5d", label: "5d", mono: true }, { value: "a1", label: "a1", mono: true }, { value: "7f", label: "7f", mono: true }, { value: "22", label: "22", mono: true }]}
+  why={<>01101011 XOR 00110110 = 01011101, which is <code>5d</code>. Adding the two bytes would give a1, and OR would give 7f. XOR is neither.</>}
+>
+What is <code>6b</code> XOR <code>36</code>?
+</Predict>
+
+The 54 zero bytes become 54 bytes of `36`. The result is the *inner key*.
+
+</ScrollyStep>
+
+<ScrollyStep show="inner">
+
+**Step 3: the first hash.** Hash the inner key followed by the message, with SHA-256. The result is 32 bytes, the *inner hash*:
+`a44cf4c4e7495431a162b75c55a60ec03691516580116c7142f62e209d8ffda0`.
+
+The key is the first thing this hash reads. That already matters: the attacker cannot run any part of it, since the first 64 bytes depend on a secret.
+
+</ScrollyStep>
+
+<ScrollyStep show="opad">
+
+**Step 4: make the outer key.** Take the same key block and XOR every byte with a different fixed byte, `5c`, the outer pad (*opad*). The first byte is `6b` XOR `5c` = `37`.
+
+The two pads differ in exactly 4 of the 8 bits of every byte, so the inner and outer keys are different in every byte, even though both come from one key.
+
+</ScrollyStep>
+
+<ScrollyStep show="outer">
+
+**Step 5: the second hash is the tag.** Hash the outer key followed by the inner hash. The 32 bytes that come out are the tag: `884057434648dfe93b41c79c52f44ecbeb67c81bb71dd10f6cca5f6f5e40a0b4`.
+
+This is why the extension attack fails. The tag is the state after hashing the outer key and a fixed-size 32-byte value. Carrying on from it would give the tag of a longer *inner hash*, and no longer message gives that. A longer message needs a new inner hash, and making one needs the inner key.
+
+</ScrollyStep>
+
+</HmacScrolly>
+</div>
+
+In one line: HMAC(key, message) = SHA-256( outer key ‖ SHA-256( inner key ‖ message ) ), where ‖ means "followed by". Every message is hashed with the key at the start, and the answer is hashed again with the key at the start, so no attacker can run any part of it alone.
+
+<Deeper title="Why 0x36 and 0x5c?">
+
+The standard needs two different values, so that the inner and outer keys differ. They are chosen to differ in many bits: `36` is `00110110` and `5c` is `01011100`, and XORing those gives `01101010`, so four bits differ in every byte. The proofs of HMAC's security treat the two keys as unrelated, and the further apart the pads, the closer that is to true. Nothing else is special about the numbers.
+
+</Deeper>
+
+<Deeper title="Why can't the attacker search for collisions against HMAC?">
+
+In the key-at-the-end design the attacker works offline: the hashing of the message does not involve the key until the very end. In HMAC the first block the inner hash reads is the inner key, which the attacker cannot compute. They cannot tell whether two messages collide inside it without asking the key holder to seal them, one seal per try, and every seal they collect costs a real request. That is why HMAC-MD5 and HMAC-SHA-1 outlived the collision attacks on their hashes, as level 4 shows.
+
+</Deeper>
+
+### Keys of every length
+
+The key block is 64 bytes whatever you start with. Move the slider.
+
+<KeyLength />
+
+Short keys are padded with zeros, a key of exactly 64 bytes is used as it is, and a longer key is hashed with SHA-256 first. The RFC's own test numbers include a key of 131 bytes to check the last case, and you will meet it again in the exercises.
+
+<Callout kind="note" title="Key length is a different question">
+  Padding is about the block, not about strength. RFC 2104 says keys shorter than the hash output (32 bytes for SHA-256) are strongly discouraged, and that keys longer than that do not add much. So make the key 32 random bytes. The padded zeros add nothing: `key-4f9a2c` and the same key with a zero byte on the end give the same tag for every message. With random keys of one fixed length that never matters.
+</Callout>
+
+### How long is a tag?
+
+HMAC-SHA-256 gives 32 bytes. Protocols sometimes keep only the first few, which is called <Term id="truncation">truncation</Term>. Ours would be `884057434648dfe93b41c79c52f44ecb` at 16 bytes. Shorter tags save space, and they cost security: a forger who simply guesses has one chance in as many values as the tag can take, and every extra bit doubles that number. A 1-bit tag is guessed half the time. For 16 bytes (128 bits) the guess is right one time in a number with 39 digits. For 4 bytes it is one in about 4.3 billion, which a program can make quickly if the server answers fast.
+
+RFC 2104 (section 5) says to keep at least half of the hash length and at least 80 bits. Eighty bits is a number with 25 digits, about 1.2 million million million million. For new designs, keep 16 bytes or more, and the full 32 bytes if space allows.
+
+### Checking a tag without leaking
+
+The receiver has to compare two 32-byte tags. The comparison that most languages give you, `==`, stops at the first byte that differs. So a wrong tag that matches the first byte takes slightly longer to reject than one that does not. An attacker who can measure that learns, one byte at a time, which first byte is right, then the second, and so on. If the timing is clear enough they need about 32 × 256 = 8,192 tries instead of a blind guess among all possible tags, a number with 78 digits.
+
+The cure is a <Term id="constanttime">constant-time comparison</Term>: look at every byte, collect the differences, and decide at the end. Every language has one in its crypto library, and you will write one yourself in level 3. [Timing attacks](/learn/computer-science/cryptography/attacks/timing-attacks) shows how real that measuring is.
+
+<Check
+  question="Why does hashing the key followed by the message fail as a seal?"
+  options={[
+    "SHA-256 can be run backwards to reveal the key",
+    "The seal is SHA-256's whole running state, so an attacker can carry on from it and seal a longer message",
+    "The key is too short to hash",
+    "The message is hashed first",
+  ]}
+  whys={[
+    "A hash cannot be run backwards, and the attack never recovers the key.",
+    null,
+    "The key's length is not the problem. A 100-byte key is just as extendable.",
+    "In this design the key comes first. The message does not come before it.",
+  ]}
+  hints={["Think of the 38 padding bytes and what the attacker loaded.", "What does the attacker know that lets them continue the hash?"]}
+  answer={1}
+>
+  The 32 bytes of the seal are the state of SHA-256 after the last block. Loading it and hashing more text gives a valid seal for the longer message, and the key is already mixed in.
+</Check>
+
+<Check
+  question="HMAC-SHA-256 is given a key of 100 bytes. What happens to it?"
+  options={[
+    "It is cut to its first 64 bytes",
+    "It is hashed to 32 bytes, then padded with zeros to 64",
+    "HMAC refuses it",
+    "It is used as it is",
+  ]}
+  whys={[
+    "Cutting would throw away part of the key. HMAC hashes instead, so every byte counts.",
+    null,
+    "HMAC takes keys of any length.",
+    "The block must be exactly 64 bytes. A 100-byte key would not fit it.",
+  ]}
+  hints={["Look at the slider above the 64 mark.", "Which is bigger than the block: 100 or 64?"]}
+  answer={1}
+>
+  The block is 64 bytes. Anything longer is hashed down to 32 bytes first, and then padded.
+</Check>
+
+<ExplainBack
+  prompt="Explain to a friend why HMAC hashes twice, and what goes wrong with hashing the key and then the message once."
+  points={[
+    "SHA-256's output is its whole running state, so the hash of key plus message can be carried on by an attacker without the key.",
+    "The attacker sends the message, the padding SHA-256 would have added, and new text. The extended hash is valid.",
+    "HMAC makes an inner key and an outer key from the one key, using the pad bytes 36 and 5c.",
+    "The outer hash covers the outer key and a fixed 32-byte inner hash, so there is nothing to carry on from.",
+  ]}
+>
+  SHA-256's output is its running state, so whoever knows SHA-256(key + message) can carry on hashing and get the valid seal for a longer message, with the padding SHA-256 would have added in the middle. HMAC avoids that by hashing twice. It pads the key to 64 bytes and XORs it with 36 for the inner key and with 5c for the outer key. The inner hash is SHA-256(inner key, message). The tag is SHA-256(outer key, inner hash). The second hash covers a fixed 32-byte value, and a longer message would need a new inner hash, which needs the inner key.
+</ExplainBack>
+
+</Level>
+
+<Level id="build">
+
+You know the recipe. (If you skipped ahead: HMAC pads the key to 64 bytes, hashes the inner key followed by the message, and hashes the outer key followed by that result. Level 2 shows it on real bytes.) Writing it is the surest way to know it. Below are four small exercises. They run in this page, in TypeScript or Python, and the main one is checked against published numbers. Each gives you the earlier functions, so you can start at any of them. Hints go from small to large, and the solution is always there.
+
+### Step by step
+
+The pads first: both of them are the same function with a different byte.
+
+<Exercise data={props.exercises["xor-pad"]}>Write a function that XORs every byte of a block with one pad byte.</Exercise>
+
+Next the key block, with its three cases. The function `sha256` is given to you.
+
+<Exercise data={props.exercises["key-block"]}>Return the key as exactly 64 bytes: hash it first if it is longer than 64, then add zero bytes at the end.</Exercise>
+
+Now HMAC itself. You have the key block and the pads, so it is two lines of hashing.
+
+<Exercise data={props.exercises["hmac"]}>Compute HMAC-SHA-256. The standard's first test, a 20-byte key of 0b and the message "Hi There", must give b0344c61d8db38535ca8afceaf0bf12b881dc200c9833da726e9376c2e32cff7.</Exercise>
+
+Last, the receiver's check, which must not leak.
+
+<Exercise data={props.exercises["same-tag"]}>Compare two tags and return true only if they are identical, without returning at the first difference.</Exercise>
+
+### See it run
+
+Below is HMAC-SHA-256 built from nothing but the language's own SHA-256, kept readable instead of fast. Pick a language and press play or use the arrow keys, and each step highlights its lines next to the values it produces. As in level 2, amber marks the key and what is made from it, and blue marks data. Change the key or the message and watch everything after it change.
+
+<div className="l-wide">
+  <HmacStepper listings={props.code.hmac} />
+</div>
+
+The numbers on screen come from the same code as the lesson's checks. Every listing was compiled or run here, and prints the same tag for our example, checks RFC 4231's second test (key `Jefe`, message `what do ya want for nothing?`, answer `5bdcc146bf60754e6a042426089575c75a003f089d2739839dec58b964ec3843`), accepts the real message and rejects the changed one. The C version uses OpenSSL's `SHA256` and the Rust version the `sha2` crate, because those languages do not bring their own.
+
+### The full listing
+
+<div className="l-wide">
+  <CodeBlock listings={props.code.hmac} checkedLabel="Run here: matches RFC 4231, rejects a changed message" />
+</div>
+
+<Callout kind="pitfall" title="Where first implementations go wrong">
+  Most bugs are in the key. If every output is wrong, check that the pads are 36 for the inner and 5c for the outer, not the same twice. If only long keys are wrong, you forgot to hash a key longer than 64 bytes. Two more are about types: a key given as hex text is not the key bytes unless you decode it, and the message must be the exact bytes that were sent, not a re-formatted copy. And never compare tags with a plain equals.
+</Callout>
+
+<Check
+  question="Your HMAC is right for short keys and wrong for a 131-byte key. What is the most likely cause?"
+  options={[
+    "The inner pad is wrong",
+    "The key was not hashed first when it was longer than 64 bytes",
+    "The message is too long",
+    "The outer pad is wrong",
+  ]}
+  whys={[
+    "A wrong inner pad breaks every key, short ones too.",
+    null,
+    "The message length is not what changed between the cases.",
+    "A wrong outer pad breaks every key, short ones too.",
+  ]}
+  hints={["What is different about a 131-byte key and a 10-byte one?", "Which branch of key_block only runs for long keys?"]}
+  answer={1}
+>
+  Only long keys take the hashing branch. Everything else in HMAC treats all keys the same.
+</Check>
+
+<Callout kind="security" title="Do not ship your own HMAC">
+  You have built a working HMAC, and that is the point of this level. In real code, call the library. A library compares tags in constant time, streams long messages instead of holding them in memory, and has been tested against much more than a few vectors. In JavaScript especially, a loop like yours is not guaranteed to run in constant time, since the engine may optimise it. The next level uses the real tools.
+</Callout>
+
+</Level>
+
+<Level id="expert">
+
+This level stands alone. A quick refresher if you came straight here. A <Term id="mac">MAC</Term> is a short value, the <Term id="tag">tag</Term>, made from a message and a secret <Term id="key">key</Term> that sender and receiver share. <Term id="hmac">HMAC</Term> makes one by hashing twice with SHA-256 (or another hash), once with an inner key and once with an outer key, both derived from the one key. The receiver makes the tag again and compares. Anyone without the key cannot make a tag that fits.
+
+### Signing a webhook
+
+A <Term id="webhook">webhook</Term> is a request that one service sends to an address you provide, when something happens, such as a payment succeeding. Your address is public, so anyone can send a request to it. The request must carry a seal, or an attacker can say "payment received" and get goods for free.
+
+Stripe, a payments company, documents a real scheme, and many others copy it. Its header holds a timestamp `t` and a signature `v1`. The signature is an HMAC with SHA-256 of the text *timestamp, a dot, then the exact raw body*, using the endpoint's secret as the key. The receiver recomputes it, compares in constant time, and then rejects requests whose timestamp is more than a tolerance away from now. Stripe's libraries default to 5 minutes.
+
+Here is that scheme with a real HMAC library in each language, using our message as the body.
+
+<div className="l-wide">
+  <CodeBlock listings={props.code.webhook} checkedLabel="Run here: signs, verifies, rejects a changed body and a replay" />
+</div>
+
+### How to read this code
+
+1. **Sign.** The signed text is the timestamp, a dot, and the body. The library's HMAC does the rest. The body must be the raw bytes as they arrived: a server that parses the JSON and writes it out again can change spaces and key order, and then the signatures differ.
+2. **Compare in constant time.** `compare_digest` in Python, `timingSafeEqual` in Node, `hmac.Equal` in Go, `CRYPTO_memcmp` in OpenSSL, `verify_slice` in the Rust `hmac` crate. Never `==`.
+3. **Check the age.** After the signature, because only a valid signature makes the timestamp trustworthy. The last three lines of the program show a genuine request, a changed body (rejected for its signature) and the same genuine request replayed an hour later (rejected for its age).
+
+Notice what the code does not contain: pads, blocks, or the hash's insides. The library hides all of it, and its comparison is the one you wrote in level 3, done properly.
+
+<Exercise data={props.exercises["check-request"]}>Write the receiver's check: make the signature again, compare it, then check the age. Return "accepted", "bad signature" or "too old".</Exercise>
+
+<Callout kind="security" title="Replays, and where the secret lives">
+  A copy of a genuine request has a genuine signature, so the signature alone cannot stop it. The timestamp does, within the tolerance. Inside the tolerance, a copy still gets through, so for payments also remember the IDs of requests you have handled, as Stripe's documentation advises, and ignore a repeat. Never set the tolerance to zero: Stripe notes that this turns the age check off. Keep the secret in a secrets manager, never in the repository, and replace it from time to time.
+</Callout>
+
+### What a MAC does not give you
+
+- **No secrecy.** The tag does not hide the message. The body of a webhook is readable by anyone on the way unless the connection is encrypted too (it is, over HTTPS).
+- **No proof to anyone else.** The receiver holds the same key, so the receiver could have made any tag. A MAC convinces the receiver that the other key holder made it, and nobody else. If a shop must prove to a judge that a customer sent an order, a MAC cannot do it. A [digital signature](/learn/computer-science/cryptography/signatures/digital-signatures) can, because only one side holds the signing key.
+- **No protection from a stolen key.** Whoever has the key can make seals. Keep it as secret as any other key.
+
+### Using it with encryption
+
+Encryption and a MAC are two jobs, and the order matters. The safe way is *encrypt, then MAC the ciphertext*: seal everything that travels (ciphertext, nonce, and any headers), and check the tag before touching the ciphertext. A forged message is then thrown away before any decryption runs, which closes attacks such as the [padding oracle](/learn/computer-science/cryptography/attacks/padding-oracle). Modern modes such as AES-GCM do both jobs in one, and the next lesson, [authenticated encryption](/learn/computer-science/cryptography/message-auth/authenticated-encryption), explains them. Prefer those when you can.
+
+Use a separate key for each job. A key that seals webhooks should not also encrypt files, and each environment and each partner should have its own. Make them from one master secret with a key derivation function, as [key derivation](/learn/computer-science/cryptography/keys/key-derivation) shows, and make keys from a proper random source ([secure random](/learn/computer-science/cryptography/keys/secure-random)). For HMAC-SHA-256, 32 random bytes is the right size.
+
+### Other MACs, in a sentence each
+
+- **KMAC** is a MAC built on SHA-3, which keeps part of its state back, so a plain "key then message" works safely there. It is defined by NIST in SP 800-185.
+- **Poly1305** is a very fast MAC that is used with ChaCha20 (RFC 8439). Its key may be used for one message only, which is why it is always made fresh from the cipher key and a nonce.
+
+### Old hashes: HMAC-SHA-1 and HMAC-MD5
+
+You will meet both in older systems. Collisions for MD5 and for SHA-1 have been found, and that rules out those hashes for signatures. HMAC is different. RFC 6194 (2011) says of HMAC-SHA-1: "As of today, there is no indication that attacks on SHA-1 can be extended to HMAC-SHA-1." RFC 6151 (2011) says the attacks on HMAC-MD5 "do not seem to indicate a practical vulnerability when used as a message authentication code", while also saying that new protocols should not use it. Standards bodies are still closing the door: NIST, the United States standards institute, will no longer allow SHA-1 in certified cryptographic modules after 2030. So: plan to replace it in an old system, and never choose it for a new one. Use HMAC-SHA-256.
+
+### Tag length, key length, in one place
+
+- Use the full 32-byte tag unless a format forces less. RFC 2104's floor is half the hash and 80 bits. A tag of 16 bytes is a comfortable minimum for new designs.
+- Use a key of at least 32 random bytes for HMAC-SHA-256.
+- Compare in constant time, and reject on the first failed check without telling the sender which part failed.
+
+<Check
+  question="A genuine signed request is recorded and sent again an hour later. The signature is valid. What stops it?"
+  options={[
+    "A longer key",
+    "The timestamp is part of what is signed, and requests older than the tolerance are rejected",
+    "Encrypting the body",
+    "Nothing, a valid signature is always accepted",
+  ]}
+  whys={[
+    "The key does not change when a request is copied.",
+    null,
+    "The copy is just as encrypted as the original.",
+    "That is the trap. The signature proves who made the message, not when it was sent.",
+  ]}
+  hints={["Which part of the signed text changes with time?", "What does the receiver do after the signature checks out?"]}
+  answer={1}
+>
+  The timestamp is covered by the signature, so it cannot be changed. The receiver compares it to its own clock and refuses anything too old.
+</Check>
+
+<Check
+  question="Why can a shop not prove to a judge that a customer sent an HMAC-sealed order?"
+  options={[
+    "HMAC is too weak",
+    "The shop holds the same key, so it could have made the tag itself",
+    "Tags expire",
+    "Judges only accept encrypted messages",
+  ]}
+  whys={[
+    "Strength is not the issue. The tag can be perfectly secure.",
+    null,
+    "Tags do not expire. A timestamp is a separate feature.",
+    "Courts do not care about encryption here.",
+  ]}
+  hints={["Who else knows the key?", "Think of what a digital signature adds."]}
+  answer={1}
+>
+  A MAC is symmetric. Both sides can make tags, so a tag convinces only the other key holder. A digital signature uses a key pair so that only one side can sign.
+</Check>
+
+### Try to break it
+
+The attack from level 2 needs one function: the padding that SHA-256 adds after a message of a given length. Write it.
+
+<Exercise data={props.exercises["glue-pad"]}>Return the bytes SHA-256 appends to a message of the given length: 0x80, then zeros, then the length in bits as 8 bytes. For our key and message together (26 bytes) that is 38 bytes ending in d0.</Exercise>
+
+Now the real forgery. The attacker has the message `pay=100&to=alice`, its seal, and a guess at the key length. The panel makes two seals from the same key: SHA-256(key + message), and HMAC. The attacker continues from the seal with text of their choice, in both cases, and a server checks each forgery with the real key.
+
+<ForgeLab />
+
+Try these in order. First, leave everything as it is. The forged seal against SHA-256(key + message) is accepted: the server sees a message the key holder never sealed, and the attacker never saw the key. The same trick against HMAC is rejected, whatever text is added, because the tag is a hash of a fixed-size inner hash and cannot be carried on. Then change the guess of the key length to 9 or 11. The padding is now the wrong length, and the forgery fails. That does not make the design safe: the attacker can try every length from 0 to 64 and keep the one the server accepts, which is only 65 tries. Last, change the added text. Any text works.
+
+<Callout kind="note" title="What the attacker still needs">
+  This forgery depends on the server accepting a message with 38 odd bytes in the middle, and on the added field being used. A server that rejects stray bytes, or a message format that fixes its own length, would stop this particular trick. The design fails because the attacker has a lever, and good luck with the parser is no defence.
+</Callout>
+
+### Interview questions
+
+Questions people really get asked, each with a short answer to compare yours against. Try answering out loud first, then open it.
+
+<Deeper title="What is HMAC, and why not just hash the key and the message?">
+
+HMAC is a MAC built from a hash: HMAC(K, m) = H((K' ⊕ opad) ‖ H((K' ⊕ ipad) ‖ m)), where K' is the key made exactly one block long. Hashing key then message fails for hashes like SHA-256 because the output is the internal state, so a length extension attack can append data and compute a valid tag without the key.
+
+</Deeper>
+
+<Deeper title="Explain length extension. Which hashes does it affect?">
+
+It affects hashes that output their whole internal state, such as MD5, SHA-1, SHA-256 and SHA-512. Given H(secret ‖ m) and the length of the secret, an attacker computes the padding that H adds, loads the tag as the state, and hashes more data, giving a valid tag for m ‖ padding ‖ extra. SHA-3 and truncated hashes such as SHA-384 keep part of the state back, so they resist it.
+
+</Deeper>
+
+<Deeper title="Why does HMAC use two different pads, and why two passes?">
+
+The inner hash covers the message under a key derived with ipad. The outer hash covers the inner hash under a key derived with opad. The two keys differ, so the two passes are unrelated, which the security proofs rely on. The outer pass also wraps the inner result in a fixed-size input, which blocks length extension.
+
+</Deeper>
+
+<Deeper title="How do you compare two MAC tags, and why?">
+
+In constant time: look at every byte and combine the differences, instead of stopping at the first. A normal comparison takes slightly longer the more leading bytes match, and an attacker who can measure that can recover a valid tag one byte at a time. Use the library's function, such as `hmac.compare_digest` in Python.
+
+</Deeper>
+
+<Deeper title="What is the difference between a hash, a MAC and a digital signature?">
+
+A hash has no key, so anyone can compute it, and it only detects accidents. A MAC uses a shared key, so only key holders can make a tag, but each of them can, so it proves nothing to a third party. A digital signature uses a key pair: only the private key holder can sign, and anyone with the public key can check, so it proves who signed to everybody.
+
+</Deeper>
+
+<Deeper title="How do you stop replay attacks on a signed API or webhook?">
+
+Include a timestamp in the signed text, check the signature first, then reject a request whose timestamp is outside a tolerance, a few minutes. Within that window, keep the IDs of requests already handled and ignore repeats. A nonce per request works too, with storage. The signature alone proves origin, not freshness.
+
+</Deeper>
+
+<Deeper title="Should you encrypt then MAC, or MAC then encrypt?">
+
+Encrypt, then MAC the ciphertext along with the nonce and headers, and check the MAC before decrypting. Then forged ciphertext never reaches the decryption code, which closes padding-oracle style attacks. Better still, use an authenticated mode such as AES-GCM or ChaCha20-Poly1305, which does both in one step.
+
+</Deeper>
+
+<Deeper title="Is HMAC-SHA-1 or HMAC-MD5 broken?">
+
+Not by the collision attacks that broke the hashes. RFC 6194 and RFC 6151 (both 2011) found no practical effect on HMAC. They still should not be chosen for new designs, since a safer choice, HMAC-SHA-256, costs nothing. In an old system they are not an emergency, but plan the move: NIST ends SHA-1 in certified modules after 2030.
+
+</Deeper>
+
+<Recap title="HMAC on one page">
+
+#### The idea
+
+- Encryption hides a message but does not stop changes. A seal (a tag) lets the receiver detect them.
+- A plain hash is no seal: anyone can recompute it. A MAC mixes a shared secret key in.
+- The receiver makes the tag again from what arrived, compares in constant time, and rejects any difference.
+
+#### The recipe
+
+1. Make the key exactly 64 bytes: hash it first if longer, then pad with zeros.
+2. Inner key = key block ⊕ 0x36. Outer key = key block ⊕ 0x5c.
+3. Tag = SHA-256(outer key ‖ SHA-256(inner key ‖ message)).
+4. Check: our key `key-4f9a2c` and message `pay=100&to=alice` give `88405743 4648dfe9 3b41c79c …`. RFC 4231 case 2 (key `Jefe`) gives `5bdcc146 …`.
+
+#### Why not simpler
+
+- SHA-256(key ‖ message) is extendable: its output is its state.
+- SHA-256(message ‖ key) lets an attacker search for collisions offline.
+
+#### In real code
+
+- Use the library's HMAC and its constant-time compare. Never your own, never `==`.
+- Sign the timestamp with the body, check the signature, then the age (Stripe's default: 5 minutes). Remember request IDs.
+- A MAC gives no secrecy and no proof to a third party. Use signatures for that.
+- Encrypt, then MAC, or use authenticated encryption. Use a separate 32-byte random key for each job.
+- Keep the full tag. Never go below half the hash and 80 bits.
+
+</Recap>
+
+</Level>
+
+## What's next
+
+[Authenticated encryption](/learn/computer-science/cryptography/message-auth/authenticated-encryption) puts both jobs together: one operation that hides the message and seals it, with a library call that fails if anything was changed.
+
+One challenge before you go. Take the `hmac` function you wrote in level 3 and change one thing: use the 0x36 pad for both passes. Compute the tag of our message with it, and compare with the right one. Before you run it, write down how many of the 256 bits you expect to differ, and why. If your answer was "about half, because the hash scrambles everything", you understood level 1.

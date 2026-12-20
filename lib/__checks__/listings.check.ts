@@ -1,5 +1,5 @@
 // Compiles and runs every lesson listing in every language, checks its output, and records the result.
-// Run: node lib/__checks__/listings.check.ts   (writes <set>.verified.json next to each set)
+// Run: node lib/__checks__/listings.check.ts [set…]   (all sets, or only the named ones; writes <set>.verified.json next to each set)
 // A tool that is not installed is skipped locally (the old flag is kept); with CI=true it is a failure.
 import { execFile, execFileSync } from "node:child_process"
 import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs"
@@ -10,19 +10,78 @@ import { DEMO, cbc, ctr, ecb, toHex } from "../modes.ts"
 
 const run = promisify(execFile)
 const CI = process.env.CI === "true"
-const LESSONS = "content/lessons/computer-science/cryptography/symmetric"
+const LESSONS = "content/lessons/computer-science/cryptography"
 
 const text = Array.from(Buffer.from(DEMO.text))
 const modesOut = [`ecb ${toHex(ecb(text, DEMO.key))}`, `cbc ${toHex(cbc(text, DEMO.key, DEMO.iv))}`, `ctr ${toHex(ctr(text, DEMO.key, DEMO.nonce))}`]
 
 // dir, set, strings the output must contain
-const SETS: { dir: string; set: string; expect: string[] }[] = [
-  { dir: "aes-rounds", set: "aes", expect: ["69c4e0d86a7b0430d8cdb78070b4c55a"] },
-  { dir: "aes-rounds", set: "gcm", expect: ["decrypted: transfer $100 to alice", "tampered : authentication failed"] },
-  { dir: "block-modes", set: "modes", expect: modesOut },
-  { dir: "block-modes", set: "safe", expect: ["opened: PAY 100 TO ALICE\ntampered: rejected\ntampered: rejected"] },
+type ListingSet = { dir: string; set: string; expect: string[] }
+const ALL_SETS: ListingSet[] = [
+  { dir: "message-auth/authenticated-encryption", set: "etm", expect: ["header     : v1|row=17\nnonce      : 202122232425262728292a2b\nciphertext : 69204df5ffaed2b58cd4d982c4dc063e\ntag        : 6286a771ac3329f85125fc16de6b06acf927e651692e0042b5b4b871504a2077\nopened     : PAY 100 TO ALICE\nedited ciphertext : rejected\nedited header     : rejected"] },
+  { dir: "message-auth/authenticated-encryption", set: "envelope", expect: ["blob length       : 46\nopened            : PAY 100 TO ALICE\nedited ciphertext : rejected\nmoved to row=42   : rejected\nversion set to 2  : rejected\nkey id set to 8   : rejected\nreplayed          : accepted\ntwo seals equal   : false"] },
+  { dir: "symmetric/aes-rounds", set: "aes", expect: ["69c4e0d86a7b0430d8cdb78070b4c55a"] },
+  { dir: "symmetric/aes-rounds", set: "gcm", expect: ["decrypted: transfer $100 to alice", "tampered : authentication failed"] },
+  { dir: "symmetric/block-modes", set: "modes", expect: modesOut },
+  { dir: "hashing/sha256-steps", set: "sha256", expect: ["abc : ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad", "448 : 248d6a61d20638b8e5c026930c3e6039a33ce45964ff2167f6ecedd419db06c1"] },
+  { dir: "public-key/elliptic-curves", set: "ecc", expect: ["2G = (6, 3)", "13G = (16, 4)", "19G = infinity", "Alice 5G = (9, 16)", "Bob 3G = (10, 6)", "shared = (3, 16)", "same   = True"] },
+  { dir: "public-key/elliptic-curves", set: "ecdh", expect: ["alice secret  : d6840f6b42f6edafd13116e0e12565202fef8e9ece7dce03812464d04b9442de", "bob secret    : d6840f6b42f6edafd13116e0e12565202fef8e9ece7dce03812464d04b9442de", "match         : True", "off-curve     : rejected"] },
+  { dir: "hashing/sha256-steps", set: "filehash", expect: ["sha256 : 248d6a61d20638b8e5c026930c3e6039a33ce45964ff2167f6ecedd419db06c1", "chunks : 14", "match   : true", "altered : false"] },
+  { dir: "public-key/rsa-by-hand", set: "rsa", expect: ["n=55 phi=40 e=3 d=27\ncipher: 17 15 23 23 20\nplain: HELLO"] },
+  { dir: "public-key/rsa-by-hand", set: "oaep", expect: ["ciphertext bytes: 384\ndecrypted: attack at dawn\nsame ciphertext twice: False\ntampered: rejected"] },
+  { dir: "public-key/diffie-hellman", set: "dh", expect: ["A=8 B=19\nalice=2 bob=2\neve found a = 6"] },
+  { dir: "public-key/diffie-hellman", set: "x25519", expect: ["agreed: true\nsame key: true length: 32\nrejected: true"] },
+  { dir: "symmetric/block-modes", set: "safe", expect: ["opened: PAY 100 TO ALICE\ntampered: rejected\ntampered: rejected"] },
+  { dir: "hashing/salting", set: "salt", expect: ["alice $s256$5b1e0c7a9d3f42e8a6c1b07d94e2f358$15c9ed2f8edf22e448b7597f8e60718337d8d3cab31d77460e00edd36d592601\nbob   $s256$c04a7e19b2d85f63e1a9047bd3c6285f$197db0ab4da26ebad0cc310beec8ae4066d2ac006039a0f9365e5c93635b55e7\nunsalted: alice and bob have equal hashes: True\nsalted: alice and bob have equal hashes: False\nverify alice hunter2: True\nverify alice hunter3: False\nunsalted: table of 10024 hashes cracks 4 of 4\nsalted: same table cracks 0 of 4\nsalted: one table per user, 40096 hashes in all, cracks 4 of 4"] },
+  { dir: "hashing/salting", set: "saltstore", expect: ["record format: $pbkdf2-sha256$i=600000$<salt>$<hash>\nsalt bytes in the record: 16\nsame password, two records equal: False\nverify right password: True\nverify wrong password: False\nverify with the wrong pepper: False\nmigrated old hash verifies: True\nmigrated, wrong password: False\nstolen old hash typed as the password: False"] },
+  { dir: "hashing/password-hashing", set: "pbkdf2", expect: ["rfc 7914 c=1  : ok\nalice, 1000   : e531193c081516583c1a1483d0ad36b378784a3740f1de99bf6a216e3191077d\nlibrary agrees: True"] },
+  { dir: "hashing/password-hashing", set: "pwstore", expect: ["alice registered at cost 12\nwrong password : refused, cost stays 12\nright password : accepted, cost now 14\nright again    : accepted, cost stays 14\nunknown user   : refused, hashes computed: 1\nsame password, two records equal: False"] },
+  { dir: "message-auth/hmac", set: "hmac", expect: ["tag      : 884057434648dfe93b41c79c52f44ecbeb67c81bb71dd10f6cca5f6f5e40a0b4\nrfc 4231 : ok\ngenuine  : accepted\nchanged  : rejected"] },
+  { dir: "message-auth/hmac", set: "webhook", expect: ["signature : a103f3ee5aaa8b63f858dd4a371bcffc24ec2400c15d5227b6ca1829c5b65817\nfresh     : accepted\ntampered  : rejected: bad signature\nreplayed  : rejected: too old"] },
+  { dir: "signatures/digital-signatures", set: "schnorr", expect: ["public key  Q = 9G = (7, 6)\nnonce       k = 13\ncommit      R = kG = (16, 4)\nchallenge   e = 14\nresponse    s = 6\ncheck       sG = (16, 13)  R + eQ = (16, 13)\ngenuine message : True\nchanged message : False\nchanged s       : False\nwrong key       : False"] },
+  { dir: "post-quantum/lattice-keys", set: "lwe", expect: ["secret   : 3 1 4 2\npublic b : 9 66 91 73 57 95 9 33\nbit 1    : u = 34 36 1 13, v = 25\ndecrypted: 1 (v - u.s = 51, distance from 0 is 46)\nkey sent : b2\nkey got  : b2\nnoise 1  : 0 of 512 read wrong\nnoise 9  : 16 of 512 read wrong"] },
+  { dir: "signatures/digital-signatures", set: "ed25519", expect: ["public key       : d75a980182b10ab7d54bfed3c964073a0ee172f3daa62325af021a68f707511a\nsignature        : 226587ad74e8877c15a7d66f9b014ac8942bd1a62ebd9de08a0ad1c481a720bb6c4c466dceb5bbe6ca7ff7063d964d1c91442eb8e5a951a9a6fd451a3020130e\nsigned twice, same bytes: True\ngenuine message  : True\nchanged message  : False\nchanged signature: False"] },
+  { dir: "symmetric/chacha20", set: "chacha", expect: ["quarter-round: ea2a92f4 cb1cf8ce 4581472e 5881c4bb\nblock 1: 224f51f3401bd9e12fde276fb8631ded8c131f823d2c06e27e4fcaec9ef3cf788a3b0aa372600a92b57974cded2b9334794cba40c63e34cdea212c4cf07d41b7\nciphertext: 6e2e359a2568f98041ba0728dd0d6981e97e7aec1d4360c20a27afccfd9fae0bf91b65c5524733ab8f593dabcd62b3571639d624e65152ab8f530c359f0861d807ca0dbf500d6a6156a38e088a22b65e52bc514d16ccf806818ce91ab77937365af90bbf74a35be6b40b8eedf2785e42874d\ndecrypted: Ladies and Gentlemen"] },
+  { dir: "symmetric/chacha20", set: "chachapoly", expect: ["tag: 1ae10b594f09e26a7e902ecbd0600691\nopened: Ladies and Gentlemen of the class of '99: If I could offer you only one tip for the future, sunscreen would be it.\ntampered: rejected\nwrong associated data: rejected\nxor of ciphertexts equals xor of messages: true\nsecond message from the first: the vault opens at midnight!!"] },
+  { dir: "hidden/steganography", set: "lsb", expect: ["picture  : 48 x 32, 4608 values, room for 574 bytes\nfirst six: 71 121 201 70 120 200\nhidden   : 88 bits, 43 values changed, biggest change 1\nrevealed : MEET AT 6\nspread   : first places 4162 1466 575 1217 456\nspread revealed : MEET AT 6\nwrong key reads it : false"] },
+  { dir: "hidden/steganography", set: "stegoseal", expect: ["sealed   : 37 bytes, a0a1a2a3a4a5a6a7a8a9aaabab5d3979658a569f544d21b3d1265c171f12393c63ec2c8c8d\nhidden   : 312 bits, 157 values changed\nopened   : MEET AT 6\none hidden bit flipped         : rejected\none upper bit changed elsewhere: rejected\nwhole picture brightened by 1  : rejected\nunused lowest bit flipped      : accepted: MEET AT 6"] },
+  { dir: "keys/key-derivation", set: "hkdf", expect: ["rfc 5869 case 1 : ok\nrfc 5869 case 3 : ok\nprk     : 2f28524127d96a420b724da068215fe8009b195c3ddc1db1c6b5c7d0486a191b\nc2s     : 20b37be953069924be4e297b292600a412af54d6d4f1423ec261cc418be33889\ns2c     : ae07c27d54bba4a8e66e8e773cdf00e62dca3ff27cf5d13c85e60a8047b53b13\nnonce   : 0e642530b5f54082b348cd50\ntoo long: refused"] },
+  { dir: "keys/key-derivation", set: "sessionkeys", expect: ["c2s                      : 20b37be953069924be4e297b292600a412af54d6d4f1423ec261cc418be33889\ns2c                      : ae07c27d54bba4a8e66e8e773cdf00e62dca3ff27cf5d13c85e60a8047b53b13\nnonce base               : 0e642530b5f54082b348cd50\nother side agrees        : yes\nc2s equals s2c           : no\nreflected, one key       : accepted\nreflected, two keys      : rejected\none bit flipped, all differ: yes\nfile key A               : 11ce62cbec25fbacc85f37acde567a9ca9f8792d8380ba11ee1eea70c8801bb8\nfile key B               : 690d381e994843fda77941fda5fd6f0a9e08b3b74e523401fd3a95d3008e5e57\nfile A again             : same key"] },
 ]
-const RUST_DEPS: Record<string, string> = { aes: "", gcm: 'aes-gcm = "=0.10.3"', modes: 'aes = "=0.8.4"', safe: 'aes-gcm = "=0.10.3"' }
+const only = process.argv.slice(2)
+const SETS = only.length ? ALL_SETS.filter((s) => only.includes(s.set)) : ALL_SETS
+if (!SETS.length) throw new Error(`no such set: ${only}`)
+const RUST_DEPS: Record<string, string> = {
+  aes: "",
+  etm: 'aes = "=0.8.4"\nctr = "=0.9.2"\nhmac = "=0.12.1"\nsha2 = "=0.10.8"',
+  envelope: 'aes-gcm = "=0.10.3"',
+  gcm: 'aes-gcm = "=0.10.3"',
+  modes: 'aes = "=0.8.4"',
+  sha256: "",
+  filehash: 'sha2 = "=0.10.8"\nsubtle = "=2.6.1"',
+  ecc: "",
+  ecdh: 'p256 = { version = "=0.13.2", features = ["ecdh"] }',
+  rsa: "",
+  oaep: 'openssl = "=0.10.83"',
+  safe: 'aes-gcm = "=0.10.3"',
+  dh: "",
+  x25519: 'x25519-dalek = "=2.0.1"\nrand_core = { version = "=0.6.4", features = ["getrandom"] }\nhkdf = "=0.12.4"\nsha2 = "=0.10.8"',
+  salt: 'sha2 = "=0.10.8"\nhex = "=0.4.3"\ngetrandom = "=0.2.15"',
+  saltstore: 'pbkdf2 = "=0.12.2"\nsha2 = "=0.10.8"\nhmac = "=0.12.1"\nhex = "=0.4.3"\ngetrandom = "=0.2.15"',
+  pbkdf2: 'hmac = "=0.12.1"\nsha2 = "=0.10.8"\npbkdf2 = "=0.12.2"',
+  pwstore: 'scrypt = { version = "=0.11.0", default-features = false }\nsubtle = "=2.6.1"\ngetrandom = "=0.2.15"',
+  hmac: 'sha2 = "=0.10.8"',
+  webhook: 'hmac = "=0.12.1"\nsha2 = "=0.10.8"',
+  schnorr: 'sha2 = "=0.10.8"',
+  lwe: "",
+  ed25519: 'ed25519-dalek = "=2.1.1"',
+  chacha: "",
+  chachapoly: 'chacha20poly1305 = "=0.10.1"',
+  lsb: "",
+  stegoseal: 'aes-gcm = "=0.10.3"',
+  hkdf: 'hmac = "=0.12.1"\nsha2 = "=0.10.8"',
+  sessionkeys: 'hkdf = "=0.12.4"\nhmac = "=0.12.1"\nsha2 = "=0.10.8"',
+}
 
 const LANGS = {
   python: { ext: "py", tool: ["python3", "--version"], cmds: (f: string) => [["python3", f]] },

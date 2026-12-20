@@ -1,0 +1,48 @@
+{
+  "title": "Recover the private key from a reused nonce",
+  "entry": {
+    "ts": "recoverKey",
+    "python": "recover_key"
+  },
+  "hints": [
+    "Two signatures with the same nonce have the same r. Their s values are s1 = k⁻¹(z1 + r·d) and s2 = k⁻¹(z2 + r·d). Subtract them and d disappears: s1 − s2 = k⁻¹(z1 − z2).",
+    "So k = (z1 − z2) ÷ (s1 − s2) on the clock of 19, where dividing means multiplying by inverse(). Then rearrange s1 = k⁻¹(z1 + r·d) into d = (s1 × k − z1) ÷ r.",
+    "Take care with negative numbers: mod(a, 19) in TypeScript, and inverse() accepts any number. In Python % is already safe."
+  ],
+  "tests": [
+    {
+      "name": "nonce 13 and key 9, the lesson's two messages",
+      "args": [
+        16,
+        1,
+        17,
+        29,
+        6
+      ],
+      "expected": 9
+    },
+    {
+      "name": "nonce 10 and key 14",
+      "args": [
+        7,
+        1,
+        8,
+        29,
+        7
+      ],
+      "expected": 14
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 0,
+      "output": 13,
+      "why": "That is the nonce k, not the private key. Once you have k, solve s1 = k⁻¹(z1 + r·d) for d."
+    },
+    {
+      "test": 1,
+      "output": 16,
+      "why": "You added the two s values. Subtract them: that is what makes the private key cancel out."
+    }
+  ]
+}

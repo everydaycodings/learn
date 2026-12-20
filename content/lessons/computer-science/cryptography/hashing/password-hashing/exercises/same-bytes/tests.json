@@ -1,0 +1,96 @@
+{
+  "title": "Compare two hashes without stopping early",
+  "entry": {
+    "ts": "sameBytes",
+    "python": "same_bytes"
+  },
+  "hints": [
+    "A comparison that returns false at the first difference answers faster for a wrong first byte than for a wrong last byte. The time it takes tells an attacker how many bytes were right. Look at every byte, always.",
+    "Keep a number d, starting at 0. For every position, OR in a XOR b: d = d | (a[i] ^ b[i]). If every byte is equal, d stays 0. There is no early return inside the loop.",
+    "Different lengths must not be equal. Put the difference of the lengths into d first (len(a) ^ len(b)), and treat the missing bytes of the shorter list as 0."
+  ],
+  "tests": [
+    {
+      "name": "equal",
+      "args": [
+        [
+          1,
+          2,
+          3
+        ],
+        [
+          1,
+          2,
+          3
+        ]
+      ],
+      "expected": true
+    },
+    {
+      "name": "last byte differs",
+      "args": [
+        [
+          1,
+          2,
+          3
+        ],
+        [
+          1,
+          2,
+          4
+        ]
+      ],
+      "expected": false
+    },
+    {
+      "name": "one is a prefix of the other",
+      "args": [
+        [
+          1,
+          2,
+          3
+        ],
+        [
+          1,
+          2
+        ]
+      ],
+      "expected": false
+    },
+    {
+      "name": "a trailing zero byte",
+      "args": [
+        [
+          1,
+          2
+        ],
+        [
+          1,
+          2,
+          0
+        ]
+      ],
+      "expected": false
+    },
+    {
+      "name": "both empty",
+      "args": [
+        [],
+        []
+      ],
+      "expected": true
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 2,
+      "output": true,
+      "why": "Only the first bytes both lists have were compared, so a list that is a prefix of the other passed. The lengths have to match too."
+    },
+    {
+      "test": 3,
+      "output": true,
+      "why": "Only the first bytes both lists have were compared, so a list that is a prefix of the other passed. The lengths have to match too."
+    }
+  ]
+}

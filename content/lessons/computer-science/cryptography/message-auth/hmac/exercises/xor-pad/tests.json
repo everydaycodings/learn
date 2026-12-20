@@ -1,0 +1,94 @@
+{
+  "title": "XOR a block with a pad byte",
+  "entry": {
+    "ts": "xorPad",
+    "python": "xor_pad"
+  },
+  "hints": [
+    "XOR is the ^ operator in both languages. 5 ^ 3 gives 6. HMAC XORs every byte of the key with the same pad byte.",
+    "You build a new list with one result for each input byte. The stub already walks the bytes and writes 0 each time.",
+    "Replace the 0 with the XOR of the byte and pad: in TypeScript x ^ pad, in Python x ^ pad."
+  ],
+  "tests": [
+    {
+      "name": "a small case you can check by hand",
+      "args": [
+        [
+          1,
+          2,
+          3,
+          4
+        ],
+        3
+      ],
+      "expected": [
+        2,
+        1,
+        0,
+        7
+      ]
+    },
+    {
+      "name": "the first three bytes of our key, \"key\", with the inner pad 0x36 (54)",
+      "args": [
+        [
+          107,
+          101,
+          121
+        ],
+        54
+      ],
+      "expected": [
+        93,
+        83,
+        79
+      ]
+    },
+    {
+      "name": "the same bytes with the outer pad 0x5c (92)",
+      "args": [
+        [
+          107,
+          101,
+          121
+        ],
+        92
+      ],
+      "expected": [
+        55,
+        57,
+        37
+      ]
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 0,
+      "output": [
+        4,
+        5,
+        6,
+        7
+      ],
+      "why": "These are sums. XOR is not addition: it compares bit by bit and gives 1 only where the bits differ. Look at the operator between the byte and the pad."
+    },
+    {
+      "test": 1,
+      "output": [
+        161,
+        155,
+        175
+      ],
+      "why": "These are sums, and some are above 255, so they are not even bytes. XOR keeps every result inside one byte."
+    },
+    {
+      "test": 2,
+      "output": [
+        93,
+        83,
+        79
+      ],
+      "why": "That used the inner pad 0x36 where the outer pad 0x5c was asked for. Use the pad argument, not a fixed number."
+    }
+  ]
+}

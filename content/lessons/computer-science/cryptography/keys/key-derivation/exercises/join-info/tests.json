@@ -1,0 +1,94 @@
+{
+  "title": "Join a label and data without mixing them up",
+  "entry": {
+    "ts": "joinInfo",
+    "python": "join_info"
+  },
+  "hints": [
+    "Writing the label and the data one after the other makes ('mail', 'box7') and ('mailbox', '7') the same bytes. Something has to mark where the label stops.",
+    "Put the length of the label in one byte in front of the label.",
+    "Do the same for the data: the result is [label length, label bytes, data length, data bytes]."
+  ],
+  "tests": [
+    {
+      "name": "label mail, data box7",
+      "args": [
+        "mail",
+        "box7"
+      ],
+      "expected": [
+        4,
+        109,
+        97,
+        105,
+        108,
+        4,
+        98,
+        111,
+        120,
+        55
+      ]
+    },
+    {
+      "name": "label mailbox, data 7: the pair that used to collide",
+      "args": [
+        "mailbox",
+        "7"
+      ],
+      "expected": [
+        7,
+        109,
+        97,
+        105,
+        108,
+        98,
+        111,
+        120,
+        1,
+        55
+      ]
+    },
+    {
+      "name": "both parts empty",
+      "args": [
+        "",
+        ""
+      ],
+      "expected": [
+        0,
+        0
+      ]
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 0,
+      "output": [
+        109,
+        97,
+        105,
+        108,
+        98,
+        111,
+        120,
+        55
+      ],
+      "why": "That is the plain join, and it is the bug this exercise is about: ('mailbox', '7') gives exactly the same bytes. Put a length in front of each part."
+    },
+    {
+      "test": 1,
+      "output": [
+        7,
+        109,
+        97,
+        105,
+        108,
+        98,
+        111,
+        120,
+        55
+      ],
+      "why": "Only the label has its length in front. That already makes the two pairs differ, but the data should carry its length too, so that the format stays safe if a third part is ever added after it."
+    }
+  ]
+}

@@ -1,0 +1,154 @@
+{
+  "title": "One round",
+  "entry": {
+    "ts": "shaRound",
+    "python": "sha_round"
+  },
+  "hints": [
+    "A round takes the eight variables a to h, a round constant k and one schedule word w, and returns eight new variables. Two numbers are made first, t1 and t2.",
+    "t1 = h + bigSigma1(e) + ch(e, f, g) + k + w. t2 = bigSigma0(a) + maj(a, b, c). Both are kept to 32 bits.",
+    "The new variables are: a = t1 + t2, then b, c and d get the old a, b, c, then e = d + t1, and f, g, h get the old e, f, g. Everything slides one place to the right, and only two places get a new value."
+  ],
+  "tests": [
+    {
+      "name": "round 0 of abc, from the start values",
+      "args": [
+        [
+          1779033703,
+          3144134277,
+          1013904242,
+          2773480762,
+          1359893119,
+          2600822924,
+          528734635,
+          1541459225
+        ],
+        1116352408,
+        1633837952
+      ],
+      "expected": [
+        1567288269,
+        1779033703,
+        3144134277,
+        1013904242,
+        4197074466,
+        1359893119,
+        2600822924,
+        528734635
+      ]
+    },
+    {
+      "name": "round 1 of abc",
+      "args": [
+        [
+          1567288269,
+          1779033703,
+          3144134277,
+          1013904242,
+          4197074466,
+          1359893119,
+          2600822924,
+          528734635
+        ],
+        1899447441,
+        0
+      ],
+      "expected": [
+        1516951981,
+        1567288269,
+        1779033703,
+        3144134277,
+        2026797449,
+        4197074466,
+        1359893119,
+        2600822924
+      ]
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 0,
+      "output": [
+        1567288269,
+        1779033703,
+        3144134277,
+        1013904242,
+        45801735,
+        1359893119,
+        2600822924,
+        528734635
+      ],
+      "why": "Look at the new e. It is the old d plus t1 only. t2 belongs to the new a alone."
+    },
+    {
+      "test": 1,
+      "output": [
+        1516951981,
+        1567288269,
+        1779033703,
+        3144134277,
+        2530856223,
+        4197074466,
+        1359893119,
+        2600822924
+      ],
+      "why": "Look at the new e. It is the old d plus t1 only. t2 belongs to the new a alone."
+    },
+    {
+      "test": 0,
+      "output": [
+        1423593704,
+        1779033703,
+        3144134277,
+        1013904242,
+        4197074466,
+        1359893119,
+        2600822924,
+        528734635
+      ],
+      "why": "The new a is t1 + t2, not t1 alone. t2 is what brings a, b and c into the next round."
+    },
+    {
+      "test": 1,
+      "output": [
+        1012893207,
+        1567288269,
+        1779033703,
+        3144134277,
+        2026797449,
+        4197074466,
+        1359893119,
+        2600822924
+      ],
+      "why": "The new a is t1 + t2, not t1 alone. t2 is what brings a, b and c into the next round."
+    },
+    {
+      "test": 0,
+      "output": [
+        1567288269,
+        3144134277,
+        1013904242,
+        2773480762,
+        4197074466,
+        2600822924,
+        528734635,
+        1541459225
+      ],
+      "why": "Only a and e get new values. Every other variable takes the value of its left neighbour: b gets the old a, c the old b, and so on. Check the slide in your list."
+    },
+    {
+      "test": 1,
+      "output": [
+        1516951981,
+        1779033703,
+        3144134277,
+        1013904242,
+        2026797449,
+        1359893119,
+        2600822924,
+        528734635
+      ],
+      "why": "Only a and e get new values. Every other variable takes the value of its left neighbour: b gets the old a, c the old b, and so on. Check the slide in your list."
+    }
+  ]
+}

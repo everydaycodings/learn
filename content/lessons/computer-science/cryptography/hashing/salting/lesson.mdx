@@ -1,0 +1,608 @@
+import { Attacker } from "@/components/lesson/salt/attacker"
+import { RainbowScrolly } from "@/components/lesson/salt/rainbow"
+import { ScrollyStep } from "@/components/lesson/scrolly"
+import { SaltStepper } from "@/components/lesson/salt/stepper"
+import { BreakIt } from "@/components/lesson/salt/break-it"
+import { Predict } from "@/components/lesson/predict"
+import { CodeBlock } from "@/components/lesson/code-block"
+import { Callout } from "@/components/lesson/callout"
+import { Term } from "@/components/lesson/term"
+import { Check } from "@/components/lesson/check"
+import { Deeper } from "@/components/lesson/deeper"
+import { PullQuote } from "@/components/lesson/pull-quote"
+import { Level } from "@/components/lesson/level"
+import { Primer } from "@/components/lesson/primer"
+import { Exercise } from "@/components/lesson/exercise"
+import { ExplainBack } from "@/components/lesson/explain-back"
+import { Recap } from "@/components/lesson/recap"
+
+<Level id="idea">
+
+### A site that cannot remember your password
+
+When you sign up to a website, it should never keep your password. If it did, anyone who broke into its database would read every password at once. So the site keeps something else: a fingerprint of the password.
+
+That fingerprint is a <Term id="hash">hash</Term>. A hash is a recipe that takes any text and gives back a fixed-size scramble. It has three habits that matter here.
+
+- **The same text always gives the same scramble.** Hash `hunter2` today or next year and you get the same result.
+- **A tiny change gives a different scramble.** `hunter3` looks nothing like `hunter2`.
+- **It only goes one way.** You can turn a password into its hash, but nobody has a method to turn the hash back into the password.
+
+When you log in, the site hashes what you typed and compares it with the hash it stored. If they are equal, you typed the right password. The site never needs the password itself again.
+
+The hash used in this lesson is SHA-256. It always gives 32 bytes, and people write each byte as two characters of hex, so a hash looks like 64 letters and digits. Here are the two primers if bytes and hex are new.
+
+<Primer id="bits-and-bytes" />
+
+<Primer id="hex" />
+
+The SHA-256 hash of `hunter2` is:
+
+```
+f52fbd32b2b3b86ff88ef6c490628285f482af15ddcb29541f94bcf526a3f6c7
+```
+
+<Callout kind="security" title="SHA-256 is only the example">
+  We use SHA-256 because it is the simplest hash to look at. It is not what a real site should store passwords with. It is built to be fast, and a fast hash is a gift to someone guessing passwords. Level 3 explains what to use instead, and the next lesson, [Storing passwords safely](/learn/computer-science/cryptography/hashing/password-hashing), goes deep on it. This lesson is about the one problem a salt solves.
+</Callout>
+
+### The thief reads the table
+
+Here is a small site with four invented users. Alice and Bob each picked `hunter2`. Carol uses a four-digit PIN. Dave picked `dragon`. The site stores one hash for each. This is the table a thief walks away with, with each hash cut to its first 16 characters.
+
+```
+alice   f52fbd32b2b3b86f
+bob     f52fbd32b2b3b86f
+carol   ed946f65d2c785d9
+dave    a9c43be948c5cabd
+```
+
+Look at the first two lines. Same text gives the same scramble, so the thief can see, without cracking anything, that Alice and Bob chose the same password. The table gives that away on its own.
+
+### Guessing, and a table made in advance
+
+The thief cannot turn a hash back into a password. They can do something else: guess a password, hash it, and see whether it equals a stolen hash. If it does, the guess is the password. Doing this with a list of likely passwords is a <Term id="dictionary">dictionary attack</Term>.
+
+Guessing costs one hash per guess. A smarter thief does the guessing before any theft. They hash every guess once and keep the answers in a <Term id="lookup">lookup table</Term>: the hash on one side, the password on the other. After a break-in, cracking a stolen hash is one look in the table, with no hashing at all. The table works for every site that stores plain hashes, because `hunter2` has the same hash everywhere.
+
+You will be the thief now. The guess list holds 24 very common passwords, then every four-digit PIN from 0000 to 9999. That is 10,024 guesses. Move the slider and watch the table fall. Then switch the salt on, and try again.
+
+<Attacker />
+
+With the salt off, one hash per guess is compared with every row, so all four users fall after 10,024 hashes. Carol's PIN `2580` is guess number 2,605. Alice and Bob go together, at guess 17.
+
+### The fix: a salt per user
+
+A <Term id="salt">salt</Term> is a random value, chosen separately for every user when they sign up. The site mixes it into the hash: instead of hashing `hunter2`, it hashes the salt followed by `hunter2`. It then stores the salt beside the hash.
+
+Alice and Bob still share a password, but they do not share a salt, so they no longer share a hash.
+
+```
+alice   salt 5b1e0c7a…   hash 15c9ed2f8edf22e4…
+bob     salt c04a7e19…   hash 197db0ab4da26eba…
+```
+
+Look back at the figure with the salt switched on. Two things changed.
+
+- **The table made in advance is useless.** Its hashes are of plain guesses. A salted hash is a different value that sits in none of its rows.
+- **The thief must start again for each user.** To check a guess against Alice, hash it with Alice's salt. For Bob, hash it again with Bob's salt. Running the whole guess list against all 4 users takes 4 times as many, 40,096 hashes. With a million users it is 10,024,000,000.
+
+The salt is not a secret. It sits in the same row as the hash, and the thief reads it. That is fine, because hiding it was never the point.
+
+<PullQuote>A salt does not hide anything. It makes every user cost the attacker separately.</PullQuote>
+
+### What a salt does not do
+
+Be careful about what a salt promises. Dave's password, `dragon`, is guess number 5. With his salt in the table, the thief still finds it in 5 hashes. A salt does not make a single guess slower, so a weak password still falls at once. Making each guess expensive is a different tool, a slow password hash, and it is the subject of the [next lesson](/learn/computer-science/cryptography/hashing/password-hashing).
+
+Think of a private dictionary for each user: the thief has to build a separate one for each person. The picture stops being true in one place. You would keep a private dictionary from the thief, and a salt is not kept from anyone.
+
+<Check
+  question="Alice and Bob both chose hunter2, and the site added a different salt to each. What does the thief see?"
+  options={[
+    "Two equal hashes, as before",
+    "Two different hashes, and the salts beside them",
+    "Two different hashes and no salts, because they are secret",
+    "Nothing at all, the rows are encrypted",
+  ]}
+  whys={[
+    "The salt is part of the input of the hash. A different salt means a different input and a different hash.",
+    null,
+    "The salt is stored in the open, so the site can check a login later. The thief sees it.",
+    "A hash table is not encrypted. The protection comes from the salt and from the difficulty of guessing, not from hiding rows.",
+  ]}
+  hints={["What goes into the hash now?", "Where must the site keep the salt, so that it can check a login later?"]}
+  answer={1}
+>
+  Different salts give different inputs, so different hashes. The salts are stored with them, in the open.
+</Check>
+
+<Check
+  question="After a break-in, the thief has a table of hashes made in advance for every common password. The site uses a different salt for every user. How good is the table now?"
+  options={[
+    "As good as before, because the passwords are the same",
+    "Useless against these rows, because the hashes in it were made without the salt",
+    "Half as good",
+    "Better, because the salt shows which passwords to try",
+  ]}
+  whys={[
+    "The passwords are the same but the hashes are not. A hash of a salt plus a password is a new value.",
+    null,
+    "It is not partly useful. A salted hash is in none of its rows.",
+    "The salt tells the thief nothing about the password. It only changes the hash.",
+  ]}
+  hints={["Is the hash of the salt plus hunter2 the same as the hash of hunter2?", "What was the table made from?"]}
+  answer={1}
+>
+  The table holds hashes of plain guesses. A salted hash is a different value, so it is in none of its rows.
+</Check>
+
+<ExplainBack
+  prompt="In your own words: why does a site store a hash, what does a thief learn from an unsalted table, and what does a salt change?"
+  points={[
+    "A site stores a hash, so a thief gets fingerprints and not passwords.",
+    "Without a salt, equal passwords give equal hashes, and a table made in advance cracks every user.",
+    "A salt is random, different for each user, and stored in the open beside the hash.",
+    "It makes the attacker start again for each user, but does not make one guess slower.",
+  ]}
+>
+  The site keeps a hash of your password, so a stolen database holds fingerprints and not passwords. Without a salt, two people with the same password have the same hash, and a table of hashed common passwords cracks everyone at once. A salt is a random value for each user, hashed in with the password and stored in the open beside the hash. Tables made in advance stop working and the thief must work on each user separately. A weak password such as dragon is still found in a handful of hashes, because a salt does not make a single guess slower.
+</ExplainBack>
+
+</Level>
+
+<Level id="how">
+
+Level 1 in short: a site stores a hash of each password. A thief who steals the table can guess passwords, hash each guess and compare. A salt, a random public value per user mixed into the hash, makes equal passwords hash differently and ruins any table made in advance. If you came straight here, bytes are written as two hex characters, and a hash such as SHA-256 is always 32 bytes, 64 hex characters.
+
+### Why a table of every guess is big
+
+The lookup table in level 1 stored one hash for each of the 10,024 guesses. Each SHA-256 hash is 32 bytes, so the PINs alone needed 10,000 times 32, which is 320,000 bytes. That is nothing today. But guesses are not limited to four digits. A password of 8 lowercase letters has about 200 billion possibilities, and the table would need terabytes. A table made in advance trades memory for speed, and memory runs out first.
+
+Rainbow tables are a clever way to buy back most of the memory, and they are the thing salts were invented to kill. To see one work for real, we shrink the problem to the four-digit PINs, 10,000 of them, and keep Carol's PIN `2580` as the target.
+
+### Clock arithmetic comes back
+
+A rainbow table needs one more tool, the remainder after a division. Here is the two-minute primer.
+
+<Primer id="modulo" />
+
+### A rainbow table, step by step
+
+Scroll down. The figure beside the text uses the real numbers from the table this lesson built: 200 chains of 100 PINs each.
+
+<RainbowScrolly>
+
+<ScrollyStep show="table">
+
+The plain lookup table has one row for every PIN: the PIN, and its hash. To crack a stolen hash you find it in the second column and read the PIN off the first.
+
+It is fast, one step, and it is big: 10,000 hashes of 32 bytes each, 320,000 bytes for four digits. We want the same answers from far less memory.
+
+</ScrollyStep>
+
+<ScrollyStep show="chain">
+
+Here is the trick. Start from any PIN, say `4200`. Hash it. Now we need a PIN again, so we **reduce** the hash: take its first 8 hex characters as a number, add the column number, and keep the remainder after dividing by 10,000. That is a <Term id="reduction">reduction function</Term>. It is not the hash run backwards, which is impossible. It just turns the hash into some PIN, and any PIN will do.
+
+Hash again, reduce again, and a chain grows: `4200`, then `3380`, then `2365`, then `8926`. Our chain runs for 100 PINs. Somewhere along it, in column 49, is Carol's PIN `2580`.
+
+The column number is in the sum on purpose, so each column has its own reduction. A table built this way is a <Term id="rainbow">rainbow table</Term>, and the different reductions are the colours of the rainbow.
+
+</ScrollyStep>
+
+<ScrollyStep show="store">
+
+Now the saving. Of the 100 PINs in a chain we keep only the first and the last. The 98 in between are thrown away, because they can be rebuilt from the first. With 200 chains, we store 200 pairs. That is 1,600 bytes at 4 characters per PIN, against 320,000.
+
+<Predict
+  answer="77"
+  hint="Chains can run into each other: two chains that reach the same PIN in the same column continue identically from there."
+  why={<>The table covers 7,689 of the 10,000 PINs, about 77 in every hundred. 200 chains of 100 PINs hold 20,000 places, but the space is only 10,000 PINs, so chains cross and many places repeat. This table has 107 different ends for its 200 chains. Real tables are sized so that this crowding stays small.</>}
+  choices={[
+    { value: "all", label: "All 10,000 PINs" },
+    { value: "77", label: "About three quarters of them" },
+    { value: "200", label: "Only the 200 starting PINs" },
+  ]}
+>
+  The 200 chains hold 200 times 100 = 20,000 places, and there are only 10,000 PINs. How many different PINs does the table cover?
+</Predict>
+
+<Deeper title="Why does each column have its own reduction?">
+
+Suppose every column used the same reduction. Then if two chains ever reach the same PIN, even in different columns, they stay together all the way to the end, and the second chain adds nothing new. We tested it on this very table: with one reduction in every column, the 200 chains cover only 1,725 PINs. With one reduction per column, two chains join only when they reach the same PIN in the same column, and the table covers 7,689.
+
+</Deeper>
+
+</ScrollyStep>
+
+<ScrollyStep show="lookup">
+
+Time to crack. The thief has Carol's stolen hash and no idea which column it sat in. So they guess a column. If the hash was in the last column, reducing it gives a PIN that should be an end of some chain. If it was one column earlier, reduce it, hash that, reduce again, and see whether the result is an end. And so on, one column further back each time.
+
+Each step compares the PIN it reached with the stored ends. Most do not match. Every wrong guess of the column costs a bit more hashing than the last one.
+
+</ScrollyStep>
+
+<ScrollyStep show="found">
+
+Column 49 gives an end that matches the chain starting at `4200`. The thief now rebuilds that chain from its start, hashing each PIN, until one of those hashes equals Carol's stolen hash. It does, at `2580`.
+
+Cost: 3,475 hashes, of which 22 chased an end that belonged to a different chain, a false alarm. That is a lot more than the single step of the full table, and a lot less memory. That is the trade: **time for memory**.
+
+We also tried every 97th PIN, 104 of them. The table found 85, about four in five. The rest sit in no chain. A lookup table covers everything and a rainbow table covers most.
+
+</ScrollyStep>
+
+<ScrollyStep show="salt">
+
+Now give Carol a salt. Her stored value is the hash of her salt followed by `2580`. Run the same lookup on it, and the thief spends thousands of hashes and finds nothing, because every chain is made of plain hashes and a salted hash is a value that is in none of them.
+
+To crack Carol with a rainbow table, the thief would need to build a new table for her salt. That costs more than guessing directly, and the table serves exactly one user. That is the end of rainbow tables against salted hashes.
+
+</ScrollyStep>
+
+</RainbowScrolly>
+
+### The time and memory trade
+
+Setting the three side by side, on the same 10,000 PINs:
+
+<div className="sa-scroll">
+<table className="sa-tbl">
+<caption>Three ways to crack an unsalted PIN</caption>
+<thead><tr><th scope="col">Method</th><th scope="col">Memory</th><th scope="col">Work for Carol</th><th scope="col">Finds</th></tr></thead>
+<tbody>
+<tr><td className="sa-name">Guess, no table</td><td>none</td><td>2,605 hashes</td><td>everything in the list</td></tr>
+<tr><td className="sa-name">Lookup table</td><td>320,000 bytes</td><td>1 lookup</td><td>everything in the list</td></tr>
+<tr><td className="sa-name">Rainbow table</td><td>1,600 bytes</td><td>3,475 hashes</td><td>about 4 in 5</td></tr>
+</tbody>
+</table>
+</div>
+
+Make the chains longer and you store fewer ends, but each lookup walks further, and the work grows with the square of the chain length. Make them shorter and the opposite happens. Real tables pick the length that suits the memory they have.
+
+### Where the salt goes
+
+Hashing is done on bytes, so the salt is joined to the password as bytes: the salt first, then the password. The input is longer, and the hash is computed once over the lot. To check a login, the site reads the salt back out of the stored row, joins it to the typed password in the same order, hashes, and compares.
+
+Why can the salt sit right beside the hash? The salt does not stand between the thief and the password. It is there so that no two users share an input. A thief who reads it can start guessing for that user, and they would have to anyway. What they cannot do is share the work between users or use a table made before the break-in.
+
+### How long and how random
+
+Two rules, both about the salt colliding with another salt.
+
+- **Random.** Draw it from the operating system's secure random generator, which the lesson on [secure random numbers](/learn/computer-science/cryptography/keys/secure-random) covers. A salt built from a counter or a clock can be predicted, and then tables can be made for it.
+- **Long enough that two users never get the same one.** 16 bytes is the usual choice.
+
+The standards set only a floor. NIST SP 800-63B-4 says a salt must be at least 32 bits, which is 4 bytes, and chosen to keep collisions rare. RFC 8018, which defines PBKDF2, says at least 64 bits. OWASP asks for a unique, randomly generated salt for each user and notes that good libraries make it for you. 16 bytes is 128 bits, which is well above all three.
+
+<Deeper title="Why 16 bytes and not 4?">
+
+Salts collide by the birthday effect: with n users and a salt that can take S different values, you expect about n times n divided by 2S pairs of users to share one. A salt of 4 bytes has about 4.3 billion values. Among 1,000,000 users that gives about 116 pairs who share a salt, so a 4-byte salt does not keep its promise at that size. With 16 bytes, a number with 39 digits of possible values, the chance of any pair among a billion users sharing a salt is about 1.5 in a thousand billion billion. That is the sense of "never".
+
+</Deeper>
+
+### Records that carry their salt
+
+A database does not keep the salt in its own column. It keeps one string that holds everything needed to check a password, so a login needs nothing else. The one we built looks like this, with the name of the scheme, the salt and the hash between dollar signs:
+
+```
+$s256$5b1e0c7a9d3f42e8a6c1b07d94e2f358$15c9ed2f8edf22e448b7597f8e60718337d8d3cab31d77460e00edd36d592601
+```
+
+Real password hashes use the same idea. An Argon2id record looks like `$argon2id$v=19$m=19456,t=2,p=1$<salt>$<hash>`: the name, the version, the cost settings, then the salt and the hash. Because the cost settings travel with the record, a site can raise them for new users without breaking the old ones.
+
+<Check
+  question="You double the length of every chain in a rainbow table and the table covers the same PINs. What happens?"
+  options={[
+    "It needs about half the memory, and a lookup costs more hashes",
+    "It needs twice the memory, and a lookup is faster",
+    "Nothing changes",
+    "It now cracks salted hashes",
+  ]}
+  whys={[
+    null,
+    "Longer chains mean fewer chains, so fewer ends to store. The cost goes to the lookup.",
+    "Memory and time both change. That is the trade.",
+    "Chains are still built from plain hashes, so a salted hash is still in none of them.",
+  ]}
+  hints={["Fewer chains cover the same PINs. What do you store for each chain?", "A lookup walks to the end from every column. What does a longer chain do to that?"]}
+  answer={0}
+>
+  Longer chains mean fewer chains for the same coverage, so fewer ends to store. A lookup walks from every column to the end, so it takes more hashes. Time is paid for memory.
+</Check>
+
+<Check
+  question="Why does the salt not need to be secret?"
+  options={[
+    "Because attackers cannot read databases",
+    "Because it makes the hash longer",
+    "Because it does not stand between the thief and a password. It makes equal passwords differ and stops one table serving all users",
+    "Because it is encrypted by the hash",
+  ]}
+  whys={[
+    "A stolen database is exactly the case we are guarding against.",
+    "Length is not what protects anything.",
+    null,
+    "A hash does not encrypt its input. It only turns it into a fingerprint.",
+  ]}
+  hints={["What does the thief need the salt for?", "What would hiding the salt add that its being random does not?"]}
+  answer={2}
+>
+  The thief can read the salt and use it, and still has to hash every guess again for each user. What the salt removes is shared work and tables made in advance.
+</Check>
+
+<ExplainBack
+  prompt="Explain how a rainbow table finds Carol's PIN, and why it cannot find it once she has a salt."
+  points={[
+    "A chain alternates hash and reduce, and only its first and last PINs are stored.",
+    "To look up a hash, try each column: reduce, hash and reduce on to the end, and compare with the stored ends.",
+    "An end that matches means rebuild that chain and look for the hash. Here that cost 3,475 hashes.",
+    "A salted hash is in no chain, because chains are made of plain hashes.",
+  ]}
+>
+  A rainbow table stores chains of hash, reduce, hash, reduce, and keeps only the first and last PIN of each. To crack a stolen hash, the thief guesses which column it was in, reduces and hashes on to the last column, and compares with the ends. A match means that chain can be rebuilt from its start until the hash turns up. For Carol that took 3,475 hashes and gave 2580. With a salt, her hash is not in any chain, because the chains are made of unsalted hashes, so the lookup finds nothing and the thief would have to build a new table for her alone.
+</ExplainBack>
+
+</Level>
+
+<Level id="build">
+
+Quick recap if you came straight here. A site stores a hash of each password. A salt is a random public value per user that is hashed in with the password and stored beside the hash. It makes equal passwords differ and kills tables made in advance. The rest of this level writes it.
+
+Six small exercises follow, each a function you need. They run in this page, in TypeScript or Python, and are checked against the real numbers of the running example. SHA-256 is given to you in each. Hints go from small to large.
+
+### Step by step
+
+First the hash itself: the salt bytes, then the password bytes.
+
+<Exercise data={props.exercises["salted-hash"]}>Hash the salt followed by the password, and return the hash as hex. For Alice, the answer starts 15c9ed2f.</Exercise>
+
+Now the check at login. The record carries its salt, so the check must read it.
+
+<Exercise data={props.exercises["verify-record"]}>Check a typed password against a record of the form $s256$salt$hash.</Exercise>
+
+Put yourself in the thief's seat for a moment. In a stolen table, equal hashes give away shared passwords.
+
+<Exercise data={props.exercises["shared-hashes"]}>Given rows of user and hash, return the groups of users whose hashes are equal.</Exercise>
+
+Now count what an attack costs when every record has its own salt.
+
+<Exercise data={props.exercises["hashes-needed"]}>Count the hashes needed to crack every record, trying a guess list in order against each.</Exercise>
+
+Two exercises for the rainbow table. The reduction turns a hash back into a PIN. It is the clock arithmetic from level 2.
+
+<Exercise data={props.exercises["reduce-pin"]}>Take the first 8 hex characters of a hash as a number, add the column, keep the remainder after dividing by 10,000 and write it as four characters.</Exercise>
+
+<Exercise data={props.exercises["chain-end"]}>Walk a chain: hash the PIN, reduce, repeat, and return the last PIN. From 4200, 50 PINs reach 2580.</Exercise>
+
+### See it run
+
+Below is the whole thing in one small program, with a stepper. Pick a language and press play or use the arrow keys. The password and the typed password are fields you can change, and the figure shows what happens to them.
+
+<div className="l-wide">
+  <SaltStepper listings={props.code.salt} />
+</div>
+
+The program stores four users with fixed salts so its output repeats, checks two logins, and then runs the attack both ways. It was compiled or run in all five languages, and each prints the same lines, which come from the same numbers as this lesson: the record for Alice begins `$s256$5b1e0c7a` and ends `592601`, the table of 10,024 hashes cracks 4 of 4 without salt and 0 of 4 with it, and the salted attack costs 40,096 hashes.
+
+### The full listing
+
+<div className="l-wide">
+  <CodeBlock listings={props.code.salt} checkedLabel="Run here: salted hashes, records, verify and the attack" />
+</div>
+
+<Callout kind="pitfall" title="Joining a salt and a password carelessly">
+  Joining the two as plain text is easy to get subtly wrong. If salts can have different lengths, the join loses the boundary: the salt `ab` with the password `cd1`, and the salt `abc` with the password `d1`, both give the input `abcd1`, and the same hash, f158f6ea…. Two different users can then collide by accident, and an attacker's guess for one is also a guess for the other. Salts of one fixed length avoid this, and so does a function that takes the salt as a separate input and never joins text at all. That is what a real password hash does, and the next level uses one.
+</Callout>
+
+<Callout kind="pitfall" title="Order matters">
+  The record was made with the salt first. A check that puts the password first hashes different bytes, gets a different hash, and refuses every correct password. Do the join in one function that both the maker and the checker call.
+</Callout>
+
+<Callout kind="security" title="Do not ship this one">
+  The code above shows the idea, and it uses SHA-256, which is fast. A fast hash lets a thief try a huge number of guesses against each user, salt or no salt, because a salt only stops the thief sharing work across users. For passwords you must use a slow password hash. The next level shows one.
+</Callout>
+
+<Check
+  question="Your check always refuses correct passwords for new users, but accepts them for old users. The code reads the salt from the record. What is the most likely cause?"
+  options={[
+    "The new users have longer passwords",
+    "New records are made with the salt after the password, and the check joins them the other way round",
+    "SHA-256 gives different results on different days",
+    "Salts cannot be longer than 8 bytes",
+  ]}
+  whys={[
+    "Length of the password does not change the join order.",
+    null,
+    "A hash is the same every time.",
+    "There is no such limit for a salt here.",
+  ]}
+  hints={["What changed between old and new records?", "Is the join in the same order in both places?"]}
+  answer={1}
+>
+  The maker and the checker must join in exactly the same order. A changed order gives different bytes and a different hash.
+</Check>
+
+</Level>
+
+<Level id="expert">
+
+This level stands alone. A <Term id="hash">hash</Term> such as SHA-256 turns any text into a fixed-size fingerprint, the same every time. A site stores a hash of each password. A <Term id="salt">salt</Term> is a random value per user, stored in the open beside the hash, so that equal passwords differ and tables made in advance fail. A salt does not slow one guess down.
+
+### Use a real password hash
+
+Real sites do not call SHA-256 themselves. They call a <Term id="passwordhash">password hash</Term>, a function built for this job with three differences.
+
+- **It is slow on purpose.** One check costs a noticeable fraction of a second, and an attacker pays that for every guess.
+- **It may be memory-hungry.** That makes guessing on special hardware expensive too.
+- **It takes the salt as a separate input**, and it makes the record string for you, so you cannot join text carelessly.
+
+The current advice, from the OWASP cheat sheet, is Argon2id with at least 19 MiB of memory, 2 iterations and 1 degree of parallelism. If that is not available, scrypt with a cost of 2 to the 17th power (131,072), block size 8 and parallelism 1. Bcrypt with a work factor of at least 10 is for older systems. If you need to follow FIPS, PBKDF2 with HMAC-SHA-256 and 600,000 iterations. NIST SP 800-63B-4 requires salted, hashed passwords with a suitable scheme and a cost as high as practical, and a salt of at least 32 bits.
+
+All five languages here have PBKDF2 without extra packages, so the listing below uses it. The point of the code is the shape: the library takes the salt, you keep it in the record. The next lesson compares the others.
+
+### Store, verify, migrate
+
+<div className="l-wide">
+  <CodeBlock listings={props.code.saltstore} checkedLabel="Run here: record, verify, wrong pepper, migration" />
+</div>
+
+Read it in three steps.
+
+1. **Store.** Draw 16 random bytes. Run PBKDF2-HMAC-SHA256 with 600,000 iterations over the password and salt. Then apply the pepper (more on it below). Write the record `$pbkdf2-sha256$i=600000$<salt>$<hash>`, in the style of the PHC string format. The salt and the cost sit in the record.
+2. **Verify.** Split the record, read the cost and the salt out of it, derive again, apply the pepper, and compare in constant time. Reading the cost from the record is how a site can raise it later without locking old users out.
+3. **Migrate.** Covered below.
+
+Run it and it prints, in every language, that two records for the same password are not equal, that the right password verifies, that a wrong one does not, and that the right password with the wrong pepper does not verify either. The last three lines belong to the migration, below.
+
+### Pepper
+
+A <Term id="pepper">pepper</Term> is a secret. It is the same for every user, and it is kept outside the database, in a secrets vault or a hardware security module. The OWASP cheat sheet says it should not be stored with the hash. The reason is simple: a pepper protects you in the one case where the database leaks and nothing else does. If the thief has the hashes but not the pepper, they cannot even check a guess.
+
+You apply it after the password hash. Hash normally, then run the result through an <Term id="hmac">HMAC</Term> keyed with the pepper, or encrypt it with a key. That is what NIST means by "an additional iteration of a keyed hashing or encryption operation" with a key stored separately. The listing does the HMAC.
+
+Three things to know.
+
+- **It does not replace the salt.** The two do different jobs. The salt is public and unique and defeats sharing. The pepper is secret and common and defeats a database-only leak.
+- **If the pepper leaks with the database, you are back to a salted hash.** So it is a layer, not a cure.
+- **Rotation is harder than it looks.** OWASP notes that a pepper cannot be changed without knowing each user's password. With an HMAC you cannot undo the old pepper, so rotating means a version number in each record, keeping the old pepper until each user next logs in, then re-hashing them with the new one. If you encrypt the hash instead of HMACing it, you can rotate without passwords: decrypt with the old key and encrypt with the new.
+
+### Migrating an unsalted database
+
+You inherit a table of plain SHA-256 hashes and want to be rid of it, now, without forcing every user to reset.
+
+1. For each row, take the stored hash `h` and treat it as the password. Store a real password hash of `h`, with a fresh salt: that is `wrap_legacy` in the listing. Give the record a name of its own, here `$wrapped-pbkdf2-sha256$`, and delete the old hash.
+2. At login, first compute the old hash from the typed password, then verify that against the wrapped record: `verify_legacy`.
+3. When a user logs in successfully, you hold their real password for a moment. Hash it directly with the new scheme, and drop the wrapper.
+
+From step 1 on, a thief who steals the table gets only slow, salted hashes. It does nothing for a copy that was stolen earlier, or for an old backup. Those hashes can still be cracked, so delete the backups, and if you know the table leaked, make people change their passwords.
+
+The name matters more than it looks. The wrapper treats the old hash as a password. If your normal login also accepted wrapped records, a thief holding an old stolen hash could type *the hash itself* as the password and walk in, with nothing to crack. The last line the listing prints tries exactly that, and it is refused.
+
+### Salt, nonce, IV and pepper
+
+These four sound alike. They are not the same job.
+
+<div className="sa-scroll">
+<table className="sa-tbl">
+<caption>Four values that are easy to mix up</caption>
+<thead><tr><th scope="col">Value</th><th scope="col">Secret?</th><th scope="col">Where it lives</th><th scope="col">What must be true of it</th><th scope="col">What it is for</th></tr></thead>
+<tbody>
+<tr><td className="sa-name">Salt</td><td>No</td><td>Beside the hash</td><td>Random, unique per record</td><td>Equal inputs give different hashes, and no shared tables</td></tr>
+<tr><td className="sa-name">{"Nonce"}</td><td>No</td><td>With the ciphertext</td><td>Never repeats under one key</td><td>Equal messages give different ciphertexts</td></tr>
+<tr><td className="sa-name">IV</td><td>No</td><td>With the ciphertext</td><td>Unique, and for CBC unpredictable</td><td>The starting value of a mode</td></tr>
+<tr><td className="sa-name">Pepper</td><td>Yes</td><td>Outside the database</td><td>Random, same for every record</td><td>A stolen database cannot be checked</td></tr>
+</tbody>
+</table>
+</div>
+
+A <Term id="nonce">nonce</Term> and an <Term id="iv">IV</Term> belong to encryption, where they keep the same message from encrypting the same way twice. The AES lessons cover them. A salt is the same idea for hashing. A salt also appears in key derivation: HKDF, in the lesson on [key derivation](/learn/computer-science/cryptography/keys/key-derivation), takes an optional salt that RFC 5869 describes as non-secret. If you leave it out, HKDF uses a string of zeros, and a good random salt adds strength.
+
+### Try to break it
+
+Here are five ways to get salting wrong. In the panel, pick one and read what the thief sees, what the whole table costs to crack, and whether the work carries to other sites. The numbers come from the same functions as the rest of the lesson.
+
+<BreakIt />
+
+Try them in order.
+
+- **No salt.** Alice and Bob match, and the cost is 10,024 hashes however many users there are.
+- **One salt for the site.** Alice and Bob match again, and the cost is still 10,024 hashes. One global salt is just a longer unsalted hash.
+- **The username as salt.** Rows stop matching and the cost for 4 users is 40,096. But usernames repeat across sites: `admin` is a username everywhere, so a table made for `admin` serves everybody, and a person with the same name and password on two sites has the same hash on both.
+- **A 1-byte salt.** There are only 256 of them. Set the table to 1,000,000 users: the cost is 2,566,144 hashes, since 256 passes over the guess list serve every user. A 16-byte salt asks for 10,024,000,000.
+- **Keeping the salt after a password change.** The old and the new hash share a salt, so they can be compared. When Bob changes his password and later changes it back, the matching hashes show it, and one pass over the guess list tests both.
+
+A fresh 16-byte salt for each user is the only choice that shows No in both yes/no boxes. Draw a new salt every time the password changes.
+
+### Interview questions
+
+Questions people get asked. Try them out loud first, then open the answer.
+
+<Deeper title="What is a salt, and why must it be different for every user?">
+
+A salt is a random value mixed into the hash of a password and stored with it. If every user had the same salt, equal passwords would still match, and one table made for that salt would crack every row. A different salt for each user means the attacker pays full price for each user, and a table made in advance is useless.
+
+</Deeper>
+
+<Deeper title="Is the salt a secret? Where do you store it?">
+
+No. It is stored in the same record as the hash, because the site needs it to check a login. An attacker who has the table has the salts, and still has to hash every guess again for each user. A secret added to the hash is a pepper, and it is a different thing.
+
+</Deeper>
+
+<Deeper title="What is a rainbow table, and how does a salt stop it?">
+
+A rainbow table is a lookup table made smaller by storing only the ends of long chains of hash and reduce steps, and rebuilding a chain when a lookup lands on its end. It trades time for memory. Its chains are made of plain hashes, so a salted hash is in none of them, and a new table would have to be built for each salt.
+
+</Deeper>
+
+<Deeper title="Does a salt make brute force harder?">
+
+Not per guess. It multiplies the work by the number of users, because each user needs their own pass, and it removes tables made in advance. A weak password is still found in a handful of hashes. To make each guess expensive you need a slow password hash such as Argon2id, scrypt, bcrypt or PBKDF2.
+
+</Deeper>
+
+<Deeper title="Salt versus pepper?">
+
+A salt is public, random, unique to each record and stored beside the hash. It stops shared work and tables. A pepper is a secret shared by all records, stored outside the database, and used as an HMAC or encryption key on the hash. It means a leaked database alone cannot be checked. It is an extra layer, and it does not replace the salt.
+
+</Deeper>
+
+<Deeper title="How would you move a database of unsalted hashes to a safe scheme?">
+
+Wrap them. Treat each old hash as the password and store a salted password hash of it, then delete the old hash. At login, compute the old hash from the typed password and verify that against the wrapper. When the user logs in successfully, store a direct hash of the real password and drop the wrapper. Mark wrapped records with their own name, or someone with an old stolen hash could log in by typing the hash itself. Nobody has to reset anything, unless the old table has already leaked: wrapping does not protect copies stolen before.
+
+</Deeper>
+
+<Deeper title="How long should a salt be, and how do you make it?">
+
+16 bytes from the operating system's secure random generator. NIST SP 800-63B-4 sets a floor of 32 bits, RFC 8018 recommends at least 64 bits, and 16 bytes keeps the chance of two users sharing a salt negligible, even at billions of users. A real password hash library makes it for you.
+
+</Deeper>
+
+<Deeper title="You find a site that stores sha256(password + username). What is wrong?">
+
+The username is a salt, but a bad one. It is known, often short and often guessable, and it repeats across sites, so tables for common names such as admin can be reused everywhere. There is no cost per guess, because SHA-256 is fast. And someone using one password on two sites with the same name gets the same hash on both. Use a slow password hash with a fresh random salt for each user.
+
+</Deeper>
+
+<Recap title="Salt, pepper and rainbow tables on one page">
+
+#### The problem
+
+- A site stores a hash of each password. Equal passwords give equal hashes.
+- A thief guesses, hashes and compares. A table of hashed guesses made in advance cracks every user of every site.
+- A rainbow table is such a table shrunk with chains of hash and reduce. In our PIN example: 1,600 bytes instead of 320,000, 3,475 hashes to find Carol's PIN, about 4 PINs in 5 found.
+
+#### The salt
+
+- A random value per user, 16 bytes, from a secure generator, stored in the open beside the hash.
+- Equal passwords now differ, tables made in advance are useless, and the cost is guesses times users: 10,024 hashes for a plain table, 40,096 with four salts.
+- It does not slow down one guess. Use Argon2id, scrypt, bcrypt or PBKDF2.
+
+#### Mistakes that break it
+
+- No salt, one global salt, the username, a 1-byte salt, or a salt kept after a password change.
+- Joining salt and password as text. Use a library that takes the salt as a separate input.
+
+#### Pepper
+
+- A secret shared by all records, kept in a vault outside the database, applied as an HMAC or encryption of the hash.
+- It adds a layer and does not replace the salt. Plan its rotation with a version in each record.
+
+#### Real code
+
+- Records carry their algorithm, cost and salt, such as `$argon2id$v=19$m=19456,t=2,p=1$salt$hash`.
+- To fix an unsalted database, wrap each old hash in a salted password hash and unwrap at the next login.
+
+</Recap>
+
+</Level>
+
+## What's next
+
+A salt makes every user cost the attacker separately, and still lets a weak password fall in a handful of hashes. The next lesson, [Storing passwords safely](/learn/computer-science/cryptography/hashing/password-hashing), is about the other half: why a fast hash is the wrong tool, and how bcrypt, scrypt and Argon2 make every single guess expensive.
+
+One challenge before you go. Take the table from this lesson, give every user a salt, and add a fifth user with the password `letmein`. Before you run the attack, write down how many hashes you expect it to cost for all five. Then run it.

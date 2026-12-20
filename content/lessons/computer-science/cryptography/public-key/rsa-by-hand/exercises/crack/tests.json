@@ -1,0 +1,72 @@
+{
+  "title": "crack: find the two primes in n",
+  "entry": {
+    "ts": "crack",
+    "python": "crack"
+  },
+  "hints": [
+    "Try dividing n by 2, then 3, 4, 5 and so on. The first number that divides n with nothing left over is the smaller prime.",
+    "You never need to go past the square root of n: if n has a factor, one of its two factors is at most that. In code, loop while f * f <= n.",
+    "Return [f, n / f] with the smaller one first. TypeScript: [f, n / f]. Python: [f, n // f]."
+  ],
+  "tests": [
+    {
+      "name": "55 splits into 5 and 11",
+      "args": [
+        55
+      ],
+      "expected": [
+        5,
+        11
+      ]
+    },
+    {
+      "name": "the textbook n = 3233",
+      "args": [
+        3233
+      ],
+      "expected": [
+        53,
+        61
+      ]
+    },
+    {
+      "name": "8633 = 89 times 97",
+      "args": [
+        8633
+      ],
+      "expected": [
+        89,
+        97
+      ]
+    },
+    {
+      "name": "988027 = 991 times 997",
+      "args": [
+        988027
+      ],
+      "expected": [
+        991,
+        997
+      ]
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 0,
+      "output": [
+        1,
+        55
+      ],
+      "why": "1 times n is always n, but 1 and n are not the two primes. Look for a divisor starting at 2."
+    },
+    {
+      "test": 1,
+      "output": [
+        61,
+        53
+      ],
+      "why": "The two primes are right but in the wrong order. Put the smaller one first."
+    }
+  ]
+}

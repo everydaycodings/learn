@@ -1,0 +1,160 @@
+{
+  "title": "Spot users who share a password",
+  "entry": {
+    "ts": "sharedHashes",
+    "python": "shared_hashes"
+  },
+  "hints": [
+    "Equal hashes mean equal passwords. So collect the user names by hash: one group of names for each different hash.",
+    "In TypeScript a Map from hash to a list of names works, in Python a dict. Go through the rows in order and append each name to its hash's list.",
+    "Return only the groups with two or more names, in the order each hash first appeared. A user who is alone is not a group."
+  ],
+  "tests": [
+    {
+      "name": "the stolen table with no salt",
+      "args": [
+        [
+          [
+            "alice",
+            "f52fbd32b2b3b86ff88ef6c490628285f482af15ddcb29541f94bcf526a3f6c7"
+          ],
+          [
+            "bob",
+            "f52fbd32b2b3b86ff88ef6c490628285f482af15ddcb29541f94bcf526a3f6c7"
+          ],
+          [
+            "carol",
+            "ed946f65d2c785d90e827c5ffd879ce3b49c68d4c88013074176a7e73bc58bcf"
+          ],
+          [
+            "dave",
+            "a9c43be948c5cabd56ef2bacffb77cdaa5eec49dd5eb0cc4129cf3eda5f0e74c"
+          ]
+        ]
+      ],
+      "expected": [
+        [
+          "alice",
+          "bob"
+        ]
+      ]
+    },
+    {
+      "name": "the same table with a salt per user",
+      "args": [
+        [
+          [
+            "alice",
+            "15c9ed2f8edf22e448b7597f8e60718337d8d3cab31d77460e00edd36d592601"
+          ],
+          [
+            "bob",
+            "197db0ab4da26ebad0cc310beec8ae4066d2ac006039a0f9365e5c93635b55e7"
+          ],
+          [
+            "carol",
+            "9a9b83c4bc48f9ff95d9f8b756c6f2d89d1cee24f5f86abbc4cb93cd0f462a04"
+          ],
+          [
+            "dave",
+            "c4a88d2e1c5f481dea87598cedc5743087e64e64aac1a9a3889b829a91ba4a84"
+          ]
+        ]
+      ],
+      "expected": []
+    },
+    {
+      "name": "three users, two groups",
+      "args": [
+        [
+          [
+            "ann",
+            "x1"
+          ],
+          [
+            "ben",
+            "x2"
+          ],
+          [
+            "cy",
+            "x1"
+          ],
+          [
+            "di",
+            "x2"
+          ],
+          [
+            "ed",
+            "x1"
+          ]
+        ]
+      ],
+      "expected": [
+        [
+          "ann",
+          "cy",
+          "ed"
+        ],
+        [
+          "ben",
+          "di"
+        ]
+      ]
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 0,
+      "output": [
+        [
+          "alice",
+          "bob"
+        ],
+        [
+          "carol"
+        ],
+        [
+          "dave"
+        ]
+      ],
+      "why": "Users who are alone were returned as groups of one. Keep only the groups with two or more names."
+    },
+    {
+      "test": 1,
+      "output": [
+        [
+          "alice"
+        ],
+        [
+          "bob"
+        ],
+        [
+          "carol"
+        ],
+        [
+          "dave"
+        ]
+      ],
+      "why": "Users who are alone were returned as groups of one. Keep only the groups with two or more names."
+    },
+    {
+      "test": 0,
+      "output": [
+        "alice",
+        "bob"
+      ],
+      "why": "The names came back as one flat list. Each group of users who share a password should stay its own list, so two groups do not run together."
+    },
+    {
+      "test": 2,
+      "output": [
+        "ann",
+        "cy",
+        "ed",
+        "ben",
+        "di"
+      ],
+      "why": "The names came back as one flat list. Each group of users who share a password should stay its own list, so two groups do not run together."
+    }
+  ]
+}
