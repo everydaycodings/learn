@@ -1,0 +1,152 @@
+{
+  "title": "Associated data for a wrapped key",
+  "entry": {
+    "ts": "wrapAad",
+    "python": "wrap_aad"
+  },
+  "hints": [
+    "Associated data is a list of bytes. The key version is already a number from 0 to 255, so it can go in as it is.",
+    "The context is text. Turn it into bytes first (UTF-8): TextEncoder in TypeScript, .encode() in Python.",
+    "Put the version first, then the bytes of the context."
+  ],
+  "tests": [
+    {
+      "name": "version 1, Ana's context",
+      "args": [
+        1,
+        "cust=ana;file=1"
+      ],
+      "expected": [
+        1,
+        99,
+        117,
+        115,
+        116,
+        61,
+        97,
+        110,
+        97,
+        59,
+        102,
+        105,
+        108,
+        101,
+        61,
+        49
+      ]
+    },
+    {
+      "name": "version 2, Ben's context",
+      "args": [
+        2,
+        "cust=ben;file=2"
+      ],
+      "expected": [
+        2,
+        99,
+        117,
+        115,
+        116,
+        61,
+        98,
+        101,
+        110,
+        59,
+        102,
+        105,
+        108,
+        101,
+        61,
+        50
+      ]
+    },
+    {
+      "name": "an empty context",
+      "args": [
+        1,
+        ""
+      ],
+      "expected": [
+        1
+      ]
+    },
+    {
+      "name": "a high version and one letter",
+      "args": [
+        200,
+        "x"
+      ],
+      "expected": [
+        200,
+        120
+      ]
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 0,
+      "output": [
+        99,
+        117,
+        115,
+        116,
+        61,
+        97,
+        110,
+        97,
+        59,
+        102,
+        105,
+        108,
+        101,
+        61,
+        49
+      ],
+      "why": "The key version is missing. It has to be the first byte, so a record that claims another version cannot pass the check."
+    },
+    {
+      "test": 0,
+      "output": [
+        99,
+        117,
+        115,
+        116,
+        61,
+        97,
+        110,
+        97,
+        59,
+        102,
+        105,
+        108,
+        101,
+        61,
+        49,
+        1
+      ],
+      "why": "The version is at the end. The order matters: the version comes first, then the context."
+    },
+    {
+      "test": 0,
+      "output": [
+        49,
+        99,
+        117,
+        115,
+        116,
+        61,
+        97,
+        110,
+        97,
+        59,
+        102,
+        105,
+        108,
+        101,
+        61,
+        49
+      ],
+      "why": "That wrote the version as the text \"1\", which is the byte 49. The version is a number and goes in as one byte, so version 1 is the byte 1."
+    }
+  ]
+}

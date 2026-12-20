@@ -70,8 +70,8 @@ export const subjects: Subject[] = [
               L("sha256-steps", "SHA-256 step by step", "How any file becomes one 32-byte fingerprint: padding, the message schedule and 64 rounds of mixing.", 55, "2026-12-19", ["python", "c", "rust", "go", "ts"]),
               L("salting", "Salt, pepper and rainbow tables", "Why two people with the same password must not have the same hash, and how one random value per user ruins an attacker's shortcuts.", 55, "2026-12-19", ["python", "c", "rust", "go", "ts"]),
               L("password-hashing", "Storing passwords safely", "Why a fast hash is the wrong tool for passwords, and how bcrypt, scrypt and Argon2 make every guess expensive.", 56, "2026-12-19", ["python", "c", "rust", "go", "ts"]),
-              L("sha3-sponge", "SHA-3 and the sponge", "A hash built in a completely different way: soak the message up, squeeze the fingerprint out.", 50, "2026-12-19", ["python", "c", "rust", "go", "ts"]),
-              L("merkle-trees", "Merkle trees: prove one piece of a million", "How a tree of hashes lets you check one file, one block or one transaction with only a handful of fingerprints.", 50, "2026-12-19", ["python", "c", "rust", "go", "ts"]),
+              L("sha3-sponge", "SHA-3 and the sponge", "A hash built in a completely different way: soak the message up, squeeze the fingerprint out.", 55, "2026-12-19", ["python", "c", "rust", "go", "ts"]),
+              L("merkle-trees", "Merkle trees: prove one piece of a million", "How a tree of hashes lets you check one file, one block or one transaction with only a handful of fingerprints.", 54, "2026-12-19", ["python", "c", "rust", "go", "ts"]),
             ],
           },
           {
@@ -90,7 +90,7 @@ export const subjects: Subject[] = [
             lessons: [
               L("secure-random", "Random numbers an attacker cannot guess", "Why an ordinary random function gives your keys away, and how a secure generator is seeded, stretched and used.", 54, "2026-12-19", ["python", "c", "rust", "go", "ts"]),
               L("key-derivation", "Key derivation: one secret, many keys", "How HKDF, a key derivation function built from HMAC, turns one raw shared secret into separate, safe keys.", 54, "2026-12-19", ["python", "c", "rust", "go", "ts"]),
-              L("key-management", "Looking after keys: storage, wrapping and rotation", "Where keys live, how envelope encryption works, and how to replace a key without locking yourself out.", 50, "2026-12-19", ["python", "c", "rust", "go", "ts"]),
+              L("key-management", "Looking after keys: storage, wrapping and rotation", "Where keys live, how envelope encryption works, and how to replace a key without locking yourself out.", 55, "2026-12-19", ["python", "c", "rust", "go", "ts"]),
             ],
           },
           {
@@ -101,7 +101,7 @@ export const subjects: Subject[] = [
               L("rsa-by-hand", "RSA by hand with tiny primes", "Pick two primes, make a public and a private key, and encrypt a word on paper. Then see what real RSA adds.", 55, "2026-12-19", ["python", "c", "rust", "go", "ts"]),
               L("diffie-hellman", "Diffie–Hellman paint mixing", "How two strangers agree on a secret while everyone watches: paint, then powers on a clock, then X25519, the man in the middle and the quantum-safe hybrid.", 56, "2026-12-19", ["python", "c", "rust", "go", "ts"]),
               L("elliptic-curves", "Elliptic curves: adding points", "How bouncing between points on a curve gives the same one-way street as RSA, with keys a twelfth of the size.", 55, "2026-12-19", ["python", "c", "rust", "go", "ts"]),
-              L("hybrid-encryption", "Hybrid encryption: lock a file for someone", "How to encrypt a large file to a public key: wrap a fresh symmetric key, as HPKE (hybrid public key encryption) does.", 50, "2026-12-19", ["python", "c", "rust", "go", "ts"]),
+              L("hybrid-encryption", "Hybrid encryption: lock a file for someone", "How to encrypt a large file to a public key: wrap a fresh symmetric key, as HPKE (hybrid public key encryption) does.", 56, "2026-12-19", ["python", "c", "rust", "go", "ts"]),
             ],
           },
           {

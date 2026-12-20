@@ -1,0 +1,57 @@
+{
+  "title": "Hash one file, with its tag",
+  "entry": {
+    "ts": "leafHash",
+    "python": "leaf_hash"
+  },
+  "hints": [
+    "A leaf is the hash of a file with one extra byte in front, the tag 00. The prelude gives you sha256(bytes), utf8(text) to turn text into bytes, and toHex(bytes) to write the result as text.",
+    "Make one list: the number 0 first, then the bytes of the text. In TypeScript [0, ...utf8(text)], in Python [0] + utf8(text).",
+    "Hash that list and write the 32 result bytes as hex: toHex(sha256(...)) in TypeScript, to_hex(sha256(...)) in Python."
+  ],
+  "tests": [
+    {
+      "name": "the file alpha",
+      "args": [
+        "alpha"
+      ],
+      "expected": "2a158d8afd48e3f88cb4195dfdb2a9e4817d95fa57fd34440d93f9aae5c4f82b"
+    },
+    {
+      "name": "the file charlie",
+      "args": [
+        "charlie"
+      ],
+      "expected": "f931962f0917c346d447293c07b687ae1609f7003f8a44a06a75c4145b1e1929"
+    },
+    {
+      "name": "an empty file (a value from the RFC 6962 test data)",
+      "args": [
+        ""
+      ],
+      "expected": "6e340b9cffb37a989ca544e6bb780a2c78901d3fb33738768511a30617afa01d"
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 0,
+      "output": "8ed3f6ad685b959ead7022518e1af76cd816f8e8ec7ccdda1ed4018e8f2223f8",
+      "why": "The 00 tag is missing, so this is the plain SHA-256 of the text. A leaf hash starts with one zero byte, so that no file can ever look like a pair of hashes."
+    },
+    {
+      "test": 0,
+      "output": "e1fde69730d030586388a6a3a45b24754e1c578f35cf989919e79181e308a08a",
+      "why": "The tag is 01, which is the tag for a pair. A file takes the 00 tag."
+    },
+    {
+      "test": 0,
+      "output": "57a5554aaeb4e35baa3096a45ee527793bed865fa43993c4f8b673fdf3d56f38",
+      "why": "The tag went on the end. It has to be the first byte, before the text."
+    },
+    {
+      "test": 1,
+      "output": "b9dd960c1753459a78115d3cb845a57d924b6877e805b08bd01086ccdf34433c",
+      "why": "The 00 tag is missing, so this is the plain SHA-256 of the text. A leaf hash starts with one zero byte, so that no file can ever look like a pair of hashes."
+    }
+  ]
+}

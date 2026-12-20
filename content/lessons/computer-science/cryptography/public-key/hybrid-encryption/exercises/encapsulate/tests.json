@@ -1,0 +1,76 @@
+{
+  "title": "Alice's side: the capsule",
+  "entry": {
+    "ts": "encapsulate",
+    "python": "encapsulate"
+  },
+  "hints": [
+    "Alice makes two numbers from her throwaway number e. One is raised from the base G, and one from Bob's public number.",
+    "enc is G to the power e on the clock P. The shared number is Bob's public number to the power e on the same clock. modPow(base, exp, m) is given.",
+    "Return them as [enc, shared]: enc first, because it is the one Alice sends."
+  ],
+  "tests": [
+    {
+      "name": "Bob's public number 19, throwaway 6",
+      "args": [
+        19,
+        6
+      ],
+      "expected": [
+        8,
+        2
+      ]
+    },
+    {
+      "name": "Bob's public number 19, throwaway 15",
+      "args": [
+        19,
+        15
+      ],
+      "expected": [
+        19,
+        20
+      ]
+    },
+    {
+      "name": "Bob's public number 17, throwaway 7",
+      "args": [
+        17,
+        7
+      ],
+      "expected": [
+        17,
+        20
+      ]
+    },
+    {
+      "name": "Bob's public number 21, throwaway 3",
+      "args": [
+        21,
+        3
+      ],
+      "expected": [
+        10,
+        15
+      ]
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 0,
+      "output": [
+        2,
+        8
+      ],
+      "why": "You returned the shared number first. The package carries enc, so it comes first: [enc, shared]."
+    },
+    {
+      "test": 0,
+      "output": [
+        8,
+        8
+      ],
+      "why": "Both numbers came from the base G. The shared number must be Bob's public number raised to e, so that only Bob (who knows his private number) can make it too."
+    }
+  ]
+}

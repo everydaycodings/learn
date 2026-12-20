@@ -1,0 +1,62 @@
+/* Hybrid encryption lesson parts. Blue = data (public values, plain text), amber = keys and secrets, red = locked data.
+   Nothing relies on colour alone: every item has a caption, and verdicts are words with an icon. */
+.hy-fig { display: grid; gap: 1rem; min-width: 0; }
+.hy-cols { display: grid; gap: 1rem; grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 40rem) { .hy-cols { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.hy-row { display: grid; gap: 0.35rem; align-content: start; min-width: 0; }
+.hy-row > .u-cap { font-weight: 550; }
+.hy-row[data-off] { opacity: 0.18; }
+.hy-card { display: grid; gap: 0.6rem; align-content: start; min-width: 0; padding: 0.85rem 1rem; border: 1px solid var(--line); border-radius: var(--radius); background: var(--bg); }
+.hy-card > h4 { margin: 0; font-size: var(--t-md); font-weight: 650; }
+.hy-card.is-quiet { border-style: dashed; }
+
+/* a number with its name */
+.hy-num { --c: var(--blue); display: inline-flex; align-items: baseline; gap: 0.4rem; padding: 0.2rem 0.6rem; border: 1px solid color-mix(in oklab, var(--c) 38%, transparent); border-radius: var(--r-xs); background: color-mix(in oklab, var(--c) 9%, transparent); font-size: var(--t-md); font-variant-numeric: tabular-nums; }
+.hy-num b { font-weight: 650; }
+.hy-num small { font-size: var(--t-xs); color: var(--ink-2); }
+.hy-t-key { --c: var(--amber); }
+.hy-t-lock { --c: var(--red); }
+.hy-t-data { --c: var(--blue); }
+.hy-t-faint { --c: var(--ink-2); }
+.hy-nums { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+
+/* a run of bytes */
+.hy-run { display: inline-flex; flex-wrap: wrap; gap: 2px; font-family: var(--font-mono), ui-monospace, monospace; font-size: var(--t-xs); line-height: 1; min-width: 0; }
+.hy-run i { font-style: normal; padding: 0.2rem 0.25rem; border-radius: var(--r-xs); border: 1px solid color-mix(in oklab, var(--c) 38%, var(--line)); background: color-mix(in oklab, var(--c) 9%, var(--surface)); color: var(--ink); font-variant-numeric: tabular-nums; }
+.hy-run i.is-mark { border-color: var(--ink); border-width: 2px; padding: calc(0.2rem - 1px) calc(0.25rem - 1px); font-weight: 700; }
+.hy-run em { align-self: center; padding-left: 0.3rem; font-style: normal; color: var(--ink-2); }
+.hy-line { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.25rem 0.6rem; margin: 0; font-size: var(--t-sm); color: var(--ink-2); }
+.hy-line > b { font-weight: 550; color: var(--ink); min-width: 8.5rem; }
+.hy-text { margin: 0; font-family: var(--font-mono), ui-monospace, monospace; font-size: var(--t-md); overflow-wrap: anywhere; color: var(--ink); }
+
+/* the package bar: sealed key part and locked file part */
+.hy-bar { display: flex; height: 2.25rem; border: 1px solid var(--line-strong); border-radius: var(--r-sm); overflow: hidden; background: var(--bg); }
+.hy-bar > span { display: block; min-width: 6px; }
+.hy-bar > .is-key { background: color-mix(in oklab, var(--blue) 45%, var(--surface)); border-right: 2px solid var(--ink); }
+.hy-bar > .is-file { background: color-mix(in oklab, var(--red) 40%, var(--surface)); flex: 1 1 auto; }
+.hy-legend { display: flex; flex-wrap: wrap; gap: 0.25rem 1.25rem; margin: 0; padding: 0; list-style: none; font-size: var(--t-sm); color: var(--ink-2); }
+.hy-legend li { list-style: none; }
+.hy-legend li::before { content: ""; display: inline-block; width: 0.8rem; height: 0.8rem; margin-right: 0.4rem; vertical-align: -0.1rem; border-radius: var(--r-xs); background: var(--c); }
+.hy-seg { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0; padding: 0; border: 0; min-width: 0; }
+.hy-seg legend { padding: 0; margin-bottom: 0.4rem; font-size: var(--t-sm); font-weight: 550; color: var(--ink-2); }
+.hy-seg label { position: relative; display: inline-flex; align-items: center; min-height: 2.75rem; padding: 0.4rem 0.9rem; border: 1px solid var(--line-strong); border-radius: var(--r-sm); font-size: var(--t-md); line-height: 1.3; cursor: pointer; transition: background-color 0.2s, border-color 0.2s; }
+.hy-seg label:hover { border-color: var(--ink-2); }
+.hy-seg label:has(input:checked) { border-color: var(--blue); background: var(--blue-soft); font-weight: 600; }
+.hy-seg label:has(input:focus-visible) { outline: 2px solid var(--blue); outline-offset: 2px; }
+.hy-seg input { position: absolute; opacity: 0; inset: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; }
+.hy-btns { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.hy-verdict { display: flex; align-items: flex-start; gap: 0.4rem; margin: 0; font-size: var(--t-md); font-weight: 600; line-height: 1.45; }
+.hy-verdict svg { flex: none; width: 1.25rem; height: 1.25rem; margin-top: 0.1rem; max-width: none; }
+.hy-verdict.is-ok { color: var(--blue); }
+.hy-table { width: 100%; border-collapse: collapse; font-size: var(--t-md); font-variant-numeric: tabular-nums; }
+.hy-table th, .hy-table td { padding: 0.4rem 0.6rem; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+.hy-table th { font-size: var(--t-sm); font-weight: 550; color: var(--ink-2); }
+.hy-scroll { overflow-x: auto; }
+.hy-hero { margin: 0; }
+.hy-hero .hy-row { transition: opacity 0.4s cubic-bezier(0.16, 1, 0.3, 1); }
+.hy-wire { display: grid; gap: 0.35rem; padding: 0.7rem 0.85rem; border: 1px dashed var(--line-strong); border-radius: var(--radius); min-width: 0; }
+.hy-wire > .u-cap { font-weight: 550; color: var(--ink); }
+.hy-chunks { display: grid; gap: 0.3rem; margin: 0; padding: 0; list-style: none; }
+.hy-chunks li { display: grid; gap: 0.2rem; min-width: 0; }
+.hy-chunks li > small { font-size: var(--t-xs); color: var(--ink-2); }
+.hy-status { font-weight: 650; }

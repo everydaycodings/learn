@@ -1,0 +1,75 @@
+{
+  "title": "Find the root",
+  "entry": {
+    "ts": "merkleRoot",
+    "python": "merkle_root"
+  },
+  "hints": [
+    "Hash every file into a leaf hash first. Then go up one level at a time until a single hash is left. That hash is the root.",
+    "In a loop: while there is more than one hash, replace the list by nextLevel(list).",
+    "Start with texts.map(leafHash) in TypeScript, or [leaf_hash(t) for t in texts] in Python. Return the one hash left at the end."
+  ],
+  "tests": [
+    {
+      "name": "the 8 files: the root of the lesson",
+      "args": [
+        [
+          "alpha",
+          "bravo",
+          "charlie",
+          "delta",
+          "echo",
+          "foxtrot",
+          "golf",
+          "hotel"
+        ]
+      ],
+      "expected": "587ca8afc0b33271ba86903de11b1a2137ae2d3a692dd9eda2ccced551a27f32"
+    },
+    {
+      "name": "5 files",
+      "args": [
+        [
+          "alpha",
+          "bravo",
+          "charlie",
+          "delta",
+          "echo"
+        ]
+      ],
+      "expected": "27fb5ac1b7d728b57862f8db5ad1fdb3f6f8f9281552842c2242cfaba97f8646"
+    },
+    {
+      "name": "3 files",
+      "args": [
+        [
+          "alpha",
+          "bravo",
+          "charlie"
+        ]
+      ],
+      "expected": "d4186e3c05a620ce61397e838bfbd76e6f27e6d7daa13c59eb82a8e094608e1c"
+    },
+    {
+      "name": "one file: its leaf hash is the root",
+      "args": [
+        [
+          "alpha"
+        ]
+      ],
+      "expected": "2a158d8afd48e3f88cb4195dfdb2a9e4817d95fa57fd34440d93f9aae5c4f82b"
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 1,
+      "output": "69e1cb80c82444aaa5c19164fddd4bbdab6c808d40e81851805a5a803e521f52",
+      "why": "The lone hash was paired with a copy of itself at each level. That is Bitcoin's rule, and it gives a different root from the RFC 9162 tree this lesson builds. Let the lone hash go up unchanged."
+    },
+    {
+      "test": 0,
+      "output": "92b72fe51f421d57c887924f5cc3d4b1dad1e91c46581a584864c4d6bbb966f2",
+      "why": "The files were hashed without the 00 tag. Every leaf hash, and so every hash above it, comes out different. Use leafHash for each file."
+    }
+  ]
+}

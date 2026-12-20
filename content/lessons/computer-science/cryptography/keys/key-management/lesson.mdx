@@ -1,1 +1,714 @@
-Being written.
+import { ExposeLab } from "@/components/lesson/keymgmt/expose-lab"
+import { KeymgmtScrolly } from "@/components/lesson/keymgmt/scrolly"
+import { RotateFigure } from "@/components/lesson/keymgmt/rotate"
+import { LimitsLab } from "@/components/lesson/keymgmt/limits-lab"
+import { KeymgmtStepper } from "@/components/lesson/keymgmt/stepper"
+import { RotateLab } from "@/components/lesson/keymgmt/break-lab"
+import { ScrollyStep } from "@/components/lesson/scrolly"
+import { Predict } from "@/components/lesson/predict"
+import { CodeBlock } from "@/components/lesson/code-block"
+import { Callout } from "@/components/lesson/callout"
+import { Term } from "@/components/lesson/term"
+import { Check } from "@/components/lesson/check"
+import { Deeper } from "@/components/lesson/deeper"
+import { PullQuote } from "@/components/lesson/pull-quote"
+import { Level } from "@/components/lesson/level"
+import { Primer } from "@/components/lesson/primer"
+import { Exercise } from "@/components/lesson/exercise"
+import { ExplainBack } from "@/components/lesson/explain-back"
+import { Recap } from "@/components/lesson/recap"
+
+<Level id="idea">
+
+### A key safe in the lobby
+
+A building has 300 flats. The manager has to keep a key for every flat, for the day someone is locked out. Where does she put them?
+
+One answer is a board in the lobby with 300 hooks, every key on its hook. It is easy to use, and one burglar who walks past the desk leaves with all 300 flats. A better answer is a safe in the office. The safe holds the flat keys, and the safe has one key of its own, which the manager keeps somewhere else again. Now a burglar who gets into the office finds a locked safe. A key that is lost or copied costs one flat, not the building.
+
+Cryptography has the same problem, and it is the one that causes most real damage. Locking a file with a good cipher is the easy part. The hard part is the **key**: where it is made, where it is kept, who can use it, how it is replaced and how it is destroyed. A <Term id="key">key</Term> is the secret value that locks and unlocks data. The recipe is public, so the whole lock is only as good as the place the key lives.
+
+Here is how it goes wrong in practice. A developer needs an encryption key in a program, so she writes it into a settings file and commits the file to the project's git repository. The key is now in every copy of the repository, in every old version of it, and in every backup of those. Anyone who can read the code can read the data. No attack on the cipher was needed.
+
+This lesson is about doing it properly. The safe in the lobby is a fair picture, and it stops being true in one place. A brass key that is stolen is missing from its hook. A digital key can be copied without anything going missing, so nobody notices, and a copied key works for ever unless you replace it.
+
+### The life of a key
+
+Every key lives through the same steps.
+
+1. **Create.** Make it from a secure random source, never from a guessable text. (The lesson on [secure random numbers](/learn/computer-science/cryptography/keys/secure-random) says how.)
+2. **Store.** Put it somewhere that the people and programs who need it can reach, and nobody else.
+3. **Use.** Lock and unlock with it, and nothing else.
+4. **Rotate.** Start using a new key for new work, and move the old work over.
+5. **Retire.** Stop using the old key, once nothing needs it.
+6. **Destroy.** Delete every copy.
+
+Steps 2 and 5 cause most of the trouble. The rest of this level builds the one idea that makes them manageable.
+
+### Our example: a photo backup
+
+We follow one small service for the whole lesson. It stores photos for three customers, Ana, Ben and Cy, as locked files. Each file is a row of <Term id="byte">bytes</Term>, where a byte is a number from 0 to 255 made of eight bits, and a bit is one on/off switch.
+
+<Primer id="bits-and-bytes" />
+
+We write bytes as two characters of hex, using 0 to 9 and a to f.
+
+<Primer id="hex" />
+
+Files are locked with AES in GCM mode, which earlier lessons built ([AES](/learn/computer-science/cryptography/symmetric/aes-rounds), [authenticated encryption](/learn/computer-science/cryptography/message-auth/authenticated-encryption)). Here is all you need from them. AES with a key locks 16 bytes at a time. GCM mode makes it lock any length and adds a 16-byte check value, the <Term id="tag">tag</Term>, which fails if any byte of the locked data, or of some public data you chose to bind to it, has been changed. It also takes a 12-byte <Term id="nonce">nonce</Term>, a number used once with a key, which is public and stored next to the locked bytes.
+
+One warning about the keys in this lesson. They are **demo values written as readable text**, such as `kek-v1-demo-only`, so that you can see them in the bytes. A real key is random bytes. Never type a key as text like this in real code.
+
+### Two layers: a data key and a main key
+
+Back to the building. We do not lock all the photos with one key, and we do not hang the key on a hook next to them. We use two layers.
+
+- Every file gets its own key, a **data key**, shortened to <Term id="dek">DEK</Term>, for "data-encryption key". It is made when the file is stored and used for that file only.
+- All the data keys are locked by one **main key**, shortened to <Term id="kek">KEK</Term>, for "key-encryption key". It never locks a photo. It only locks other keys, and it is kept in a safer place than the photos, such as a key vault (a service or a device built only to guard keys).
+
+Locking a key with another key is called <Term id="wrap">wrapping</Term>. A wrapped data key is only a few bytes, and it is stored right next to its file. The whole recipe, a data key for the file and a main key for the data key, is called <Term id="envelope">envelope encryption</Term>: the file is the letter, and the wrapped data key is the envelope it travels in.
+
+What do we gain? Each layer limits the damage of the other.
+
+- If one data key leaks, one file is exposed.
+- If the files and the wrapped keys are copied, nothing is exposed, because the main key is somewhere else.
+- The main key protects a few small keys, so it can live in a place that is hard to reach, slow and expensive, which would be impossible for a whole photo library.
+- The main key can be replaced by wrapping the small data keys again, without reading or writing a single photo. Level 2 shows this.
+
+<PullQuote>Lock each file with its own key, and keep the keys to those keys somewhere else.</PullQuote>
+
+### Try it: rob the disk, rob the safe
+
+Our service has a disk, which holds the locked files and the wrapped keys, and a safe place, such as a key vault, which holds the main key. The panel lets you choose how the keys are kept and what a thief robs. It really tries to open each file with whatever the thief holds, and shows what comes out.
+
+<ExposeLab />
+
+Try these in order.
+
+1. As it opens (data keys wrapped, main key in the safe, the thief robs the disk): 0 of 3 files open. The thief holds only locked bytes.
+2. Choose "On the same disk as the files" for the main key. Now all 3 open. The wrapping is still there, but the key to it sits beside it.
+3. Choose "In a safe place" again and rob "The safe place". 0 of 3 open: a key without the files has nothing to open.
+4. Rob "Both". All 3 open. Every layer you build is one more thing a thief has to get, and that is all it does.
+5. Choose "Stored in plain beside each file" for the data keys, and rob the disk. All 3 open. This is the opening story, a key left next to what it locks.
+
+The lesson in this panel is about places, not about maths. Where each key lives decides what one theft gives away.
+
+### One more thing: version numbers
+
+Keys have to be replaced from time to time. A key might be old, an employee might have left, a rule might say so, or you might have a scare. When you replace the main key, files locked under the old one still exist, and they must still open.
+
+The fix is cheap. Every stored record carries a **version number** of the main key that wrapped its data key. A reader looks at the number, fetches that version, and opens the record. A new version can be added next to the old one, new records use the new one, and the old records are moved over at a calm pace. Without the number, replacing the main key is a gamble: either every old record must be rewritten on one day, or some of them stop opening.
+
+<PullQuote>Put a version number on everything that a key locks.</PullQuote>
+
+<Check
+  question="A thief copies the disk, with the locked files and their wrapped data keys. The main key is in a vault the thief never reached. What can the thief read?"
+  options={[
+    "Every file, because the keys are on the disk",
+    "Nothing, because every data key is locked by a key that is somewhere else",
+    "Only the data keys",
+    "Only the smallest files",
+  ]}
+  whys={[
+    "The keys on the disk are wrapped, which means locked.",
+    null,
+    "They are locked too, so the thief cannot read them either.",
+    "File size does not matter: every file has its own wrapped key.",
+  ]}
+  hints={["What does the thief need to unwrap a data key?", "Try it in the panel: main key in the safe, rob the disk."]}
+  answer={1}
+>
+  A wrapped data key is only locked bytes. The key that unlocks it is in the vault, so the thief can unwrap nothing and so can read nothing. This holds only because the main key is kept somewhere else than the data. Put it on the same disk and the answer changes.
+</Check>
+
+<Check
+  question="Why does each file get its own data key, instead of one key for all files?"
+  options={[
+    "It makes locking faster",
+    "If one data key leaks, only that file is exposed",
+    "A key can lock only one byte",
+    "The main key would be too short",
+  ]}
+  whys={[
+    "Speed is the same. The reason is the size of a leak.",
+    null,
+    "A key can lock any amount of data.",
+    "The length of the main key has nothing to do with the number of files.",
+  ]}
+  hints={["Think about what a leaked key gives away.", "How many files does one data key lock?"]}
+  answer={1}
+>
+  A leaked key exposes everything it locks. One key per file means one leak costs one file, and the main key has to protect only a few small keys.
+</Check>
+
+<ExplainBack
+  prompt="In your own words: what are a data key and a main key, why are there two layers, and why does every stored record carry a version number?"
+  points={[
+    "A data key (DEK) locks one file. A main key (KEK) locks only data keys, and is kept somewhere safer than the files.",
+    "Wrapping means locking a key with another key, so the data key can be stored next to its file.",
+    "Two layers limit the damage: one leaked data key exposes one file, and the files and wrapped keys together expose nothing without the main key.",
+    "The version number tells the reader which main key to use, so a new main key can be added without making old records unreadable.",
+  ]}
+>
+  Every file is locked with its own data key, so a leak of one key exposes one file. The data keys are locked, or wrapped, by one main key that is kept in a safer place, such as a vault. A thief who copies the files and the wrapped keys gets nothing without the main key. Each record stores the version number of the main key that wrapped its data key, so the main key can be replaced: the new version is added, new records use it, and old records still name the version that opens them.
+</ExplainBack>
+
+</Level>
+
+<Level id="how">
+
+This level stands alone. A quick refresher if you came straight here. Each file is locked with its own <Term id="dek">data key</Term>. The data keys are <Term id="wrap">wrapped</Term> (locked) by one <Term id="kek">main key</Term> that is kept somewhere safer, and every stored record names the version of the main key that wrapped it. The locking is AES-GCM, which takes a key, a public <Term id="nonce">nonce</Term>, some public <Term id="aad">associated data</Term> that is checked but not hidden, and gives locked bytes plus a 16-byte <Term id="tag">tag</Term>.
+
+### Envelope encryption, one step at a time
+
+Follow Ana's photo. Her file is the text `sunrise on the beach`, 20 bytes. The figure on the right shows every value, and the step in view is marked with an arrow.
+
+<div className="l-wide">
+<KeymgmtScrolly>
+
+<ScrollyStep show="dek">
+
+**Step 1: a new data key.** For each file the service makes a fresh data key from a secure random generator. (Ours is a readable demo text, `dek-ana-demo-001`.) The key is 16 bytes here. Real systems often use 32.
+
+</ScrollyStep>
+
+<ScrollyStep show="lock">
+
+**Step 2: lock the file.** AES-GCM takes the data key, a nonce, the file and the <Term id="context">context</Term>, a short public text that says who the file belongs to (`cust=ana;file=1`). The context is not locked, but it is bound: opening with any other context fails. The output is the locked file and the 16-byte tag.
+
+</ScrollyStep>
+
+<ScrollyStep show="wrap">
+
+**Step 3: wrap the data key.** The same AES-GCM now locks the data key, this time with the main key, version 1. Its bound public data is the key version, then the context. A fresh nonce goes in front of the result, so the wrapped key is 12 + 16 + 16 = 44 bytes: nonce, locked key, tag.
+
+<Predict
+  answer="kek"
+  hint="Step 2 used the data key to lock the file. Which key locks the data key?"
+  choices={[{ value: "dek", label: "The data key" }, { value: "kek", label: "The main key" }, { value: "context", label: "The context" }]}
+  why={<>The main key locks the data key. The context is only bound to it, as public data. The data key is the thing being locked, so it cannot be the key that locks it.</>}
+>
+In step 3, which key locks the data key?
+</Predict>
+
+</ScrollyStep>
+
+<ScrollyStep show="record">
+
+**Step 4: store one record.** The record is the key version (1 byte), the wrapped key (44 bytes), the file nonce (12 bytes), the locked file (20 bytes for Ana) and the tag (16 bytes): 93 bytes. The first bytes of Ana's record are `01 77 72 61 70 6e 6f 6e 63 65 2d 30 31`. The `01` is the key version, and the next twelve are the wrap nonce, which spell `wrapnonce-01` because our demo nonces are text. The plain data key is never stored.
+
+</ScrollyStep>
+
+<ScrollyStep show="open">
+
+**Step 5: open it later.** Read the first byte, fetch that version of the main key, unwrap the data key (checking the version and the context), then open the file with it (checking the context again). The text comes back.
+
+</ScrollyStep>
+
+<ScrollyStep show="swap">
+
+**Step 6: a record in the wrong place.** Suppose someone copies Ana's whole record into Ben's row. The service reads Ben's row, so it opens it with Ben's context.
+
+<Predict
+  answer="rejected"
+  hint="Ben's context is not the one the wrap was bound to."
+  choices={[{ value: "opens", label: "It opens and Ben sees Ana's photo" }, { value: "rejected", label: "It is rejected when the wrapped key is opened" }, { value: "garbage", label: "It opens as unreadable bytes" }]}
+  why={<>The wrapped key was locked with Ana's context bound to it. Opened with Ben's context, the tag does not match and no data key comes out. The figure shows the real result of that attempt.</>}
+>
+What happens when Ana's record is opened with Ben's context?
+</Predict>
+
+</ScrollyStep>
+
+</KeymgmtScrolly>
+</div>
+
+### Why the version and the context are bound
+
+The wrapped key is bound to two public things: the key version and the context. Each stops a different trick.
+
+**The context stops swaps.** Without it, nothing in the record says whose it is. A copied record, or just a copied wrapped key, unwraps under the same main key wherever it lands. Our tests show that without the context in the associated data, Ana's record opened in Ben's slot gives Ben Ana's photo. With it, the same attempt is refused.
+
+**The version is for the header.** A reader chooses the main key from the first byte, which sits outside everything locked. Binding it to the wrap makes that byte part of what is checked. In our design an edited version byte is refused either way, because it makes the reader pick a main key that did not wrap the key. Binding makes the refusal certain in the one case where it would not be: two versions that hold the same key bytes, such as a version that was only given a second name. We tested that case, and binding is what rejects the edited byte there. The same habit covers any other header field you add later, such as an algorithm name.
+
+The data itself is bound to the context only. The version byte is left out of the file's own tag on purpose. A rewrap changes the version byte, and if the file's tag covered it, every rewrap would break every file.
+
+<Deeper title="How can a record carry its version safely if the version is not locked?">
+
+It is not secret and does not have to be. What matters is that a wrong value is caught. A wrong version selects the wrong main key, and the wrap's tag then fails. A right version is simply the information the reader needs. An attacker who can change the byte can make records fail to open, and that is true of any stored data, because the attacker could also delete the record. What they cannot do is make a record open as another customer's file. One thing these tags do not catch is an older copy of the same record put back in its own place: it is genuine, so it opens. Noticing that needs something outside the record, such as a counter kept elsewhere.
+
+</Deeper>
+
+### Rotating the main key
+
+Keys should not live for ever (the last level says how long). Replacing the main key is a **rotation**, and it works in five steps. Click through them. The panel makes real calls, so the "opens" lines are not drawn by hand.
+
+<div className="l-wide">
+<RotateFigure />
+</div>
+
+1. **Start.** The ring, the list of main key versions that the service holds, has version 1, the <Term id="primary">primary</Term>: the version used for new work.
+2. **Add version 2.** It joins the ring but is not primary yet. New files still use version 1. Every reader must have version 2 before the next step, or it will be handed records it cannot open.
+3. **Make version 2 primary.** New files are wrapped under it. Version 1 stays and is now decrypt only: it opens old files, and it is never used to wrap anything new.
+4. **Rewrap.** For each old record, unwrap the data key with version 1 and wrap it again with version 2. Only the 44-byte wrapped key and the first byte change. The locked file is not read or written, which is why this is cheap even for a library of terabytes.
+5. **Retire version 1.** Only when no record names it. Press the button after one rewrap and the check refuses, with the number of records that still need it. After all three, it agrees.
+
+Retiring has a second condition that no program can see. **Copies that are not in your store.** Backups, exports and old disk images hold records that still name version 1. If you retire version 1 and destroy it, those can no longer be restored. Test a restore, or keep version 1 for as long as the oldest backup you may need.
+
+<Check
+  question="You added version 2 and made it primary. Some readers have not received version 2 yet. What happens?"
+  options={[
+    "Nothing, readers can always open any record",
+    "The readers fail on every record written after the switch, because they do not hold the version it names",
+    "The old records stop opening",
+    "The writers stop working",
+  ]}
+  whys={[
+    "A reader can open a record only if it holds the main key version the record names.",
+    null,
+    "The old records name version 1, and the readers still have it.",
+    "The writers hold version 2 and keep working. The failure is on the reading side.",
+  ]}
+  hints={["Which version do the new records name?", "What does a reader need to open a record?"]}
+  answer={1}
+>
+  The new records name version 2. A reader without it has no main key for them. That is why the order is add everywhere first, then make primary. The break-it lab at the end of the lesson lets you do it the wrong way round.
+</Check>
+
+### Rewrapping is not re-encrypting
+
+Two different jobs have two different tools, and mixing them up gives a false sense of safety.
+
+**Rewrapping** replaces the main key that locks the data keys. It is cheap, because only the small wrapped keys are rewritten. It helps with what is ahead: a main key that has reached the end of its cryptoperiod, a move from one vault to another, a policy that says rotate, a main key that you now doubt but that nobody is known to have copied.
+
+**Re-encrypting** makes a new data key and locks the file again with it. It reads and writes every byte, so it costs as much as the file is big. It is what you need when a **data key** may have leaked, or when you want to move the file to another algorithm.
+
+Be exact about what rewrapping cannot do. It does nothing for an attacker who has **already** unwrapped a data key or copied one, because the locked file did not change and the data key still opens it. Our test shows exactly that: a copied data key opens the file in a record that has been rewrapped. It does nothing for an attacker who holds **old backups together with the old main key**, because their copy of the record still names version 1 and still unwraps. And if the **plaintext** itself leaked, no change of keys can take back what was read.
+
+AWS says it the same way in its documentation for key rotation. Rotation changes the key material used for new operations and keeps the old material for opening old data. It does not re-encrypt data, it does not rotate data keys, and it "will not mitigate the effect of a compromised data key". Google Cloud KMS says that rotating "doesn't re-encrypt your data and doesn't disable or delete previous key versions", and that re-encrypting is what ends the reliance on old versions. Vault's transit engine offers a rewrap call that never returns the plaintext, so it can be handed to a program that must not see it, and a setting for the oldest version that may still be used for opening.
+
+<Check
+  question="A data key was copied out of a log last year. You rotate the main key and rewrap every record today. Is that file safe now?"
+  options={[
+    "Yes, its data key is wrapped under a new main key",
+    "No, the copied data key still opens the unchanged locked file",
+    "Yes, because the nonce changed",
+    "No, but only if the attacker also has the main key",
+  ]}
+  whys={[
+    "Wrapping protects the stored copy of the data key. The attacker's copy is not wrapped.",
+    null,
+    "Only the wrap nonce changed. The file's own nonce and tag are the same bytes.",
+    "The attacker needs no main key: the data key opens the file directly.",
+  ]}
+  hints={["Which bytes changed in the record, and which did not?", "What does a data key open?"]}
+  answer={1}
+>
+  The rewrap replaced only the wrapped key and the first byte. The locked file is the same bytes as before, and a data key that someone already holds still opens it. For that file you must make a new data key and lock the file again, and the old key then opens nothing new. (Whatever the attacker already read, they keep.)
+</Check>
+
+### Keys need limits too
+
+Why not keep one main key for ever? Several reasons, and one of them is a number.
+
+The main key does one wrap for every file. With AES-GCM and a **random** 12-byte nonce for each wrap, there is a small chance that two wraps pick the same nonce, and a repeated nonce under one key breaks the guarantees of GCM. NIST SP 800-38D, section 8.3, therefore says that the total number of uses of one key with random nonces must not exceed `2^32`, which is 2 multiplied by itself 32 times, or 4,294,967,296. By the usual estimate, the chance that two of `n` random nonces of 96 bits are equal is about `n × n` divided by `2^97`. For `2^32` uses that is about `2^-33`, one chance in 8,589,934,592, which keeps the whole key below the standard's goal of `2^-32`.
+
+Move the slider and see what the numbers mean for a busy service.
+
+<LimitsLab />
+
+At 1,000 wraps a second, `2^32` is reached in 49.7 days. At 100 a second it takes 497 days. At 100,000 a second it takes 11.9 hours. So a busy service must rotate the main key before the count is reached, which can mean weeks or even hours, or avoid random nonces for wraps (a counter, or a mode that has no nonce), and the number shows why a limit by time is not enough. The data keys do not have this problem: each one locks one file with one nonce, so it is used once.
+
+NIST also suggests a lifetime for keys in SP 800-57 Part 1 (revision 5, table 1): the originator-usage period, the time in which a key is used to protect new data, for symmetric data-encryption keys and for key-wrapping keys is up to two years. The last level gives the table.
+
+<Deeper title="How big can one GCM message be?">
+
+SP 800-38D limits the plaintext of one message to `2^39 - 256` bits. In bytes that is 68,719,476,704, which is 32 bytes short of 64 GiB. A file larger than that is cut into pieces that are locked one by one, each with its own nonce, as the lesson on authenticated encryption shows for streams.
+
+</Deeper>
+
+### Deleting a key deletes the data
+
+There is a use for destroying a key: <Term id="shredding">crypto-shredding</Term>. If a customer asks you to erase their data, you may have copies in backups and archives and logs that you cannot easily reach. If everything of theirs was locked with keys that you can destroy, then destroying the keys makes every copy unreadable at once.
+
+It has limits you must state before you promise it.
+
+- **Every copy of the key must go.** A backup of the key store, a copy in a developer's laptop, a plain data key that was once logged: any one of them makes the data readable again.
+- **The key must be theirs alone.** Destroying the shared main key would shred every customer. So give each customer a main key of their own and destroy that. Deleting the customer's wrapped data keys from your store is not enough in our design, because every backup of a record carries its wrapped key with it, and the shared main key still opens it.
+- **Old ciphertext copies are still there, locked.** That is the point, but they stay safe only as long as the cipher does.
+- **AWS notes the other side of this.** Deleting a KMS key is irreversible: the data it protected cannot be decrypted afterwards, and the service makes you wait 7 to 30 days (30 by default) before the deletion happens, so that a mistake can be undone.
+
+<Check
+  question="Why is the main key rotated, and not just the data keys?"
+  options={[
+    "Data keys cannot be rotated",
+    "The main key wraps one key for every file, so it has the most uses and the longest life, and it is the one whose loss would expose every wrapped key",
+    "The main key is shorter than the data keys",
+    "Rotating data keys is forbidden",
+  ]}
+  whys={[
+    "A data key is replaced by locking the file again under a new one. The data keys here already live for one file.",
+    null,
+    "In this lesson both are 16 bytes, so length is not the reason.",
+    "Nothing forbids it. Each data key already covers one file only.",
+  ]}
+  hints={["Count how many uses each kind of key gets.", "Which key does every record depend on?"]}
+  answer={1}
+>
+  Each data key is used once, for one file. The main key is used for every wrap and every unwrap, lives longest, and protects the most. That is where the limits and the policy for rotation apply.
+</Check>
+
+<ExplainBack
+  prompt="Explain envelope encryption and a rotation in your own words. Say what the key version and the context are bound to and why, and what rewrapping can and cannot fix."
+  points={[
+    "A fresh data key locks the file. The main key wraps the data key, with the key version and the context bound as associated data. The record stores the version, the wrapped key, the nonce, the locked file and the tag.",
+    "The context stops a record or wrapped key from being moved to another owner. The version byte in the header is bound too, so an edit is caught even if two versions hold the same key.",
+    "Rotation: add the new version everywhere, make it primary, rewrap the records, check that nothing names the old version and that backups are covered, then retire it.",
+    "Rewrapping is cheap and replaces the main key only. It does not help against a copied data key, or old backups with the old main key. Those need the file locked again under a new data key, or the old key to be gone for good.",
+    "A key needs limits: with random nonces, one AES-GCM key may be used at most 2^32 times (NIST SP 800-38D).",
+  ]}
+>
+  Each file gets a new data key. The main key wraps it, with the key version and the context bound as public data, so a record moved to someone else is refused. We store the version, the wrapped key, the file nonce, the locked file and the tag. To rotate, we add the new main key everywhere, make it primary, rewrap each record (only the small wrapped key and the first byte change), check that no record and no backup still needs the old version, and then retire it. Rewrapping does nothing about a data key that was already copied, or about old backups opened with the old main key: for those the file itself has to be locked again with a new data key. And a main key has a limit of 2^32 uses with random nonces, so it is replaced on a schedule.
+</ExplainBack>
+
+</Level>
+
+<Level id="build">
+
+You know the design. (If you skipped ahead: each file has a data key, a main key wraps the data key with the key version and the context bound as public data, and a record stores the version, the wrapped key, the file nonce, the locked file and the tag. Rotation adds a version, makes it primary, rewraps the records, and retires the old version when nothing names it.) Six exercises follow, in TypeScript or Python. The AES-GCM call is given to you where you need it, because locking is not what this lesson is about. Hints go from small to large and the solution is always there.
+
+### Step by step
+
+First the public data of a wrapped key, which is one line.
+
+<Exercise data={props.exercises["wrap-aad"]}>Build the associated data for a wrapped key: the key version as one byte, then the context text as UTF-8 bytes. For version 1 and "x" the answer is [1, 120].</Exercise>
+
+Now take a stored record apart. Our records are 57 bytes of header, the locked file and a 16-byte tag.
+
+<Exercise data={props.exercises["parse-record"]}>Split a record into its key version, wrapped key (44 bytes), file nonce (12 bytes), locked file and tag (16 bytes), or return nothing if it is shorter than 73 bytes.</Exercise>
+
+Then the ring: which version does a write use, and which does a read use?
+
+<Exercise data={props.exercises["choose-key"]}>Given a ring with a primary and a list of versions it holds, return the version to use for writing, or for reading a record that names a version. Return -1 when there is none.</Exercise>
+
+Now wrap a data key. You are given AES-GCM and the associated data from the first exercise.
+
+<Exercise data={props.exercises["wrap-key"]}>Lock a data key under the main key, binding the version and the context, and return the nonce followed by the locked key and tag, 44 bytes in all.</Exercise>
+
+Rewrapping joins the pieces. You are given the parser, the associated data and AES-GCM, and you write the part that matters.
+
+<Exercise data={props.exercises["rewrap"]}>Open the wrapped key with the version the record names, wrap it again under the primary with a new nonce, and return the new record. The locked file, its nonce and its tag are copied as they were. Return nothing if the record cannot be opened.</Exercise>
+
+Last, the check that keeps you from locking yourself out.
+
+<Exercise data={props.exercises["can-retire"]}>Say whether a version may be retired: the ring must hold it, it must not be the primary, and no stored record may name it.</Exercise>
+
+### See it run
+
+Below is the whole thing in one program, built around the language's own AES-GCM and kept readable. Pick a language, press play or use the arrow keys, and each step highlights its lines next to the values it produces. Amber is a key, blue is public data, and red is locked bytes. Choose another customer to see their record. The values come from the same code that checks the lesson.
+
+<div className="l-wide">
+  <KeymgmtStepper listings={props.code.keywrap} />
+</div>
+
+The program prints Ana's record in full, refuses to open it as Ben's file, rewraps it under version 2, shows that the locked file did not change, shows that version 1 alone cannot open the rewrapped record, and answers whether version 1 may be retired, first no (two records still name it), then yes. Every listing was run here in all five languages and prints exactly the same bytes as the lesson's own code. The C version uses OpenSSL's `EVP` functions and the Rust version the `aes-gcm` crate (version 0.10.3), because those languages have no AES-GCM of their own. RustSec has one advisory for that crate, RUSTSEC-2023-0096, which affects versions 0.10.0 up to but not including 0.10.3 and only the `decrypt_in_place_detached` functions. Version 0.10.3 is the patched one, and the listing does not use those functions.
+
+### The full listing
+
+<div className="l-wide">
+  <CodeBlock listings={props.code.keywrap} checkedLabel="Run here: the record bytes match the lesson's own code, a moved record is rejected, version 1 is retired only when no record names it" />
+</div>
+
+### Why AES-GCM for the wrap, and what the other choice is
+
+We wrap with AES-GCM. The honest reason is simple: it accepts associated data, and we need that for the version and the context. It is also one tool that we already use for the files. The cost is a nonce, which has to be fresh for every wrap, and the limit from level 2.
+
+The other common choice is **AES key wrap**, defined in RFC 3394 (and NIST SP 800-38F, which also has a padded variant for keys whose length is not a multiple of 8 bytes). It has no nonce and no limit on the number of wraps by nonce, because it is deterministic: the same key wrapped twice gives the same bytes, which does no harm for random keys. Its output is 8 bytes longer than its input. It has no place for associated data, so the version and the context must be bound some other way, for example by wrapping a small record that contains them, or by deriving the wrapping key from them.
+
+<Deeper title="A published key wrap vector, and what our own code gives">
+
+RFC 3394 section 4.1 wraps 128 bits of key data `00112233445566778899aabbccddeeff` with the 128-bit key `000102030405060708090a0b0c0d0e0f`. The standard's answer is `1fa68b0a8112b447aef34bd8fb5a7b829d3e862371d2cfe5`, 24 bytes. The lesson's own key wrap code, written from the algorithm in the RFC, and Node's `id-aes128-wrap`, both give exactly those 24 bytes. Our GCM wrap of a 16-byte key gives 44.
+
+</Deeper>
+
+<Callout kind="pitfall" title="Where first implementations go wrong">
+  Most bugs are around the AES call. The **first byte** of a rewrapped record has to become the new version, and the associated data of the new wrap has to name the new version, not the old one. The file's tag covers the context, not the version, or every rewrap would break every file. A **nonce is stored in front of the wrapped key**, and it must be new for each wrap. A reader must check the length before slicing, since a record shorter than 73 bytes cannot be valid. A `can_retire` that looks only at the first record, or forgets the primary, will lock somebody out. Test rewrap by opening the result with a ring that holds only the new version.
+</Callout>
+
+<Check
+  question="Your rewrap passes its own test, but after a rotation every old file fails with 'the wrapped key was rejected'. The new records work. What do you check first?"
+  options={[
+    "That the AES key has 16 bytes",
+    "That the associated data of the new wrap uses the new version, and the first byte of the record was updated",
+    "That the file nonce is random",
+    "That the plaintext is text",
+  ]}
+  whys={[
+    "A wrong key length would fail every record, new ones included.",
+    null,
+    "The file nonce is copied from the old record and is not involved here.",
+    "The plaintext is never looked at while the wrapped key is being opened.",
+  ]}
+  hints={["Which records fail: only the ones that were rewrapped?", "What does the reader build to open the wrapped key?"]}
+  answer={1}
+>
+  The reader builds the associated data from the version byte it finds in the record. If the wrap was made with the old version in its associated data but the record says 2, or the other way round, the tag does not match.
+</Check>
+
+<Callout kind="security" title="Do not ship this key ring">
+  The keys and nonces in this program are readable demo text so that you can compare bytes. It is not a design for a real service: there is no secure place for the main key, no access control, no audit log, and the nonces are typed in. Level 4 shows the same record built with random keys and a random nonce for every call, and says where the main key must live.
+</Callout>
+
+</Level>
+
+<Level id="expert">
+
+This level stands alone. A quick refresher if you came straight here. Each file has its own <Term id="dek">data key</Term>. One <Term id="kek">main key</Term> wraps the data keys, with the key version and a context bound as <Term id="aad">associated data</Term>. A stored record names the version that wrapped it. Rotation adds a version, makes it <Term id="primary">primary</Term>, <Term id="rewrap">rewraps</Term> the records, and <Term id="retire">retires</Term> the old version only when nothing names it.
+
+### Where keys really live
+
+The main key has to be somewhere. Every place has a price, and none of them is a full answer.
+
+<div className="km-table-wrap">
+<table className="km-table">
+<thead>
+<tr><th>Place</th><th>What it gives you</th><th>What it costs or leaves open</th></tr>
+</thead>
+<tbody>
+<tr><td>In the code or the repository</td><td>Nothing good.</td><td>Every copy and every old version of the repository holds the key. Never.</td></tr>
+<tr><td>An environment variable or a config file</td><td>Simple, and kept out of the code.</td><td>Readable by anyone who can read the process or the file, and often written into logs, crash reports and container descriptions. Rotating means redeploying.</td></tr>
+<tr><td>A secret manager or vault service</td><td>Keys stored encrypted, with access rules, audit logs and versions.</td><td>The program still receives the key bytes into its memory, so a program that is taken over leaks them.</td></tr>
+<tr><td>A cloud KMS (key management service)</td><td>The main key is kept inside the service, and your program asks it to wrap and unwrap. AWS documents that its key material is designed never to leave its hardware unencrypted.</td><td>A network call for every wrap and unwrap, a cost per call, and a provider you must trust. The program that may call it can still be abused.</td></tr>
+<tr><td>An HSM (hardware security module)</td><td>A tamper-resistant device that does the cryptography inside, so the key bytes cannot be read out.</td><td>Expensive, slow to set up, and someone must run it. It protects the key, not the decisions about who may use it.</td></tr>
+<tr><td>The operating system's key store, or a TPM chip</td><td>A key tied to one machine or one user login, which cannot be copied off it as plain bytes.</td><td>Tied to that machine: losing it means losing the key unless a copy exists elsewhere. Only helps against the thief who has the disk, not against code running on the machine.</td></tr>
+</tbody>
+</table>
+</div>
+
+A cloud <Term id="kms">KMS</Term> and an <Term id="hsm">HSM</Term> change what an attacker can take. They do not change who is allowed to ask. If your program may call the KMS to unwrap data keys, then an attacker who takes over the program may call it too, for as long as the access lasts. What the KMS adds is that the key itself cannot be copied away, so no new key can be unwrapped once you take the access away, and every call is logged. Data keys that were unwrapped before that stay known to the attacker: lock those files again under new data keys. That is a large gain, and it is a different one from "the key is safe".
+
+### The first secret
+
+A program that must reach a vault needs a credential for the vault. That credential has to live somewhere, and now that place is the weak point. This is called <Term id="secretzero">secret zero</Term>. There is no way to remove it completely, only to move it somewhere better, and the usual answers are all of the same kind: let the platform vouch for the program (a cloud role attached to the server, a short-lived token that the platform issues to a workload it has started), so that no long-lived password sits in a file. The point is to make that first secret short-lived, narrow and easy to revoke, because it will be the one that is stolen.
+
+### A key ring with real keys
+
+The same record, built with real random keys, a random nonce for every call and the language's own AES-GCM. It runs the whole life: it seals three files, rotates to version 2, tries to retire version 1 and is refused, rewraps, tries four attacks, retires version 1, and finally tries an old backup. Every attack has to print "rejected".
+
+<div className="l-wide">
+  <CodeBlock listings={props.code.keyring} checkedLabel="Run here: it rotates, rewraps and retires, and the moved record, the edited key id, the flipped bit, the swapped wrapped key and the old backup are all rejected" />
+</div>
+
+### How to read this code
+
+1. **A new data key per file, and a new random nonce per call.** `encrypt` makes a data key, wraps it with the primary, and locks the file. In production the main keys would be in a KMS and `encrypt` would call it, so the main key never enters this program.
+2. **The version and the context are bound.** Open with the wrong context and the wrapped key is rejected. Open a record that names a version the ring does not hold, and you get the reason, which is the first thing to look at when a restore fails.
+3. **`retire` refuses while any record names the version.** The program prints that three records still use version 1, and only after the rewrap does the retire go through.
+4. **The attacks.** A record moved to Ben's slot, a key version edited to 1, one flipped bit in the file, and Ben's wrapped key put into Ana's record all print rejected, with the part that noticed. The last line is the backup that was taken before the rotation: it is rejected, because version 1 is gone. That is a real failure, caused by the lesson's own advice followed without the backup in mind.
+
+The output has the same lines in every language. The bytes differ on every run, because the keys and nonces are random, so the program prints sizes and verdicts only. The sizes are 93, 99 and 94 bytes, the same as in level 3: 57 bytes of header, the file, and a 16-byte tag. Go uses `crypto/rand` and `crypto/cipher`, Python the `cryptography` package, Node `node:crypto`, C OpenSSL, and Rust the `aes-gcm` crate (0.10.3, see level 3).
+
+<Callout kind="note" title="16-byte keys are for this lesson">
+  The keys are 16 bytes so that the lesson's own AES runs the same bytes, and AES-128 is not broken. Many systems use 32-byte keys (AES-256). To switch, change the key length constant and the cipher name, and the record gets 16 bytes longer, because the data key inside the wrap is 16 bytes longer. The main key is not in the record, so its length does not show.
+</Callout>
+
+### Keys in git
+
+Back to the developer who committed a key. Deleting the commit does not work. A repository is a chain of every version, and the key is in all the old ones, in every clone, in every fork, and in any cache or pull request that saw it. GitHub's guidance is to **revoke or rotate the secret first**. After that you generally do not need to rewrite history, since the old value no longer works, and rewriting history alone is not enough because the commits "may still be accessible elsewhere".
+
+So the order is: revoke the key, make a new one, move the new one to a proper place, look in the logs for use of the old one, and only then tidy the history. Keep leaks like this from happening again with a scanner that checks every push, and with the habit that keys never touch a source file, a chat message or a ticket.
+
+### Who may do what
+
+A key management system is a set of rules about people and programs, written as access rules.
+
+- **<Term id="leastprivilege">Least privilege</Term>** means giving each program only the access its own job needs. The service that uploads photos may wrap. The service that shows photos may unwrap. Neither may delete keys.
+- **Separate duties.** The people who can destroy a key are not the people who can use it, and changing who may use a key takes two people.
+- **Audit logs.** Every use of the main key, every denied attempt and every change of rules is written somewhere that the key users cannot edit. A log is how you find out that a key was used, which a digital key does not tell you by itself.
+- **Backup and recovery.** If the only main key is lost, every file is lost. Keep a recovery copy, called <Term id="escrow">escrow</Term>, in a place with its own strict rules. One way to avoid trusting one person with the copy is to split it into pieces, so that a number of pieces together rebuild it and fewer reveal nothing, which is what [secret sharing](/learn/computer-science/cryptography/advanced/secret-sharing) does. Whatever you choose, practise a restore, backups included, before you need one.
+
+### How long should a key live?
+
+Longer is not safer, because every use and every year is a chance for something to go wrong. NIST SP 800-57 Part 1 (revision 5) suggests the following for the keys in this lesson. The "originator-usage period" is how long a key may be used to protect new data, and the "recipient-usage period" is how long it may be used to open old data. The two start together, and the second may run on after the first has ended.
+
+<div className="km-table-wrap">
+<table className="km-table">
+<thead>
+<tr><th>Key type (NIST table 1)</th><th>Originator-usage period</th><th>Recipient-usage period</th></tr>
+</thead>
+<tbody>
+<tr><td>Symmetric data encryption key</td><td>up to 2 years</td><td>up to the originator period plus 3 years</td></tr>
+<tr><td>Symmetric key-wrapping key</td><td>up to 2 years</td><td>up to the originator period plus 3 years</td></tr>
+<tr><td>Symmetric master or key derivation key</td><td>about 1 year</td><td>none listed</td></tr>
+<tr><td>Private signature key</td><td>1 to 3 years</td><td>none listed</td></tr>
+</tbody>
+</table>
+</div>
+
+These are suggestions, and the document says that a longer or shorter period may be right for your case, with serious thought if longer. The numbers also differ from the nonce limit in level 2: that is a hard rule on the number of uses, and these are guidance on time. Our data keys live for one file. Our main key should be rotated well inside the two years, and sooner on a busy service. NIST lists revision 5 (May 2020) as the final edition, and an initial public draft of a revision 6 (5 December 2025) that adds a section on storing keying material.
+
+### Zeroing memory: what it gives, and what it does not
+
+A key that is no longer needed should not sit in memory. Overwriting it with zeros after use shortens the time in which a memory dump, a crash report or a swap file could hold it. It does **not** protect against an attacker who can read the live process while the key is in use, and it cannot remove copies that you do not control. What you can do depends on the language.
+
+<div className="km-table-wrap">
+<table className="km-table">
+<thead>
+<tr><th>Language</th><th>What you can do</th><th>What stays out of reach</th></tr>
+</thead>
+<tbody>
+<tr><td>C</td><td>Clear a buffer you own with a function the compiler may not remove: <code>explicit_bzero</code>, or <code>OPENSSL_cleanse</code> from OpenSSL. A plain <code>memset</code> before <code>free</code> can be dropped as a useless write.</td><td>Copies in registers and spilled stack slots, and anything the operating system already swapped out or wrote in a core dump.</td></tr>
+<tr><td>Rust</td><td>The <code>zeroize</code> crate clears a buffer with writes the compiler keeps, and can do it automatically when a value is dropped.</td><td>A value that was moved or copied before: each copy is a separate buffer.</td></tr>
+<tr><td>Go</td><td>Overwrite a slice that you own, in a loop.</td><td>The runtime may copy memory (a growing stack is copied), and the garbage collector decides when memory is reused. The standard library has an experimental <code>runtime/secret</code> package, present only when Go is built with <code>GOEXPERIMENT=runtimesecret</code> and outside the Go 1 compatibility promise.</td></tr>
+<tr><td>Python</td><td>Overwrite a <code>bytearray</code> in place. A <code>bytes</code> or <code>str</code> value cannot be changed.</td><td>Every <code>bytes</code> made from the key, copies made by libraries, and anything the interpreter keeps.</td></tr>
+<tr><td>JavaScript (Node)</td><td>Fill a <code>Buffer</code> with zeros.</td><td>Strings are immutable, and the engine may move or copy values.</td></tr>
+</tbody>
+</table>
+</div>
+
+Treat zeroing as a small, cheap habit, and the real protection as keeping the key out of your process altogether: that is what a KMS or an HSM is for.
+
+### Try to break it: rotate in the wrong order
+
+A service has **writers**, which make new files, and **readers**, which open files. They are separate fleets, each with its own copy of the ring, so the order of a rotation matters. Do the steps in any order, or run one of the prepared orders, and watch which files the readers can still open. Removing a version is not guarded here, because the point is to see what the guard in the exercise prevents.
+
+<RotateLab />
+
+Try these.
+
+1. Run "the safe order". Every file opens, and every record ends on version 2.
+2. Run "make v2 primary before the readers have it". The readers cannot open the new upload, because they do not hold version 2. Nothing was lost: add version 2 to the readers and it opens.
+3. Run "remove v1 before rewrapping". Three files stop opening, with the reason on each line. The data is still there. What is gone is the key that opens it, and if no copy of version 1 exists, that is the same as losing the data.
+4. Start again, add v2 and make it primary, remove v1 from the writers, and press "Rewrap every old record". The log says the writers cannot open them, because they no longer hold the key to unwrap them.
+
+<Callout kind="security" title="Never retire a version on a hunch">
+  Check what names it, in the store and in every backup, before you remove it. Then keep a copy for a while longer than feels necessary, and destroy it only when a restore test has passed without it.
+</Callout>
+
+<Check
+  question="A developer committed a key and then force-pushed to remove the commit. What do you do?"
+  options={[
+    "Nothing, the commit is gone",
+    "Treat the key as compromised: revoke it, make a new one, and look for use of the old one",
+    "Rename the repository",
+    "Wait and see whether anybody used it",
+  ]}
+  whys={[
+    "Clones, forks, caches and pull requests can still hold the old commit.",
+    null,
+    "The key stays valid and visible whatever the repository is called.",
+    "A key that was exposed has to be assumed to be copied. Waiting leaves it working.",
+  ]}
+  hints={["Where else might the commit still be?", "What makes an exposed key harmless?"]}
+  answer={1}
+>
+  A key that was ever readable must be treated as copied. Only a key that no longer works is safe. Revoke, replace, then look at the logs for use of the old one.
+</Check>
+
+<Check
+  question="Your program may call the KMS to unwrap data keys. An attacker takes over the program. What does the KMS still protect?"
+  options={[
+    "Everything, the main key never leaves the KMS",
+    "The key bytes cannot be copied away, but the attacker can ask the KMS to unwrap for as long as the program has access, so the damage ends when the access is revoked",
+    "Nothing at all",
+    "Only the audit log",
+  ]}
+  whys={[
+    "The KMS cannot tell the real program from a program an attacker controls. It only sees authorised requests.",
+    null,
+    "The key itself is still not copied out, and the logs and access rules still work.",
+    "The log is a record, not a protection.",
+  ]}
+  hints={["What does the KMS check before it unwraps?", "What ends the attacker's access?"]}
+  answer={1}
+>
+  A KMS keeps the key from leaving, and that is all. It cannot judge who is behind an authorised request, so narrow permissions, quick revocation and logs of every call are what limit the damage.
+</Check>
+
+### Interview questions
+
+Questions people really get asked, each with a short answer to compare yours against. Try answering out loud first, then open it.
+
+<Deeper title="What is envelope encryption, and why use it?">
+
+Lock each piece of data with its own data key, and lock the data keys with one main key that is kept in a safer place, such as a KMS. Store the wrapped data key next to the data. Benefits: a leak of one data key exposes one file, the main key protects a few small keys instead of all the data, it can live in a hardware module that could never hold terabytes, and it can be replaced by rewrapping the small keys without touching the data.
+
+</Deeper>
+
+<Deeper title="How do you rotate a key without downtime?">
+
+Give every record the version of the key that wrapped it. Add the new version to every reader first, then make it the primary for writers, so that new records are readable everywhere. Rewrap old records in the background. Before retiring the old version, check that no stored record and no backup still names it, and keep it for a while after. The mistake to avoid is switching the primary before every reader has the new version, or retiring before the rewrap is finished.
+
+</Deeper>
+
+<Deeper title="What is the difference between rewrapping and re-encrypting?">
+
+Rewrapping unwraps the data key with the old main key and wraps it again with the new one. It is cheap because only small keys change, and it replaces the main key. Re-encrypting makes a new data key and locks the file again. It is expensive, and it is needed when a data key may have leaked, or the algorithm changes. Rewrapping does nothing for an attacker who already copied a data key, or who has old backups together with the old main key.
+
+</Deeper>
+
+<Deeper title="Why bind the key version and a context as associated data?">
+
+The context ties a wrapped key and its file to an owner, so a record or a wrapped key moved to another customer is refused at the tag check instead of being served. The version byte in the header is public, and binding it makes an edit to it fail even when two versions share key bytes. Leave the version out of the file's own tag, because rewrapping changes it and would otherwise break every file.
+
+</Deeper>
+
+<Deeper title="Where do you keep keys, and what is secret zero?">
+
+Not in code, not in git, and ideally not in your process at all: in a KMS or HSM, with narrow access rules and logs. The first credential that a program needs to reach the vault is secret zero. It cannot be removed, so make it short-lived, narrow and easy to revoke, and let the platform issue it to the workload instead of storing a password in a file.
+
+</Deeper>
+
+<Deeper title="A key was committed to a public repository. What do you do?">
+
+Treat it as compromised. Revoke it first, then create and deploy a replacement, then check logs for use of the old key. Rewriting history is secondary and not enough alone, because clones, forks, caches and pull requests may keep the old commits. Add secret scanning so it does not happen again.
+
+</Deeper>
+
+<Deeper title="What is crypto-shredding, and when does it fail?">
+
+Destroying the key that locks data, so every copy of the data becomes unreadable at once, including copies in backups you cannot reach. It works only if the key belonged to that data alone and every copy of it is gone. It fails if there is a backup of the key, a plain data key in a log, or a main key shared with other customers whose data you meant to keep.
+
+</Deeper>
+
+<Deeper title="How long should a key live, and why is there a limit on uses?">
+
+Shorter is safer, within reason: every year and every use is a chance for exposure. NIST SP 800-57 Part 1 revision 5 suggests up to two years of use for symmetric data and key-wrapping keys and about one year for a master key. Separately, SP 800-38D limits one AES-GCM key to 2^32 uses with random 96-bit nonces, because the chance of a repeated nonce, estimated at about 2^-33 at that point, grows with the square of the number of uses and a repeat breaks the guarantees.
+
+</Deeper>
+
+<Recap title="Key management on one page">
+
+#### The idea
+
+- A key has a life: create, store, use, rotate, retire, destroy. The weak steps are storing and retiring.
+- Lock each file with its own data key (DEK). Lock the data keys with a main key (KEK) that lives somewhere safer. Put the version of the main key in every record.
+
+#### The record
+
+1. A fresh data key locks the file, with the context bound.
+2. The main key wraps the data key, with the key version and the context bound.
+3. Store: key id (1 byte), wrapped key (44 bytes), file nonce (12), locked file, tag (16). Ana's record is 93 bytes, Ben's 99, Cy's 94, and 73 is the shortest possible.
+
+#### Rotation
+
+- Add the new version everywhere, make it primary, rewrap the records, check that nothing and no backup names the old version, then retire it.
+- Rewrapping is cheap and replaces the main key. It does not help against a copied data key or old backups with the old main key. Re-encrypt for those.
+- With random nonces one AES-GCM key may be used at most 2^32 times (NIST SP 800-38D).
+
+#### In real code
+
+- Keys live in a KMS, an HSM or a vault, never in code or git. The program that may call it can still be abused, so use least privilege, separate duties and audit logs.
+- A key in git, a log or a chat is compromised: revoke and rotate.
+- Crypto-shredding needs every copy of the key gone. Zeroing memory shortens exposure and is not a shield.
+- Practise restores. A backup still needs the key version it was made under.
+
+</Recap>
+
+</Level>
+
+## What's next
+
+[RSA by hand](/learn/computer-science/cryptography/public-key/rsa-by-hand) starts a new kind of key. So far, both sides shared a secret key in advance, and the whole lesson was about looking after it. RSA gives each person a pair of keys, a public one that anyone may have and a private one that stays secret. You make the small numbers yourself, so you can watch it lock and unlock. Later, [hybrid encryption](/learn/computer-science/cryptography/public-key/hybrid-encryption) joins the two worlds: it is the same envelope you built here, with the main key replaced by someone's public key.
+
+One challenge before you go. Take your `can_retire` and ask it about version 1 for the ring {1, 2} with primary 2 and records [2, 2, 2, 1]. Say what it will answer, and then say what you would still check before you destroy version 1.

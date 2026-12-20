@@ -1,0 +1,114 @@
+{
+  "title": "Check one file against a root",
+  "entry": {
+    "ts": "verifyFile",
+    "python": "verify_file"
+  },
+  "hints": [
+    "Start with the leaf hash of the text. Then go through the proof from the first step to the last, combining the running hash with each sibling.",
+    "If the step says \"left\", the sibling goes on the left: nodeHash(sibling, running). If it says \"right\": nodeHash(running, sibling). Order matters.",
+    "After the last step, the running hash is the root the proof leads to. Return whether it equals the root you were given."
+  ],
+  "tests": [
+    {
+      "name": "the real file with its proof",
+      "args": [
+        "charlie",
+        [
+          [
+            "5c7117fb9edb0cec387257891105da6a6616722af247083e2d6eda671529cdc5",
+            "right"
+          ],
+          [
+            "fb33dff7b9f27b94d57431d3c72e3268e5dda9c4de3d2b0d34ab34146d6e6806",
+            "left"
+          ],
+          [
+            "f2214532b16cce23a329d639002408786276ce95a09d6b74067a5648b117ef99",
+            "right"
+          ]
+        ],
+        "587ca8afc0b33271ba86903de11b1a2137ae2d3a692dd9eda2ccced551a27f32"
+      ],
+      "expected": true
+    },
+    {
+      "name": "the file was edited",
+      "args": [
+        "charlie!",
+        [
+          [
+            "5c7117fb9edb0cec387257891105da6a6616722af247083e2d6eda671529cdc5",
+            "right"
+          ],
+          [
+            "fb33dff7b9f27b94d57431d3c72e3268e5dda9c4de3d2b0d34ab34146d6e6806",
+            "left"
+          ],
+          [
+            "f2214532b16cce23a329d639002408786276ce95a09d6b74067a5648b117ef99",
+            "right"
+          ]
+        ],
+        "587ca8afc0b33271ba86903de11b1a2137ae2d3a692dd9eda2ccced551a27f32"
+      ],
+      "expected": false
+    },
+    {
+      "name": "a proof with one hash changed",
+      "args": [
+        "charlie",
+        [
+          [
+            "2a158d8afd48e3f88cb4195dfdb2a9e4817d95fa57fd34440d93f9aae5c4f82b",
+            "right"
+          ],
+          [
+            "fb33dff7b9f27b94d57431d3c72e3268e5dda9c4de3d2b0d34ab34146d6e6806",
+            "left"
+          ],
+          [
+            "f2214532b16cce23a329d639002408786276ce95a09d6b74067a5648b117ef99",
+            "right"
+          ]
+        ],
+        "587ca8afc0b33271ba86903de11b1a2137ae2d3a692dd9eda2ccced551a27f32"
+      ],
+      "expected": false
+    },
+    {
+      "name": "a root that is not this tree's",
+      "args": [
+        "charlie",
+        [
+          [
+            "5c7117fb9edb0cec387257891105da6a6616722af247083e2d6eda671529cdc5",
+            "right"
+          ],
+          [
+            "fb33dff7b9f27b94d57431d3c72e3268e5dda9c4de3d2b0d34ab34146d6e6806",
+            "left"
+          ],
+          [
+            "f2214532b16cce23a329d639002408786276ce95a09d6b74067a5648b117ef99",
+            "right"
+          ]
+        ],
+        "27fb5ac1b7d728b57862f8db5ad1fdb3f6f8f9281552842c2242cfaba97f8646"
+      ],
+      "expected": false
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 0,
+      "output": false,
+      "why": "The real file was refused. Check three things: the file is hashed with leafHash, a sibling marked left goes on the left of the running hash, and the result is compared with the root you were given."
+    },
+    {
+      "test": 1,
+      "output": true,
+      "why": "A changed file was accepted. The check must start from the hash of the file you were handed, and not from anything in the proof. Hash the text with leafHash, then climb."
+    }
+  ]
+}

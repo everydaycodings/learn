@@ -1,1 +1,574 @@
-Being written.
+import { Sha3Avalanche } from "@/components/lesson/sha3/avalanche"
+import { ToySponge } from "@/components/lesson/sha3/toy"
+import { Sha3Scrolly } from "@/components/lesson/sha3/walk"
+import { Sha3Stepper } from "@/components/lesson/sha3/stepper"
+import { StepLab, HiddenByte } from "@/components/lesson/sha3/lab"
+import { FamilyTable, PadFigure, DomainTable } from "@/components/lesson/sha3/tables"
+import { ScrollyStep } from "@/components/lesson/scrolly"
+import { Predict } from "@/components/lesson/predict"
+import { CodeBlock } from "@/components/lesson/code-block"
+import { Callout } from "@/components/lesson/callout"
+import { Term } from "@/components/lesson/term"
+import { Check } from "@/components/lesson/check"
+import { Deeper } from "@/components/lesson/deeper"
+import { PullQuote } from "@/components/lesson/pull-quote"
+import { Level } from "@/components/lesson/level"
+import { Primer } from "@/components/lesson/primer"
+import { Exercise } from "@/components/lesson/exercise"
+import { ExplainBack } from "@/components/lesson/explain-back"
+import { Recap } from "@/components/lesson/recap"
+
+<Level id="idea">
+
+### A hash with a hidden half
+
+A <Term id="hash">hash function</Term> turns a message of any size into a short fingerprint, the <Term id="digest">digest</Term>. The same message always gives the same digest, and a one-letter change gives a completely different one. If that is new, the [SHA-256 lesson](/learn/computer-science/cryptography/hashing/sha256-steps) builds one from the ground up.
+
+This lesson is about a hash built a different way, called SHA-3. It is easiest to start with a kitchen sponge.
+
+Drop a sponge in a bowl of water and it **soaks** the water up. Press it and some water comes **squeezed** out. That is the whole design:
+
+1. Keep a big block of bits, the <Term id="state">state</Term>, and set it to zero.
+2. **Soak** the message in, a piece at a time, and stir the state after each piece.
+3. **Squeeze** the digest out of the state.
+
+Here is where the picture stops being true. A real sponge loses water when you squeeze it. Our state loses nothing. And a real sponge shows you everything inside as it drips out. Ours does not: **the digest is read from only part of the state, and the rest is never shown.** That hidden part is what makes SHA-3 different from SHA-256.
+
+<PullQuote>SHA-3 mixes the message into only part of its state, stirs all of it, and shows you a fingerprint taken from that same part. The rest is never seen.</PullQuote>
+
+### Three small ideas first
+
+A computer stores a message as a row of <Term id="byte">bytes</Term>. A byte is eight <Term id="bit">bits</Term>, each a switch that is 0 or 1, so it is a number from 0 to 255. Programmers write a byte in <Term id="hex">hex</Term> as two characters: the letter `a` is the byte `0x61`. The `0x` at the front only means "this is hex".
+
+<Primer id="bits-and-bytes" />
+
+<Primer id="hex" />
+
+The sponge combines the message into the state with <Term id="xor">XOR</Term>, which compares two bits and gives 1 only when they differ. It has one useful habit: do it twice with the same value and you are back where you started.
+
+<Primer id="xor" />
+
+### A tiny sponge you can follow by hand
+
+Before the real thing, here is a toy with the same shape. Its state is only **16 bits**, drawn as four rows of four. The top two rows, the blue ones with a solid outline, are the **rate**: the part the message is soaked into and the fingerprint is read from. The bottom two rows, with a dashed red outline, are the **capacity**: the part the message never touches.
+
+Use the arrows or the slider to go through the steps for `abc`. Every number comes from the same code that checks the real SHA-3 later.
+
+<div className="l-wide">
+<ToySponge />
+</div>
+
+The steps for any message are the same:
+
+- **Soak.** XOR one byte of the message into the rate. The capacity is not touched.
+- **Stir.** Scramble all 16 bits, capacity included. This is what carries the message into the hidden half.
+- After the last byte of the message comes one extra padding byte, `0x81`. It marks where the message stops, so `abc` and `abc` followed by something else do not look alike. (The real SHA-3 padding is a little different, and level 2 shows it.)
+- **Squeeze.** Read the rate as one byte of fingerprint. Stir, read again, stir, read again. Three bytes make a 24-bit fingerprint. Type `abd` instead of `abc` and the whole fingerprint changes: `67c1d6` becomes `9933ea`.
+
+This toy is **not secure**. A state of 16 bits has only 65,536 possible values, and a computer tries them all in a blink. It only shows the shape. In level 4 you break it on purpose, and see exactly which part was protecting it.
+
+<Check
+  question="In the toy, the message byte is soaked into the top eight bits. Which bits does the first stir change?"
+  options={["Only the top eight bits", "Only the bottom eight bits", "All sixteen, so the message reaches the hidden half", "None, stirring only reads"]}
+  whys={[
+    "The stir scrambles the whole state, not only the rate.",
+    "It changes both halves. The soaked byte starts in the top half, and the stir moves it around.",
+    null,
+    "Stirring rewrites the state. It is the only thing that carries the message into the capacity.",
+  ]}
+  hints={["Look at the state before and after the first Stir step.", "Is the bottom half still zero after the stir?"]}
+  answer={2}
+>
+  The soak only writes the rate. The stir is what spreads those bits over the whole state, so after one stir the capacity depends on the message too, though the message never touched it.
+</Check>
+
+### The real thing
+
+SHA-3 is the same plan on a much bigger state. It is standardised in a document called FIPS 202 (the *Federal Information Processing Standard* number 202, 2015), and the design inside it is called <Term id="keccak">Keccak</Term>.
+
+- The state is **1,600 bits**, not 16.
+- For **SHA3-256**, the rate is **1,088 bits** (136 bytes) and the <Term id="capacity">capacity</Term> is 1,600 − 1,088 = **512 bits**. The digest is 256 bits.
+- The stir is a fixed scramble called <Term id="permutation">Keccak-f</Term>, which runs 24 <Term id="round">rounds</Term> over the state.
+
+A digest of 256 bits is read from a rate of 1,088, so the digest is only the **first 256 of the 1,088 rate bits**. The other 832 rate bits and all 512 capacity bits are never shown, which is 1,344 of the 1,600.
+
+Hashing `abc` gives (spaces added to read it):
+
+`3a985da7 4fe225b2 045c172d 6bd390bd 855f086e 3e9d525b 46bfe245 11431532`
+
+That is the example NIST publishes for SHA3-256 of `abc`. Try changing a letter. The lab shows both digests as 256 squares, and which bits differ.
+
+<Sha3Avalanche />
+
+It opens on `abc` and `abd`: 149 of the 256 bits differ. `abc` against `Abc` (a capital A differs from `a` in one input bit) gives 121. `abc` against `abc ` with a space on the end gives 143. These are all near 128, half of 256. That is the <Term id="avalanche">avalanche effect</Term>: whatever you change, about half the digest changes, with no pattern that shows where.
+
+### Why hide part of the state?
+
+If you can see the whole state, you can carry on from it. A hash whose digest is its entire inner state lets anyone who has the digest of `m` keep going and compute the digest of `m` plus more text, without ever knowing `m`. That is the length extension trick, and it is why the old SHA-256 needs HMAC when you mix in a secret. In SHA-3, the capacity is the part you would have to guess, and it is 512 bits. Level 2 shows exactly how much that costs an attacker.
+
+<Check
+  question="SHA3-256 has a 1,600-bit state. How many of those bits does its digest show?"
+  options={["All 1,600", "1,088, the rate", "256", "512, the capacity"]}
+  whys={[
+    "Then nothing would be hidden. Only a part is ever shown.",
+    "The rate is the part the digest is read from, but SHA3-256 only reads the first 256 bits of it.",
+    null,
+    "The capacity is the part that is never shown.",
+  ]}
+  hints={["How long is a SHA3-256 digest?", "A digest is a 256-bit fingerprint, 64 hex characters."]}
+  answer={2}
+>
+  256 bits, the first 256 of the 1,088 rate bits. The other 1,344 bits, including all 512 capacity bits, stay inside.
+</Check>
+
+<ExplainBack
+  prompt="In your own words: what is a sponge hash, and what are rate and capacity?"
+  points={[
+    "The state is a big block of bits, and the message is XORed into one part of it, the rate.",
+    "After each piece the whole state is stirred.",
+    "The digest is squeezed out of the rate. The capacity is never touched by the message and never shown.",
+    "The hidden capacity is what stops anyone continuing the hash from the digest.",
+  ]}
+>
+  A sponge hash keeps a big state of bits, all zero at the start. The message is cut into pieces and each piece is XORed into the rate, one part of the state, then the whole state is stirred. At the end the digest is read from the rate. The capacity, the other part, is never touched by the message and never shown, and that hidden part is what makes the hash hard to continue or attack. The toy has a 16-bit state, SHA3-256 has 1,600 bits with a rate of 1,088 and a capacity of 512.
+</ExplainBack>
+
+</Level>
+
+<Level id="how">
+
+Level 1 showed the plan. Now we run it on the real SHA3-256 and the real numbers. (A refresher if you skipped ahead: the state is a big block of bits, the message is XORed into the first part, called the rate, and the whole state is then stirred by a fixed scramble. The digest is read from the rate again.)
+
+### The state as lanes
+
+The 1,600 bits are grouped into 25 <Term id="lane">lanes</Term> of 64 bits, arranged in a 5 × 5 grid. A lane is held as one 64-bit number, which is 8 bytes or 16 hex characters. Lane (x, y) is number x + 5y, counted from 0, so the grid is numbered row by row. Lane 0 is the corner, lane 4 ends the first row and lane 24 is the last.
+
+The figures draw each lane as an 8 × 8 square of bits, so the whole state is 25 squares. The first 17 lanes (numbers 0 to 16) are the rate: 17 × 64 = 1,088 bits. The last 8 (17 to 24) are the capacity: 8 × 64 = 512 bits.
+
+Bytes go into the state **least significant byte first**: byte 0 of the block is the lowest 8 bits of lane 0, byte 1 the next 8 bits, and byte 8 is the lowest 8 bits of lane 1. Two primers cover what the steps use: a **rotation** is a shift where the bits that fall off one end come back on the other. Theta and rho both use it.
+
+<Primer id="rotate" />
+
+### Watch it hash abc
+
+Scroll through the steps. The panel shows the real state for `abc`, round 0 first, then the state after all 24. Blue squares are bits that differ from the step before.
+
+<div className="l-wide">
+<Sha3Scrolly>
+
+<ScrollyStep show="state">
+
+**Padding and soaking.** The message is the three bytes `61 62 63`. SHA-3 adds a byte `0x06`, then zeros, and finishes the 136-byte block with `0x80`. Next, those 136 bytes are XORed into lanes 0 to 16. Lane 0 becomes `0000000006636261`: the three letters and the `06` right after them. Lane 16, the last of the rate, becomes `8000000000000000`: the closing `80`, as its top byte. Altogether 13 bits are 1. The capacity lanes are still zero.
+
+<Predict
+  answer="0x86"
+  hint="Only one byte is left in the block. The domain byte and the closing byte have to fit into it together."
+  why={<>If a message leaves exactly one byte free, the domain bits <code>0x06</code> and the closing bit <code>0x80</code> are combined with OR into one byte, <code>0x86</code>. A 135-byte message does that for SHA3-256, which has 136-byte blocks.</>}
+  choices={[{ value: "0x06", label: "0x06", mono: true }, { value: "0x80", label: "0x80", mono: true }, { value: "0x86", label: "0x86", mono: true }, { value: "0x00", label: "0x00", mono: true }]}
+>
+  A message of 135 bytes leaves only one byte in a 136-byte block. What is that last byte?
+</Predict>
+
+</ScrollyStep>
+
+<ScrollyStep show="theta">
+
+**Theta.** Each column of the grid is five lanes. Theta works out the **parity** of every column, which is the five lanes XORed together, 64 bits per column. It then XORs into each lane the parity of the column to its left and, turned left by one bit, the parity of the column to its right. The figure shows the parities for `abc`: only columns 0 and 1 have anything, because lane 0 is in column 0 and lane 16 (x = 1, y = 3) is in column 1.
+
+That one step changes 130 bits of this sparse state. A single flipped bit, put through theta, becomes 11: the bit itself, five bits in the column on one side and five on the other.
+
+<Predict
+  answer="11"
+  hint="The flipped bit is part of its own column's parity. Which columns use that parity?"
+  why={<>The flipped bit changes the parity of its column, and theta XORs that column&apos;s parity into the columns on each side, five lanes each. So one bit becomes 1 + 5 + 5 = 11. The lesson&apos;s check code runs this test.</>}
+  choices={[{ value: "1", label: "1" }, { value: "3", label: "3" }, { value: "11", label: "11" }, { value: "64", label: "64" }]}
+>
+  One bit is flipped in the state and then theta is applied. How many bits differ from before?
+</Predict>
+
+</ScrollyStep>
+
+<ScrollyStep show="rho">
+
+**Rho.** Every lane is rotated by its own number of places, the numbers on the tiles. Lane 0 is not turned at all, lane 1 by 1, lane 2 by 62. The amounts are fixed by a rule, not picked by hand: walking the grid in the order (x, y) to (y, 2x + 3y), the amounts are 1, 3, 6, 10, 15 and so on (the triangle numbers) modulo 64. Rho changes bit positions inside a lane and nothing else: it changed 218 bits of this state because lanes with bits in them moved those bits.
+
+</ScrollyStep>
+
+<ScrollyStep show="pi">
+
+**Pi.** Pi moves whole lanes around the 5 × 5 grid: the lane at (x, y) goes to (y, 2x + 3y), with the second number taken modulo 5. The tiles say where each lane came from. The bits inside are not changed at all, so the lane count of ones stays the same. It is a pure shuffle, and it exists to set up the next step: the lanes that were in one column now sit in different rows.
+
+</ScrollyStep>
+
+<ScrollyStep show="chi">
+
+**Chi.** Take one row of five lanes. Each lane is replaced by itself XORed with an AND of two of its neighbours: *not* the lane to its right, AND the lane after that. That is the only place in the round where bits are combined with AND instead of just XOR, and it is the only thing that is not a plain XOR of input bits. It changes 134 bits here. The figure shows one row at one bit position, before and after.
+
+</ScrollyStep>
+
+<ScrollyStep show="iota">
+
+**Iota.** The last step XORs a fixed 64-bit constant into lane 0, a different constant in each round (24 of them). Round 0 uses `0000000000000001`, so exactly one bit changes. The constants are not secret. They come from a small shift register, so they are 24 numbers anyone can recompute.
+
+</ScrollyStep>
+
+<ScrollyStep show="rounds">
+
+**Twenty-four rounds.** The five steps run 24 times. After round 1 only a few bits have spread, after round 3 the whole state looks random. After all 24, 786 of the 1,600 bits are 1 and nothing visible is left of `abc`. SHA3-256 now reads the first 32 bytes of this state, lanes 0 to 3, which are the four tiles with a thick outline. That is the digest from level 1, `3a985da7` and so on. The capacity lanes (red dashed) took part in all 24 rounds but are never read.
+
+</ScrollyStep>
+
+</Sha3Scrolly>
+</div>
+
+### What each step is for, tested
+
+Every step has a stated reason. The honest way to trust a reason is to take the step out and look. The lab below flips one input bit, runs the 24 rounds with whichever steps you remove, and counts how many of the 1,600 output bits differ. The averages are over 24 fixed random states. It also asks three yes/no questions about the whole permutation.
+
+<div className="l-wide">
+<StepLab />
+</div>
+
+What the lab shows, one step at a time:
+
+- **Theta spreads.** With everything in place, one flipped bit changes about 23 bits after round 1 and about 357 after round 2, and by round 3 it is about 800, half the state. Without theta, round 1 changes about 2 bits, and each round roughly doubles it: about 13 rounds are needed to pass 750. Diffusion does not stop, it is just far too slow, and 24 rounds are meant to be a wide safety margin over a fast start.
+- **Rho carries bits along a lane.** Without rho, a bit can hardly move *within* a lane, and after all 24 rounds a single flip still only reaches about 304 of the 1,600 bits. The lanes never fully mix.
+- **Pi is not about speed.** Take pi out and the spread is as fast as ever, so a simple count of changed bits cannot show why it is there. The designers' reason is longer-term: pi decides which lanes sit together in a column and a row next round. Without it, the Keccak reference says, the permutation would have periodic patterns of low weight that an attacker could follow through many rounds. That is an argument about attacks, not a number the lab can print.
+- **Chi is the only non-linear step.** Leave out chi and the lab answers "yes" to "only XORs and constants left". The whole permutation can then be written as XORs of input bits plus a constant, which is a system of sums that can be solved. Leave out any of the other four and the answer stays "no". Chi is what stops that.
+- **Iota breaks symmetry.** Without iota, every round is exactly the same, turning every lane by one bit gives a matching result before and after the permutation, and the all-zero state maps to itself. With iota, the zero state maps to a state that starts `f1258f79...`.
+
+So each of the five steps has a job, and none is decoration.
+
+<Check
+  question="You remove chi from Keccak-f. What can an attacker now do?"
+  options={["Nothing, chi is only for speed", "Treat the whole permutation as XORs of input bits plus a constant, and solve for the input like a sum", "Read the capacity directly", "Skip the 24 rounds"]}
+  whys={[
+    "Chi is the only step with an AND, which is why it is needed for security, not speed.",
+    null,
+    "The capacity is still never output, but the permutation could be inverted by solving equations.",
+    "The number of rounds is not affected.",
+  ]}
+  hints={["Which question in the lab changed from no to yes when chi was ticked?", "What is true of a function made only of XORs?"]}
+  answer={1}
+>
+  Without chi every step is a XOR of input bits or a move of bits, so the output bits are XORs of input bits plus a constant, and a system of linear equations finds the input. The lab's first "yes/no" line says exactly this.
+</Check>
+
+### Padding and the domain bits
+
+The message must fill whole blocks of the rate size, and the padding has two jobs. It marks where the message stops, and it says **which function** is being used. SHA-3 pads with these bits after the message:
+
+- SHA-3 hashes: the two bits `01`, then a `1`, then zeros, then a closing `1`.
+- SHAKE (the variable-length functions, level 4): the four bits `1111`, then the same.
+- Bits are stored lowest first in a byte, so `01` followed by `1` is the byte `0x06`, and `1111` followed by `1` is `0x1f`. The closing `1` is the top bit of the last byte, which is `0x80`.
+- The `01` or `1111` part is **domain separation**: SHA3-256 and SHAKE256 use the same rate and capacity, but because of these bits they give unrelated answers for the same input (level 4 prints both).
+- If exactly one byte is left in the block, the domain bits and the closing bit share it: `0x86` for SHA-3 and `0x9f` for SHAKE. If the message exactly fills a block, a whole new block of padding follows.
+
+Try any length and function below. The last block always has the same ending.
+
+<div className="l-wide">
+<PadFigure />
+</div>
+
+### Rate, capacity and security
+
+The family has six functions. They all use the same 1,600-bit state and the same 24 rounds, and differ in the rate, capacity and domain byte. This table is computed from the code, and the strengths follow FIPS 202 table 4: collision strength is the smaller of half the output and half the capacity, and preimage strength is the smaller of the output and half the capacity.
+
+<div className="l-wide">
+<FamilyTable />
+</div>
+
+A <Term id="collision">collision</Term> is two messages with one digest, and a <Term id="preimage">preimage</Term> is a message for a given digest. Strength is a number of bits: a strength of 128 means an attacker needs about 2¹²⁸ tries, a number with 39 digits. Notice that SHAKE128 and SHAKE256 have no fixed output size, so their strength depends on how much you ask for (level 4).
+
+### Why length extension does not work here
+
+Level 1 said that a hash whose digest is its whole inner state can be continued. Here is exactly what an attacker is missing.
+
+SHA-256 outputs its entire 256-bit running value. Anyone holding a digest holds the state, so they can feed in more blocks. SHA3-256 outputs **256 of its 1,600 state bits**. To carry on from the end of a message the attacker needs the whole state, and 1,344 bits are unknown: 832 of rate that were not output, and 512 of capacity that are never output at all. Guessing 512 bits alone is 2⁵¹² tries, a number with 155 digits. For SHA3-512 the digest shows 512 bits and 1,088 are unknown, of which 1,024 are capacity.
+
+That is why SHA-3 can be used as `hash(secret + message)` without the extension trick: FIPS 202 says the functions are designed to resist length extension in the way a random function would. HMAC is still the standard way to build a MAC, so the habit to keep is: use HMAC.
+
+SHA-2 itself is not broken. The same trick fails against its truncated versions for the same reason: SHA-512/256 has a 512-bit state and outputs only 256 of those bits, so an attacker would have to guess the other 256, and SHA-384 hides 128 bits. SHA-256 and SHA-512 are the ones that give their whole state away.
+
+<Check
+  question="Why is an attacker with a SHA3-256 digest unable to hash more text after the original message?"
+  options={[
+    "SHA-3 encrypts its digest",
+    "They would need the whole 1,600-bit state, and the digest gives only 256 bits of it, with 512 capacity bits never shown",
+    "SHA-3 pads with a random byte",
+    "SHA-3 forbids messages longer than one block",
+  ]}
+  whys={[
+    "There is no encryption and no key in SHA-3.",
+    null,
+    "Padding is fixed and public: 0x06, zeros, 0x80.",
+    "SHA-3 handles any length, block after block.",
+  ]}
+  hints={["What does the attacker need to carry on from a state?", "Count how many of the 1,600 bits the digest reveals."]}
+  answer={1}
+>
+  Continuing means loading the state and absorbing more blocks. The digest reveals 256 of 1,600 bits, and the 512-bit capacity is never revealed, so the state cannot be rebuilt without guessing a huge number of bits.
+</Check>
+
+<ExplainBack
+  prompt="Explain to a friend how SHA3-256 hashes abc, in order, and name the five steps."
+  points={[
+    "Pad: abc, then 0x06, zeros, and 0x80, to make a 136-byte block.",
+    "XOR the block into the first 17 of the 25 lanes. The capacity lanes stay zero.",
+    "Run 24 rounds of theta, rho, pi, chi, iota over all 25 lanes.",
+    "Read the first 32 bytes of the state. The rest is never shown.",
+  ]}
+>
+  The three bytes are padded with 0x06, zeros and 0x80 to fill a 136-byte block, and the block is XORed into the first 17 lanes of the 25-lane state, leaving the 8 capacity lanes untouched. Then 24 rounds each do theta (parity of columns spread sideways), rho (turn every lane), pi (move lanes), chi (the one non-linear step, using AND) and iota (a round constant into lane 0). The first 32 bytes of the result are the digest, 3a985da7 and so on. The other 1,344 bits are never shown.
+</ExplainBack>
+
+</Level>
+
+<Level id="build">
+
+You now know every step. (If you skipped ahead: SHA3-256 pads the message to a multiple of 136 bytes, XORs each block into the first 17 of 25 lanes of 64 bits, runs the five steps theta, rho, pi, chi and iota 24 times after each block, and reads the first 32 bytes at the end. Level 2 shows each step on real numbers.)
+
+Below are seven small exercises. They run in this page, in TypeScript or Python, and are checked against values from the code that checks NIST's own digest. A 64-bit lane is awkward in a test file, so in the first five exercises a lane is passed as 16 hex characters, and a whole state as a list of 25 of them. Inside, you turn them into numbers (a BigInt in TypeScript, an ordinary integer in Python) and back. The helper functions are written for you where they would only be noise, and each exercise hands you the earlier ones.
+
+### Step by step
+
+Everything uses rotation, so that comes first. A rotation is two shifts joined together.
+
+<Exercise data={props.exercises["rotl"]}>Rotate a 64-bit lane left by n places. The lane is 16 hex characters. Rotating the lane 0000000000000001 left by 1 gives 0000000000000002, and rotating 8000000000000000 left by 1 gives 0000000000000001.</Exercise>
+
+Theta is the spreading step. It needs the parity of each column.
+
+<Exercise data={props.exercises["theta"]}>Apply theta to a state of 25 lanes: work out the five column parities, then XOR into every lane the parity of the column to its left and of the column to its right turned left by one bit.</Exercise>
+
+Rho and pi are done together in one loop, because each lane is turned and moved in the same visit.
+
+<Exercise data={props.exercises["rho-pi"]}>Apply rho and pi: turn lane (x, y) left by RHO[x + 5y] bits and store it at position (y, 2x + 3y mod 5).</Exercise>
+
+Chi is the one step that needs more than XOR.
+
+<Exercise data={props.exercises["chi"]}>Apply chi: within each row of five lanes, XOR every lane with (NOT the lane to its right) AND (the lane after that), wrapping round inside the row.</Exercise>
+
+A round is the five steps in order, and iota is the last of them.
+
+<Exercise data={props.exercises["round"]}>Run one round: theta, rho and pi, chi, then XOR the round constant RC[ir] into lane 0. For round 0 of abc the new lane 0 is the one the stepper below shows.</Exercise>
+
+Padding is where mistakes hide, because the one-byte case never shows up with short messages.
+
+<Exercise data={props.exercises["pad"]}>Pad a list of bytes to whole blocks: the message, the domain byte, zeros and a final 0x80, with suffix and 0x80 sharing one byte when only one is left. For abc with blocks of 136 bytes and suffix 0x06 the result is 136 bytes long.</Exercise>
+
+Finally, the sponge itself: soak each block, stir, and squeeze.
+
+<Exercise data={props.exercises["sha3"]}>Hash a list of bytes with SHA3-256. The input abc must give the digest from level 1, which starts 3a985da7 and ends 11431532.</Exercise>
+
+### See it run
+
+Below is a complete SHA3-256 written to be read, not to be fast. The stepper runs it on a message you type (the default is `abc`). Press play or use the arrow keys, and the highlighted code changes with the step: padding, the soak, each of the 24 rounds, and the squeeze. The figure after each round shows the whole state and counts how many bits that round changed.
+
+<div className="l-wide">
+  <Sha3Stepper listings={props.code.sha3} />
+</div>
+
+### The full listing
+
+Pick a language. Each of the five steps is its own function, and the notes on the dotted lines explain the choices. The last lines also print the Keccak-256 digest of `abc`, from the same code with only the domain byte changed.
+
+<div className="l-wide">
+  <CodeBlock listings={props.code.sha3} checkedLabel="Run here: matches the NIST digests for abc and the empty message, a 200-letter message, and Keccak-256 of abc" />
+</div>
+
+The listings were compiled or run here, in all five languages. If your own version prints those four digests it is correct.
+
+<Callout kind="pitfall" title="Where first implementations go wrong">
+  If every message gives the wrong digest, check the byte order: byte 0 of a block is the lowest byte of lane 0, not the highest. If abc is right but a long message is wrong, you forgot to stir after each block. If you get <code>4e03657a...</code> for abc you used the domain byte 0x01, which is Keccak-256, not SHA3-256. A 135-byte message is the padding edge case: the domain byte and the closing bit share the last byte. And in C, never shift a 64-bit value by 64, which is undefined: handle a rotation of 0 apart.
+</Callout>
+
+<Check
+  question="Your SHA3-256 matches the standard for abc and for the empty message, but a message of exactly 136 bytes gives a wrong digest. What is the most likely cause?"
+  options={[
+    "The round constants are wrong",
+    "The padding does not add a whole extra block when the message fills one exactly",
+    "The rotation amounts are wrong",
+    "The squeeze reads from the capacity",
+  ]}
+  whys={[
+    "Wrong constants would already break abc.",
+    null,
+    "Wrong rotations would break abc as well.",
+    "That would break every message.",
+  ]}
+  hints={["What changes when a message length is an exact multiple of the block size?", "Look at the 136-byte row of the padding figure in level 2."]}
+  answer={1}
+>
+  A message of exactly 136 bytes has no room left for the domain byte and the closing byte, so a whole second block is needed. A pad function that adds nothing when the message already fits will pass short messages and fail this one.
+</Check>
+
+<Callout kind="security" title="Do not ship your own SHA-3">
+  You have built a correct SHA3-256, and that is the reason to put it away. A library is far faster, handles huge messages in pieces, and has been tested much harder. The next level shows how to use one.
+</Callout>
+
+</Level>
+
+<Level id="expert">
+
+This level stands alone. A quick refresher if you came straight here. SHA-3 is a <Term id="sponge">sponge</Term> hash. Its state is 1,600 bits. The message is XORed into the first part, the <Term id="rate">rate</Term>, and all of the state is stirred by 24 rounds of a fixed scramble. The digest is read from the rate again, and the other part, the <Term id="capacity">capacity</Term>, is never touched or shown. SHA3-256 has a rate of 1,088 bits and a capacity of 512.
+
+### Use it from a library
+
+Use your language's library. The listing hashes `abc` with SHA3-256, then uses SHAKE128 to get 32 bytes and 16 bytes of output from the same input, then makes a tag from two parts, `ab` and `c`, and from `a` and `bc`.
+
+<div className="l-wide">
+  <CodeBlock listings={props.code.shake} checkedLabel="Run here: SHA3-256 and SHAKE128 values for abc, the prefix check, and the joined-parts attack" />
+</div>
+
+The libraries are Python's `hashlib`, Node's `crypto`, Go's `crypto/sha3` (in the standard library from Go 1.24), OpenSSL 3 for C (`EVP_sha3_256`, and `EVP_DigestFinalXOF` for SHAKE) and, for Rust, the RustCrypto `sha3` crate, pinned to `=0.10.8`. A search of the RustSec advisory database found no advisory against it.
+
+Two parts of its output matter:
+
+- **SHAKE is an <Term id="xof">extendable-output function</Term>.** You choose how many bytes to read. The output length is not an input to the hash, so the 16-byte output is exactly the first half of the 32-byte one (the listing prints `prefix : yes`). Never ask for two lengths of the same input and use them as two separate keys: they share a start. Use two different inputs, or a key derivation function such as the one in [the key derivation lesson](/learn/computer-science/cryptography/keys/key-derivation).
+- **Joining parts is ambiguous.** Hash `ab` followed by `c`, and `a` followed by `bc`, with plain joining and you get the same tag, so an attacker can move the boundary. The listing prints `same`: the attack works. With each part's length written first it prints `different`, and the attack fails.
+
+### SHAKE and its relatives
+
+SHA3-256 and SHAKE256 use the same rate and capacity, but their domain bytes differ, `0x06` against `0x1f`, so their digests of the same input have nothing in common. NIST's SP 800-185, final since December 2016 (a revision, 800-185r1, had a public draft open for comment until 7 December 2026), defines four functions built on the same machinery:
+
+- **cSHAKE** takes a function name and a customisation string, so one system can have many unrelated hash functions that never give the same answer for the same input. This is domain separation as a feature.
+- **KMAC** is a keyed hash (a message authentication code) built on cSHAKE. Unlike HMAC it needs no double hashing, because SHA-3 has no length extension.
+- **TupleHash** hashes a list of strings so that the boundaries count. It fixes exactly the joining problem in the listing.
+- **ParallelHash** hashes a long message in pieces that can be processed at the same time.
+
+### Where SHA-3 is used
+
+The post-quantum standards from NIST, ML-KEM (FIPS 203) and ML-DSA (FIPS 204), use SHA3-256, SHA3-512 and SHAKE inside their algorithms. ML-KEM, which uses hashing to expand small seeds into large matrices, is covered in [the lattice keys lesson](/learn/computer-science/cryptography/post-quantum/lattice-keys). Ethereum uses a close cousin, covered next.
+
+### Keccak-256 is not SHA3-256
+
+Ethereum was built while the SHA-3 standard was still being written. The padding was changed late in standardisation, from the original `0x01` to the standard's `0x06`, and Ethereum kept the original. Its Keccak-256 and NIST's SHA3-256 run the same permutation with the same rate and capacity and **give different digests for the same input**. Python's `hashlib.sha3_256` has no Keccak-256, so a contract and a script disagree until someone notices. Type any text and compare:
+
+<div className="l-wide">
+<DomainTable />
+</div>
+
+For the empty message SHA3-256 gives `a7ffc6f8bf1ed7...` and Keccak-256 gives `c5d2460186f723...`, which is the most-quoted Ethereum hash. For `abc` they are `3a985da7...` and `4e03657a...`. If you have ever copied a hash from one system into another and they disagreed, check the padding byte first.
+
+### SHA-2 or SHA-3?
+
+SHA-2 (SHA-256, SHA-512) is not broken and is not being retired. SHA-3 is a **different design**, standardised so that if a weakness were ever found in SHA-2's way of working, there is a second hash that shares none of its structure. Pick by need:
+
+- **Length extension.** SHA-3 does not have it. SHA-256 and SHA-512 do, and the truncated SHA-512/256 and SHA-384 do not.
+- **Variable output.** SHAKE gives any length. SHA-2 does not.
+- **Speed depends on the hardware.** Many processors have special instructions for SHA-256. OpenSSL 3.0.15's own speed test was run for this lesson, with 8,192-byte pieces for two seconds each, on a 12th generation Intel laptop processor that has those instructions, while other jobs shared the machine. It reported about 1.99 GB/s for SHA-256 and about 0.56 GB/s for SHA3-256. For the 512-bit ones: about 0.91 GB/s for SHA-512 and 0.30 GB/s for SHA3-512. That is one machine, one run, with hardware help only for SHA-256, so the figures say "SHA-2 was faster here", not "SHA-2 is faster". Measure on yours.
+
+<Callout kind="security" title="Fast is not good for passwords">
+  SHA-3 is fast, and a fast hash is the wrong tool for storing passwords: a thief with a stolen list can try billions of guesses a second. Hiding part of the state protects against *continuing* a hash, not against *guessing* its input. Passwords need a salt and a deliberately slow, memory-hard function. See [salting](/learn/computer-science/cryptography/hashing/salting) and [password hashing](/learn/computer-science/cryptography/hashing/password-hashing).
+</Callout>
+
+### How strong are they?
+
+Level 2's table gave the numbers: SHA3-256 gives 128 bits of collision resistance and 256 of preimage resistance. A few points to take away.
+
+- **Collision and preimage differ.** A collision is easier because of the birthday effect, so it costs about the square root of a preimage search: 2¹²⁸ against 2²⁵⁶.
+- **Capacity is a ceiling too.** Both strengths are capped at half the capacity in bits. SHA3-256 has 512 capacity bits, so the cap is 256.
+- **SHAKE is limited by its output.** FIPS 202 gives SHAKE128 a collision strength of min(d/2, 128) for d output bits. Ask for 16 bytes, which is 128 bits, and collisions cost only about 2⁶⁴. Ask for 32 bytes and you reach the full 128. SHAKE128 with a short output is therefore weaker than SHA3-256, and the weakness is the short output, not the sponge.
+- **Quantum computers.** A quantum computer speeds up brute-force searching by a square root, so a 256-bit preimage search becomes about 128 bits, still far out of reach. NIST IR 8547 (final, October 2026) says that hash functions and XOFs are significantly less vulnerable to known quantum attacks than public-key cryptography, and that approved symmetric primitives with at least 128 bits of classical strength are believed to meet at least security category 1. That is why this lesson has no migration deadline, unlike RSA or elliptic curves.
+
+### Try to break it
+
+The tiny sponge hid only 8 bits. Two attacks use that, and both are checked by the same code that checks the real SHA-3.
+
+The first finds two **different messages with the same fingerprint**. It is the generic attack on a sponge, and it only needs the hidden half: find two messages whose hidden bytes match after one soak and stir. Then the visible halves can be fixed by one extra byte, because the extra byte is XORed straight into the rate. The second finds the hidden byte itself and **continues a hash** without knowing the secret message, which is the length extension trick on a sponge: it works here because 256 guesses are cheap, and it would take about 2⁵¹² on SHA3-256, a number with 155 digits.
+
+<div className="l-wide">
+<HiddenByte />
+</div>
+
+On the first one the search repeats a hidden byte after a few tries (at most 38 whatever start you pick, and usually around 20), because 8 bits is only 256 values and the birthday effect needs about the square root. For the real SHA3-256 the same attack aims at the 512-bit capacity and needs about 2²⁵⁶ tries, which is why strength is capped at half the capacity. On the second, change the secret, message or added text and the forgery still works: reading the hidden byte took 256 tries, and the three bytes shown are enough to tell which guess is right.
+
+### Interview questions
+
+Questions people really get asked, each with a short answer to compare yours against. Try answering out loud first, then open it.
+
+<Deeper title="How does SHA-3 differ from SHA-2 in design?">
+
+SHA-2 chains fixed-size blocks through a compression function, the Merkle-Damgård design, and SHA-256 and SHA-512 output their whole running value. SHA-3 is a sponge: a 1,600-bit state, a message XORed into the rate, a fixed permutation, and a digest read from the rate while the capacity is never shown. That is why SHA-3 has no length extension and why it supports variable-length output.
+
+</Deeper>
+
+<Deeper title="What are rate and capacity, and what do they decide?">
+
+The rate is the part of the state the message is XORed into and the output is read from. The capacity is the rest. Their sum is the 1,600-bit state. A bigger rate is faster, because more message goes in per permutation. A bigger capacity is more secure, because security against collisions and preimages is capped at half the capacity.
+
+</Deeper>
+
+<Deeper title="Why can't you do length extension on SHA3-256?">
+
+Continuing a hash means knowing the whole state. A SHA3-256 digest gives 256 of the 1,600 bits, and the 512-bit capacity is never output, so the attacker would have to guess about 1,344 unknown bits. SHA-256 outputs its entire state, so it can be extended.
+
+</Deeper>
+
+<Deeper title="What is the difference between SHA3-256 and Keccak-256?">
+
+Same permutation, same rate and capacity. The padding differs: Keccak-256 uses the byte 0x01 and SHA3-256 uses 0x06 (the domain bits 01 before the first padding bit). Ethereum uses Keccak-256, so its digests do not match hashlib.sha3_256.
+
+</Deeper>
+
+<Deeper title="What are the five steps of Keccak-f and what is each for?">
+
+Theta XORs column parities into neighbouring columns and is the main diffusion step. Rho rotates each lane by its own amount, so bits spread across a lane. Pi moves lanes to new places, so rows and columns change in the next round. Chi is the only non-linear step, using AND, so the permutation cannot be written as a sum of inputs. Iota XORs a different constant into lane 0 each round, which breaks symmetry between rounds and lanes.
+
+</Deeper>
+
+<Deeper title="What is SHAKE, and what should you watch for?">
+
+SHAKE128 and SHAKE256 are extendable-output functions: you pick the output length. A shorter output is a prefix of a longer one, so do not use two lengths of one input as independent keys. Collision strength is min(d/2, 128) or min(d/2, 256) for d output bits, so a short output limits the security.
+
+</Deeper>
+
+<Deeper title="Is SHA-3 a replacement for SHA-2, and is it good for passwords?">
+
+No to both. SHA-2 is not broken, and SHA-3 is a second design standardised as an alternative. Neither is a password hash: both are fast, so stolen hashes can be tried billions of times a second. Use a salted, slow, memory-hard function such as Argon2id.
+
+</Deeper>
+
+<Deeper title="Why does SHA3-256 need only 24 rounds, and why does it start slowly?">
+
+One flipped bit changes about 23 of the 1,600 bits after round 1, about 357 after round 2 and about 800, half the state, by round 3 (measured in the lab above). The rounds after that give a safety margin against attacks that reach only part of the way. Removing a step shows what each one adds.
+
+</Deeper>
+
+<Recap title="SHA-3 on one page">
+
+#### The idea
+
+- A sponge keeps a 1,600-bit state. The message is XORed into the rate, all of the state is stirred, and the digest is read from the rate. The capacity is never touched or shown.
+- SHA3-256: rate 1,088 bits, capacity 512 bits, digest 256 bits.
+- One flipped input bit changes about half of the output bits.
+
+#### The recipe
+
+1. Pad: message, domain byte (0x06 for SHA-3, 0x1f for SHAKE), zeros, 0x80. One byte left: 0x86 or 0x9f.
+2. Soak: XOR each 136-byte block into lanes 0 to 16, then stir with 24 rounds.
+3. Each round: theta, rho, pi, chi, iota. Chi is the only non-linear step. Iota adds a different constant each round.
+4. Squeeze: read the first 32 bytes of the state.
+
+#### The numbers to remember
+
+- 25 lanes of 64 bits. SHA3-224/256/384/512 rates: 1,152, 1,088, 832, 576 bits. SHAKE128 rate 1,344, SHAKE256 1,088.
+- `abc` gives `3a985da7 4fe225b2 045c172d 6bd390bd 855f086e 3e9d525b 46bfe245 11431532`.
+- Keccak-256 of `abc` is `4e03657a...`, not the same digest.
+
+#### In real code
+
+- Use a library. SHA3-256 for a fixed digest, SHAKE for a chosen length.
+- A shorter SHAKE output is a prefix of a longer one. SHAKE128 with a short output is capped at half the output bits against collisions.
+- No length extension on SHA-3, but HMAC or KMAC is still how to build a MAC.
+- Not for passwords. SHA-2 is not broken: SHA-3 is an alternative.
+
+</Recap>
+
+</Level>
+
+## What's next
+
+The next lesson is [Merkle trees](/learn/computer-science/cryptography/hashing/merkle-trees): how hashing pairs of hashes up into a tree lets you prove that one piece belongs to a huge collection with a short proof. For the hash with a key, see [HMAC](/learn/computer-science/cryptography/message-auth/hmac).
+
+One challenge before you go. Take the `sha3` function you wrote in level 3 and make the capacity small on purpose: use the rate 200 − 2 × 8 = 184 bytes instead of 136 (that is a capacity of only 128 bits) and hash `abc` with it. Write down before you run it how hard a collision would be, using the rule that collision strength is half the capacity. That is the number the designers keep away from.

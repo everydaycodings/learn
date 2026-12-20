@@ -1,1 +1,557 @@
-Being written.
+import { PackageFigure } from "@/components/lesson/hybrid/package-figure"
+import { WaysFigure } from "@/components/lesson/hybrid/ways"
+import { HybridScrolly } from "@/components/lesson/hybrid/scrolly"
+import { ContextLab } from "@/components/lesson/hybrid/context-lab"
+import { HybridStepper } from "@/components/lesson/hybrid/stepper"
+import { BreakLab } from "@/components/lesson/hybrid/labs"
+import { ScrollyStep } from "@/components/lesson/scrolly"
+import { Predict } from "@/components/lesson/predict"
+import { CodeBlock } from "@/components/lesson/code-block"
+import { Callout } from "@/components/lesson/callout"
+import { Term } from "@/components/lesson/term"
+import { Check } from "@/components/lesson/check"
+import { Deeper } from "@/components/lesson/deeper"
+import { PullQuote } from "@/components/lesson/pull-quote"
+import { Level } from "@/components/lesson/level"
+import { Primer } from "@/components/lesson/primer"
+import { Exercise } from "@/components/lesson/exercise"
+import { ExplainBack } from "@/components/lesson/explain-back"
+import { Recap } from "@/components/lesson/recap"
+
+<Level id="idea">
+
+### A big file for a stranger
+
+Alice has a file and wants Bob to have it, and only Bob. She has never met him. All she has is a **public key** he has published: a lock that anyone can snap shut, and that only Bob can open. (The [RSA lesson](/learn/computer-science/cryptography/public-key/rsa-by-hand) built one, and the [Diffie–Hellman lesson](/learn/computer-science/cryptography/public-key/diffie-hellman) showed a second way to use such keys.)
+
+Our file is one line of poetry, 29 bytes long: "Beauty is truth, truth beauty". A **byte** is one small number from 0 to 255, and every file is a list of them. The primer shows how.
+
+<Primer id="bits-and-bytes" />
+
+The obvious plan is to lock the file with Bob's public key. It has two problems, one at each end.
+
+### Problem 1: a public key only takes a short message
+
+The standard way to lock a message with an RSA key is called <Term id="oaep">RSA-OAEP</Term>. It adds random padding so that the same message never locks the same way twice, and the padding takes room. The most common RSA key is 2048 bits long, which is 256 bytes, and we call that length k. The padding also uses a hash, a function that boils any data down to a short fingerprint. The usual one, SHA-256, gives 32 bytes, and we call that hLen. RFC 8017 section 7.1.1 (RFC means Request for Comments, a numbered internet standard) allows a message of at most k − 2 × hLen − 2 bytes:
+
+```
+256 − 2 × 32 − 2 = 190
+```
+
+So one block holds 190 bytes at most. Our poem fits. A 1 MB photo needs 5,264 blocks, and a 1 GB video needs 5,263,158.
+
+And it is slow. This was measured once for this lesson, with Node 24 and OpenSSL on the machine that built it, and your machine will differ in the numbers but not in the size of the gap. Opening one 190-byte RSA-2048 block took about 0.44 milliseconds, which is about 430 kilobytes a second. Locking data with AES-128-GCM (a fast symmetric cipher, explained next) ran at about 1,150 megabytes a second: roughly 2,700 times faster. At that rate the 1 GB video would take about 39 minutes of RSA opening on one core, against about one second of AES.
+
+<Predict
+  answer="5264"
+  hint="Divide 1,000,000 by 190, and remember a partly full block still counts."
+  why={<>1,000,000 ÷ 190 is 5263.2, and the last, partly filled block still needs a whole RSA operation, so the answer rounds up to 5,264.</>}
+  choices={[{ value: "53", label: "53" }, { value: "5264", label: "5,264" }, { value: "190", label: "190" }, { value: "1000000", label: "1,000,000" }]}
+>
+  A 1 MB file is 1,000,000 bytes. How many 190-byte RSA-OAEP blocks does it need?
+</Predict>
+
+### Problem 2: a fast cipher needs a key you already share
+
+The other tool is a **symmetric cipher** such as AES (the [AES lesson](/learn/computer-science/cryptography/symmetric/aes-rounds) shows how it works). It uses one secret key to lock and the same key to unlock, and it is fast on any size of file. But Alice and Bob have never met. They share no key, and sending one over a watched road is the very problem we started with.
+
+### The idea: use each tool for the part it is good at
+
+Each tool fixes the other's weakness. The public-key step is slow, but it is only needed for something small: a fresh, random key. The symmetric cipher is fast, but it needs a key that only the two of them hold, and the public-key step has just made one.
+
+<PullQuote>Use the slow step once, to agree on a fresh secret. Let a fast cipher lock the actual file with it.</PullQuote>
+
+This is <Term id="hybrid">hybrid encryption</Term>. Picture a suitcase and a small lockbox. Alice locks the file in the suitcase with a key she has just invented. She puts a copy of that key in a lockbox that only Bob's key opens, and posts both. The suitcase is as big as the file. The lockbox is the same small size whatever is inside the suitcase.
+
+The picture stops being true in one way. In the second of the two methods in level 2, nobody ever puts the key in a lockbox. Alice and Bob each compute it from numbers, and what travels is a small value they both use to get there. The package still has a small part and a big part.
+
+### Build a package and open it
+
+Press the first button to lock our poem for Bob. The package shows the small sealed key, which we will call the capsule, and three locked chunks (the file cut into pieces, each locked on its own). Every lock adds a 16-byte tag, a short check value that stops working if anyone changes the locked bytes. Then open it as Bob, and as Carol, who also has a private number but is not the person it was locked for. Below that, change the file size and the way the key is agreed, and watch which part of the package moves.
+
+<div className="l-wide">
+  <PackageFigure />
+</div>
+
+The numbers in the capsule are from the Diffie–Hellman lesson: Bob's public number is 19, Alice's throwaway number is 6, and the capsule is 8. They are tiny on purpose, so that you can follow them. Real packages use a throwaway public key of 32 bytes, or one RSA block of 256 bytes. Whichever you pick, the sealed key stays that size when the file grows from 29 bytes to a gigabyte, and the locked file is as long as the file plus 16 bytes of tag for each piece it is cut into. (The size figure counts one piece. Our three chunks would add 48 bytes.)
+
+<Check
+  question="You lock a 1 GB file for Bob with a 32-byte throwaway public key. Roughly how big is the package?"
+  options={[
+    "32 bytes, because the capsule is the package",
+    "About 1 GB: the 32-byte capsule plus the locked file, which is 16 bytes longer than the file",
+    "About 2 GB, because there are two parts",
+    "Exactly 1 GB",
+  ]}
+  whys={[
+    "The capsule is only the sealed key. The locked file travels with it.",
+    null,
+    "The two parts are 32 bytes and file + 16, not two copies of the file.",
+    "The 32-byte capsule and the 16-byte tag add 48 bytes.",
+  ]}
+  hints={["Which part of the package does the file size change?", "What does the lock add to the file?"]}
+  answer={1}
+>
+  The sealed key is small and fixed, and the locked file, locked in one piece, is the file plus a 16-byte tag. Together they are the file size plus 48 bytes.
+</Check>
+
+<Check
+  question="Why not just send the file locked with AES, and send the AES key in the same email?"
+  options={[
+    "AES is not strong enough",
+    "Anyone who reads the email gets the key together with the locked file",
+    "The key would be too long",
+    "Email cannot carry binary files",
+  ]}
+  whys={[
+    "AES is fine. The problem is where the key travels.",
+    null,
+    "An AES key is only 16 or 32 bytes.",
+    "Email carries files all the time.",
+  ]}
+  hints={["Who can read the email on the way?", "What does the key need before it can travel?"]}
+  answer={1}
+>
+  A key sent in the open is no key. It has to reach Bob in a form that only Bob can open, and that is the job of the public-key step.
+</Check>
+
+<ExplainBack
+  prompt="In your own words: why does hybrid encryption use two kinds of cipher, and what does each one do?"
+  points={[
+    "Public-key locking is slow and only takes a short message, so it is used once.",
+    "Its one job is to give Alice and Bob a fresh secret key that only they hold.",
+    "A fast symmetric cipher then locks the actual file with that key, at any size.",
+    "The package is a small sealed key plus a locked file that grows with the file.",
+  ]}
+>
+  A public key can lock only a short message, and it is slow, so locking a big file with it directly is impractical. A symmetric cipher is fast on any size but needs a key both people already hold, and Alice and Bob have never met. So Alice uses Bob's public key once, to get a fresh secret key that only Bob can also get. Then the fast cipher locks the whole file with that key. The package is a small sealed key, whose size never changes, and the locked file, which is as big as the file plus a short check tag.
+</ExplainBack>
+
+</Level>
+
+<Level id="how">
+
+Level 1 said what the package is. This level follows both sides through it, with one set of values: Bob's public number 19 and private number 15, Alice's throwaway number 6, and the poem. (If you came straight here: Alice wants to lock a big file for Bob, who has published a public key. She uses the public key once to get a fresh secret, and a fast cipher locks the file with it.)
+
+### Two ways to get the fresh secret
+
+The public-key step can give Alice and Bob a fresh secret in one of two ways.
+
+<WaysFigure />
+
+Way 1 is older and easy to picture. It is how PGP and S/MIME mail lock a message: a random key locks the message, and the key is wrapped for each reader. Way 2 is how modern designs work, and it is the one we follow. The modern name for what it does is a <Term id="kem">KEM</Term>, a key encapsulation mechanism, with two operations:
+
+- **Encapsulate** takes Bob's public key and returns two things: a fresh secret, and a short public capsule called <Term id="enc">enc</Term>. Alice keeps the secret and sends enc.
+- **Decapsulate** takes enc and Bob's private key, and returns the same secret.
+
+Any KEM can sit in that slot, including the RSA one and, as level 4 shows, a post-quantum one. The rest of the package stays the same.
+
+### One scroll, both sides
+
+Scroll through the whole thing with the numbers of the [Diffie–Hellman lesson](/learn/computer-science/cryptography/public-key/diffie-hellman). The clock is 23 and the base is 5, which means every number is kept on a dial of 23, and a power such as 5<sup>6</sup> means multiply 5 by itself six times and keep what is left on the dial.
+
+<Primer id="modulo" />
+
+<HybridScrolly>
+
+<ScrollyStep show="publish">
+
+**Bob publishes.** Bob keeps the private number 15 and publishes 5<sup>15</sup> mod 23, which is 19. Alice has never met him, but she can read his public number.
+
+</ScrollyStep>
+
+<ScrollyStep show="throwaway">
+
+**Alice makes a throwaway number.** She picks 6 and computes enc = 5<sup>6</sup> mod 23 = 8. The number 6 is her <Term id="ephemeral">throwaway key</Term>: it is used for this one package. The capsule enc = 8 is public and travels with the file.
+
+</ScrollyStep>
+
+<ScrollyStep show="agree">
+
+**Both sides compute the same number.** Alice raises Bob's 19 to her 6, and gets 19<sup>6</sup> mod 23 = 2. Bob raises enc = 8 to his 15, and gets 8<sup>15</sup> mod 23 = 2. They agree on 2, and 2 was never sent. This is Diffie–Hellman, run in one direction with a throwaway key on Alice's side.
+
+</ScrollyStep>
+
+<ScrollyStep show="derive">
+
+**The number becomes a key.** The shared number 2 is not a key yet. A <Term id="kdf">key derivation function</Term> (HKDF, from the [key derivation lesson](/learn/computer-science/cryptography/keys/key-derivation)) turns it into 16 bytes, and it is given a label, enc and Bob's public number as context. Both sides run the same call and get the same key.
+
+</ScrollyStep>
+
+<ScrollyStep show="seal">
+
+**Alice locks each chunk.** She cuts the file into chunks of 10 bytes (a real tool uses 64 kilobytes). A symmetric cipher with a check tag, called an <Term id="aead">AEAD</Term> (authenticated encryption with associated data, from the [authenticated encryption lesson](/learn/computer-science/cryptography/message-auth/authenticated-encryption)), locks each chunk. Each lock gets its own <Term id="nonce">nonce</Term>, the extra number that makes two locks under one key different. Here it is a counter.
+
+</ScrollyStep>
+
+<ScrollyStep show="open">
+
+**Bob opens.** He turns enc back into 2, derives the same key, and opens each chunk with its own nonce. Only when every check passes does he hand back the text.
+
+</ScrollyStep>
+
+</HybridScrolly>
+
+### Why the key derivation is given the capsule and the public key
+
+The key derivation takes more than the shared number. It is given a label, enc and Bob's public number. Why? Here is the reason in the words of the standard, and then a demonstration.
+
+RFC 9180 section 9.1 says that HPKE "mitigates malleability problems (called benign malleability [SECG]) in prior public key encryption standards based on ECIES by including all public keys in the context of the key schedule." Malleable means the message can be changed in transit and still be accepted. *Benign* means the change does not alter what the message says, only how it is written.
+
+How can the same public value be written two ways? On our clock, 31 and 8 land in the same place: 31 = 8 + 23. A power of 31 gives the same result as the same power of 8, so Bob's Diffie–Hellman step gives 2 for both. In real X25519 the same thing happens in a different way: RFC 7748 section 5 says an implementation must ignore the top bit of the last byte of a public value, so flipping that bit gives a different 32 bytes and the same Diffie–Hellman result (checked for this lesson against Node's own X25519). Without enc in the key derivation, someone on the wire could rewrite enc into its other spelling and the file would still open. The package was changed, and nobody could tell.
+
+The lab below shows it on the clock. Bob's range check is turned off here, so that you can see the key derivation do its own work. With both boxes ticked, change either spelling and the keys differ. Untick one and the matching change slips through.
+
+<ContextLab />
+
+The same reasoning covers Bob's public number: it can be written in more than one way too, and binding it keeps the key tied to the recipient it was meant for. RFC 9180 puts both public keys into the context. This lab shows what each one catches. The standard states the reason as one sentence for all of them.
+
+<Callout kind="note" title="The label is part of the reason too">
+  The label, here "toy-hybrid v1", says what the key is for. HPKE does this at every step: its labeled functions put the name "HPKE-v1" and the full suite in front of every input (RFC 9180 section 9.6), so that a secret made for one purpose can never be mistaken for another.
+</Callout>
+
+### Why a fresh secret every time
+
+Alice makes a new throwaway number for every package, and deletes it. That matters for three reasons.
+
+- **The key must be new.** The key comes only from the shared number, enc and Bob's key. Reuse the throwaway number and the key is the same for the next file.
+- **A counter nonce is safe only because of that.** A nonce must never repeat under one key. Inside one package the counter only goes up. Across packages, the key is different, so the counters may start from zero again without clashing. Reuse the key and they collide.
+- **Reuse breaks the secrecy.** Two files locked under the same key and the same counter share one keystream (the stream of bytes the cipher XORs with the file). XOR the two locked files together and the keystream cancels, leaving the two plain files XORed. Level 4 lets you read a file this way.
+
+<Predict
+  answer="same"
+  hint="The key comes from three numbers: the shared number, enc and Bob's public number. Which of them change if Alice picks the same throwaway number again?"
+  why={<>With the same throwaway number 6, enc is 8 and the shared number is 2 again, and Bob's number has not changed. Key derivation is a function: the same input gives the same key, <code>a80b0b39…</code>, and the same counter nonces then repeat.</>}
+  choices={[{ value: "same", label: "The same key as the first file" }, { value: "new", label: "A new key, because the file is different" }, { value: "half", label: "Half of the first key" }]}
+>
+  Alice locks a second file for Bob and picks the same throwaway number 6 again. What key does she get?
+</Predict>
+
+### Associated data: what is checked but not hidden
+
+Sometimes part of a message has to stay readable, such as a file name or a version number. An AEAD can check it without hiding it: it takes <Term id="ad">associated data</Term> as an extra input, covers it with the check tag, and fails to open if it differs. Our package uses the file name "keats.txt". Change it in transit and every chunk fails its check, which stops someone moving a locked chunk into a different file.
+
+<Check
+  question="A lock gives the same shared number for enc = 8 and enc = 31. What stops 31 from opening a package made for 8?"
+  options={[
+    "Bob checks the file name",
+    "The key is derived with enc in its context, so enc = 31 gives a different key",
+    "The clock refuses 31",
+    "Nothing stops it",
+  ]}
+  whys={[
+    "The file name is checked separately and is the same either way.",
+    null,
+    "On a clock of 23 the number 31 is just 8, so the clock itself accepts it.",
+    "Without enc in the context, nothing would. That is the problem the context solves.",
+  ]}
+  hints={["What is different between the two keys?", "What is in the info the key derivation is given?"]}
+  answer={1}
+>
+  The shared numbers are equal, but the key derivation also gets enc itself, so two spellings give two keys, and the wrong one fails its check.
+</Check>
+
+<Check
+  question="Why can the same counter values be used again for the next package?"
+  options={[
+    "Because counters are secret",
+    "The next package has a new key, and a nonce only has to be new for one key",
+    "The tag is longer",
+    "They cannot: counters must be unique across all packages",
+  ]}
+  whys={[
+    "Counters are public and predictable. That is fine.",
+    null,
+    "The tag does not affect nonce rules.",
+    "The rule is about each key, and each package has its own.",
+  ]}
+  hints={["What changes between two packages?", "What does a nonce rule actually say?"]}
+  answer={1}
+>
+  The nonce rule is "never twice under one key". A new key every time makes a simple counter enough.
+</Check>
+
+<ExplainBack
+  prompt="Walk through both sides with the numbers 19, 6, 8 and 2, and say what the key derivation is given and why."
+  points={[
+    "Bob publishes 19 (from his private 15). Alice picks a throwaway 6 and gets enc 8.",
+    "Alice computes 19 to the 6th, Bob computes 8 to the 15th, and both get 2.",
+    "The shared number goes through a key derivation with a label, enc and Bob's public number as context, giving the same 16-byte key.",
+    "The context means a changed spelling of enc or of the key gives a different key, so the change is caught.",
+    "Each chunk gets a counter nonce, and the key is new for every package.",
+  ]}
+>
+  Bob keeps 15 and publishes 19. Alice picks a throwaway number 6 and sends enc = 8. She computes 19<sup>6</sup> mod 23 = 2 and Bob computes 8<sup>15</sup> mod 23 = 2, so both hold 2 without sending it. A key derivation function turns 2 into a 16-byte key, and it is also given a label, enc and Bob's public number. That way another way of writing enc or Bob's number gives another key, and the change is caught instead of silently opening. The file is cut into chunks, and each is locked with a counter nonce under that key. The key is new each time, which is why a counter is safe.
+</ExplainBack>
+
+</Level>
+
+<Level id="build">
+
+You know both sides. (If you skipped ahead: Alice makes a throwaway number, and enc and a shared number come from it. A key derivation turns the shared number plus enc and Bob's public number into a key. A fast lock seals each chunk under a counter nonce. Bob reverses it, and refuses anything that does not check.) Writing it is the surest way to learn it. Below are six small exercises on the clock of 23, with a real key derivation supplied. They run in this page, in TypeScript or Python. The lock the exercises supply is a small stand-in made from HMAC, so that it can run in the page. The listing after them uses the real AES-GCM.
+
+### The capsule
+
+<Exercise data={props.exercises["encapsulate"]}>Return [enc, shared] for Bob's public number pkR and the throwaway number e: enc is the base to the power e, shared is Bob&apos;s number to the power e, both on the clock of 23. With 19 and 6 the answer is [8, 2].</Exercise>
+
+Now Bob&apos;s side. An attacker can send any enc she likes, and some values leave only one or two possible shared numbers, whatever Bob&apos;s secret is. So the function checks first.
+
+<Exercise data={props.exercises["decapsulate"]}>Return the shared number, or null (None in Python) when enc is not from 2 to 21. With 8 and 15 the answer is 2, and 31, 1, 22 and 0 all give null.</Exercise>
+
+### The key, and the nonce
+
+<Exercise data={props.exercises["derive-key"]}>Return the 16-byte key from the shared number, with the label, then enc, then Bob&apos;s public number as context. With 2, 8 and 19 the key starts a80b0b39.</Exercise>
+
+<Exercise data={props.exercises["counter-nonce"]}>Return the 12-byte nonce for chunk number index: seven zero bytes, the number in four bytes (most significant first), then 1 if this is the last chunk and 0 if not. For chunk 2 as the last it ends 00 00 00 02 01.</Exercise>
+
+### The package
+
+<Exercise data={props.exercises["seal-package"]}>Return [enc, sealed chunks]. Make the capsule and the key, then lock each chunk under its own nonce, with the last chunk marked as the last and the file name as associated data.</Exercise>
+
+The last exercise is the one that matters most. It must give back nothing, rather than part of a file, whenever anything is wrong.
+
+<Exercise data={props.exercises["open-package"]}>Return the list of plain chunks, or null. Return null when enc is refused, and when any chunk fails its check, including a file with its last chunk cut off or two chunks swapped. Return null too when there are no chunks at all.</Exercise>
+
+### See it run
+
+The stepper runs the real listing on our example. Press play or use the arrow keys, and each step highlights the code that does it next to the values it makes. Change Alice's throwaway number to try your own. Try 11 to see Bob refuse the capsule.
+
+<div className="l-wide">
+  <HybridStepper listings={props.code.hybrid} />
+</div>
+
+All five listings were compiled or run for this lesson, and each prints `enc=8 alice=2 bob=2`, then the key `a80b0b39d5d540ea4889967e1606d1f2`, then the three locked chunks, then the poem, then `rejected` for an edited chunk, a dropped last chunk, no chunks at all, swapped chunks and the wrong recipient, and `refused` for enc = 31. The key derivation and the lock in them are real (HKDF-SHA-256 and AES-128-GCM). Only the capsule is the toy.
+
+### The full listing
+
+<div className="l-wide">
+  <CodeBlock listings={props.code.hybrid} checkedLabel="Run here: enc=8, both sides get 2, key a80b0b39, three locked chunks, opened, six changed packages refused" />
+</div>
+
+<Callout kind="pitfall" title="Where first versions go wrong">
+  Four slips come up most. Leaving enc out of the key derivation, which lets a changed spelling through. Giving every chunk the same nonce, because the counter was left at zero. Never marking the last chunk, so that a file with its end cut off opens as if it were whole. And handing back the chunks that passed after one failed. Each of these gave a wrong answer in an exercise above, and the exercise told you which.
+</Callout>
+
+<Callout kind="security" title="Do not ship the toy capsule">
+  The clock of 23 can be searched in a few tries, so anyone can find Bob&apos;s private number from his public one. Only the capsule is a toy. In real code use X25519 for it, as the next level does, or RSA-OAEP, and never write your own AEAD: the one in the exercises is a stand-in so that they run in a page.
+</Callout>
+
+<Check
+  question="Chunk 2 of 3 fails its check. What should the opening function return?"
+  options={[
+    "Chunks 1 and 3, which are fine",
+    "Chunk 1, which came before the failure",
+    "Nothing, and an error",
+    "Chunk 2 anyway, with a warning",
+  ]}
+  whys={[
+    "Each chunk only proves it belongs to this file. If one failed, the file as a whole has been changed, and its other chunks may be too.",
+    "Same: the failure means the file cannot be trusted.",
+    null,
+    "An unchecked chunk must never be released.",
+  ]}
+  hints={["What does one failed check tell you about the rest?", "Is releasing part of a file a safe default?"]}
+  answer={2}
+>
+  A failed check means the file has been changed. Return nothing, so that the caller cannot use half a file by mistake.
+</Check>
+
+</Level>
+
+<Level id="expert">
+
+This level stands alone. (A refresher if you came straight here: hybrid encryption locks a big file for someone by using a public key once to agree on a fresh secret, then locking the file with a fast symmetric cipher. The package is a small sealed key plus the locked file. The key is derived with the capsule and the recipient's public key as context, and each chunk is sealed under a counter nonce.)
+
+### HPKE: the standard version
+
+You will not write your own capsule in production. The standard is **HPKE**, hybrid public key encryption, in RFC 9180 (a Request for Comments, the numbered documents that define internet standards). It names the three parts you built: a KEM, a key derivation function and an AEAD, and it fixes how they fit. RFC 9180 is still the current HPKE document: the Datatracker page for it shows no update or replacement in December 2026. A separate draft, <code>draft-ietf-hpke-pq</code>, adds post-quantum KEMs, and it is still a draft (revision 05, July 2026).
+
+We use one combination, the first in RFC 9180's appendix A: the KEM is X25519 with HKDF-SHA256 (the two together are called DHKEM(X25519, HKDF-SHA256)), the key derivation is HKDF-SHA256, and the AEAD is AES-128-GCM. ChaCha20-Poly1305 is a second AEAD for the same suite, and this lesson's own checks reproduce its appendix vector (A.2.1) too. This is *base mode*: no pre-shared key and no sender key.
+
+The listing builds HPKE by hand from X25519, HMAC and AES-GCM, and does three things.
+
+1. It reproduces the RFC's test vector (appendix A.1.1): from the RFC's own private keys it gets the same enc, shared secret, key, base nonce and ciphertexts. Matching a published vector is how you know your version is the standard one.
+2. It locks our poem in chunks for a fresh recipient and opens it.
+3. It tries to break its own package, and prints what failed.
+
+<div className="l-wide">
+  <CodeBlock listings={props.code.hpke} checkedLabel="Run here: the RFC 9180 A.1.1 vector reproduced, a fresh round trip, and seven changed packages refused" />
+</div>
+
+Each step follows the standard.
+
+- **kdf.** Two labeled functions wrap HKDF so that every call carries the name, version and suite. (This is the label from level 2, done properly.)
+- **kem.** Alice makes a throwaway key, runs X25519 with Bob's public key, and derives the shared secret with <code>enc</code> followed by Bob's public key as context. That is the same context rule as level 2, and it is why a capsule rewritten in another spelling gives a different key.
+- **schedule.** The shared secret, a mode byte and the application's <code>info</code> string become the AES key (16 bytes) and a base nonce (12 bytes).
+- **aead.** The nonce for message number *n* is the base nonce XOR *n*. That is a counter, safe for the same reason as ours: the key is new for every setup.
+- **roundtrip.** The chunks use HPKE's counter. The last-chunk mark rides in the associated data, because HPKE itself has no end-of-file signal.
+
+The listing prints this (the sealed bytes of the round trip are random, so they are not shown):
+
+```
+rfc 9180 A.1.1 enc            : ok
+rfc 9180 A.1.1 shared secret  : ok
+rfc 9180 A.1.1 key and nonce  : ok
+rfc 9180 A.1.1 ciphertexts    : ok
+rfc 9180 A.1.1 recipient side : ok
+round trip, 3 chunks          : Beauty is truth, truth beauty
+changed ciphertext            : rejected
+wrong info                    : rejected
+wrong recipient               : rejected
+last chunk dropped            : rejected
+all chunks dropped            : rejected
+chunks reordered              : rejected
+all-zero enc                  : rejected
+```
+
+The RFC's vector uses the same line of poetry as our file, and the same Bob key throughout: the public key is <code>3948cfe0…</code> and the enc is <code>37fda356…</code>.
+
+### Which libraries have it
+
+Check before you build it by hand, as the listing does.
+
+<table className="hy-table">
+  <caption className="sr-only">HPKE support in common libraries</caption>
+  <thead><tr><th scope="col">Where</th><th scope="col">What there is</th></tr></thead>
+  <tbody>
+    <tr><td>Go</td><td><code>crypto/hpke</code> in the standard library, from Go 1.26. The Go listing also asks it to open our package, and it does.</td></tr>
+    <tr><td>OpenSSL</td><td>The <code>OSSL_HPKE</code> functions, from version 3.2. CI here runs 3.0, so the C listing builds it from X25519, HMAC and AES-GCM.</td></tr>
+    <tr><td>Python <code>cryptography</code></td><td>Added in version 47.0.0 (April 2026). The 43.0.3 used here has none, so the listing builds it by hand.</td></tr>
+    <tr><td>Node.js</td><td>No HPKE in the built-in <code>crypto</code> module of Node 24 (checked by listing its exports). The listing builds it from <code>createHmac</code>, <code>diffieHellman</code> and AES-GCM.</td></tr>
+    <tr><td>Rust</td><td>The listing builds it from <code>x25519-dalek</code>, the crate used in the Diffie–Hellman lesson, with <code>hmac</code> and <code>aes-gcm</code>.</td></tr>
+  </tbody>
+</table>
+
+When a library has it, use the library. Write it by hand only to learn, as here.
+
+### Big files: chunks, a counter and a last mark
+
+A real file may be gigabytes, and nobody wants to hold all of it in memory before checking a byte. So the file is cut into chunks. age, a file encryption tool, uses chunks of 64 KiB (65,536 bytes): its nonce is an 11-byte chunk counter followed by one byte that is 1 for the last chunk and 0 for the others. That is the same shape as our nonce. Each of the three rules answers one attack.
+
+- **The counter** stops chunks being reordered or swapped, because each chunk only opens at its own position.
+- **The last mark** stops the end being cut off. A receiver that sees chunks 1 and 2 and then silence has no way to tell a short file from a cut one, unless the real last chunk is the only one sealed as last. The receiver must also refuse a package with no chunks: the loop would have nothing to check, and the file would open as empty.
+- **Nothing is released until it is checked.** Open each chunk, and treat a failure as failing the whole file. A streaming reader may hand out chunks that passed, but it must report the failure at the end, and the caller must not treat a partial file as complete.
+
+### Several recipients
+
+To lock one file for three people, do not lock it three times. Make one random file key, lock the file once under it, and wrap that key separately for each recipient, with the same capsule method. Each recipient opens only their own wrapped copy. age works this way: the header holds one wrapped file key per recipient, each wrapped for an X25519 key with a key derived from the X25519 shared secret, enc and the recipient's public key, and the payload is locked once. Adding a recipient costs a few dozen bytes, not another copy of the file.
+
+### Who uses it
+
+- **TLS Encrypted Client Hello** (RFC 9849) uses HPKE to encrypt the inner hello to the server's published key, so that the name of the site is not in the clear.
+- **Messaging Layer Security** (MLS, RFC 9420) uses HPKE to send keys to group members.
+- **age** (file encryption) uses the same pattern, with its own wrapping and not HPKE.
+- **PGP and S/MIME** mail use the older way of level 2: a random session key locks the message, and the key is encrypted to each recipient's public key (OpenPGP's "public key encrypted session key" packet, and the "encrypted content-encryption key" of the cryptographic message syntax in RFC 5652).
+
+### What base mode does not give
+
+- **It does not say who sent it.** Anyone who has Bob's public key can lock a file for him, and Bob cannot tell Alice from Mallory. To know who sent a file, add a [digital signature](/learn/computer-science/cryptography/signatures/digital-signatures). The lab below lets you be Mallory.
+- **No forward secrecy against Bob's key being stolen later.** Each package's secret comes from Bob's long-term private key, so a thief who gets it later can open every recording. RFC 9180 section 9.7.4 says so. A conversation that changes keys as it goes avoids this: the [double ratchet lesson](/learn/computer-science/cryptography/protocols/double-ratchet) shows how.
+- **The length is visible.** The locked file is the file plus 16 bytes for each chunk, so anyone can work out the length. RFC 9180 section 9.7.6 says to pad if length matters.
+- **It does not tolerate lost or reordered messages**, and it has no replay protection beyond the counter (section 9.7).
+
+### The second meaning of hybrid
+
+The word "hybrid" has another, unrelated meaning, and the two are often confused.
+
+- **This lesson:** a hybrid of two *kinds* of cipher, public-key and symmetric.
+- **Post-quantum:** a hybrid of two *key agreements*. X25519MLKEM768 (RFC 10024, used in TLS) runs X25519 and ML-KEM-768 side by side and joins the two secrets, so that an attacker must break both. The reason is <Term id="hndl">harvest now, decrypt later</Term>: an attacker can record encrypted traffic today and open it when a quantum computer exists. NIST IR 8547 (October 2026) deprecates quantum-vulnerable key agreement after 2030 and disallows it after 2035. [Lattice keys](/learn/computer-science/cryptography/post-quantum/lattice-keys) builds ML-KEM.
+
+They combine without clashing. HPKE has a KEM slot, and a post-quantum hybrid KEM can sit in it: Go's <code>crypto/hpke</code> already lists a KEM built from ML-KEM-768 and X25519, and the <code>draft-ietf-hpke-pq</code> draft covers X25519 with ML-KEM-768. The file is still locked by a symmetric cipher, so the first meaning stays, and the second sits inside it.
+
+### Try to break it
+
+Three attacks on our package, each as a lab. First, swap Bob's key: tick the box and Alice locks the file for Mallory without knowing it. Second, reuse the throwaway number, and read a file with no key. Third, cut off the last chunk, with and without the last-chunk mark.
+
+<BreakLab />
+
+The first attack is not a flaw in the lock. Alice's lock worked. What failed is that she took the number on trust. Hybrid encryption gives confidentiality *to a key*, and knowing the key belongs to Bob needs something else: a signature by someone Alice trusts, which is what a [certificate](/learn/computer-science/cryptography/signatures/certificates) is.
+
+### Interview questions
+
+Try answering out loud first, then open each one.
+
+<Deeper title="What is hybrid encryption, and why not use RSA or AES alone?">
+
+It uses a public-key step once to agree on a fresh secret, and a symmetric cipher to lock the data with it. RSA alone only takes about 190 bytes per block with a 2048-bit key and OAEP with SHA-256, and is thousands of times slower per byte. AES alone needs a key that both sides already share, which strangers do not have.
+
+</Deeper>
+
+<Deeper title="What is a KEM, and what are its two operations?">
+
+A key encapsulation mechanism. Encapsulate takes a public key and returns a fresh secret and a short public capsule, enc. Decapsulate takes enc and the private key and returns the same secret. The secret then goes through a key derivation function and into an AEAD.
+
+</Deeper>
+
+<Deeper title="Why does HPKE include the public keys in the key derivation?">
+
+RFC 9180 section 9.1 says it mitigates "benign malleability" in earlier ECIES-style schemes by including all public keys in the context. A public value can often be written in more than one way that gives the same Diffie–Hellman result: X25519 ignores the top bit of the last byte. Without the public keys in the context, a changed spelling would still open the package. With them, it gives another key and fails.
+
+</Deeper>
+
+<Deeper title="Is a counter nonce safe, and why is it safe here?">
+
+A nonce must never repeat under one key. Inside one package the counter only goes up. Between packages the key is new, because the throwaway key is new, so counters can restart. If the throwaway key is reused, the key and nonces repeat and the two files can be XORed to remove the keystream. RFC 9180 section 9.7.5 notes that bad ephemeral randomness can lead to exactly this.
+
+</Deeper>
+
+<Deeper title="How do you stop someone cutting off the end of a large file?">
+
+Seal the last chunk differently: put a last-chunk flag in the nonce or in the associated data. The receiver treats the final chunk it gets as the last, so if the real last chunk was removed, the new final chunk was sealed as not-last and fails its check. The chunk counter in the nonce also stops dropped middle chunks and reordering. Release plaintext only after everything has been checked.
+
+</Deeper>
+
+<Deeper title="Does HPKE base mode say who sent the message?">
+
+No. Anyone with the recipient's public key can encapsulate to it. Authentication needs a signature, or one of the HPKE modes that use a sender key or a pre-shared key. Even the sender-key mode of RFC 9180 is open to key-compromise impersonation (section 9.1.1), so a signature is the usual answer.
+
+</Deeper>
+
+<Deeper title="How would you encrypt one file for many recipients?">
+
+Lock the file once under a random file key and wrap that key separately for each recipient. Each wrap is small, and adding a recipient does not copy the file. age and OpenPGP both work this way.
+
+</Deeper>
+
+<Deeper title="What are the two meanings of 'hybrid' in cryptography?">
+
+Hybrid encryption means a public-key step plus a symmetric cipher. A post-quantum hybrid means two key agreements, such as X25519 and ML-KEM-768 in X25519MLKEM768, joined so that an attacker must break both. They are unrelated, and they combine: a hybrid KEM can be the KEM in a hybrid encryption scheme.
+
+</Deeper>
+
+<Recap title="Hybrid encryption on one page">
+
+#### The idea
+
+- Public-key locking is slow and takes only short messages (190 bytes for RSA-2048 with OAEP and SHA-256). A symmetric cipher is fast but needs a shared key.
+- Use the public-key step once to agree on a fresh secret, and lock the file with a symmetric cipher.
+- The package is a small sealed key (32 bytes for X25519, 256 for RSA-2048) and a locked file (the file plus 16 bytes per chunk).
+
+#### The steps (our example)
+
+- Bob publishes 19 and keeps 15. Alice picks 6 and sends enc = 8. Both get the shared number 2.
+- HKDF turns it into a 16-byte key, with a label, enc and Bob's number as context. The key starts a80b0b39.
+- Each 10-byte chunk is locked with AES-GCM under a counter nonce, with the last chunk marked and the file name as associated data.
+
+#### The rules
+
+- The key derivation takes enc and the recipient's public key, so that a changed spelling of a public value gives another key.
+- The key is new every time, which is what makes a counter nonce safe.
+- Refuse bad capsule values, check every chunk, mark the last one, and release nothing until all checks pass.
+
+#### In real code
+
+- Use HPKE (RFC 9180), base mode with X25519, HKDF-SHA256 and AES-128-GCM, from a library when you have one.
+- Base mode does not say who sent it (add a signature), is not forward secret against a stolen recipient key, and shows the length.
+- For several recipients, wrap one file key once for each.
+- X25519MLKEM768 is the other kind of hybrid: two key agreements for quantum safety.
+
+</Recap>
+
+</Level>
+
+## What's next
+
+Hybrid encryption locks a file for Bob, but says nothing about who sent it, and anyone with his public key can lock a file for him. The fix is a signature, and the next lesson is [digital signatures](/learn/computer-science/cryptography/signatures/digital-signatures).
+
+One challenge before you go. In the lab above, tick the box that swaps Bob's key, then work out what Alice would need to be shown before she could trust the number she was handed. Write down who vouches for the key, and who vouches for them. That chain is what the [certificates](/learn/computer-science/cryptography/signatures/certificates) lesson builds.

@@ -1,0 +1,136 @@
+{
+  "title": "A nonce from a counter",
+  "entry": {
+    "ts": "counterNonce",
+    "python": "counter_nonce"
+  },
+  "hints": [
+    "A nonce here is 12 bytes: seven zero bytes, then the chunk number in 4 bytes, then one more byte.",
+    "The chunk number goes in four bytes, most significant first (big-endian). Chunk 258 is 0, 0, 1, 2.",
+    "The last byte is 1 when this is the last chunk and 0 otherwise."
+  ],
+  "tests": [
+    {
+      "name": "chunk 0",
+      "args": [
+        0,
+        false
+      ],
+      "expected": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "chunk 1",
+      "args": [
+        1,
+        false
+      ],
+      "expected": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0
+      ]
+    },
+    {
+      "name": "chunk 2, the last",
+      "args": [
+        2,
+        true
+      ],
+      "expected": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        2,
+        1
+      ]
+    },
+    {
+      "name": "chunk 258",
+      "args": [
+        258,
+        false
+      ],
+      "expected": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        2,
+        0
+      ]
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 2,
+      "output": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        2,
+        0
+      ],
+      "why": "The last byte was left at 0. The last chunk must say so, or a file with its end cut off looks complete."
+    },
+    {
+      "test": 3,
+      "output": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        2,
+        1,
+        0,
+        0,
+        0
+      ],
+      "why": "The counter is written least significant byte first. Write it most significant first, so that chunk 258 is 0, 0, 1, 2."
+    }
+  ]
+}

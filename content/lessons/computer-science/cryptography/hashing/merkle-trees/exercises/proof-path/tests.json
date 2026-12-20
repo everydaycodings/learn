@@ -1,0 +1,169 @@
+{
+  "title": "Collect a proof",
+  "entry": {
+    "ts": "proofFor",
+    "python": "proof_for"
+  },
+  "hints": [
+    "Go up the tree from the file. At each level, the sibling is the neighbour that shares a parent with you. Add it to the proof, then move up.",
+    "Positions 0 and 1 are siblings, 2 and 3 are siblings, and so on: the sibling of an even position i is i + 1, and of an odd position it is i - 1. The sibling is on the left if its position is smaller than yours. If the sibling is past the end of the level, you were the lone one, and there is nothing to add.",
+    "After each level, halve the position (i = Math.floor(i / 2) in TypeScript, i //= 2 in Python) and set the level to nextLevel(level). Each proof step is a pair: the hash and the word \"left\" or \"right\"."
+  ],
+  "tests": [
+    {
+      "name": "c.txt, index 2 of 8: three hashes",
+      "args": [
+        [
+          "alpha",
+          "bravo",
+          "charlie",
+          "delta",
+          "echo",
+          "foxtrot",
+          "golf",
+          "hotel"
+        ],
+        2
+      ],
+      "expected": [
+        [
+          "5c7117fb9edb0cec387257891105da6a6616722af247083e2d6eda671529cdc5",
+          "right"
+        ],
+        [
+          "fb33dff7b9f27b94d57431d3c72e3268e5dda9c4de3d2b0d34ab34146d6e6806",
+          "left"
+        ],
+        [
+          "f2214532b16cce23a329d639002408786276ce95a09d6b74067a5648b117ef99",
+          "right"
+        ]
+      ]
+    },
+    {
+      "name": "f.txt, index 5 of 8",
+      "args": [
+        [
+          "alpha",
+          "bravo",
+          "charlie",
+          "delta",
+          "echo",
+          "foxtrot",
+          "golf",
+          "hotel"
+        ],
+        5
+      ],
+      "expected": [
+        [
+          "4a3cb744e0a2fb15b4b4c045b85e2825ee7012ae25b6c2111f341a33621fc5e7",
+          "left"
+        ],
+        [
+          "1145e3353a2f38f42821acbfd69b6851e688514eb538d27ab71d883193bfeac1",
+          "right"
+        ],
+        [
+          "e872bf22aae12fbbdc419c9a6b42ee30943539d08c5de1297abc4f847d3c1644",
+          "left"
+        ]
+      ]
+    },
+    {
+      "name": "e.txt, the last of 5: one hash only",
+      "args": [
+        [
+          "alpha",
+          "bravo",
+          "charlie",
+          "delta",
+          "echo"
+        ],
+        4
+      ],
+      "expected": [
+        [
+          "e872bf22aae12fbbdc419c9a6b42ee30943539d08c5de1297abc4f847d3c1644",
+          "left"
+        ]
+      ]
+    },
+    {
+      "name": "a tree with one file needs no proof",
+      "args": [
+        [
+          "alpha"
+        ],
+        0
+      ],
+      "expected": []
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 0,
+      "output": [
+        [
+          "f2214532b16cce23a329d639002408786276ce95a09d6b74067a5648b117ef99",
+          "right"
+        ],
+        [
+          "fb33dff7b9f27b94d57431d3c72e3268e5dda9c4de3d2b0d34ab34146d6e6806",
+          "left"
+        ],
+        [
+          "5c7117fb9edb0cec387257891105da6a6616722af247083e2d6eda671529cdc5",
+          "right"
+        ]
+      ],
+      "why": "The hashes are in the right values but upside down: the top of the tree comes first. A proof is read from the leaf upwards, so the sibling on the bottom level goes first."
+    },
+    {
+      "test": 0,
+      "output": [
+        [
+          "5c7117fb9edb0cec387257891105da6a6616722af247083e2d6eda671529cdc5",
+          "right"
+        ],
+        [
+          "fb33dff7b9f27b94d57431d3c72e3268e5dda9c4de3d2b0d34ab34146d6e6806",
+          "right"
+        ],
+        [
+          "f2214532b16cce23a329d639002408786276ce95a09d6b74067a5648b117ef99",
+          "right"
+        ]
+      ],
+      "why": "Every sibling was marked as being on the right. The side depends on the position: a sibling with a smaller index sits on the left, and the verifier needs to know."
+    },
+    {
+      "test": 1,
+      "output": [
+        [
+          "4a3cb744e0a2fb15b4b4c045b85e2825ee7012ae25b6c2111f341a33621fc5e7",
+          "left"
+        ]
+      ],
+      "why": "The index was not halved when going up a level. The leaf's parent has half the leaf's index, rounded down. Without that, the second level looks for the wrong neighbour."
+    },
+    {
+      "test": 2,
+      "output": [
+        [
+          "4a3cb744e0a2fb15b4b4c045b85e2825ee7012ae25b6c2111f341a33621fc5e7",
+          "right"
+        ],
+        [
+          "d431ee03c1709e53cf5a5afb206e83de6ad6ca36710334b13c1e01efe1c080d5",
+          "right"
+        ],
+        [
+          "e872bf22aae12fbbdc419c9a6b42ee30943539d08c5de1297abc4f847d3c1644",
+          "left"
+        ]
+      ],
+      "why": "The lone last hash was given a copy of itself as its sibling. Here a lone hash goes up with no sibling, so nothing is added for that level."
+    }
+  ]
+}

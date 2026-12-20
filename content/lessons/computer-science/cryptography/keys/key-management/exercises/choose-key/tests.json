@@ -1,0 +1,105 @@
+{
+  "title": "Which key version to use",
+  "entry": {
+    "ts": "chooseKey",
+    "python": "choose_key"
+  },
+  "hints": [
+    "Two jobs. Writing always uses the primary. Reading always uses whatever version the record names.",
+    "A version you do not hold cannot be used, however much you want it. Return -1 for it.",
+    "Do not choose the newest or the largest version for writing. The primary is the one that was set, and a version that was only added is not the primary yet."
+  ],
+  "tests": [
+    {
+      "name": "write with v2 just added: v1 is still the primary",
+      "args": [
+        {
+          "primary": 1,
+          "ids": [
+            1,
+            2
+          ]
+        },
+        "write",
+        0
+      ],
+      "expected": 1
+    },
+    {
+      "name": "write after v2 became primary",
+      "args": [
+        {
+          "primary": 2,
+          "ids": [
+            1,
+            2
+          ]
+        },
+        "write",
+        0
+      ],
+      "expected": 2
+    },
+    {
+      "name": "read a record that says version 1",
+      "args": [
+        {
+          "primary": 2,
+          "ids": [
+            1,
+            2
+          ]
+        },
+        "read",
+        1
+      ],
+      "expected": 1
+    },
+    {
+      "name": "read a record whose version was retired",
+      "args": [
+        {
+          "primary": 2,
+          "ids": [
+            2
+          ]
+        },
+        "read",
+        1
+      ],
+      "expected": -1
+    },
+    {
+      "name": "write with no primary in the ring",
+      "args": [
+        {
+          "primary": 3,
+          "ids": [
+            1,
+            2
+          ]
+        },
+        "write",
+        0
+      ],
+      "expected": -1
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 0,
+      "output": 2,
+      "why": "That picked the newest version. A version that was only added is not the primary: until someone makes it primary, new records still use v1."
+    },
+    {
+      "test": 2,
+      "output": 2,
+      "why": "That used the primary for reading too. A record is opened with the version written inside it, which here is 1."
+    },
+    {
+      "test": 3,
+      "output": 1,
+      "why": "That returned the version the record asked for without checking that the ring still holds it. A retired version is gone: the answer is -1."
+    }
+  ]
+}

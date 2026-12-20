@@ -1,0 +1,121 @@
+{
+  "title": "Is it safe to retire a version?",
+  "entry": {
+    "ts": "canRetire",
+    "python": "can_retire"
+  },
+  "hints": [
+    "There are three reasons to say no. Name each one before you write code.",
+    "A record that names the version needs it to be opened, so one record in the list is enough to say no. Look at every record, not only the first.",
+    "The primary is what new records are written under, so retiring it breaks the next write. A version the ring does not hold cannot be retired."
+  ],
+  "tests": [
+    {
+      "name": "every record is already under v2",
+      "args": [
+        {
+          "primary": 2,
+          "ids": [
+            1,
+            2
+          ]
+        },
+        1,
+        [
+          2,
+          2,
+          2
+        ]
+      ],
+      "expected": true
+    },
+    {
+      "name": "one record still names v1",
+      "args": [
+        {
+          "primary": 2,
+          "ids": [
+            1,
+            2
+          ]
+        },
+        1,
+        [
+          2,
+          1,
+          2
+        ]
+      ],
+      "expected": false
+    },
+    {
+      "name": "v2 is the primary and nothing uses v1",
+      "args": [
+        {
+          "primary": 2,
+          "ids": [
+            1,
+            2
+          ]
+        },
+        2,
+        [
+          2,
+          2,
+          2
+        ]
+      ],
+      "expected": false
+    },
+    {
+      "name": "v1 is the primary and no records exist yet",
+      "args": [
+        {
+          "primary": 1,
+          "ids": [
+            1,
+            2
+          ]
+        },
+        1,
+        []
+      ],
+      "expected": false
+    },
+    {
+      "name": "a version the ring does not hold",
+      "args": [
+        {
+          "primary": 2,
+          "ids": [
+            1,
+            2
+          ]
+        },
+        5,
+        [
+          2,
+          2
+        ]
+      ],
+      "expected": false
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 1,
+      "output": true,
+      "why": "One record still names v1, so retiring it would lock that file. Look through every record, not only the first one."
+    },
+    {
+      "test": 2,
+      "output": true,
+      "why": "v2 is the primary. Nothing may be retired while it is the version new records are written under, even if no old record uses it."
+    },
+    {
+      "test": 4,
+      "output": true,
+      "why": "The ring does not hold version 5, so there is nothing to retire. Answer false for a version that is not there."
+    }
+  ]
+}

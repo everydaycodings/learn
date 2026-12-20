@@ -31,6 +31,8 @@ const ALL_SETS: ListingSet[] = [
   { dir: "hashing/sha256-steps", set: "filehash", expect: ["sha256 : 248d6a61d20638b8e5c026930c3e6039a33ce45964ff2167f6ecedd419db06c1", "chunks : 14", "match   : true", "altered : false"] },
   { dir: "public-key/rsa-by-hand", set: "rsa", expect: ["n=55 phi=40 e=3 d=27\ncipher: 17 15 23 23 20\nplain: HELLO"] },
   { dir: "public-key/rsa-by-hand", set: "oaep", expect: ["ciphertext bytes: 384\ndecrypted: attack at dawn\nsame ciphertext twice: False\ntampered: rejected"] },
+  { dir: "public-key/hybrid-encryption", set: "hybrid", expect: ["enc=8 alice=2 bob=2\nkey a80b0b39d5d540ea4889967e1606d1f2\nchunk 1 c2975b5b2bd5328ba84c8a0955663471547743c3839143da8a58\nchunk 2 4c93eb9297d418f3ccdaf41d82017bda5ea5b3a5c5a88f3bce5e\nchunk 3 b5a0f4d73036773ae510f85af6f09bf4c4bed4fccfcae76593\nopened: Beauty is truth, truth beauty\nedited chunk: rejected\nlast chunk dropped: rejected\nall chunks dropped: rejected\nchunks swapped: rejected\nenc 31 (not 8): refused\nwrong recipient: rejected"] },
+  { dir: "public-key/hybrid-encryption", set: "hpke", expect: ["rfc 9180 A.1.1 enc            : ok\nrfc 9180 A.1.1 shared secret  : ok\nrfc 9180 A.1.1 key and nonce  : ok\nrfc 9180 A.1.1 ciphertexts    : ok\nrfc 9180 A.1.1 recipient side : ok\nround trip, 3 chunks          : Beauty is truth, truth beauty\nchanged ciphertext            : rejected\nwrong info                    : rejected\nwrong recipient               : rejected\nlast chunk dropped            : rejected\nall chunks dropped            : rejected\nchunks reordered              : rejected\nall-zero enc                  : rejected"] },
   { dir: "public-key/diffie-hellman", set: "dh", expect: ["A=8 B=19\nalice=2 bob=2\neve found a = 6"] },
   { dir: "public-key/diffie-hellman", set: "x25519", expect: ["agreed: true\nsame key: true length: 32\nrejected: true"] },
   { dir: "symmetric/block-modes", set: "safe", expect: ["opened: PAY 100 TO ALICE\ntampered: rejected\ntampered: rejected"] },
@@ -53,13 +55,21 @@ const ALL_SETS: ListingSet[] = [
   { dir: "foundations/classical-ciphers", set: "crack", expect: ["letters    : 691\nlength 1   : 0.0463\nlength 5   : 0.0668\nkey length : 5\nkey        : RIVER\nplain      : THELIGHTHOUSEKEEPERCLIMBEDTHESTAIRSEACHE"] },
   { dir: "keys/secure-random", set: "drbg", expect: ["cavp count 0 : ok\nsecond output: e528e9abf2dece54 ...\nkey replaced : yes\nsame seed    : same output\none bit off  : different output"] },
   { dir: "keys/secure-random", set: "token", expect: ["key          : 32 bytes\nreset token  : 36 characters, prefix rst_\ntwo tokens   : differ\ndie rolls    : 600 rolls, lowest 1 highest 6"] },
+  { dir: "hashing/sha3-sponge", set: "sha3", expect: ["abc         : 3a985da74fe225b2045c172d6bd390bd855f086e3e9d525b46bfe24511431532\nempty       : a7ffc6f8bf1ed76651c14756a061d662f580ff4de43b49fa82d80a4b80f8434a\n200 letters : cce34485baf2bf2aca99b94833892a4f52896d3d153f7b840cc4f9fe695f1387\nkeccak-256  : 4e03657aea45a94fc7d47ba826c8d667c0d1e6e33a64a036ec44f58fa12d6c45"] },
+  { dir: "hashing/sha3-sponge", set: "shake", expect: ["sha3-256 abc : 3a985da74fe225b2045c172d6bd390bd855f086e3e9d525b46bfe24511431532\nshake128 32  : 5881092dd818bf5cf8a3ddb793fbcba74097d5c526a6d35f97b83351940f2cc8\nshake128 16  : 5881092dd818bf5cf8a3ddb793fbcba7\nprefix       : yes\nab|c, a|bc joined  : same\nwith lengths       : different"] },
   { dir: "foundations/one-time-pad", set: "otp", expect: ["ciphertext     : dd7a8516f023\ndecrypted      : ATTACK\nkey for DEFEND : 993fc353be67\nopens as       : DEFEND\nshort pad      : refused\nsent at offset : 0 bob read ATTACK\nsent at offset : 6 bob read DEFEND\nbytes left     : 12\nused pad again : refused\nc1 xor c2 = m1 xor m2 : true\nread m2 from m1: DEFEND"] },
   { dir: "foundations/one-time-pad", set: "stream", expect: ["key bytes      : 32\nmessage bytes  : 1000\nciphertext+tag : 1016\nopened intact  : true\ntampered       : rejected\nnonce 1        : 000000010000000000000000\nnonce 2        : 000000010000000000000001\nsame nonce, c1 xor c2 = m1 xor m2 : true\nattacker knows m1, reads m2       : HOLD THE RIVER ROAD UNTIL NOON!\nfresh nonce, attacker reads m2    : false"] },
+  { dir: "hashing/merkle-trees", set: "merkle", expect: ["leaf c.txt       : f931962f0917c346d447293c07b687ae1609f7003f8a44a06a75c4145b1e1929\npair a.txt+b.txt : fb33dff7b9f27b94d57431d3c72e3268e5dda9c4de3d2b0d34ab34146d6e6806\nroot of 8 files  : 587ca8afc0b33271ba86903de11b1a2137ae2d3a692dd9eda2ccced551a27f32\nproof for c.txt, index 2: 3 hashes, 96 bytes\n  right 5c7117fb9edb0cec387257891105da6a6616722af247083e2d6eda671529cdc5\n  left  fb33dff7b9f27b94d57431d3c72e3268e5dda9c4de3d2b0d34ab34146d6e6806\n  right f2214532b16cce23a329d639002408786276ce95a09d6b74067a5648b117ef99\nverify charlie   : accepted\nverify charlie!  : rejected\nverify, sides swapped : rejected\nroot of 5 files  : 27fb5ac1b7d728b57862f8db5ad1fdb3f6f8f9281552842c2242cfaba97f8646"] },
+  { dir: "hashing/merkle-trees", set: "merklelog", expect: ["head at 5 entries  : 27fb5ac1b7d728b57862f8db5ad1fdb3f6f8f9281552842c2242cfaba97f8646\nhead at 8 entries  : 587ca8afc0b33271ba86903de11b1a2137ae2d3a692dd9eda2ccced551a27f32\nhead at 11 entries : 89f05b294c1c31e1f192b9579484025527e168e7b66699c5907bed03cf1d4509\nc.txt in 11 : proof length 4, accepted\nk.txt in 11 : proof length 2, accepted\n5 -> 8      : proof length 4, accepted\n8 -> 11     : proof length 1, accepted\nattacks\n  edited file charlie!         : refused\n  real file at index 3         : refused\n  index 11 in a log of 11      : refused\n  one hash cut from the proof  : refused\n  one hash added to the proof  : refused\n  two child hashes as a file   : refused\n  evil.txt with its own root   : refused\n  history rewritten (a.txt)    : refused\n  [a,b,c] and [a,b,c,c]        : different roots"] },
+  { dir: "keys/key-management", set: "keywrap", expect: ["ana record       : 01777261706e6f6e63652d30313d053120bb15fd76f399cd79325dcb140c1c05ace5180f9d326e8b593d898f54646174616e6f6e63652d3031544f363f561caa98edcaefe3b21802c90c9a53294b4b5644b4b05f642fa8a25beb0d1845\nana opens        : sunrise on the beach\nin ben's slot    : rejected (the wrapped key was rejected)\nana rewrapped    : 02777261706e6f6e63652d313115bb414949fdb57b122cfaa205d462bed211ad99e8b0e903663518fd99d83408646174616e6f6e63652d3031544f363f561caa98edcaefe3b21802c90c9a53294b4b5644b4b05f642fa8a25beb0d1845\nlocked file same : yes\nv1 key on it     : rejected (key version 2 is not in the ring)\nretire v1 now    : no, 2 records still use it\nretire v1 later  : yes, no record names it"] },
+  { dir: "keys/key-management", set: "keyring", expect: ["sealed ana         : 93 bytes, key id 1\nsealed ben         : 99 bytes, key id 1\nsealed cy          : 94 bytes, key id 1\ntwo seals differ   : yes\nana opens          : sunrise on the beach\nrotate to v2       : ring holds [1, 2], primary 2\nold ana still opens: yes\nnew upload key id  : 2\nretire v1 now      : refused, 3 records still use it\nrewrapped          : 3 records, key ids now [2], locked files unchanged: yes\n-- attacks that must fail --\nmoved to ben's slot: rejected (the wrapped key was rejected)\nkey id edited to 1 : rejected (the wrapped key was rejected)\none bit flipped    : rejected (the file was rejected)\nben's key in ana   : rejected (the wrapped key was rejected)\nretire v1          : done, ring holds [2]\nold backup of ana  : rejected (key version 1 is not in the ring)"] },
 ]
 const only = process.argv.slice(2)
 const SETS = only.length ? ALL_SETS.filter((s) => only.includes(s.set)) : ALL_SETS
 if (!SETS.length) throw new Error(`no such set: ${only}`)
 const RUST_DEPS: Record<string, string> = {
+  merkle: 'sha2 = "=0.10.8"\nhex = "=0.4.3"',
+  merklelog: 'sha2 = "=0.10.8"\nhex = "=0.4.3"',
   otp: "",
   stream: 'aes-gcm = "=0.10.3"',
   aes: "",
@@ -77,6 +87,8 @@ const RUST_DEPS: Record<string, string> = {
   oaep: 'openssl = "=0.10.83"',
   safe: 'aes-gcm = "=0.10.3"',
   dh: "",
+  hybrid: 'aes-gcm = "=0.10.3"\nhkdf = "=0.12.4"\nsha2 = "=0.10.8"',
+  hpke: 'aes-gcm = "=0.10.3"\nhmac = "=0.12.1"\nsha2 = "=0.10.8"\nx25519-dalek = { version = "=2.0.1", features = ["static_secrets"] }\nrand_core = { version = "=0.6.4", features = ["getrandom"] }',
   x25519: 'x25519-dalek = "=2.0.1"\nrand_core = { version = "=0.6.4", features = ["getrandom"] }\nhkdf = "=0.12.4"\nsha2 = "=0.10.8"',
   salt: 'sha2 = "=0.10.8"\nhex = "=0.4.3"\ngetrandom = "=0.2.15"',
   saltstore: 'pbkdf2 = "=0.12.2"\nsha2 = "=0.10.8"\nhmac = "=0.12.1"\nhex = "=0.4.3"\ngetrandom = "=0.2.15"',
@@ -94,9 +106,13 @@ const RUST_DEPS: Record<string, string> = {
   hkdf: 'hmac = "=0.12.1"\nsha2 = "=0.10.8"',
   sessionkeys: 'hkdf = "=0.12.4"\nhmac = "=0.12.1"\nsha2 = "=0.10.8"',
   drbg: 'hmac = "=0.12.1"\nsha2 = "=0.10.8"',
+  keywrap: 'aes-gcm = "=0.10.3"',
+  keyring: 'aes-gcm = "=0.10.3"',
   token: 'getrandom = "=0.4.4"',
   vigenere: "",
   crack: "",
+  sha3: "",
+  shake: 'sha3 = "=0.10.8"',
 }
 
 const LANGS = {

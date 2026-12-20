@@ -1,0 +1,115 @@
+{
+  "title": "Build one level of the tree",
+  "entry": {
+    "ts": "nextLevel",
+    "python": "next_level"
+  },
+  "hints": [
+    "Walk the list two at a time. Each pair becomes one hash, so the list gets half as long, rounded up.",
+    "Use a loop that steps by 2: for (let i = 0; i < hashes.length; i += 2) in TypeScript, for i in range(0, len(hashes), 2) in Python. nodeHash is given.",
+    "If i + 1 is past the end, there is no partner: put hashes[i] in the new list as it is. Otherwise put nodeHash(hashes[i], hashes[i + 1])."
+  ],
+  "tests": [
+    {
+      "name": "8 hashes give 4",
+      "args": [
+        [
+          "2a158d8afd48e3f88cb4195dfdb2a9e4817d95fa57fd34440d93f9aae5c4f82b",
+          "798e6a07734241cb4ee9e30a512d3ac722a5fde3cbf9340755301d2715fd7810",
+          "f931962f0917c346d447293c07b687ae1609f7003f8a44a06a75c4145b1e1929",
+          "5c7117fb9edb0cec387257891105da6a6616722af247083e2d6eda671529cdc5",
+          "4a3cb744e0a2fb15b4b4c045b85e2825ee7012ae25b6c2111f341a33621fc5e7",
+          "24fdfa4acbc50521c47aff261443aa901cc9085490ae800a1265ee5f66a782e8",
+          "346753bdc87a0518f0d02011015212a03727864d4107ae630bbed629983ae614",
+          "15b3aeda8ed33671b3756ba723c8461d82854a16414d32b06589bb0218b1f48f"
+        ]
+      ],
+      "expected": [
+        "fb33dff7b9f27b94d57431d3c72e3268e5dda9c4de3d2b0d34ab34146d6e6806",
+        "949d44dcd632bd90fef86f33c218f61f59e9880fba34fa10bbd89cdc704d8360",
+        "a2cb01e3fc2bcbb9a6202b3acd2a4c183f5ba26fdb071fc6e5ea1c64676f3865",
+        "1145e3353a2f38f42821acbfd69b6851e688514eb538d27ab71d883193bfeac1"
+      ]
+    },
+    {
+      "name": "4 hashes give 2",
+      "args": [
+        [
+          "fb33dff7b9f27b94d57431d3c72e3268e5dda9c4de3d2b0d34ab34146d6e6806",
+          "949d44dcd632bd90fef86f33c218f61f59e9880fba34fa10bbd89cdc704d8360",
+          "a2cb01e3fc2bcbb9a6202b3acd2a4c183f5ba26fdb071fc6e5ea1c64676f3865",
+          "1145e3353a2f38f42821acbfd69b6851e688514eb538d27ab71d883193bfeac1"
+        ]
+      ],
+      "expected": [
+        "e872bf22aae12fbbdc419c9a6b42ee30943539d08c5de1297abc4f847d3c1644",
+        "f2214532b16cce23a329d639002408786276ce95a09d6b74067a5648b117ef99"
+      ]
+    },
+    {
+      "name": "5 hashes give 3: the last one goes up alone",
+      "args": [
+        [
+          "2a158d8afd48e3f88cb4195dfdb2a9e4817d95fa57fd34440d93f9aae5c4f82b",
+          "798e6a07734241cb4ee9e30a512d3ac722a5fde3cbf9340755301d2715fd7810",
+          "f931962f0917c346d447293c07b687ae1609f7003f8a44a06a75c4145b1e1929",
+          "5c7117fb9edb0cec387257891105da6a6616722af247083e2d6eda671529cdc5",
+          "4a3cb744e0a2fb15b4b4c045b85e2825ee7012ae25b6c2111f341a33621fc5e7"
+        ]
+      ],
+      "expected": [
+        "fb33dff7b9f27b94d57431d3c72e3268e5dda9c4de3d2b0d34ab34146d6e6806",
+        "949d44dcd632bd90fef86f33c218f61f59e9880fba34fa10bbd89cdc704d8360",
+        "4a3cb744e0a2fb15b4b4c045b85e2825ee7012ae25b6c2111f341a33621fc5e7"
+      ]
+    },
+    {
+      "name": "1 hash is left as it is",
+      "args": [
+        [
+          "2a158d8afd48e3f88cb4195dfdb2a9e4817d95fa57fd34440d93f9aae5c4f82b"
+        ]
+      ],
+      "expected": [
+        "2a158d8afd48e3f88cb4195dfdb2a9e4817d95fa57fd34440d93f9aae5c4f82b"
+      ]
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 2,
+      "output": [
+        "fb33dff7b9f27b94d57431d3c72e3268e5dda9c4de3d2b0d34ab34146d6e6806",
+        "949d44dcd632bd90fef86f33c218f61f59e9880fba34fa10bbd89cdc704d8360",
+        "d431ee03c1709e53cf5a5afb206e83de6ad6ca36710334b13c1e01efe1c080d5"
+      ],
+      "why": "The lone last hash was paired with a copy of itself. Bitcoin does this, and it lets two different lists have one root (CVE-2012-2459). Here the lone hash goes up unchanged."
+    },
+    {
+      "test": 2,
+      "output": [
+        "fb33dff7b9f27b94d57431d3c72e3268e5dda9c4de3d2b0d34ab34146d6e6806",
+        "949d44dcd632bd90fef86f33c218f61f59e9880fba34fa10bbd89cdc704d8360"
+      ],
+      "why": "The lone last hash was dropped, so the fifth file is no longer in the tree. It has to be carried up to the next level."
+    },
+    {
+      "test": 0,
+      "output": [
+        "fb33dff7b9f27b94d57431d3c72e3268e5dda9c4de3d2b0d34ab34146d6e6806",
+        "3c8560a4ea0ab061ac76b0fe24f053075dce5714fa5dae3f0833f49c7e0996a5",
+        "949d44dcd632bd90fef86f33c218f61f59e9880fba34fa10bbd89cdc704d8360",
+        "e3698778300f4dc0755324154ed6e7587c64fae1200916a07733de6a1f8acf47",
+        "a2cb01e3fc2bcbb9a6202b3acd2a4c183f5ba26fdb071fc6e5ea1c64676f3865",
+        "c75b0e2573c28287463f9f329a1e66364727d5118b7180302838368a0c520796",
+        "1145e3353a2f38f42821acbfd69b6851e688514eb538d27ab71d883193bfeac1"
+      ],
+      "why": "Every hash was paired with its right-hand neighbour, so 8 hashes gave 7. Pairs must not overlap: hashes 0 and 1, then 2 and 3, and so on."
+    },
+    {
+      "test": 3,
+      "output": [],
+      "why": "A single hash was dropped. With one hash there is no pair, so it is carried up unchanged, like the odd one out."
+    }
+  ]
+}

@@ -1,0 +1,74 @@
+{
+  "title": "Bob's side: open the capsule",
+  "entry": {
+    "ts": "decapsulate",
+    "python": "decapsulate"
+  },
+  "hints": [
+    "Bob raises enc to his private number on the clock. That gives the same shared number Alice made.",
+    "Before that, refuse a value that is not allowed: enc must be from 2 to P - 2. Return null (None in Python) for anything else.",
+    "Check first, then call modPow(enc, sk, P). A value of 1 or 22 would give the same shared number whatever Bob's secret is."
+  ],
+  "tests": [
+    {
+      "name": "enc 8: the real enc",
+      "args": [
+        8,
+        15
+      ],
+      "expected": 2
+    },
+    {
+      "name": "enc 10: another allowed value",
+      "args": [
+        10,
+        15
+      ],
+      "expected": 5
+    },
+    {
+      "name": "enc 31: 31 is 8 on the clock but too big",
+      "args": [
+        31,
+        15
+      ],
+      "expected": null
+    },
+    {
+      "name": "enc 1: 1",
+      "args": [
+        1,
+        15
+      ],
+      "expected": null
+    },
+    {
+      "name": "enc 22: 22, which is minus 1",
+      "args": [
+        22,
+        15
+      ],
+      "expected": null
+    },
+    {
+      "name": "enc 0: 0",
+      "args": [
+        0,
+        15
+      ],
+      "expected": null
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 3,
+      "output": 1,
+      "why": "You accepted 1. Whatever Bob's private number is, 1 to any power is 1, so an attacker who sends enc = 1 picks the shared number. Refuse 0, 1, 22 and anything off the clock."
+    },
+    {
+      "test": 2,
+      "output": 2,
+      "why": "31 is not a value Bob accepts, even though it equals 8 on the clock. Taking it gives the attacker a second spelling of the same enc, so check the range before the power."
+    }
+  ]
+}

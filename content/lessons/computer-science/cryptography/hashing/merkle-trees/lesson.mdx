@@ -1,1 +1,510 @@
-Being written.
+import { EditTree } from "@/components/lesson/merkle/edit-tree"
+import { BuildSteps, ProofLab } from "@/components/lesson/merkle/build"
+import { Compare, ProofSizes } from "@/components/lesson/merkle/cost"
+import { OddLeaves, TagDemo } from "@/components/lesson/merkle/odd"
+import { Consistency } from "@/components/lesson/merkle/consistency"
+import { VerifierLab } from "@/components/lesson/merkle/break-it"
+import { MerkleStepper } from "@/components/lesson/merkle/stepper"
+import { Predict } from "@/components/lesson/predict"
+import { CodeBlock } from "@/components/lesson/code-block"
+import { Callout } from "@/components/lesson/callout"
+import { Term } from "@/components/lesson/term"
+import { Check } from "@/components/lesson/check"
+import { Deeper } from "@/components/lesson/deeper"
+import { PullQuote } from "@/components/lesson/pull-quote"
+import { Level } from "@/components/lesson/level"
+import { Primer } from "@/components/lesson/primer"
+import { Exercise } from "@/components/lesson/exercise"
+import { ExplainBack } from "@/components/lesson/explain-back"
+import { Recap } from "@/components/lesson/recap"
+
+<Level id="idea">
+
+### One piece of a huge file
+
+You want a big file, and a stranger has it. To save time you ask the stranger for one piece of it, say piece number 400,000 out of a million. The piece arrives. How do you know it is the right one, and that the stranger did not change a single byte?
+
+You do have one thing you trust: a short fingerprint of the whole file that you got from somewhere reliable. The fingerprint is a <Term id="hash">hash</Term>. A hash is a recipe that turns any data into a fixed-size scramble. The same data always gives the same scramble, a tiny change gives a completely different one, and nobody can run the recipe backwards. This lesson uses SHA-256, which always gives 32 bytes. People write each byte as two characters of hex, so a SHA-256 hash looks like 64 letters and digits. Two short primers, if bytes and hex are new.
+
+<Primer id="bits-and-bytes" />
+
+<Primer id="hex" />
+
+Our file is split into a million pieces of 1,000 bytes each, so it is about 1 gigabyte. Here are three ways to arm yourself with a fingerprint. The table counts what you would have to download to check one piece.
+
+<Compare />
+
+The first way needs the whole file, which defeats the point. The second needs the list of a million hashes first, 32 million bytes, to check a piece of 1,000 bytes. The third, a tree, needs 20 hashes and the piece. It checks one piece with 1,640 bytes in all, about 600,000 times less than the whole file.
+
+<PullQuote>Hash the pieces, hash the hashes in pairs until one is left, and then a handful of hashes proves that one piece belongs to the whole.</PullQuote>
+
+### Eight small files
+
+A million pieces are hard to draw, so we use eight small files with one word in each: a.txt says `alpha`, b.txt says `bravo`, and so on up to h.txt, which says `hotel`. Here is how the tree is made.
+
+1. Hash each file by itself. That gives eight hashes. They are the **leaves** of the tree.
+2. Take the hashes two at a time, a.txt's with b.txt's, c.txt's with d.txt's, and so on. Join each pair into one string and hash it. Eight hashes become four.
+3. Do it again to the four, and they become two. Do it once more and one hash is left. That hash is the <Term id="root">root</Term>.
+
+Figure 1 draws it with the root on the left and the files on the right. The picture is the same tree you will meet again in the next level, with the real SHA-256 values. A real hash has 64 characters, which will not fit in a box, so every figure shows only the first 6 characters of each. They are enough to tell the hashes apart here. The listings and the exercises use all 64.
+
+One detail you will see again: before hashing, a file gets the byte `00` put in front of it, and a pair gets the byte `01`. They are called <Term id="tag">tag bytes</Term>, and level 2 shows what they protect against.
+
+### What the tree gives you
+
+Now change one file and watch. Which hashes depend on it? First make a guess.
+
+<Predict
+  answer="4"
+  hint="The file's own hash changes. Then think about every hash that was made using it, one level at a time."
+  why={<>Four of the 15 hashes change: the file&apos;s own hash, the pair hash above it, the one above that, and the root. Every other hash was made from files you did not touch, so it stays the same. The 15 are 8 leaves, 4 pairs, 2 pairs of pairs and the root.</>}
+  choices={[
+    { value: "1", label: "Only the file's own hash" },
+    { value: "4", label: "Four of the 15 hashes" },
+    { value: "8", label: "Eight of the 15 hashes" },
+    { value: "15", label: "All 15 hashes" },
+  ]}
+>
+  The tree of eight files has 15 hashes: 8 for the files and 7 above them. You change one letter in c.txt. How many of the 15 hashes change?
+</Predict>
+
+Try it. Pick a file, change what it says, and see which boxes change.
+
+<EditTree />
+
+The root changes whenever any file changes, and that is the whole point of it. Notice what stays the same. The hashes of every other branch do not move, so a change leaves a trail that runs straight up to the root. In a tree of a million pieces the trail is 21 hashes long, one per level plus the file itself.
+
+### The proof
+
+Back to the stranger and piece number 400,000. The stranger sends the piece and also a handful of hashes: for each level of the tree, the one hash next to yours that you do not have. These are its <Term id="sibling">siblings</Term>. You hash your piece, pair the result with the first sibling, hash that, pair with the next sibling, and keep going. If the last hash you get is the root you trusted, the piece belongs to the tree. Those few hashes are the <Term id="proof">inclusion proof</Term>.
+
+Why can the stranger not cheat? To send a different piece that still ends at the root, they would have to find a different input with the same hash as one of the real ones. Nobody knows how to do that for SHA-256.
+
+### Where the root comes from
+
+There is one thing the tree does not do, and it matters more than everything else here. **It does not make the root trustworthy.** If the root arrives in the same message as the piece, the stranger can send a made-up piece and a root built around it, and the check passes. The proof ties a file to a root. It does not tell you the root is the one you wanted.
+
+So the root has to reach you by a route the sender does not control. A web page you reached over a secure connection, a signed announcement, a value built into the software you installed, or a number you copied yourself from a person you trust. Every real system in level 4 does this, and each says so in its own words. The Linux disk checker dm-verity, for example, says the root hash "should be trusted as there is no other authenticity beyond this point".
+
+<Check
+  question="A stranger sends you a file, a proof, and a root. The proof climbs from the file to exactly that root. What have you learned?"
+  options={[
+    "The file is genuine",
+    "The file is in a tree with that root. Whether the root is the one you wanted is still unknown",
+    "The stranger is honest",
+    "The root is correct, because proofs cannot be faked",
+  ]}
+  whys={[
+    "Anyone can build a tree around any file, then send that tree's root. The check passes and the file is whatever they chose.",
+    null,
+    "Nothing about the stranger follows. A dishonest one builds a matching root as easily as an honest one.",
+    "A proof ties a file to a root. It says nothing about which root you should have wanted.",
+  ]}
+  hints={["Could the stranger build a tree around a file of their own?", "Where did the root come from, and who controls that route?"]}
+  answer={1}
+>
+  The proof only links the file to the root. The root has to come from a route the sender does not control, such as a trusted web page or a signed announcement.
+</Check>
+
+<Check
+  question="You change one file in a tree of a million pieces. About how many hashes change?"
+  options={["1", "21", "About a million", "All of them"]}
+  whys={[
+    "The parent of that hash was made from it, so it changes too, and so on up.",
+    null,
+    "Only the hashes on the path from that file to the root depend on it.",
+    "Most branches do not contain the changed file, so most hashes stay the same.",
+  ]}
+  hints={["Count the levels from the file up to the root.", "A million halves to one in 20 steps."]}
+  answer={1}
+>
+  The file's own hash plus one hash on each of the 20 levels above it, up to the root.
+</Check>
+
+<ExplainBack
+  prompt="In your own words: how is a Merkle tree built, what does a proof contain, and where must the root come from?"
+  points={[
+    "Hash each file, hash the hashes in pairs, repeat until one hash, the root, is left.",
+    "A proof is the sibling hash at every level, so you can climb from your file to the root. For a million pieces that is 20 hashes.",
+    "A change to a file changes only the hashes on its path to the root.",
+    "The proof ties a file to a root. The root must come from somewhere the sender does not control.",
+  ]}
+>
+  Hash every piece, then hash those hashes two at a time, and repeat until a single hash, the root, is left. To prove one piece belongs, you send the piece and the sibling hash from each level of the tree, which is 20 hashes for a million pieces. The receiver hashes the piece, pairs the result with each sibling in turn, and checks that the last hash is the root. Changing one piece changes only the hashes on its way up. The proof is only worth something if the root reached the receiver by a route the sender does not control.
+</ExplainBack>
+
+</Level>
+
+<Level id="how">
+
+Level 1 in short: hash each piece, hash the hashes in pairs until one is left, the root. One piece is proved with its sibling hashes, and the root must come from a place you trust. SHA-256 gives 32 bytes, written as 64 hex characters, and the figures show the first 6.
+
+### Building the tree
+
+Press Next to build the tree of eight files one row at a time. The values are real.
+
+<BuildSteps />
+
+The pair hash is made from the left hash and then the right hash, as bytes. Written in hex that is 64 characters each, but the hash takes the 32 bytes they stand for, not the characters.
+
+### The proof, step by step
+
+Pick a file. The boxes with a thick outline are its proof: the siblings at each level. Press Next to climb. The boxes with a dashed outline are the hashes you work out yourself, and the root is the last of them.
+
+<ProofLab />
+
+A proof is a list. Each entry holds a hash and a side, left or right, because the pair hash depends on the order. For c.txt the proof has three entries, from the bottom up:
+
+```
+right  5c7117…   d.txt
+left   fb33df…   a.txt + b.txt
+right  f22145…   e.txt to h.txt
+```
+
+Try editing the text of a file in the figure. Any change at all, even one letter, makes the last hash different from the root, and the check says no.
+
+<Check
+  question="In a proof, why does each hash come with the word left or right?"
+  options={[
+    "It does not need to",
+    "Because the pair hash is made from the left hash then the right hash, and swapping them gives a different result",
+    "To tell the verifier how long the file is",
+    "To make the proof harder to read",
+  ]}
+  whys={[
+    "Without the side, the verifier would have to try both and the proof would no longer say where the file sits.",
+    null,
+    "The side says nothing about length.",
+    "Readability has nothing to do with it.",
+  ]}
+  hints={["Is hash(a, b) the same as hash(b, a)?"]}
+  answer={1}
+>
+  Pairing is not symmetric. The verifier has to put each sibling on the side where it sits in the tree.
+</Check>
+
+### How big is a proof?
+
+Each step up the tree halves the number of hashes. A proof needs one sibling per step, so it needs as many hashes as it takes to halve the number of pieces down to one, counting a remainder as a whole step.
+
+<ProofSizes />
+
+Every time the number of pieces doubles, the proof gets one hash longer. A billion pieces need 30 hashes, which is 960 bytes. A list of all hashes of a billion pieces weighs 32 gigabytes.
+
+<Predict
+  answer="30"
+  hint="Halve a billion again and again. 2 multiplied by itself 20 times is just over a million."
+  why={<>2 multiplied by itself 29 times is 536,870,912, which is less than a billion. 30 times is 1,073,741,824, which is more. So a billion pieces can be halved 30 times before one hash is left, and the proof has 30 hashes. That is 960 bytes.</>}
+  choices={[
+    { value: "20", label: "20" },
+    { value: "30", label: "30" },
+    { value: "1000", label: "1,000" },
+  ]}
+>
+  A million pieces need 20 hashes in a proof. How many does a billion need?
+</Predict>
+
+<Deeper title="Why exactly one more hash per doubling?">
+
+A tree with twice as many leaves is two copies of the old tree under one new root. Every file sits one level deeper, so its path has one more step and one more sibling, which is the root of the other copy. That is all. For counts that are not a power of two, the proof is at most as long as for the next power of two above it, and some files have a shorter one. In a tree of 1,000 files, the longest proof has 10 hashes, and the last file needs only 8.
+
+</Deeper>
+
+### An odd number of files
+
+Eight files make a neat tree. With 5, 7 or 1,000 files, some hash has no partner. There are two common answers, and they are not equivalent.
+
+- **RFC 9162 splits the list at the largest power of two below its length.** Five files split into 4 and 1. The lone file goes straight up to the root. RFC 9162 is the second version of Certificate Transparency (RFC 6962 was the first), and both define the same tree hash.
+- **Bitcoin pairs a lone hash with a copy of itself**, at every level.
+
+Use the figure to compare them on the lists [a, b, c] and [a, b, c, c].
+
+<OddLeaves />
+
+Under Bitcoin's rule, the two lists have the same root. That is the flaw behind CVE-2012-2459. Bitcoin Core's own source explains it: a block could be sent with its last transactions repeated, which kept the same Merkle root and the same block hash, and a node that marked that altered block as permanently invalid would then also refuse the real block with that hash. Bitcoin Core now refuses a list where two equal hashes get paired. Under the RFC 9162 rule the two lists have different roots, and the problem cannot occur.
+
+### Why a file needs a tag
+
+The last piece of the puzzle: the 00 and 01 tag bytes. First see what happens without them. A pair hash is made from two 32-byte hashes written one after the other, which is 64 bytes. Now imagine a file whose content is exactly those 64 bytes. If files and pairs are hashed in the same way, that file has the same hash as the pair above it. A verifier that sees only hashes cannot tell them apart.
+
+The values below are for a tree built without tags, so they differ from the earlier figures. Tick the box to put the tags in.
+
+<TagDemo />
+
+With the tags on, a file is hashed with 00 in front and a pair with 01 in front, so the input for a file is never the same as the input for a pair, and nobody knows how to find two different inputs with one hash. RFC 9162 notes this separation is required for second preimage resistance, which means: given a hash, you cannot find a different input that has the same hash.
+
+The tags are one of three checks a careful verifier makes. Level 4 tries each one on its own against four attacks, and shows exactly which attack each one stops.
+
+<Check
+  question="Without tag bytes, a 64-byte file is made of two child hashes written one after the other. What can it be mistaken for?"
+  options={["Nothing", "The inner hash above those two children", "The root of a different tree", "A proof"]}
+  whys={[
+    "Without tags, a file and a pair are hashed the same way, so the bytes of two child hashes hash to the pair hash.",
+    null,
+    "It matches an inner node of this tree, which can still be near the root, but it is the node and not another root.",
+    "A proof is a list of hashes, not a hashed file.",
+  ]}
+  hints={["What is a pair hash made of, in bytes?"]}
+  answer={1}
+>
+  A pair hash is made from the 64 bytes of two hashes. A file with those 64 bytes has the same hash unless a tag tells them apart.
+</Check>
+
+<ExplainBack
+  prompt="Explain how a proof for one file of eight is checked, and why two lists can share a root in Bitcoin but not in RFC 9162."
+  points={[
+    "The verifier hashes the file, then pairs the result with each sibling on its side, bottom to top, and compares the last hash with the root.",
+    "Hashes pair left then right, so each sibling comes with its side.",
+    "Bitcoin pairs a lone hash with a copy of itself, so [a, b, c] and [a, b, c, c] are the same tree.",
+    "RFC 9162 splits at a power of two and lets the lone hash go up alone, so the shapes differ.",
+  ]}
+>
+  The verifier hashes the file with a 00 tag, then climbs: it pairs the running hash with the first sibling on the side the proof names, hashes with a 01 tag, and repeats up to the top. If the last hash equals the trusted root, the file is in the tree. Bitcoin pairs a last lone hash with itself at each level, so the list [a, b, c] gives the same tree as [a, b, c, c] and the same root. RFC 9162 splits at the largest power of two below the count and lets a lone leaf go up alone, so the two lists have different roots.
+</ExplainBack>
+
+</Level>
+
+<Level id="build">
+
+Recap if you came straight here. A leaf is the hash of a file, a pair is the hash of two hashes, and the root is what is left after pairing up level by level. A proof is the sibling hash at each level with its side. The tags: 00 in front of a file, 01 in front of a pair.
+
+Six small exercises, in order. Each is a function you need. They run in this page in TypeScript or Python and are checked against the real hashes of the eight files. SHA-256 and the hex helpers are given to you in each. Hashes travel as hex text.
+
+### Step by step
+
+First one leaf: SHA-256 of the byte 00, then the file's bytes.
+
+<Exercise data={props.exercises["leaf-hash"]}>Return the leaf hash of a file as hex. For alpha it starts 2a158d.</Exercise>
+
+Now a pair: the byte 01, the left hash as 32 bytes, then the right hash as 32 bytes.
+
+<Exercise data={props.exercises["node-hash"]}>Return the hash of a pair of hashes. For a.txt and b.txt it starts fb33df.</Exercise>
+
+One level of the tree. A lone hash at the end has no partner and goes up unchanged.
+
+<Exercise data={props.exercises["next-level"]}>Take a list of hashes and return the list one level up.</Exercise>
+
+The root is what you get by going up until one hash is left.
+
+<Exercise data={props.exercises["merkle-root"]}>Return the root of a list of files. For the eight files it starts 587ca8.</Exercise>
+
+The proof walks up from one file and collects its sibling, with its side, at each level.
+
+<Exercise data={props.exercises["proof-path"]}>Return the proof for the file at an index: a list of a hash and the word left or right, bottom first.</Exercise>
+
+Last, the check. Climb with the proof and compare with the root.
+
+<Exercise data={props.exercises["verify-file"]}>Return true if the file, climbed up the proof, reaches the root.</Exercise>
+
+### See it run
+
+Here is the whole thing as one small program, with a stepper. Pick a language and press play or use the arrow keys. The file and the text typed when checking are fields you can change.
+
+<div className="l-wide">
+  <MerkleStepper listings={props.code.merkle} />
+</div>
+
+The program hashes the eight files, finds the root, builds the proof for c.txt and checks it three ways. It was compiled or run in all five languages, and each prints the same lines. The leaf of c.txt begins `f93196`, the root begins `587ca8`, and the proof is 3 hashes, 96 bytes. The edited file `charlie!` is rejected.
+
+### The full listing
+
+<div className="l-wide">
+  <CodeBlock listings={props.code.merkle} checkedLabel="Run here: the root of 8 files, the proof for c.txt and its check, plus an edit and swapped sides" />
+</div>
+
+The tree rules are the ones in RFC 9162 section 2.1, and they agree with the first RFC 6962 definition. The library code behind this lesson is checked against the Certificate Transparency project's own test data, opened at github.com/google/certificate-transparency in `cpp/merkletree/merkle_tree_test.cc`: the eight inputs, the root after each of the first 1 to 8 leaves, and its proof paths and consistency proofs. All match.
+
+<Callout kind="pitfall" title="Hash the bytes, not the hex text">
+  A pair hash takes the 32 bytes of each child hash. If you join the two 64-character hex strings and hash that text, you get a different hash, and no real tree will agree with yours. Turn each hex hash back into bytes first.
+</Callout>
+
+<Callout kind="pitfall" title="Forgetting a tag">
+  Leave out the 00 tag and every hash in the tree differs from the standard one, and a file can pass as a pair. The next level shows the attack. Put the tags in one function each, and call them from everywhere.
+</Callout>
+
+<Callout kind="pitfall" title="Copying the last hash">
+  The easy way to handle an odd count is to pair the last hash with itself. That is Bitcoin's rule, and it gives two lists the same root. Let a lone hash go up unchanged, or split at a power of two.
+</Callout>
+
+<Callout kind="security" title="The listing is for learning">
+  It checks a proof against a root you give it. Using it safely also needs the root, and the size of the tree, from a place you trust, and a check that the proof has exactly the length that size demands. Level 4 builds that check. In real code, use a maintained library.
+</Callout>
+
+<Check
+  question="Your tree's root never matches the one in a standard test. Every leaf hash looks right. What do you check next?"
+  options={[
+    "Whether the pair hash has the 01 tag, and whether it hashes bytes and not hex text",
+    "The length of the file",
+    "Whether SHA-256 is installed",
+    "Whether the leaves are in alphabetical order",
+  ]}
+  whys={[
+    null,
+    "The leaves are already right, and pair hashing does not look at file length.",
+    "The leaf hashes came out right, so SHA-256 works.",
+    "Order matters, but the test fixes the order. The leaves already match.",
+  ]}
+  hints={["Which hash functions have you written so far, and which one have you not tested?"]}
+  answer={0}
+>
+  The leaf hash is right, so the fault is in the pair hash: a missing 01, hex text instead of bytes, or the two children swapped.
+</Check>
+
+</Level>
+
+<Level id="expert">
+
+This level stands alone. A <Term id="merkle">Merkle tree</Term> hashes each file, then hashes the hashes in pairs until one hash, the <Term id="root">root</Term>, is left. A proof is the sibling hash at each level with its side. A verifier hashes the file, climbs with the proof and compares with a trusted root. A leaf is hashed with a 00 tag and a pair with a 01 tag, and RFC 9162 splits an odd count at the largest power of two below it.
+
+### Where Merkle trees are used
+
+**Git.** A commit points to a tree object, a tree lists files and folders by name and by hash, and a file is stored under the hash of its content. Each object is named by the hash of its content, which includes the names of the objects below it. That is a <Term id="dag">Merkle DAG</Term>: a graph and not a binary tree, because one object can be pointed at from many places. A new repository still uses SHA-1 by default, in a hardened form that detects the known collision attack since Git 2.13. SHA-256 repositories exist (`git init --object-format=sha256`), and the Git project's list of upcoming breaking changes says the default will change to SHA-256 in a future breaking release, Git 3.0. It has not been released.
+
+**Certificate Transparency.** When a website gets a <Term id="signature">signed</Term> certificate, a certificate authority vouches that a public key belongs to that site. <Term id="ct">Certificate Transparency</Term> adds public logs that record every certificate issued, as a Merkle tree, so a certificate nobody expected can be spotted. A browser or auditor asks a log for an inclusion proof, and for a consistency proof between two heads. See the lessons on [digital signatures](/learn/computer-science/cryptography/signatures/digital-signatures) and [certificates](/learn/computer-science/cryptography/signatures/certificates). RFC 9162 (CT version 2.0) obsoletes RFC 6962, but it is an Experimental RFC. In practice logs speak the RFC 6962 API, and the newer static CT API serves the same tree as a set of fixed files called tiles, to be read alongside the RFC 6962 submission endpoints. Chrome's log policy asks new logs to conform to static-ct-api v1.1.0. Logs that apply before 1 January 2027 may still choose RFC 6962. The tree hash itself is the one you built.
+
+**Bitcoin light clients.** Each block header holds the Merkle root of its transactions. A wallet that keeps only headers asks a full node for a transaction and its Merkle branch, which is the proof, and the original Bitcoin paper calls this simplified payment verification. A weakness, CVE-2017-12842, comes from the same missing separation you saw in level 2: a transaction of 64 bytes can be made to look like an inner node. [Bitcoin Optech's newsletter 319](https://bitcoinops.org/en/newsletters/2024/09/06/) describes the fix that needs no change to the rules: the client also checks the depth of the coinbase transaction, which fixes the height of the tree.
+
+**BitTorrent version 2.** Each file gets a SHA-256 Merkle tree over 16 KiB blocks, so a client can check any block it downloaded against the file's root as it arrives ([BEP 52](https://www.bittorrent.org/beps/bep_0052.html)).
+
+**dm-verity.** The Linux kernel checks every disk block against a hash tree as it is read, and refuses a block that was altered. One root hash, passed in from a trusted place, protects the whole disk.
+
+**ZFS and Btrfs.** ZFS keeps each block's checksum in the pointer that leads to the block, so the checksums chain up to one pointer in the uberblock, which makes the pool a hash tree. Its default checksum is Fletcher-4, a fast one that is not cryptographic, and SHA-256 can be chosen. Btrfs keeps the checksum of a metadata block in the block's own header and the checksum of data in a separate checksum tree, so a block does not vouch for the blocks below it. Both detect corruption. Only ZFS has the shape of a Merkle tree.
+
+**One signature for many messages.** Sign the root once, and send each message with its proof. The receiver checks the proof and the one signature. [Hash-based signatures](/learn/computer-science/cryptography/post-quantum/hash-signatures) are built from this idea.
+
+### A log that only grows
+
+A log is a list that only gets longer. Every time you visit, you want to be sure it did not change what it showed before. You save its head, the root and the number of entries. A <Term id="sth">signed tree head</Term> adds the log's signature to them. Later the log shows a longer head, and a <Term id="consistency">consistency proof</Term>: a few hashes from which you rebuild both your old root and the new one. If both come out right, the first entries are the same.
+
+Choose how many entries the log had when you saved its head. The proof is the set of boxes with a thick outline. Then make the log cheat by changing a.txt.
+
+<Consistency />
+
+Why does it work? The old tree is made of complete subtrees, and the new tree is built from the same ones. The proof gives you exactly the hashes you need to rebuild the old root from them, and the new root from them together with the new hashes. You cannot pick hashes that rebuild both unless the old entries are untouched. Between 5 and 8 entries the proof has 4 hashes, and between 8 and 11 it has 1.
+
+### What a proof does not give
+
+- **Secrecy.** A proof contains the hashes of other entries. If an entry is guessable, such as `yes` or `no`, or a common word, an observer hashes the guesses and compares. The proof for c.txt carries the hash of d.txt, `5c7117…`, and hashing the guess `delta` with the 00 tag gives exactly that. Hash each entry together with a random <Term id="salt">salt</Term> kept with the entry, and the guess no longer works.
+- **Freshness.** An old root with old proofs still checks out. The proof shows the file was in the tree when that root was made, not that the root is current.
+- **Absence.** A proof shows a file is there. Showing it is not there needs a sorted tree, where the two entries on either side of the gap are shown to be neighbours, or a sparse tree, where every possible key has a fixed place.
+
+### What a verifier must check
+
+A careful verifier does more than compare hashes.
+
+1. **The index must be from 0 to the size minus 1.** The position is checked before any hashing. Forget the lower end and a position of −1 can be accepted for the last file.
+2. **The proof must be exactly as long as that position in a tree of that size requires.** Work out left and right from the position and the size, and do not trust sides the sender wrote.
+3. **The root and the size come from a place you trust.** The size is what stops a short proof. A root alone does not say how many leaves there are: the proof for the first leaf of a 3-leaf tree also verifies as the first leaf of a 4-leaf tree. A signed tree head carries the size beside the root for this reason.
+4. **Tag bytes on files and pairs**, and a refusal of duplicate pairs if the tree is the Bitcoin kind.
+
+### Try to break it
+
+Below is a verifier for our tree of eight files, with three checks you can switch off. Pick an attack, and see whether it is accepted.
+
+<VerifierLab />
+
+Try them in turn.
+
+- **A file made of two hashes.** Tags stop it, because the file is hashed with 00 and cannot equal a pair hash. The exact length stops it too, because a proof of one hash is too short for a tree of eight.
+- **An inner hash passed off as a leaf.** Here the sender gives a hash and not a file, so there is nothing to put a tag on. Only the exact length stops it. Bitcoin's CVE-2017-12842 is the same mix-up the other way round: a real 64-byte transaction is passed off as an inner node, so the fake proof is longer than the tree is tall. Checking the depth stops that too.
+- **A changed file with its own root.** Neither tags nor length help. Only taking the root from a trusted place does.
+- **The real file at the wrong place.** Only the check that works out the sides from the position stops it. A verifier that trusts the sides the sender wrote proves the file is in the tree and says nothing about where.
+
+No check is enough alone. With a trusted size, the exact length and the trusted root together stop all four, and the tags are a second lock on the first one. Keep the tags anyway: they still work when a verifier does not know the size, or has a mistake in its length check.
+
+### The log in code
+
+The last listing is an append-only log of eleven entries. It builds three heads, checks inclusion proofs and two consistency proofs by the RFC 9162 algorithms, and then tries eight attacks and one look-alike pair of lists. It prints each attack as accepted or refused, and all eight are refused.
+
+<div className="l-wide">
+  <CodeBlock listings={props.code.merklelog} checkedLabel="Run here: 11 entries, three heads, inclusion and consistency proofs, and eight attacks refused" />
+</div>
+
+The last line shows `[a,b,c] and [a,b,c,c]` giving different roots under RFC 9162. Read the verifiers: each checks against its own saved head and never uses the root that comes with a proof.
+
+### Interview questions
+
+Questions people get asked. Try them out loud first, then open the answer.
+
+<Deeper title="What is a Merkle tree, and why use it over one hash of the whole data?">
+
+It is a tree where each leaf is the hash of a piece of data and each parent is the hash of its two children. The root is a fingerprint of everything. One hash of the whole data can only be checked with all of it. A tree lets someone check one piece with about log2 of the number of pieces hashes: 20 for a million.
+
+</Deeper>
+
+<Deeper title="How long is an inclusion proof, and what does it contain?">
+
+One sibling hash for each level between the leaf and the root, with a side for each. That is at most the number of times you can halve the leaf count down to one: 3 for 8, 10 for 1,000, 20 for a million and 30 for a billion. It is checked by hashing the file and climbing, comparing with a trusted root.
+
+</Deeper>
+
+<Deeper title="Is the proof enough to trust a file?">
+
+No. It ties the file to a root. The root must arrive by a route the sender does not control, otherwise they can send a root built around their own file. Often the root is signed, or sits in software you installed.
+
+</Deeper>
+
+<Deeper title="How do you handle an odd number of leaves, and what did Bitcoin get wrong?">
+
+RFC 9162 splits at the largest power of two below the count, so a lone leaf goes up on its own. Bitcoin pairs a lone hash with a copy of itself, so [a, b, c] and [a, b, c, c] share a root. That was CVE-2012-2459: a block with repeated transactions had the same root and block hash as the real one. Bitcoin Core now refuses lists with duplicate pairs.
+
+</Deeper>
+
+<Deeper title="Why hash leaves and inner nodes differently?">
+
+If a pair hash and a file hash are made the same way, a 64-byte file that is two child hashes has the same hash as the node above them, so it can pose as part of the tree. RFC 9162 puts 00 in front of a file and 01 in front of a pair. A verifier that is handed a hash and not a file cannot use tags, so it must also demand the exact proof length for the known tree size.
+
+</Deeper>
+
+<Deeper title="What is a consistency proof?">
+
+A set of hashes that lets you rebuild an older root and a newer root. If both match what you saved and what the log shows, the log only added entries. It is how Certificate Transparency catches a log that quietly rewrites history.
+
+</Deeper>
+
+<Deeper title="Can a Merkle proof show that something is not in the tree?">
+
+Not in an ordinary tree. A sorted Merkle tree can: show the two neighbouring entries around where the item would be, and that they sit next to each other. A sparse Merkle tree gives every possible key its own place, so an empty place is the proof.
+
+</Deeper>
+
+<Deeper title="A proof reveals hashes of other entries. Is that a problem?">
+
+It can be. If the other entry is guessable, someone hashes guesses and compares. Add a random salt to each entry and keep it with the entry. A proof also says nothing about freshness, so combine it with a signed, dated head.
+
+</Deeper>
+
+<Recap title="Merkle trees on one page">
+
+#### The idea
+
+- Hash the files, hash the hashes in pairs, repeat until one hash, the root, is left.
+- A proof is one sibling hash per level, with its side. For a million pieces, 20 hashes, 640 bytes. For a billion, 30 hashes.
+- A change to a file changes only the hashes on its path to the root: 4 of 15 for eight files.
+
+#### The rules
+
+- Leaf: SHA-256 of 00 and the file. Pair: SHA-256 of 01, the left hash and the right hash, as bytes.
+- Odd counts: RFC 9162 splits at the largest power of two below the count. Bitcoin pairs the last hash with itself and lets [a, b, c] and [a, b, c, c] share a root.
+- The root must come from a place the sender does not control.
+
+#### The verifier
+
+- Check the index against the size, and the proof length against what that position needs.
+- Use tag bytes, the size and root from a trusted head, and never the root that came with the proof.
+- No check is enough alone. Tags are a second lock for the day the size is unknown.
+
+#### In real systems
+
+- Git (a Merkle DAG), Certificate Transparency (inclusion and consistency proofs), Bitcoin light clients, BitTorrent v2, dm-verity, ZFS.
+- A proof gives no secrecy, no freshness and no proof of absence.
+
+</Recap>
+
+</Level>
+
+## What's next
+
+A Merkle proof shows that a file belongs to a tree, but only if the root came from a place you trust. The next lesson, [HMAC](/learn/computer-science/cryptography/message-auth/hmac), is about the other half: how a hash combined with a secret key lets two people who share that key tell that a message was not changed on the way and came from the other.
+
+One challenge before you go. Take the eleven entries of the log, add a twelfth, and before you run the code write down the length of the consistency proof from 8 entries to 12. Then run it.

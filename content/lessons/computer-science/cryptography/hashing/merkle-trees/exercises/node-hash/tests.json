@@ -1,0 +1,60 @@
+{
+  "title": "Hash a pair of hashes",
+  "entry": {
+    "ts": "nodeHash",
+    "python": "node_hash"
+  },
+  "hints": [
+    "A pair is the hash of two hashes with the byte 01 in front. The hashes arrive as hex text. The prelude gives you fromHex(text) to get their bytes back.",
+    "Make one list: 1, then the 32 bytes of the left hash, then the 32 bytes of the right hash. In TypeScript [1, ...fromHex(left), ...fromHex(right)], in Python [1] + from_hex(left) + from_hex(right).",
+    "Hash that list and write the result as hex, like the last exercise."
+  ],
+  "tests": [
+    {
+      "name": "a and b, in that order",
+      "args": [
+        "2a158d8afd48e3f88cb4195dfdb2a9e4817d95fa57fd34440d93f9aae5c4f82b",
+        "798e6a07734241cb4ee9e30a512d3ac722a5fde3cbf9340755301d2715fd7810"
+      ],
+      "expected": "fb33dff7b9f27b94d57431d3c72e3268e5dda9c4de3d2b0d34ab34146d6e6806"
+    },
+    {
+      "name": "b and a: the order matters",
+      "args": [
+        "798e6a07734241cb4ee9e30a512d3ac722a5fde3cbf9340755301d2715fd7810",
+        "2a158d8afd48e3f88cb4195dfdb2a9e4817d95fa57fd34440d93f9aae5c4f82b"
+      ],
+      "expected": "504b881c5eafcc1ac1ec0cdabc4f62d70f3fdbd67a9c065d183a256f5c701985"
+    },
+    {
+      "name": "c and d",
+      "args": [
+        "f931962f0917c346d447293c07b687ae1609f7003f8a44a06a75c4145b1e1929",
+        "5c7117fb9edb0cec387257891105da6a6616722af247083e2d6eda671529cdc5"
+      ],
+      "expected": "949d44dcd632bd90fef86f33c218f61f59e9880fba34fa10bbd89cdc704d8360"
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 0,
+      "output": "c218cbf3576eb55c9001f49d67824b3965b30ca1f28af4fd27dd0c81ffb1c35f",
+      "why": "The 01 tag is missing. A pair hash starts with one byte, 01, which is what keeps it apart from a leaf hash."
+    },
+    {
+      "test": 0,
+      "output": "504b881c5eafcc1ac1ec0cdabc4f62d70f3fdbd67a9c065d183a256f5c701985",
+      "why": "The two hashes went in the wrong order, right then left. Order matters: swapping them gives a different hash, which is why a proof has to say which side each sibling is on."
+    },
+    {
+      "test": 0,
+      "output": "9f3210d8f150e5628a91e35e0422ca3ea76f668056591d822d27f9a03b637eeb",
+      "why": "The hashes were hashed as text, 128 characters, and not as the 64 bytes they stand for. Turn each hex hash into its 32 bytes first."
+    },
+    {
+      "test": 0,
+      "output": "73cacc88301d7eae7fa5164e54f98274966ee621b6f0129461b7048b1184f538",
+      "why": "The tag is 00, which is the tag for a file. A pair takes 01."
+    }
+  ]
+}

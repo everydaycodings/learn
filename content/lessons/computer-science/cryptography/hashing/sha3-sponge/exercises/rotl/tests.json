@@ -1,0 +1,63 @@
+{
+ "title": "Rotate a 64-bit lane",
+ "entry": {
+  "ts": "rotl",
+  "python": "rotl"
+ },
+ "hints": [
+  "A rotation is two shifts joined: shift left by n, shift right by 64 minus n, and combine them with OR.",
+  "The left shift pushes bits past the 64th place. The right shift catches exactly those bits and puts them at the bottom. Then keep 64 bits with & MASK.",
+  "r = ((v << n) | (v >> (64 - n))) & MASK. In TypeScript the amounts must be BigInt: BigInt(n) and BigInt(64 - n)."
+ ],
+ "tests": [
+  {
+   "name": "one place to the left",
+   "args": [
+    "0000000000000001",
+    1
+   ],
+   "expected": "0000000000000002"
+  },
+  {
+   "name": "the top bit wraps round to the bottom",
+   "args": [
+    "8000000000000000",
+    1
+   ],
+   "expected": "0000000000000001"
+  },
+  {
+   "name": "eight places",
+   "args": [
+    "0123456789abcdef",
+    8
+   ],
+   "expected": "23456789abcdef01"
+  },
+  {
+   "name": "zero places changes nothing",
+   "args": [
+    "00000000000000ff",
+    0
+   ],
+   "expected": "00000000000000ff"
+  }
+ ],
+ "mistakes": [
+  {
+   "test": 1,
+   "output": "0000000000000000",
+   "why": "A plain shift loses the bit that falls off the left. A rotation brings it back on the right, so the top bit must reappear as the lowest bit."
+  },
+  {
+   "test": 1,
+   "output": "10000000000000001",
+   "why": "The shifted number grew past 64 bits and the extra bit was never cut off. Finish with & MASK so the lane stays 64 bits."
+  },
+  {
+   "test": 0,
+   "output": "8000000000000000",
+   "why": "That turns the lane to the right. SHA-3 turns lanes to the left, so a lone bit at the bottom moves up to 2, not down to the top."
+  }
+ ]
+}
