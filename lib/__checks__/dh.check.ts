@@ -46,7 +46,8 @@ assert.ok(rows[4].steps > 200 * rows[0].steps)
 
 // X25519, RFC 7748 section 6.1
 const b64 = (h: string) => Buffer.from(h, "hex").toString("base64url")
-const priv = (d: string) => createPrivateKey({ key: { kty: "OKP", crv: "X25519", d: b64(d), x: b64("00".repeat(32)) }, format: "jwk" })
+// x must be the public key that belongs to d: newer Node versions check it
+const priv = (d: string, x: string) => createPrivateKey({ key: { kty: "OKP", crv: "X25519", d: b64(d), x: b64(x) }, format: "jwk" })
 const pub = (x: string) => createPublicKey({ key: { kty: "OKP", crv: "X25519", x: b64(x) }, format: "jwk" })
 const hex = (x: Buffer) => x.toString("hex")
 const aPriv = "77076d0a7318a57d3c16c17251b26645df4c2f87ebc0992ab177fba51db92c2a"
@@ -54,8 +55,8 @@ const bPriv = "5dab087e624a8a4b79e17f8b83800ee66f3bb1292618b6fd1c2f8b27ff88e0eb"
 const aPub = "8520f0098930a754748b7ddcb43ef75a0dbf3a0d26381af4eba4a98eaa9b4e6a"
 const bPub = "de9edb7d7b7dc1b4d35b61c2ece435373f8343c85b78674dadfc7e146f882b4f"
 const K = "4a5d9d5ba4ce2de1728e3bf480350f25e07e21c947d19e3376f09b3c1e161742"
-assert.equal(hex(diffieHellman({ privateKey: priv(aPriv), publicKey: pub(bPub) })), K)
-assert.equal(hex(diffieHellman({ privateKey: priv(bPriv), publicKey: pub(aPub) })), K)
+assert.equal(hex(diffieHellman({ privateKey: priv(aPriv, aPub), publicKey: pub(bPub) })), K)
+assert.equal(hex(diffieHellman({ privateKey: priv(bPriv, bPub), publicKey: pub(aPub) })), K)
 // small-order points: the library refuses them (OpenSSL reports an all-zero output as a failure)
 const LOW = [
   "00".repeat(32),
@@ -66,7 +67,7 @@ const LOW = [
   "edff" + "ff".repeat(29) + "7f",
   "eeff" + "ff".repeat(29) + "7f",
 ]
-for (const pt of LOW) assert.throws(() => diffieHellman({ privateKey: priv(aPriv), publicKey: pub(pt) }), `accepted ${pt}`)
+for (const pt of LOW) assert.throws(() => diffieHellman({ privateKey: priv(aPriv, aPub), publicKey: pub(pt) }), `accepted ${pt}`)
 // HKDF-SHA-256, RFC 5869 appendix A.1
 const okm = hkdfSync("sha256", Buffer.from("0b".repeat(22), "hex"), Buffer.from("000102030405060708090a0b0c", "hex"), Buffer.from("f0f1f2f3f4f5f6f7f8f9", "hex"), 42)
 assert.equal(hex(Buffer.from(okm)), "3cb25f25faacd57a90434f64d0362f2a2d2d0a90cf1a5a4c5db02d56ecc4c5bf34007208d5b887185865")
