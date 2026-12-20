@@ -1,1 +1,449 @@
-Being written.
+import { WheelLab, TryAll } from "@/components/lesson/classical/wheel"
+import { ClsScrolly } from "@/components/lesson/classical/scrolly"
+import { FreqLab } from "@/components/lesson/classical/freq-lab"
+import { Kasiski } from "@/components/lesson/classical/kasiski"
+import { ClsStepper } from "@/components/lesson/classical/stepper"
+import { CrackLab } from "@/components/lesson/classical/crack-lab"
+import "@/components/lesson/classical/classical.css"
+import { ScrollyStep } from "@/components/lesson/scrolly"
+import { Predict } from "@/components/lesson/predict"
+import { CodeBlock } from "@/components/lesson/code-block"
+import { Callout } from "@/components/lesson/callout"
+import { Term } from "@/components/lesson/term"
+import { Check } from "@/components/lesson/check"
+import { Deeper } from "@/components/lesson/deeper"
+import { PullQuote } from "@/components/lesson/pull-quote"
+import { Level } from "@/components/lesson/level"
+import { Primer } from "@/components/lesson/primer"
+import { Exercise } from "@/components/lesson/exercise"
+import { ExplainBack } from "@/components/lesson/explain-back"
+import { Recap } from "@/components/lesson/recap"
+
+<Level id="idea">
+
+### A note passed along a row
+
+You are in a class and you want to pass a note to a friend three seats away. It will go through four other hands. You do not want any of them to read it, so you do not write the words. You write a scrambled version that your friend knows how to turn back.
+
+The words before scrambling are the <Term id="plaintext">plaintext</Term>. The scrambled version is the <Term id="ciphertext">ciphertext</Term>. The scrambling recipe is a <Term id="cipher">cipher</Term>, and the secret that decides the details is the <Term id="key">key</Term>. (The [first lesson of this path](/learn/computer-science/cryptography/foundations/encode-hash-encrypt) tells encoding, hashing and encrypting apart. You only need those four words here.)
+
+The oldest recipes are the simplest, and they are all we have until the end of this lesson. They are called classical ciphers. We will lock a message with one, then break it, and the way it breaks teaches more about modern ciphers than the way it works.
+
+### Sliding the alphabet
+
+Our message is `MEET ME AT NOON`. The recipe is the <Term id="caesar">Caesar cipher</Term>: write each letter as the letter a fixed number of places further along the alphabet. That number is the key. With a key of 3, A becomes D, B becomes E, and so on. The end of the alphabet wraps round to the start, so X becomes A.
+
+Turn the wheel below. The outer ring is the letter you write and the inner ring is the letter you send. Type your own message, and move the shift.
+
+<WheelLab />
+
+With a shift of 3, `MEET ME AT NOON` becomes `PHHW PH DW QRRQ`. Spaces and punctuation are left alone, which already gives some things away. English has only a few dozen common two-letter words, so `PH` and `DW` are easy places to start guessing.
+
+<PullQuote>A cipher that always treats a letter the same way leaves the pattern of the language in the message.</PullQuote>
+
+Both E's in MEET became H. Keep that sentence in mind. This lesson is about what it lets an attacker do.
+
+### Try every key
+
+Someone has intercepted `PHHW PH DW QRRQ` and does not know the shift. How many shifts are there to try? Shift 0 and shift 26 give back the message you started with, so only the 25 shifts from 1 to 25 are worth a look.
+
+Here is the ciphertext moved back by every shift. Read down the rows.
+
+<TryAll />
+
+One row is English and 25 are gibberish. Trying every key like this is called <Term id="brute">brute force</Term>, and it works whenever there are few keys. The number of possible keys is the <Term id="keyspace">key space</Term>. A Caesar cipher has a key space of 25, which a person can search in a minute.
+
+<Callout kind="note" title="How old is it?">
+  The cipher is named after Julius Caesar, who according to the Roman writer Suetonius used a shift of three. It is one of the earliest recorded uses of such a scheme (Wikipedia, Caesar cipher).
+</Callout>
+
+<Check
+  question="You find a message that you know was locked with a Caesar cipher, but not the shift. What is the quickest sure way to read it?"
+  options={[
+    "Guess the shift once and hope",
+    "Try the 25 shifts and read the one that makes sense",
+    "Count the spaces",
+    "It cannot be read without the key",
+  ]}
+  whys={[
+    "A single guess is right one time in 25.",
+    null,
+    "Spaces are not changed by the cipher, so they say nothing about the shift.",
+    "With only 25 keys, you can try them all.",
+  ]}
+  hints={["How many different keys are there?", "Could you check all of them by eye?"]}
+  answer={1}
+>
+  There are only 25 keys, so a quick search finds the one row that is English.
+</Check>
+
+<Check
+  question="With a shift of 3, what does the letter X become?"
+  options={["A", "Z", "B", "There is no such letter"]}
+  whys={[null, "That is X moved by 2.", "That is X moved by 5, past A.", "The alphabet wraps round, so every letter has a partner."]}
+  hints={["After Z the alphabet starts again at A.", "X, Y, Z take up three places, and the third one lands on the letter before the start."]}
+  answer={0}
+>
+  X moves to Y, then Z, then wraps round to A.
+</Check>
+
+<ExplainBack
+  prompt="In your own words: how does a Caesar cipher lock a message, and why can an attacker break it without knowing the key?"
+  points={[
+    "Every letter moves the same number of places along the alphabet, and that number is the key.",
+    "The alphabet wraps round, so there are only 25 useful keys.",
+    "An attacker tries all 25 and reads the one that is English. This is brute force.",
+    "Equal letters stay equal in the ciphertext, so the message keeps its pattern.",
+  ]}
+>
+  A Caesar cipher moves every letter by the same number of places, wrapping from Z to A. The number is the key, and there are only 25 of them, so an attacker tries them all and reads the one that makes sense. Brute force works whenever there are few keys. Also, the cipher always treats a letter the same way, so patterns such as double letters survive in the ciphertext.
+</ExplainBack>
+
+</Level>
+
+<Level id="how">
+
+Level 1 locked `MEET ME AT NOON` by moving every letter 3 places, and broke it by trying all 25 shifts. If you came straight here: the **plaintext** is the message, the **ciphertext** is the locked version, and the **key** is the secret, here the shift.
+
+### Letters as numbers
+
+A computer does not slide letters round a wheel. It numbers them: A is 0, B is 1, up to Z, which is 25. Moving a letter by 3 is adding 3 to its number. The only snag is the end of the alphabet: 23 + 3 is 26, and there is no letter 26. So we keep only the remainder after dividing by 26, which brings the number back into 0 to 25. That is called <Term id="modulo">modulo</Term>.
+
+<Primer id="modulo" />
+
+<ClsScrolly>
+<ScrollyStep show="numbers">
+Here is `MEET` with a shift of 3, and an X thrown in to show the wrap. M is 12, plus 3 is 15, and letter 15 is P. For X, 23 + 3 is 26, and 26 mod 26 is 0, which is A.
+
+That one line, add the shift and take the remainder after dividing by 26, is the whole Caesar cipher. To unlock, add 26 minus the shift, or subtract the shift and take the remainder again.
+</ScrollyStep>
+<ScrollyStep show="substitution">
+Caesar's key space is tiny. The next idea is to give every letter its own partner, with no pattern between them. The key is the list of 26 partners. This one is the letters of a keyboard in order, so A pairs with Q, B with W and so on. It is a <Term id="substitution">substitution cipher</Term>.
+
+How many keys are there? A can pair with any of 26 letters, B with any of the 25 left, C with 24, and so on down to one. Multiplying them, 26 × 25 × … × 1, is written 26! and read "26 factorial". It is the number in the figure, 27 digits long. If a computer tried a billion keys every second it would need about 12.8 billion years to try them all. Brute force is hopeless.
+
+Yet a substitution cipher falls in minutes. The next step shows why.
+</ScrollyStep>
+<ScrollyStep show="survive">
+Our long example is a 691-letter paragraph about a lighthouse keeper. In plain English the tallest bar is E, with 89 of the 691 letters. Lock the paragraph with the keyboard key and E becomes T, so the tallest bar is now T, also 89. Every bar is the same height as before. The letters were only renamed.
+
+<Predict
+  answer="T"
+  hint="Look at the key in the previous step. Which letter is paired with E?"
+  why={<>E pairs with T, so all 89 E's became T's. The second tallest letter in the plain text, T with 70, became Z, which now has 70.</>}
+  choices={[{ value: "Q", label: "Q" }, { value: "T", label: "T" }, { value: "Z", label: "Z" }, { value: "E", label: "E" }]}
+>
+  In the plain paragraph the tallest letter is E. After substitution with the keyboard key, which letter is tallest?
+</Predict>
+
+So the number of keys does not decide the strength. A cipher that always sends a letter to the same partner keeps the count of every letter, and counting needs no key at all.
+</ScrollyStep>
+</ClsScrolly>
+
+### Slide English over the counts
+
+English uses some letters far more than others. The table of letter frequencies behind this lesson is from Robert Lewand's *Cryptological Mathematics*, as tabulated on Wikipedia: E is 12.7 letters in a hundred, T is 9.1, A is 8.2, and Z is 0.074.
+
+If a message was shifted, the pattern of tall and short bars is the English pattern, only moved. In the figure the bars are the counts of one locked text, and the lines are the English frequencies. Slide English until the lines sit on the bars. The match number is a score: for each letter, how often it appears in the text times how common English says it is, added up and divided by the number of letters. Real English scores about 66, and random letters about 38.6.
+
+<FreqLab />
+
+Start on the Caesar text and slide to 3. Then try the substitution and Vigenère texts. No slide fits those two well, and the best score stays far below 66. For a substitution cipher that is only because each letter has its own partner, so a single slide is the wrong tool: you match the tallest bar to E, the next to T, and so on, and then use words and double letters to fix the rest.
+
+### Vigenère: several Caesars in turn
+
+A different fix is to use more than one shift. The <Term id="vigenere">Vigenère cipher</Term> takes a short <Term id="keyword">keyword</Term>. The first letter of the message moves by the first letter of the keyword (A is 0, B is 1, up to Z, which is 25), the second by the second, and when the keyword runs out it starts again. Our keyword is `RIVER`, which is shifts of 17, 8, 21, 4 and 17.
+
+<ClsScrolly>
+<ScrollyStep show="vigenere">
+`MEET ME AT NOON` has 12 letters, so the keyword is laid across them as `RIVERRIVERRI`. M moves by 17 and becomes D. The first E moves by 8 and becomes M. The second E moves by 21 and becomes Z. The two E's of MEET now look different, so the pattern from level 1 is gone.
+
+The key advances only on letters. The spaces are copied and do not use up a key letter. The result is `DMZX DV IO RFFV`.
+</ScrollyStep>
+<ScrollyStep show="flat">
+Now lock the whole paragraph with RIVER and count again. The bars are far more even, because E is sometimes locked as one letter and sometimes as another.
+
+The number above each chart in the figure is the <Term id="ioc">index of coincidence</Term>: pick two letters from the text at random, and this is the chance that they are the same letter. In English that chance is about 0.066, because common letters appear often. For random letters it is 1 in 26, which is 0.0385. A Caesar shift only renames letters, so it keeps English's value. Our paragraph gives 0.0669 either way.
+
+<Predict
+  answer="mid"
+  hint="Vigenère flattens the counts, but with a keyword of only 5 letters each shift still locks a fifth of the text."
+  why={<>The locked paragraph scores 0.0463. That is much closer to random (0.0385) than to English (0.0669), but not equal to random, because each of the five shifts still treats its own letters like a Caesar cipher.</>}
+  choices={[{ value: "same", label: "0.0669, the same as English" }, { value: "mid", label: "About 0.046, much closer to random" }, { value: "zero", label: "0, no letters repeat" }]}
+>
+  The paragraph locked with a Caesar shift has an index of coincidence of 0.0669. Locked with Vigenère and a five-letter keyword, what do you expect?
+</Predict>
+
+For an attacker the flat bars are a problem: no slide of English fits. The weakness is hidden one level down.
+</ScrollyStep>
+<ScrollyStep show="columns">
+Write the ciphertext in rows of 5. Every letter in the first column was moved by the same key letter, R, so that column on its own is a Caesar cipher. The same goes for columns 2 to 5.
+
+The figure shows column 1: its bars are the English pattern slid by 17, and 17 is R. Slide English over each of the five columns and you have read the whole key.
+
+But this needs the key length, 5. The next section shows how to find it.
+</ScrollyStep>
+</ClsScrolly>
+
+### How long is the key?
+
+The key length shows in two ways. Both come from the same fact: guess the right length n, and every n-th letter was locked by one shift.
+
+**The index of coincidence.** For each length from 1 to 12, split the ciphertext into that many columns and average the index of every column. At the right length each column is a Caesar cipher, so the average jumps up to about English's 0.066. At a wrong length the columns mix several shifts and stay flat. For our paragraph, length 5 gives 0.0668, length 10 gives 0.0657, and every other length up to 12 stays between 0.0438 and 0.0463. A multiple of the true length is also a Caesar-columns split, so take the shortest length that is near the top.
+
+**Repeated pieces (Kasiski).** If the same plain word appears twice, and the distance between them is a multiple of the key length, the same key letters lock it both times and the ciphertext repeats. So the distances between repeated pieces of ciphertext tend to be multiples of the key length. Some repeats happen by chance, so count them rather than trusting one.
+
+<Kasiski />
+
+The key length 5 divides 47 of the 51 distances, far more than any other length. The multiples of 5, like 10, also score, but 5 wins. Both tests give the same answer.
+
+<Deeper title="Why is the average column index about 0.066?">
+If a column is a single Caesar shift of English, the chance that two of its letters match is the sum, over all letters, of (how often the letter appears) squared. Shifting only renames the letters, so the sum does not change. With the Lewand frequencies the sum is 0.0656, and our 691-letter paragraph measures 0.0669, because a real text is only roughly average. For a column that mixes shifts, the letters are spread over more names and the sum falls toward 1 in 26.
+</Deeper>
+
+<Callout kind="note" title="Who found this?">
+  Frequency analysis is described in a manuscript by al-Kindi, a scholar of the 9th century, which is the oldest known description of cryptanalysis by frequency analysis. The Vigenère cipher was first described by Giovan Battista Bellaso in 1553 and only later wrongly named after Blaise de Vigenère. Charles Babbage broke a variant around 1854 without publishing it, and Friedrich Kasiski published the first general attack in 1863. William Friedman developed the index of coincidence in the 1920s (Wikipedia, Al-Kindi and Vigenère cipher).
+</Callout>
+
+<Check
+  question="Why is a Vigenère cipher with a 5-letter keyword easier to break than its 26⁵ keys suggest?"
+  options={[
+    "26⁵ is less than 26!",
+    "Once the key length is known, every fifth letter is one Caesar cipher, and each can be cracked on its own",
+    "The keyword is always a real word",
+    "Vigenère keeps spaces",
+  ]}
+  whys={[
+    "That is true, but it is not the reason.",
+    null,
+    "A real word helps guess, but a random keyword falls the same way.",
+    "Spaces are not the weakness. Counting columns works without them.",
+  ]}
+  hints={["What is a column of every fifth letter?", "How many keys does a Caesar cipher have?"]}
+  answer={1}
+>
+  The five columns can each be cracked with only 25 tries, so the work adds up (5 × 26) instead of multiplying (26⁵, which is 11,881,376).
+</Check>
+
+<ExplainBack
+  prompt="Explain how to find the key of a Vigenère message by counting."
+  points={[
+    "Try key lengths. For the right length each column is a Caesar cipher, so its index of coincidence is near English's 0.066.",
+    "Split the ciphertext into that many columns.",
+    "Slide English over each column to find its shift. Each shift is a key letter.",
+    "Repeated pieces (Kasiski) also point at the length: their distances are multiples of it.",
+  ]}
+>
+  Guess the key length n. Write the ciphertext in rows of n and take the columns. If n is right, every column was locked with one shift, so its letter counts look like English slid along, and its index of coincidence is high, near 0.066. Find the shortest n with high columns. Then slide English over each column to read its shift, which is one letter of the key. Repeated pieces of ciphertext, whose distances are multiples of the key length, give a second way to find n.
+</ExplainBack>
+
+</Level>
+
+<Level id="build">
+
+You now know the pieces. (If you skipped ahead: a Caesar cipher adds a shift to each letter's number from 0 to 25 and wraps after Z. Vigenère uses a keyword for the shifts. Cracking counts letters and compares with English.) Writing them is the surest way to know them. The seven exercises build the whole attack, each on top of the one before. They run here, in TypeScript or Python, and each gives you the earlier functions, so you can start anywhere. We write messages in capitals.
+
+### Step by step
+
+First, moving one letter, with the wrap.
+
+<Exercise data={props.exercises["shift-letter"]}>Move one capital letter by k places, wrapping from Z round to A. k can be negative.</Exercise>
+
+Now a message. Letters move; spaces and punctuation stay.
+
+<Exercise data={props.exercises["caesar"]}>Shift every capital letter of a message by k and leave everything else alone. For `MEET ME AT NOON` and 3 the answer is `PHHW PH DW QRRQ`.</Exercise>
+
+Now the counting. First, how many of each letter.
+
+<Exercise data={props.exercises["count-letters"]}>Count how often each letter A to Z appears, as a list of 26 numbers.</Exercise>
+
+Then a score. If the message was shifted by `shift`, plain letter i appears as cipher letter i + shift. The score adds up, over all 26 letters, how often that letter appears times how common English says it is. The English table is given.
+
+<Exercise data={props.exercises["score-shift"]}>Score a shift against English: add up counts[(i + shift) % 26] times ENGLISH[i] over the 26 letters.</Exercise>
+
+Together, that cracks a Caesar cipher with no help.
+
+<Exercise data={props.exercises["crack-caesar"]}>Try all 26 shifts and return the one with the best score. For `PHHW PH DW QRRQ` it is 3.</Exercise>
+
+Now Vigenère, both ways. Remember the key advances only on letters.
+
+<Exercise data={props.exercises["vigenere"]}>Lock or unlock a message with a keyword. `MEET ME AT NOON` with `RIVER` is `DMZX DV IO RFFV`.</Exercise>
+
+The last piece of the attack is the column split.
+
+<Exercise data={props.exercises["columns"]}>Write the letters in rows of n and return the n columns as strings. For `MEET ME AT NOON` and 4 the columns are `MMN`, `EEO`, `EAO` and `TTN`.</Exercise>
+
+### See it run
+
+Below is the Vigenère listing in five languages. Press play or use the arrow keys: each letter of the message is locked in its own step, with the key letter that moves it. Change the message and the keyword to follow your own.
+
+<div className="l-wide">
+  <ClsStepper listings={props.code.vigenere} />
+</div>
+
+A key of one letter is a Caesar cipher. `D` is 3, so the listing's `caesar 3` line gives the same answer as the shift line.
+
+### The full listing
+
+Each version was compiled or run here, and prints the same six lines: the message, the key, the locked message, the unlocked message, and two ways to reach `PHHW PH DW QRRQ`.
+
+<div className="l-wide">
+  <CodeBlock listings={props.code.vigenere} checkedLabel="Run here: reproduces DMZX DV IO RFFV and the shift-3 Caesar" />
+</div>
+
+The result matches published examples too. The Wikipedia pages for the Caesar cipher and the Vigenère cipher show worked examples, and our checks reproduce them.
+
+<Callout kind="pitfall" title="Where first versions go wrong">
+  If the output is right up to the first space and wrong after it, the key is advancing on spaces. If decryption crashes or prints strange characters in TypeScript or C, the remainder of a negative number kept its minus sign: add 26 before the last `% 26`. If your cracker gives the wrong shift for a short message, it is probably not a bug: a dozen letters are too few for counting to be sure.
+</Callout>
+
+<Callout kind="security" title="For learning only">
+  These ciphers protect nothing. A computer breaks any of them in a blink, and you have just written the breaker. Never use them for a real secret. The next level shows what real ciphers take from this, and where to look for real ones.
+</Callout>
+
+<Check
+  question="Your Vigenère decrypts the first word correctly but not the second. The message has a space between them. What is the likely bug?"
+  options={[
+    "The key advances on the space",
+    "The alphabet has the wrong length",
+    "The shift is negative",
+    "The message is in capitals",
+  ]}
+  whys={[null, "That would break the first word too.", "That is how decryption works.", "Capitals are what the function expects."]}
+  hints={["What changes between word one and word two?", "Which letters of the key does word two use?"]}
+  answer={0}
+>
+  The key must move on only when a letter was locked. If a space uses up a key letter, every later letter meets the wrong shift.
+</Check>
+
+</Level>
+
+<Level id="expert">
+
+This level stands alone. A quick refresher if you came straight here. A **cipher** locks a message (the plaintext) into ciphertext with a secret key. A Caesar cipher moves every letter the same number of places. Vigenère uses a repeating keyword, so it is several Caesars in turn. Breaking them works by counting letters: the counts of English are known, and a cipher that always treats a letter the same way keeps them.
+
+### Break it, step by step
+
+Here is the lighthouse paragraph, locked with a keyword of five letters. You are the attacker, and you have only the ciphertext. Work in two steps.
+
+1. Slide the key length. Watch the bars: one length stands well above the rest. The line is real English.
+2. At that length, each column gets its best shift, shown as a letter. Click a column to see its bars and the English pattern slid over them. The letters join into the key, and the result is shown underneath.
+
+Then drag the number of ciphertext letters down. Watch what happens to the bars, the key and the verdict.
+
+<CrackLab />
+
+With all 691 letters the key falls out at length 5, and it is RIVER. Taking the first letters of this paragraph, every count from 273 letters up gives RIVER. Below that the key is usually not exactly right: some columns hold too few letters to show their shift, or the length test picks 10 and gives `RIVERRIVER`. Try 150 letters, then 250. (At 250 the length is doubled, but the message still unlocks: `RIVERRIVER` makes the same shifts as `RIVER`.)
+
+### How much text does it take?
+
+Counting needs enough letters. We measured this on our paragraph: for each text length, 300 random five-letter keys, each used to lock a different stretch of the paragraph, and then the whole attack above (length from the coincidence index, then each column) run on the result. The share of runs that returned exactly the right key:
+
+<table className="cls-table">
+  <caption className="u-cap">Share of runs that found the whole key, by number of ciphertext letters</caption>
+  <thead><tr><th scope="col">Letters</th><th scope="col">Right key</th></tr></thead>
+  <tbody>
+    <tr><td className="num">50</td><td className="num">5%</td></tr>
+    <tr><td className="num">100</td><td className="num">54%</td></tr>
+    <tr><td className="num">150</td><td className="num">80%</td></tr>
+    <tr><td className="num">200</td><td className="num">91%</td></tr>
+    <tr><td className="num">300</td><td className="num">100%</td></tr>
+    <tr><td className="num">500</td><td className="num">100%</td></tr>
+  </tbody>
+</table>
+
+So a five-letter key needs a couple of hundred letters to be found reliably. Our own key on the opening of the paragraph is one of the harder cases, which is why the lab needs more than the table suggests. Treat the numbers as indications for one English paragraph and one simple scoring rule. The paragraph has only 691 letters, so the longer windows overlap a lot, and a longer keyword needs more text, because each column gets fewer letters.
+
+Here is the same attack in five languages. It is the listing the lab ran: count, score, find the length, crack each column.
+
+<div className="l-wide">
+  <CodeBlock listings={props.code.crack} checkedLabel="Run here: finds length 5 and the key RIVER" />
+</div>
+
+### What carries over to modern ciphers
+
+Nobody uses these ciphers any more, but four lessons from breaking them still apply.
+
+- **A big key space is necessary and not enough.** The keyboard key has 26! possibilities and falls to counting. A key space that is too small loses to brute force, and a cipher that leaks the pattern of the message loses to cleverness. Modern ciphers need both.
+- **Keep the method public.** In 1883 Auguste Kerckhoffs wrote that a cipher should not need to be secret, and should be able to fall into enemy hands without causing trouble (*La cryptographie militaire*). Claude Shannon put it as "the enemy knows the system" in 1949. This is the same rule as in the AES lesson: the recipe is public and only the key is secret. Everything in this lesson was done with a public recipe.
+- **Known plaintext helps the attacker.** If you know that a message starts with `MEET` and its Vigenère ciphertext starts with `DMZX`, then D minus M is 17, M minus E is 8, Z minus E is 21 and X minus T is 4: the letters R, I, V and E. A Caesar cipher gives its key from one known letter. Real messages start with greetings, headers and fixed formats, so a modern cipher must be safe even if the attacker knows part of the plaintext.
+- **A modern cipher must not leak patterns.** In a Caesar cipher equal letters give equal letters. The same happens in the weakest way of using a modern block cipher, ECB mode, where equal blocks of the message give equal blocks of ciphertext. That is why an encrypted picture in ECB still shows its shape, the famous penguin. The [block modes lesson](/learn/computer-science/cryptography/symmetric/block-modes) shows it, and how modes such as CTR and GCM avoid it.
+
+<Callout kind="security" title="ROT13 is not protection">
+  ROT13 is a Caesar shift of 13. Since 13 + 13 is 26, applying it twice gives the original, and it has no key at all. It is used to hide spoilers from a casual glance, and does nothing against a reader who wants to look. Never use it, or any classical cipher, for a password, a token or a message. For real data use a vetted library with authenticated encryption, as the [AES lesson](/learn/computer-science/cryptography/symmetric/aes-rounds) and the [authenticated encryption lesson](/learn/computer-science/cryptography/message-auth/authenticated-encryption) show.
+</Callout>
+
+<Deeper title="Do transposition ciphers fall to counting too?">
+A transposition cipher does not change letters. It moves them. Write `MEET ME AT NOON` in rows of four and read down the columns, and you get `MMNEEOEAOTTN`. Every letter is still there, so the letter counts are exactly the English counts, and the first test of the attack (does it look like English?) says yes straight away. That points an attacker at the right family of cipher, and the rest is rearranging by testing word fragments. Substitution changes letters but not positions. Transposition changes positions but not letters. AES does both kinds of step, many times over, as its rounds show.
+</Deeper>
+
+### Interview questions
+
+Questions people ask, each with a short answer to compare yours against.
+
+<Deeper title="How would you break a Caesar cipher?">
+There are 25 useful keys, so try them all and keep the one that reads as English. A program scores each candidate by comparing its letter counts with the expected English frequencies, and keeps the best score.
+</Deeper>
+
+<Deeper title="Why does a substitution cipher fall even with 26! keys?">
+Each plain letter always becomes the same cipher letter, so letter counts, double letters and short words survive. An attacker matches the tallest cipher letter to E, the next to T, and so on, and then fixes the rest from context. No key search is needed.
+</Deeper>
+
+<Deeper title="What does the Vigenère cipher change, and what does it not?">
+It uses a different Caesar shift for each position of the keyword, so the same plain letter becomes different cipher letters. That flattens the counts. It does not hide the key length: every n-th letter is still a single Caesar cipher, so splitting into columns restores the English pattern.
+</Deeper>
+
+<Deeper title="How do you find the key length of a Vigenère message?">
+Try each length n and average the index of coincidence of the n columns. At the true length, or a multiple of it, the average is near English's 0.066. At other lengths it stays clearly lower, somewhere between English and random's 0.0385. Take the shortest length that scores high. The Kasiski examination is an alternative: repeated pieces of ciphertext tend to be a multiple of the key length apart.
+</Deeper>
+
+<Deeper title="State Kerckhoffs's principle and say why it matters.">
+A cipher should stay safe when everything about it except the key is public. Secrets leak and cannot be replaced cheaply, while a key can be changed at will. Public designs are also tested by many people, which is how AES earned trust.
+</Deeper>
+
+<Deeper title="Why is a large key space not enough?">
+Because the attacker need not search it. If the cipher keeps a pattern of the message, as substitution does with letter counts, the pattern gives the key without a search. A cipher must have a big key space and also give output that shows no pattern.
+</Deeper>
+
+<Deeper title="What is a known-plaintext attack?">
+The attacker knows part of a message and the matching ciphertext. In the Vigenère cipher, subtracting each plaintext letter from its cipher letter gives the key letter directly. Modern ciphers are designed so that such pairs give no practical help in finding the key.
+</Deeper>
+
+<Deeper title="Is ROT13 encryption?">
+It is a Caesar cipher with the fixed shift 13, so it has no secret and anyone can undo it. It hides text from a glance, and nothing more.
+</Deeper>
+
+<Recap title="Classical ciphers on one page">
+#### The ciphers
+
+- Caesar: move every letter by the key, 0 to 25, wrapping after Z. Only 25 useful keys, so brute force breaks it.
+- Substitution: a partner for every letter, 26! keys. Breaks by counting letters, because each letter keeps its count.
+- Vigenère: a keyword gives a shift per letter in turn. Flat counts, but every n-th letter is one Caesar.
+
+#### The attack
+
+1. Find the key length n: the average index of coincidence of the n columns is near 0.066 (English), against 0.0385 for random letters. Take the shortest. Repeated pieces (Kasiski) agree.
+2. Split into n columns.
+3. Crack each column as a Caesar cipher by scoring all 26 shifts against English. The best shifts are the key letters.
+
+#### The numbers in our example
+
+- `MEET ME AT NOON` with shift 3 is `PHHW PH DW QRRQ`. With RIVER it is `DMZX DV IO RFFV`.
+- The paragraph has 691 letters. Key length 5 scores 0.0668, a flat Vigenère text 0.0463.
+- A five-letter key was found 54% of the time at 100 letters, 91% at 200 and every time at 300 (our test).
+
+#### What carries over
+
+- A big key space is not enough: the output must show no pattern.
+- Keep the method public and the key secret (Kerckhoffs).
+- Known plaintext must not reveal the key.
+- Never use a classical cipher for a real secret.
+</Recap>
+
+</Level>
+
+## What's next
+
+Caesar and Vigenère fail for the same reason: a short key is reused across a long message, so the message's pattern shows through. The next lesson, [the one-time pad](/learn/computer-science/cryptography/foundations/one-time-pad), asks what happens when the key is random, as long as the message, and used once. The pattern disappears completely.
+
+One challenge before you go. Take the `vigenere` function you wrote and lock the paragraph with a keyword of 12 letters. Then split only the first 300 letters into 12 columns and crack each one with your `crackCaesar`. Before you run it, write down how many letters each column has, and whether you expect the key to come out. Then check.

@@ -1,0 +1,150 @@
+{
+  "title": "Count the letters",
+  "entry": {
+    "ts": "countLetters",
+    "python": "count_letters"
+  },
+  "hints": [
+    "Start with a list of 26 zeros, one for each letter from A to Z.",
+    "For each character from A to Z, work out its place (A is 0) and add 1 to that place.",
+    "TypeScript: counts[ch.charCodeAt(0) - 65]++. Python: counts[ord(ch) - 65] += 1. Skip everything that is not A to Z."
+  ],
+  "tests": [
+    {
+      "name": "count MEET ME AT NOON",
+      "args": [
+        "MEET ME AT NOON"
+      ],
+      "expected": [
+        1,
+        0,
+        0,
+        0,
+        3,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        2,
+        2,
+        2,
+        0,
+        0,
+        0,
+        0,
+        2,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "count ZZ A",
+      "args": [
+        "ZZ A"
+      ],
+      "expected": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        2
+      ]
+    },
+    {
+      "name": "an empty message",
+      "args": [
+        ""
+      ],
+      "expected": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 0,
+      "output": [
+        1,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "why": "This records only that a letter appeared (1), and does not add up. Each time you see the letter, add 1 to its count."
+    }
+  ]
+}

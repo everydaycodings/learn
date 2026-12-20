@@ -1,0 +1,67 @@
+/* One-time pad lesson parts. Blue = data, amber = key, red = locked. Every class starts with otp-. */
+.otp-mono, .otp-row li, .otp-bits, .otp-table td, .otp-table th { font-family: var(--font-mono), ui-monospace, monospace; }
+.otp-num { font-variant-numeric: tabular-nums; }
+.lesson .otp-fig { display: grid; gap: 1rem; min-width: 0; margin: 0; }
+.otp-fig :is(p, output) { min-width: 0; overflow-wrap: anywhere; }
+
+/* rows of bytes */
+.otp-rowbox { display: grid; gap: 0.35rem; min-width: 0; --c: var(--blue); }
+.otp-rowbox.otp-key { --c: var(--amber); }
+.otp-rowbox.otp-lock { --c: var(--red); }
+.otp-label { margin: 0; font-size: var(--t-sm); font-weight: 550; color: var(--ink-2); line-height: 1.35; }
+.otp-row { display: grid; grid-template-columns: repeat(var(--otp-n, 6), minmax(0, 1fr)); gap: 3px; margin: 0; padding: 0; list-style: none; max-width: 24rem; }
+.otp-row.otp-wide { --otp-n: 16; max-width: 36rem; }
+.lesson .otp-row li { margin: 0; display: grid; justify-items: center; align-content: center; gap: 0; min-height: 2.5rem; border: 1px solid var(--c); border-radius: var(--r-xs); background: color-mix(in oklab, var(--c) 12%, transparent); color: var(--ink); font-size: var(--t-xs); line-height: 1.25; transition: background-color 0.3s; }
+.otp-row li b { font-weight: 650; font-size: var(--t-sm); min-height: 1.1em; }
+.otp-row li.is-hot { background: color-mix(in oklab, var(--c) 40%, transparent); }
+.otp-op { margin: 0; text-align: left; color: var(--ink-2); font-size: var(--t-md); line-height: 1; }
+.otp-eq { display: grid; gap: 0.5rem; min-width: 0; }
+.otp-eq + .otp-eq { padding-top: 0.75rem; border-top: 1px solid var(--line); }
+.otp-bits { margin: 0; font-size: var(--t-sm); line-height: 1.6; white-space: pre; overflow-x: auto; }
+.otp-bits .otp-b-lock { font-weight: 650; }
+
+/* controls */
+.otp-ctl { display: flex; flex-wrap: wrap; align-items: end; gap: 0.5rem 1rem; min-width: 0; }
+.otp-ctl .u-field { width: min(100%, 15rem); }
+.otp-ctl input.otp-text, .otp-text { font-family: var(--font-mono), ui-monospace, monospace; }
+.otp-seg { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0; padding: 0; border: 0; min-width: 0; }
+.otp-seg legend { padding: 0; margin-bottom: 0.4rem; font-size: var(--t-sm); font-weight: 550; color: var(--ink-2); }
+.otp-read { margin: 0; font-size: var(--t-md); line-height: 1.5; }
+
+/* truth table */
+.otp-table { border-collapse: collapse; font-size: var(--t-md); }
+.otp-table caption { padding-bottom: 0.5rem; text-align: left; font-size: var(--t-sm); font-weight: 550; color: var(--ink-2); }
+.otp-table th, .otp-table td { padding: 0.45rem 0.9rem; border: 1px solid var(--line-strong); text-align: center; }
+.otp-table th { font-weight: 550; color: var(--ink-2); }
+.otp-table tr.is-hit td { background: var(--blue-soft); font-weight: 650; }
+.otp-table td.otp-c { color: var(--red); }
+.otp-table tr.is-hit td:last-child::after { content: " \2190  fits"; font-family: var(--font-sans, inherit); font-weight: 500; font-size: var(--t-xs); color: var(--ink); }
+
+/* crib lab positions */
+.otp-scan { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; max-width: 28rem; }
+.lesson .otp-scan li { margin: 0; display: grid; grid-template-columns: 2.25rem minmax(0, 1fr) 4.5rem; align-items: center; min-height: 1.75rem; padding: 0 0.4rem; border-radius: var(--r-xs); font-size: var(--t-sm); }
+.otp-scan li.is-read { background: var(--blue-soft); font-weight: 650; }
+.otp-scan li.is-here { outline: 2px solid var(--blue); outline-offset: -2px; }
+.otp-scan li span:last-child { text-align: right; color: var(--ink-2); font-family: var(--font-sans, inherit); font-size: var(--t-xs); }
+.otp-scan li.is-read span:last-child { color: var(--ink); }
+.otp-two { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.25rem; min-width: 0; align-items: start; }
+@media (min-width: 48rem) { .otp-two { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
+
+/* pad book cells */
+.otp-book { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 3px; margin: 0; padding: 0; list-style: none; max-width: 28rem; }
+.lesson .otp-book li { margin: 0; display: grid; place-items: center; aspect-ratio: 1; border: 1px solid var(--amber); border-radius: var(--r-xs); background: color-mix(in oklab, var(--amber) 12%, transparent); font-size: var(--t-xs); }
+.otp-book li.is-used { border-style: dashed; border-color: var(--line-strong); background: transparent; color: var(--ink-2); text-decoration: line-through; }
+
+/* hero */
+.lesson .otp-hero { display: grid; gap: 1rem; margin: 0; }
+.otp-hero .u-panel { display: grid; gap: 1rem; min-width: 0; }
+.otp-chip { display: inline-block; margin: 0; padding: 0.1rem 0.5rem; border: 1px solid var(--line-strong); border-radius: var(--r-xs); font-size: var(--t-xs); color: var(--ink-2); }
+.otp-states { display: grid; gap: 0.5rem; margin: 0; padding: 0; list-style: none; }
+.lesson .otp-states li { margin: 0; display: grid; grid-template-columns: 1.5rem minmax(0, 1fr); gap: 0.5rem; align-items: start; font-size: var(--t-md); line-height: 1.4; }
+.otp-states li span:first-child { font-weight: 650; text-align: center; }
+@media (prefers-reduced-motion: reduce) { .otp-row li { transition: none; } }
+.otp-rowbox.otp-w { --otp-n: 8; }
+.otp-rowbox.otp-w .otp-row { max-width: 36rem; }
+@media (min-width: 40rem) { .otp-rowbox.otp-w { --otp-n: 16; } }
+.otp-fig .u-stats { grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr)); }
+.otp-fig .u-stats b { font-size: var(--t-xl); overflow-wrap: anywhere; }

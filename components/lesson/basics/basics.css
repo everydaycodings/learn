@@ -1,0 +1,100 @@
+/* Encode, hash, encrypt lesson parts. Blue = data, amber = key, red = locked. Every state also says what it is in words. */
+.bsc-mono, .bsc-val, .bsc-bits, .bsc-cell { font-family: var(--font-mono), ui-monospace, monospace; font-variant-numeric: tabular-nums; }
+.bsc-val { margin: 0; font-size: var(--t-xs); line-height: 1.5; overflow-wrap: anywhere; color: var(--ink); }
+
+/* one card per output: blue data, red locked, amber key */
+.bsc-cards { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; }
+@media (min-width: 900px) { .bsc-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.bsc-card { --c: var(--blue); display: grid; align-content: start; gap: 0.6rem; min-width: 0; padding: 0.9rem 1rem; border: 1px solid color-mix(in oklab, var(--c) 38%, var(--line)); border-radius: var(--radius); background: color-mix(in oklab, var(--c) 6%, var(--surface)); }
+.bsc-card.is-lock { --c: var(--red); }
+.bsc-card h4, .bsc-card h3 { margin: 0; font-size: var(--t-lg); font-weight: 650; }
+.bsc-card .bsc-sub { margin: 0; font-size: var(--t-sm); color: var(--ink-2); }
+.bsc-out { padding: 0.5rem 0.6rem; border: 1px solid color-mix(in oklab, var(--c) 38%, var(--line)); border-radius: var(--r-sm); background: var(--bg); }
+.bsc-key { --c: var(--amber); display: flex; flex-wrap: wrap; gap: 0.2rem 0.6rem; align-items: baseline; padding: 0.5rem 0.6rem; border: 1px solid color-mix(in oklab, var(--c) 45%, var(--line)); border-radius: var(--r-sm); background: color-mix(in oklab, var(--c) 9%, var(--bg)); font-size: var(--t-sm); }
+.bsc-key b { font-weight: 600; }
+.bsc-undo { display: grid; gap: 0.5rem; padding-top: 0.6rem; border-top: 1px solid var(--line); }
+.bsc-undo .u-btn-quiet { justify-content: flex-start; text-align: left; }
+.bsc-btns { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.bsc-result { margin: 0; font-size: var(--t-md); line-height: 1.45; min-height: 1.4em; }
+.bsc-result b { font-weight: 650; }
+.bsc-ctl { display: flex; flex-wrap: wrap; align-items: end; gap: 0.5rem 1.5rem; margin-bottom: 1rem; }
+.bsc-msg { width: min(100%, 20rem); }
+.bsc-msg input, .bsc-in input { font-family: var(--font-mono), ui-monospace, monospace; }
+.bsc-fig { display: grid; gap: 1rem; }
+
+/* hero */
+.bsc-hero { margin: 0; }
+.bsc-hero-panel { display: grid; gap: 0.75rem; }
+.bsc-hrow { --c: var(--blue); display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.35rem; padding: 0.7rem 0.85rem; border: 1px solid color-mix(in oklab, var(--c) 38%, var(--line)); border-radius: var(--radius); background: color-mix(in oklab, var(--c) 6%, var(--surface)); }
+.bsc-hrow.is-lock { --c: var(--red); }
+.bsc-hrow > * { transition: opacity 0.5s cubic-bezier(0.16, 1, 0.3, 1); }
+.bsc-hrow [data-on="false"] { opacity: 0.15; }
+.bsc-hrow h3 { margin: 0; font-size: var(--t-md); font-weight: 650; }
+.bsc-hmsg { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.25rem 0.75rem; margin: 0; font-size: var(--t-md); }
+.bsc-hmsg .bsc-mono { font-size: var(--t-md); }
+.bsc-hundo { margin: 0; font-size: var(--t-sm); color: var(--ink); font-weight: 600; }
+.bsc-hundo.is-no { color: var(--ink-2); font-weight: 550; }
+
+/* base64 steps */
+.bsc-presets { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.bsc-groups { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap: 0.75rem; }
+.bsc-group { display: grid; gap: 0.5rem; align-content: start; min-width: 0; padding: 0.75rem; border: 1px solid var(--line); border-radius: var(--radius); background: var(--bg); }
+.bsc-group > p { margin: 0; font-size: var(--t-sm); color: var(--ink-2); }
+.bsc-row { display: grid; gap: 0.25rem; }
+.bsc-row > span { font-size: var(--t-xs); color: var(--ink-2); }
+.bsc-row[data-on="false"] { display: none; }
+.bsc-cells { display: flex; flex-wrap: wrap; gap: 3px; margin: 0; padding: 0; list-style: none; }
+.bsc-cell { display: inline-grid; place-items: center; min-width: 2.6rem; padding: 0.3rem 0.35rem; border: 1px solid color-mix(in oklab, var(--blue) 45%, var(--line)); border-radius: var(--r-xs); background: color-mix(in oklab, var(--blue) 9%, var(--surface)); color: var(--ink); font-size: var(--t-sm); line-height: 1.2; text-align: center; }
+.bsc-cell small { display: block; font-size: var(--t-xs); color: var(--ink-2); }
+.bsc-cell.is-filler { border-style: dashed; background: transparent; color: var(--ink-2); }
+.bsc-cell.is-pad { border-style: dashed; background: transparent; }
+.bsc-bits { display: flex; flex-wrap: wrap; gap: 0.35rem; margin: 0; font-size: var(--t-sm); letter-spacing: 0.04em; }
+.bsc-bits span { padding: 0.15rem 0.3rem; border: 1px solid color-mix(in oklab, var(--blue) 45%, var(--line)); border-radius: var(--r-xs); background: color-mix(in oklab, var(--blue) 9%, var(--surface)); }
+.bsc-bits span.is-filler { border-style: dashed; background: transparent; color: var(--ink-2); }
+.bsc-six span { border-color: var(--ink-2); background: transparent; }
+.bsc-total { margin: 0; font-size: var(--t-md); }
+.bsc-total b { font-family: var(--font-mono), ui-monospace, monospace; font-size: var(--t-lg); letter-spacing: 0.04em; }
+.bsc-nav { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; }
+.bsc-nav .u-range { flex: 1 1 8rem; min-width: 6rem; }
+.bsc-stage { margin: 0; font-size: var(--t-md); font-weight: 600; }
+
+/* alphabet table */
+.bsc-alpha { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 3px; margin: 0; padding: 0; list-style: none; }
+.bsc-alpha li { display: grid; place-items: center; padding: 0.15rem 0; border: 1px solid var(--line); border-radius: var(--r-xs); font-family: var(--font-mono), ui-monospace, monospace; font-size: var(--t-xs); line-height: 1.25; text-align: center; }
+.bsc-alpha li small { font-size: var(--t-xs); color: var(--ink-2); }
+.bsc-alpha li.is-hit { border: 2px solid var(--blue); background: var(--blue-soft); font-weight: 650; }
+
+/* hash avalanche: 256 squares, one per hash bit */
+.bsc-bitgrid { display: grid; grid-template-columns: repeat(32, minmax(0, 1fr)); gap: 2px; max-width: 32rem; margin: 0; }
+@media (max-width: 640px) { .bsc-bitgrid { grid-template-columns: repeat(16, minmax(0, 1fr)); } }
+.bsc-bitgrid i { display: block; aspect-ratio: 1; border: 1px solid var(--line-strong); border-radius: 1px; }
+.bsc-bitgrid i.is-diff { border-color: var(--blue); background: var(--blue); }
+.bsc-hashes { display: grid; gap: 0.5rem; }
+.bsc-hashes p { margin: 0; display: grid; gap: 0.1rem; font-size: var(--t-sm); color: var(--ink-2); }
+.bsc-hashes mark { background: none; color: var(--blue); font-weight: 700; text-decoration: underline; text-underline-offset: 2px; }
+
+/* nonce lab */
+.bsc-log { display: grid; gap: 0.5rem; margin: 0; padding: 0; list-style: none; }
+.bsc-log li { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.25rem 1rem; padding: 0.5rem 0.65rem; border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--bg); font-size: var(--t-sm); }
+@media (min-width: 700px) { .bsc-log li { grid-template-columns: 8rem minmax(0, 1fr) minmax(0, 1fr); align-items: baseline; } }
+.bsc-log li span:first-child { color: var(--ink-2); }
+.bsc-log .is-lockv { color: var(--ink); border-left: 3px solid var(--red); padding-left: 0.4rem; }
+.bsc-log .is-datav { border-left: 3px solid var(--blue); padding-left: 0.4rem; }
+
+/* break lab */
+.bsc-tabs { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.bsc-lab { display: grid; gap: 1rem; }
+.bsc-lab .bsc-in { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); gap: 0.75rem; }
+.bsc-token { margin: 0; font-size: var(--t-xs); line-height: 1.6; overflow-wrap: anywhere; }
+.bsc-token .t-head, .bsc-token .t-body { color: var(--ink); }
+.bsc-token .t-body { font-weight: 700; text-decoration: underline; text-decoration-color: var(--blue); text-underline-offset: 3px; }
+.bsc-token .t-sig { color: var(--ink-2); }
+.bsc-pre { margin: 0; padding: 0.6rem 0.75rem; border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--bg); font-family: var(--font-mono), ui-monospace, monospace; font-size: var(--t-xs); line-height: 1.55; overflow-wrap: anywhere; white-space: pre-wrap; }
+@media (prefers-reduced-motion: reduce) { .bsc-hrow > * { transition: none; } }
+
+/* decision table */
+.bsc-tblwrap { overflow-x: auto; }
+.bsc-tbl { width: 100%; border-collapse: collapse; font-size: var(--t-md); line-height: 1.45; }
+.bsc-tbl th, .bsc-tbl td { padding: 0.55rem 0.7rem; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+.bsc-tbl th { font-size: var(--t-sm); font-weight: 650; color: var(--ink-2); }
+.bsc-tbl td:first-child { font-weight: 600; }

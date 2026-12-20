@@ -1,0 +1,57 @@
+{
+  "title": "Vigenère, both ways",
+  "entry": {
+    "ts": "vigenere",
+    "python": "vigenere"
+  },
+  "hints": [
+    "Each letter is shifted by its own key letter: key letter A means 0, B means 1, and so on up to Z, which means 25.",
+    "Keep a counter of the letters seen so far. The key letter for the next letter is key[counter % key.length]. Spaces and punctuation are copied and do not advance the counter.",
+    "To decrypt, shift by minus the key letter instead. TypeScript: shiftLetter(ch, decrypt ? -k : k). Python: shift_letter(ch, -k if decrypt else k)."
+  ],
+  "tests": [
+    {
+      "name": "the running message with RIVER",
+      "args": [
+        "MEET ME AT NOON",
+        "RIVER",
+        false
+      ],
+      "expected": "DMZX DV IO RFFV"
+    },
+    {
+      "name": "the same message back again",
+      "args": [
+        "DMZX DV IO RFFV",
+        "RIVER",
+        true
+      ],
+      "expected": "MEET ME AT NOON"
+    },
+    {
+      "name": "a published example with the key IOZQGH",
+      "args": [
+        "ATTACKATDAWN",
+        "IOZQGH",
+        false
+      ],
+      "expected": "IHSQIRIHCQCU"
+    },
+    {
+      "name": "the one-letter key D is a Caesar shift of 3",
+      "args": [
+        "MEET ME AT NOON",
+        "D",
+        false
+      ],
+      "expected": "PHHW PH DW QRRQ"
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 0,
+      "output": "DMZX DM EK VJSE",
+      "why": "The key letter moves on at a space too. The key must advance only when a letter is locked, so that the key lines up with the letters and not with the spaces."
+    }
+  ]
+}

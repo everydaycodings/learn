@@ -1,0 +1,63 @@
+{
+  "title": "Text to bytes",
+  "entry": {
+    "ts": "toBytes",
+    "python": "to_bytes"
+  },
+  "hints": [
+    "Every character has a number: its code. In TypeScript text.charCodeAt(i) gives it, and in Python ord(c).",
+    "You need a list with one number per character, in order. Walk the text once and collect the codes.",
+    "TypeScript: Array.from(text, (c) => c.charCodeAt(0)). Python: [ord(c) for c in text]."
+  ],
+  "tests": [
+    {
+      "name": "the running example",
+      "args": [
+        "Hi Bob"
+      ],
+      "expected": [
+        72,
+        105,
+        32,
+        66,
+        111,
+        98
+      ]
+    },
+    {
+      "name": "one letter",
+      "args": [
+        "A"
+      ],
+      "expected": [
+        65
+      ]
+    },
+    {
+      "name": "no text, no bytes",
+      "args": [
+        ""
+      ],
+      "expected": []
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 0,
+      "output": [
+        "H",
+        "i",
+        " ",
+        "B",
+        "o",
+        "b"
+      ],
+      "why": "These are the characters themselves, not their numbers. A byte is a number from 0 to 255, so turn each character into its code (charCodeAt in TypeScript, ord in Python)."
+    },
+    {
+      "test": 0,
+      "output": "486920426f62",
+      "why": "That is one hex string, not a list of byte numbers. Keep a list with one number per character, and write hex only when you print."
+    }
+  ]
+}

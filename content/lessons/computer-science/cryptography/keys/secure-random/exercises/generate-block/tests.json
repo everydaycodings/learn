@@ -1,0 +1,67 @@
+{
+  "title": "Generate one block and replace the state",
+  "entry": {
+    "ts": "generateBlock",
+    "python": "generate_block"
+  },
+  "hints": [
+    "Given to you: hmacBytes(key, data) (hmac_bytes in Python), toHex and fromHex. Both arguments arrive as hex text, so turn them into bytes first. The output block is HMAC(key, v).",
+    "Then replace the state, as the standard's update step with no extra data does. The new key is HMAC(key, output followed by one 00 byte). The new value is HMAC(new key, output).",
+    "Return three hex strings in this order: the output block, the new key, the new value. Use the new key, not the old one, for the new value."
+  ],
+  "tests": [
+    {
+      "name": "the very first state of an instance (key 00.., value 01..)",
+      "args": [
+        "0000000000000000000000000000000000000000000000000000000000000000",
+        "0101010101010101010101010101010101010101010101010101010101010101"
+      ],
+      "expected": [
+        "80a09de3bfe30da90116e588ade2f812d49b55625be8b4abbff775fa5a5a74e9",
+        "3bb26a4d4e3280db21c0e4c104165498de45987152e1d723b43929fc6cf07650",
+        "dbd0016ba48a604581bd7c19fcf8e0e4ee1f9c978cf2235e60e9cbacfc3dd0a3"
+      ]
+    },
+    {
+      "name": "the state after seeding with NIST test vector 0",
+      "args": [
+        "302a4aba78412ab36940f4be7b940a0c728542b8b81d95b801a57b3797f9dd6e",
+        "e75855f93b971ac468d200992e211960202d53cf08852ef86772d6490bfb53f9"
+      ],
+      "expected": [
+        "591adfe6e6ee9ba3e7d11ed51db04b3bf9600c1733c0b0c4486eb8230bc56344",
+        "7cde9ba022c67bfffd10a6dcb15bb5eb6cf1b7a04550e6af714a1bb179c9ec0c",
+        "3d5e85a1676cb77e8c5c1ac02ede40f400a707407263c7ce1224457473af67f5"
+      ]
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 0,
+      "output": [
+        "80a09de3bfe30da90116e588ade2f812d49b55625be8b4abbff775fa5a5a74e9",
+        "3bb26a4d4e3280db21c0e4c104165498de45987152e1d723b43929fc6cf07650",
+        "1289474ac3f7825ee52577b496f0a6f48f0158caa68220c345b202b9deea8619"
+      ],
+      "why": "The new value is made with the old key. The state must be replaced as a pair: first the new key, then the new value made with that new key."
+    },
+    {
+      "test": 0,
+      "output": [
+        "80a09de3bfe30da90116e588ade2f812d49b55625be8b4abbff775fa5a5a74e9",
+        "1289474ac3f7825ee52577b496f0a6f48f0158caa68220c345b202b9deea8619",
+        "2d2808c68a6ba32c914561df8bc3e3245d29a3a6b5f43921f374070da6d9b157"
+      ],
+      "why": "The 00 byte is missing from the new key's input. The standard hashes the value, then a 00 byte, so that this update differs from the one that uses 01."
+    },
+    {
+      "test": 1,
+      "output": [
+        "591adfe6e6ee9ba3e7d11ed51db04b3bf9600c1733c0b0c4486eb8230bc56344",
+        "0cf51ec7fe7dd25cfa96b0300520bd05f8d987a849631d267cb72e7c06e0a428",
+        "f1f096832810b69dbf92bf54a5e170a8de53e94a45b2f2d336d5131d666ff2c9"
+      ],
+      "why": "The new key and value are made from the old value, not from the output block just produced. The update continues from the block you handed out."
+    }
+  ]
+}

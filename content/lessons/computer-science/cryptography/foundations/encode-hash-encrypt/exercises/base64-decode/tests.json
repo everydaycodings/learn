@@ -1,0 +1,125 @@
+{
+  "title": "Base64 decode, and refuse bad input",
+  "entry": {
+    "ts": "base64Decode",
+    "python": "base64_decode"
+  },
+  "hints": [
+    "Undo the encoder one group of four characters at a time: find each character's number in ALPHABET, put the four 6-bit numbers side by side, and cut out bytes.",
+    "Count the = signs at the end. Two = signs mean the group holds 1 byte, one = sign means 2 bytes, none means 3. Keep only that many bytes from the top of the 24 bits.",
+    "Return null (None in Python) when the length is not a multiple of 4, a character is not in ALPHABET, an = is anywhere but the very end, or the bits you throw away are not all zero."
+  ],
+  "tests": [
+    {
+      "name": "the running example",
+      "args": [
+        "SGkgQm9i"
+      ],
+      "expected": [
+        72,
+        105,
+        32,
+        66,
+        111,
+        98
+      ]
+    },
+    {
+      "name": "two = signs",
+      "args": [
+        "SGkgQg=="
+      ],
+      "expected": [
+        72,
+        105,
+        32,
+        66
+      ]
+    },
+    {
+      "name": "one = sign",
+      "args": [
+        "SGk="
+      ],
+      "expected": [
+        72,
+        105
+      ]
+    },
+    {
+      "name": "RFC 4648 section 10: fooba",
+      "args": [
+        "Zm9vYmE="
+      ],
+      "expected": [
+        102,
+        111,
+        111,
+        98,
+        97
+      ]
+    },
+    {
+      "name": "empty text decodes to no bytes",
+      "args": [
+        ""
+      ],
+      "expected": []
+    },
+    {
+      "name": "refused: length is not a multiple of 4",
+      "args": [
+        "SGk"
+      ],
+      "expected": null
+    },
+    {
+      "name": "refused: a character outside the alphabet",
+      "args": [
+        "SG!g"
+      ],
+      "expected": null
+    },
+    {
+      "name": "refused: = in the middle",
+      "args": [
+        "SGk=SGk="
+      ],
+      "expected": null
+    },
+    {
+      "name": "refused: leftover bits are not zero (Zh== would also give f)",
+      "args": [
+        "Zh=="
+      ],
+      "expected": null
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 2,
+      "output": [
+        72,
+        105,
+        0
+      ],
+      "why": "The = was treated like a letter, so an extra zero byte appeared at the end. The = signs say how many bytes the last group holds: one = means 2 bytes, two mean 1 byte."
+    },
+    {
+      "test": 6,
+      "output": [
+        72,
+        96,
+        32
+      ],
+      "why": "A character outside the alphabet was quietly read as 0, so the decoder invented bytes from garbage. Refuse it by returning null (None in Python)."
+    },
+    {
+      "test": 8,
+      "output": [
+        102
+      ],
+      "why": "This accepted Zh== although it only differs from Zg== in bits that are thrown away. If two texts decode to the same bytes, a program that compares texts can be fooled. Refuse a group whose leftover bits are not zero."
+    }
+  ]
+}

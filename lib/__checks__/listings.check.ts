@@ -18,6 +18,8 @@ const modesOut = [`ecb ${toHex(ecb(text, DEMO.key))}`, `cbc ${toHex(cbc(text, DE
 // dir, set, strings the output must contain
 type ListingSet = { dir: string; set: string; expect: string[] }
 const ALL_SETS: ListingSet[] = [
+  { dir: "foundations/encode-hash-encrypt", set: "base64", expect: ["Hi Bob -> SGkgQm9i\nHi B -> SGkgQg==\nHi -> SGk=\nrfc 4648 section 10 : ok\ndecode SGkgQm9i : Hi Bob\nrefused SGk : yes\nrefused SG!g : yes\nrefused SGk=SGk= : yes\nrefused Zh== : yes"] },
+  { dir: "foundations/encode-hash-encrypt", set: "three", expect: ["message    : Hi Bob\nencoded    : SGkgQm9i\ndecoded    : Hi Bob (no key needed)\nhashed     : 18bdc796d44d1dbcc0c5b28022c0f8660b2a7c312ce612025468826c5e5a630e\nhash again : same\nencrypted  : 000000000000000000000001f2bc8f21a28b9a721ab49404db629756bfc46ea4f7b6\nright key  : Hi Bob\nwrong key  : rejected\ntwo real seals differ : yes"] },
   { dir: "message-auth/authenticated-encryption", set: "etm", expect: ["header     : v1|row=17\nnonce      : 202122232425262728292a2b\nciphertext : 69204df5ffaed2b58cd4d982c4dc063e\ntag        : 6286a771ac3329f85125fc16de6b06acf927e651692e0042b5b4b871504a2077\nopened     : PAY 100 TO ALICE\nedited ciphertext : rejected\nedited header     : rejected"] },
   { dir: "message-auth/authenticated-encryption", set: "envelope", expect: ["blob length       : 46\nopened            : PAY 100 TO ALICE\nedited ciphertext : rejected\nmoved to row=42   : rejected\nversion set to 2  : rejected\nkey id set to 8   : rejected\nreplayed          : accepted\ntwo seals equal   : false"] },
   { dir: "symmetric/aes-rounds", set: "aes", expect: ["69c4e0d86a7b0430d8cdb78070b4c55a"] },
@@ -47,12 +49,22 @@ const ALL_SETS: ListingSet[] = [
   { dir: "hidden/steganography", set: "stegoseal", expect: ["sealed   : 37 bytes, a0a1a2a3a4a5a6a7a8a9aaabab5d3979658a569f544d21b3d1265c171f12393c63ec2c8c8d\nhidden   : 312 bits, 157 values changed\nopened   : MEET AT 6\none hidden bit flipped         : rejected\none upper bit changed elsewhere: rejected\nwhole picture brightened by 1  : rejected\nunused lowest bit flipped      : accepted: MEET AT 6"] },
   { dir: "keys/key-derivation", set: "hkdf", expect: ["rfc 5869 case 1 : ok\nrfc 5869 case 3 : ok\nprk     : 2f28524127d96a420b724da068215fe8009b195c3ddc1db1c6b5c7d0486a191b\nc2s     : 20b37be953069924be4e297b292600a412af54d6d4f1423ec261cc418be33889\ns2c     : ae07c27d54bba4a8e66e8e773cdf00e62dca3ff27cf5d13c85e60a8047b53b13\nnonce   : 0e642530b5f54082b348cd50\ntoo long: refused"] },
   { dir: "keys/key-derivation", set: "sessionkeys", expect: ["c2s                      : 20b37be953069924be4e297b292600a412af54d6d4f1423ec261cc418be33889\ns2c                      : ae07c27d54bba4a8e66e8e773cdf00e62dca3ff27cf5d13c85e60a8047b53b13\nnonce base               : 0e642530b5f54082b348cd50\nother side agrees        : yes\nc2s equals s2c           : no\nreflected, one key       : accepted\nreflected, two keys      : rejected\none bit flipped, all differ: yes\nfile key A               : 11ce62cbec25fbacc85f37acde567a9ca9f8792d8380ba11ee1eea70c8801bb8\nfile key B               : 690d381e994843fda77941fda5fd6f0a9e08b3b74e523401fd3a95d3008e5e57\nfile A again             : same key"] },
+  { dir: "foundations/classical-ciphers", set: "vigenere", expect: ["message   : MEET ME AT NOON\nkey       : RIVER\nlocked    : DMZX DV IO RFFV\nunlocked  : MEET ME AT NOON\ncaesar 3  : PHHW PH DW QRRQ\nshift 3   : PHHW PH DW QRRQ"] },
+  { dir: "foundations/classical-ciphers", set: "crack", expect: ["letters    : 691\nlength 1   : 0.0463\nlength 5   : 0.0668\nkey length : 5\nkey        : RIVER\nplain      : THELIGHTHOUSEKEEPERCLIMBEDTHESTAIRSEACHE"] },
+  { dir: "keys/secure-random", set: "drbg", expect: ["cavp count 0 : ok\nsecond output: e528e9abf2dece54 ...\nkey replaced : yes\nsame seed    : same output\none bit off  : different output"] },
+  { dir: "keys/secure-random", set: "token", expect: ["key          : 32 bytes\nreset token  : 36 characters, prefix rst_\ntwo tokens   : differ\ndie rolls    : 600 rolls, lowest 1 highest 6"] },
+  { dir: "foundations/one-time-pad", set: "otp", expect: ["ciphertext     : dd7a8516f023\ndecrypted      : ATTACK\nkey for DEFEND : 993fc353be67\nopens as       : DEFEND\nshort pad      : refused\nsent at offset : 0 bob read ATTACK\nsent at offset : 6 bob read DEFEND\nbytes left     : 12\nused pad again : refused\nc1 xor c2 = m1 xor m2 : true\nread m2 from m1: DEFEND"] },
+  { dir: "foundations/one-time-pad", set: "stream", expect: ["key bytes      : 32\nmessage bytes  : 1000\nciphertext+tag : 1016\nopened intact  : true\ntampered       : rejected\nnonce 1        : 000000010000000000000000\nnonce 2        : 000000010000000000000001\nsame nonce, c1 xor c2 = m1 xor m2 : true\nattacker knows m1, reads m2       : HOLD THE RIVER ROAD UNTIL NOON!\nfresh nonce, attacker reads m2    : false"] },
 ]
 const only = process.argv.slice(2)
 const SETS = only.length ? ALL_SETS.filter((s) => only.includes(s.set)) : ALL_SETS
 if (!SETS.length) throw new Error(`no such set: ${only}`)
 const RUST_DEPS: Record<string, string> = {
+  otp: "",
+  stream: 'aes-gcm = "=0.10.3"',
   aes: "",
+  base64: "",
+  three: 'base64 = "=0.22.1"\nsha2 = "=0.10.8"\naes-gcm = "=0.10.3"\ngetrandom = "=0.2.15"',
   etm: 'aes = "=0.8.4"\nctr = "=0.9.2"\nhmac = "=0.12.1"\nsha2 = "=0.10.8"',
   envelope: 'aes-gcm = "=0.10.3"',
   gcm: 'aes-gcm = "=0.10.3"',
@@ -81,6 +93,10 @@ const RUST_DEPS: Record<string, string> = {
   stegoseal: 'aes-gcm = "=0.10.3"',
   hkdf: 'hmac = "=0.12.1"\nsha2 = "=0.10.8"',
   sessionkeys: 'hkdf = "=0.12.4"\nhmac = "=0.12.1"\nsha2 = "=0.10.8"',
+  drbg: 'hmac = "=0.12.1"\nsha2 = "=0.10.8"',
+  token: 'getrandom = "=0.4.4"',
+  vigenere: "",
+  crack: "",
 }
 
 const LANGS = {

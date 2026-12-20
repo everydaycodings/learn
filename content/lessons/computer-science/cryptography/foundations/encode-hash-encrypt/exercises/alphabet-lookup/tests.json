@@ -1,0 +1,72 @@
+{
+  "title": "Look the numbers up in the alphabet",
+  "entry": {
+    "ts": "toChars",
+    "python": "to_chars"
+  },
+  "hints": [
+    "The alphabet is a string of 64 characters. Number 0 picks the first, number 63 the last.",
+    "For each number, take the character at that position in ALPHABET, and join them into one string.",
+    "TypeScript: sextets.map((s) => ALPHABET[s]).join(\"\"). Python: \"\".join(ALPHABET[s] for s in sextets)."
+  ],
+  "tests": [
+    {
+      "name": "Hi and a space",
+      "args": [
+        [
+          18,
+          6,
+          36,
+          32
+        ]
+      ],
+      "expected": "SGkg"
+    },
+    {
+      "name": "the first and the last",
+      "args": [
+        [
+          0,
+          63
+        ]
+      ],
+      "expected": "A/"
+    },
+    {
+      "name": "the two odd characters at the end",
+      "args": [
+        [
+          62,
+          63,
+          52,
+          61
+        ]
+      ],
+      "expected": "+/09"
+    },
+    {
+      "name": "a small number then zeros",
+      "args": [
+        [
+          0,
+          16,
+          0,
+          0
+        ]
+      ],
+      "expected": "AQAA"
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 0,
+      "output": "SGea",
+      "why": "That counts up from the letter A in the character table, which only works for the first 26 numbers. The alphabet has capitals, then small letters, then digits, then + and /, so look the number up in ALPHABET."
+    },
+    {
+      "test": 0,
+      "output": "THlh",
+      "why": "Every character is one place too far along. Lists start at position 0, so number 0 is the first character, A."
+    }
+  ]
+}

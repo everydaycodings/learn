@@ -1,0 +1,148 @@
+{
+  "title": "Guess a word, read the other message",
+  "entry": {
+    "ts": "cribGuess",
+    "python": "crib_guess"
+  },
+  "hints": [
+    "The pad cancels when you XOR two ciphertexts: c1 XOR c2 is message 1 XOR message 2. If you guess part of message 1, XOR that guess in and what is left is the same part of message 2.",
+    "Work at positions at, at + 1, ... at + guess.length - 1. For each, the answer byte is c1[at+i] XOR c2[at+i] XOR guess[i].",
+    "Build the XOR of the two ciphertexts first with xorMessages (xor_messages), then return one byte per guess letter: leaked[at + i] ^ guess[i]."
+  ],
+  "tests": [
+    {
+      "name": "guess MEET at the start of message 1",
+      "args": [
+        [
+          12,
+          182,
+          177,
+          104,
+          69,
+          61,
+          177,
+          188,
+          140,
+          2,
+          4,
+          18,
+          156,
+          131,
+          220,
+          110
+        ],
+        [
+          3,
+          161,
+          189,
+          114,
+          34,
+          92,
+          177,
+          212,
+          157,
+          106,
+          17,
+          115,
+          139,
+          159,
+          218,
+          118
+        ],
+        [
+          77,
+          69,
+          69,
+          84
+        ],
+        0
+      ],
+      "expected": [
+        66,
+        82,
+        73,
+        78
+      ]
+    },
+    {
+      "name": "guess ' THE ' at position 7",
+      "args": [
+        [
+          12,
+          182,
+          177,
+          104,
+          69,
+          61,
+          177,
+          188,
+          140,
+          2,
+          4,
+          18,
+          156,
+          131,
+          220,
+          110
+        ],
+        [
+          3,
+          161,
+          189,
+          114,
+          34,
+          92,
+          177,
+          212,
+          157,
+          106,
+          17,
+          115,
+          139,
+          159,
+          218,
+          118
+        ],
+        [
+          32,
+          84,
+          72,
+          69,
+          32
+        ],
+        7
+      ],
+      "expected": [
+        72,
+        69,
+        32,
+        80,
+        65
+      ]
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 1,
+      "output": [
+        47,
+        67,
+        68,
+        95,
+        71
+      ],
+      "why": "You used the positions from the start, as if the guess sat at position 0. The offset `at` says where in the message the guess belongs, so read leaked[at + i]."
+    },
+    {
+      "test": 1,
+      "output": [
+        104,
+        17,
+        104,
+        21,
+        97
+      ],
+      "why": "This is message 1 XOR message 2 at those positions. You still have to XOR in your guess to separate the two messages."
+    }
+  ]
+}

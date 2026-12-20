@@ -1,0 +1,83 @@
+{
+  "title": "Find the key that opens a ciphertext as your message",
+  "entry": {
+    "ts": "keyFor",
+    "python": "key_for"
+  },
+  "hints": [
+    "You want a key k with cipher XOR k = wanted, byte by byte.",
+    "XOR undoes itself: if cipher XOR k = wanted, then k = cipher XOR wanted.",
+    "Return xorMessages(cipher, wanted) (xor_messages in Python). It is already defined above your code."
+  ],
+  "tests": [
+    {
+      "name": "one byte: 0x41 locked to 0x44 needs key 5",
+      "args": [
+        [
+          65
+        ],
+        [
+          68
+        ]
+      ],
+      "expected": [
+        5
+      ]
+    },
+    {
+      "name": "the lesson's ciphertext, to read DEFEND",
+      "args": [
+        [
+          221,
+          122,
+          133,
+          22,
+          240,
+          35
+        ],
+        [
+          68,
+          69,
+          70,
+          69,
+          78,
+          68
+        ]
+      ],
+      "expected": [
+        153,
+        63,
+        195,
+        83,
+        190,
+        103
+      ]
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 1,
+      "output": [
+        156,
+        46,
+        209,
+        87,
+        179,
+        104
+      ],
+      "why": "That is the real pad, the key for ATTACK. You need the key that makes the same ciphertext say DEFEND, and that is a different key."
+    },
+    {
+      "test": 1,
+      "output": [
+        68,
+        69,
+        70,
+        69,
+        78,
+        68
+      ],
+      "why": "That is the wanted message itself. The key has to combine the ciphertext with it: cipher XOR wanted."
+    }
+  ]
+}

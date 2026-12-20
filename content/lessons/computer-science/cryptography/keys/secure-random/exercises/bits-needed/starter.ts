@@ -1,0 +1,4 @@
+// How many bits does it take to name one of n equally likely choices? The smallest b with 2^b >= n.
+function bitsNeeded(n: number): number {
+  return 0 // replace this
+}

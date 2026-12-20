@@ -1,0 +1,66 @@
+{
+  "title": "How many bits does it take?",
+  "entry": {
+    "ts": "bitsNeeded",
+    "python": "bits_needed"
+  },
+  "hints": [
+    "Each extra bit doubles the number of values you can name: 1 bit names 2, 2 bits name 4, 3 bits name 8. Count how many doublings it takes to reach n.",
+    "Start with one possibility and zero bits. While the possibilities are fewer than n, double them and add one bit.",
+    "Use `<` and not `<=`: exactly 65,536 values fit in 16 bits, so asking for 65536 must give 16."
+  ],
+  "tests": [
+    {
+      "name": "one choice needs no bits",
+      "args": [
+        1
+      ],
+      "expected": 0
+    },
+    {
+      "name": "a coin flip is one bit",
+      "args": [
+        2
+      ],
+      "expected": 1
+    },
+    {
+      "name": "100 values need 7 bits",
+      "args": [
+        100
+      ],
+      "expected": 7
+    },
+    {
+      "name": "exactly 65536 values fit in 16 bits",
+      "args": [
+        65536
+      ],
+      "expected": 16
+    },
+    {
+      "name": "seconds in a day: 86400",
+      "args": [
+        86400
+      ],
+      "expected": 17
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 4,
+      "output": 16,
+      "why": "This rounds down. 16 bits name only 65,536 values, which is fewer than 86,400, so a 17th bit is needed. Round up."
+    },
+    {
+      "test": 3,
+      "output": 17,
+      "why": "The loop continues while the possibilities are equal to n as well, so it counts one doubling too many when n is exactly a power of two."
+    },
+    {
+      "test": 2,
+      "output": 3,
+      "why": "This counts decimal digits, but a bit is a binary digit. Count doublings instead."
+    }
+  ]
+}

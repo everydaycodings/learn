@@ -1,0 +1,62 @@
+{
+  "title": "Split into columns",
+  "entry": {
+    "ts": "columns",
+    "python": "columns"
+  },
+  "hints": [
+    "First keep only the letters A to Z, in order. Spaces do not count.",
+    "Letter number i belongs to column i % n. Make n empty strings and append each letter to its column.",
+    "TypeScript: cols[i % n] += letter. Python: cols[i % n] += letter. Return the list of n strings."
+  ],
+  "tests": [
+    {
+      "name": "MEET ME AT NOON in 4 columns",
+      "args": [
+        "MEET ME AT NOON",
+        4
+      ],
+      "expected": [
+        "MMN",
+        "EEO",
+        "EAO",
+        "TTN"
+      ]
+    },
+    {
+      "name": "ABCDEF in 2 columns",
+      "args": [
+        "ABCDEF",
+        2
+      ],
+      "expected": [
+        "ACE",
+        "BDF"
+      ]
+    },
+    {
+      "name": "ABCDE in 3 columns",
+      "args": [
+        "ABCDE",
+        3
+      ],
+      "expected": [
+        "AD",
+        "BE",
+        "C"
+      ]
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 0,
+      "output": [
+        "MEE",
+        "TME",
+        "ATN",
+        "OON"
+      ],
+      "why": "These are pieces cut one after another. A column takes every n-th letter: the letters at places c, c + n, c + 2n and so on."
+    }
+  ]
+}

@@ -1,0 +1,86 @@
+{
+  "title": "Lock a message with a key of the same length",
+  "entry": {
+    "ts": "xorMessages",
+    "python": "xor_messages"
+  },
+  "hints": [
+    "Lists of bytes: byte number i of the result comes from byte number i of the message and byte number i of the key.",
+    "Loop over the positions, and build a new list. Do not change the inputs.",
+    "TypeScript: message.map((m, i) => m ^ key[i]). Python: [m ^ k for m, k in zip(message, key)]."
+  ],
+  "tests": [
+    {
+      "name": "two small lists",
+      "args": [
+        [
+          1,
+          2,
+          3
+        ],
+        [
+          1,
+          1,
+          1
+        ]
+      ],
+      "expected": [
+        0,
+        3,
+        2
+      ]
+    },
+    {
+      "name": "ATTACK with the example pad",
+      "args": [
+        [
+          65,
+          84,
+          84,
+          65,
+          67,
+          75
+        ],
+        [
+          156,
+          46,
+          209,
+          87,
+          179,
+          104
+        ]
+      ],
+      "expected": [
+        221,
+        122,
+        133,
+        22,
+        240,
+        35
+      ]
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 0,
+      "output": [
+        2,
+        3,
+        4
+      ],
+      "why": "These are the sums. XOR is not addition: look at the operator between the message byte and the key byte."
+    },
+    {
+      "test": 1,
+      "output": [
+        221,
+        130,
+        293,
+        152,
+        246,
+        179
+      ],
+      "why": "These are the sums of the two bytes. XOR is not addition: look at the operator between the message byte and the key byte."
+    }
+  ]
+}

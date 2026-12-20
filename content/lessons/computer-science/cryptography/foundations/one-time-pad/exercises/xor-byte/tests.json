@@ -1,0 +1,55 @@
+{
+  "title": "XOR two bytes",
+  "entry": {
+    "ts": "xorByte",
+    "python": "xor_byte"
+  },
+  "hints": [
+    "XOR is the ^ operator in both TypeScript and Python. 6 ^ 3 is 5.",
+    "You only need to return one expression that combines a and b.",
+    "Return a ^ b."
+  ],
+  "tests": [
+    {
+      "name": "small numbers you can check by hand: 6 and 3",
+      "args": [
+        6,
+        3
+      ],
+      "expected": 5
+    },
+    {
+      "name": "A (65) with a pad byte (156) gives the first locked byte",
+      "args": [
+        65,
+        156
+      ],
+      "expected": 221
+    },
+    {
+      "name": "200 and 100 differ in some bits and agree in others",
+      "args": [
+        200,
+        100
+      ],
+      "expected": 172
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 2,
+      "output": 300,
+      "why": "That is the sum, 200 + 100. XOR compares bit by bit and keeps a 1 only where the bits differ, so it never carries. Look at the operator between a and b."
+    },
+    {
+      "test": 2,
+      "output": 236,
+      "why": "That is OR: 1 when either bit is 1. XOR gives 1 only when exactly one is 1, so two 1s must give 0."
+    },
+    {
+      "test": 0,
+      "output": 9,
+      "why": "That is the sum, 6 + 3. XOR works on the bits: 0110 and 0011 differ in two places, which is 0101, 5."
+    }
+  ]
+}

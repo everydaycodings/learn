@@ -1,0 +1,68 @@
+/* Secure random lesson parts. Blue = data (outputs), amber = a key or secret state. Every colour has a text label beside it. */
+.rnd-run { display: inline-flex; flex-wrap: wrap; gap: 2px; font-family: var(--font-mono), ui-monospace, monospace; font-size: var(--t-xs); line-height: 1; vertical-align: middle; }
+.rnd-run i { font-style: normal; padding: 0.2rem 0.25rem; border-radius: var(--r-xs); border: 1px solid color-mix(in oklab, var(--rnd) 38%, var(--line)); background: color-mix(in oklab, var(--rnd) 9%, var(--surface)); color: var(--ink); font-variant-numeric: tabular-nums; }
+.rnd-run em { align-self: center; padding-left: 0.3rem; font-style: normal; font-family: inherit; color: var(--ink-2); }
+.rnd-t-data { --rnd: var(--blue); }
+.rnd-t-key { --rnd: var(--amber); }
+.rnd-t-guess { --rnd: var(--ink-2); }
+.rnd-t-guess i { background: transparent; border-style: dashed; }
+.rnd-t-ok i { border-width: 2px; }
+
+.rnd-num { display: inline-grid; place-items: center; min-width: 2.75rem; padding: 0.35rem 0.5rem; border-radius: var(--r-xs); border: 1px solid color-mix(in oklab, var(--blue) 38%, var(--line)); background: color-mix(in oklab, var(--blue) 9%, var(--surface)); font-family: var(--font-mono), ui-monospace, monospace; font-size: var(--t-md); font-variant-numeric: tabular-nums; }
+.rnd-num.is-guess { border-style: dashed; background: transparent; color: var(--ink-2); }
+.rnd-seq { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; margin: 0; padding: 0; list-style: none; }
+.rnd-seq > li { display: contents; }
+
+/* hero */
+.rnd-hero { margin: 0; }
+.rnd-hero-panel { display: grid; gap: 1rem; }
+.rnd-card { display: grid; gap: 0.6rem; align-content: start; padding: 0.9rem 1rem; border: 1px solid var(--line); border-radius: var(--radius); background: var(--bg); min-width: 0; }
+.rnd-card h3 { margin: 0; font-size: var(--t-md); font-weight: 650; }
+.rnd-card [data-on="false"] { opacity: 0.18; }
+.rnd-card [data-on] { transition: opacity 0.5s cubic-bezier(0.16, 1, 0.3, 1); }
+.rnd-line { display: grid; gap: 0.3rem; margin: 0; font-size: var(--t-sm); color: var(--ink-2); }
+.rnd-line b { font-weight: 550; color: var(--ink); }
+.rnd-verdict { display: flex; align-items: flex-start; gap: 0.4rem; margin: 0; font-size: var(--t-md); font-weight: 600; line-height: 1.4; }
+.rnd-verdict svg { flex: none; width: 1.25rem; height: 1.25rem; margin-top: 0.1rem; }
+
+/* generic lab and figure parts */
+.rnd-fig { display: grid; gap: 1rem; min-width: 0; }
+.rnd-ctl { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0; padding: 0; border: 0; min-width: 0; }
+.rnd-ctl legend { padding: 0; margin-bottom: 0.4rem; font-size: var(--t-sm); font-weight: 550; color: var(--ink-2); }
+.rnd-row { display: flex; flex-wrap: wrap; align-items: end; gap: 0.75rem 1rem; }
+.rnd-row .u-field { width: 11rem; }
+.rnd-math { margin: 0; font-family: var(--font-mono), ui-monospace, monospace; font-size: var(--t-sm); overflow-wrap: anywhere; }
+.rnd-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+@media (max-width: 40rem) { .lesson .rnd-stats { grid-template-columns: minmax(0, 1fr); } }
+
+/* modulo bias */
+.rnd-bars { display: grid; gap: 0.35rem; margin: 0; padding: 0; list-style: none; }
+.rnd-bars li { display: grid; grid-template-columns: 4.5rem minmax(0, 1fr) 2.5rem; align-items: center; gap: 0.5rem; font-size: var(--t-sm); }
+.rnd-bars .rnd-bar { height: 0.9rem; border-radius: var(--r-xs); background: color-mix(in oklab, var(--blue) 14%, var(--surface)); overflow: hidden; }
+.rnd-bars .rnd-bar > span { display: block; height: 100%; background: var(--blue); }
+.rnd-bars b { font-variant-numeric: tabular-nums; text-align: right; font-weight: 600; }
+.rnd-grid { display: grid; grid-template-columns: repeat(32, minmax(0, 1fr)); gap: 2px; max-width: 32rem; }
+.rnd-grid i { aspect-ratio: 1; border-radius: 2px; background: color-mix(in oklab, var(--blue) 40%, var(--surface)); border: 1px solid color-mix(in oklab, var(--blue) 70%, var(--line)); }
+.rnd-grid i.is-extra { background: var(--blue); }
+.rnd-grid i.is-out { background: transparent; border: 1px dashed var(--ink-2); }
+
+/* pipeline in the scrolly */
+.rnd-pipe { display: grid; gap: 0.35rem; margin: 0; padding: 0; list-style: none; }
+.rnd-pipe li { display: grid; gap: 0.1rem; padding: 0.5rem 0.75rem; border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--bg); opacity: 0.45; transition: opacity 0.4s, border-color 0.4s; }
+.rnd-pipe li.is-here { opacity: 1; border-color: var(--blue); background: var(--blue-soft); }
+.rnd-pipe li.is-key.is-here { border-color: var(--amber); background: color-mix(in oklab, var(--amber) 10%, var(--surface)); }
+.rnd-pipe b { font-size: var(--t-sm); font-weight: 600; }
+.rnd-pipe span { font-size: var(--t-xs); color: var(--ink-2); line-height: 1.35; }
+.rnd-pipe .rnd-arrow { padding: 0; border: 0; background: none; opacity: 1; text-align: center; font-size: var(--t-sm); color: var(--ink-2); }
+@media (prefers-reduced-motion: reduce) { .rnd-card [data-on], .rnd-pipe li { transition: none; } }
+
+/* stepper */
+.rnd-st { display: grid; gap: 0.5rem; }
+.rnd-st .rnd-r { display: grid; gap: 0.2rem; min-width: 0; }
+.rnd-st .rnd-r > span:first-child { font-size: var(--t-sm); color: var(--ink-2); }
+.rnd-st .rnd-r.is-off { opacity: 0.4; }
+.rnd-fig .u-verdict svg { display: inline; width: 1.25rem; height: 1.25rem; margin-right: 0.3rem; vertical-align: -0.25em; }
+
+.rnd-table { width: 100%; border-collapse: collapse; font-size: var(--t-md); }
+.rnd-table th, .rnd-table td { padding: 0.4rem 0.6rem; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+.rnd-table th { font-size: var(--t-sm); font-weight: 550; color: var(--ink-2); }

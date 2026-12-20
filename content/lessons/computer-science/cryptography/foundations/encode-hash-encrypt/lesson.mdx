@@ -1,1 +1,538 @@
-Being written.
+import { Triptych } from "@/components/lesson/basics/triptych"
+import { Base64Steps } from "@/components/lesson/basics/steps"
+import { HashAvalanche } from "@/components/lesson/basics/avalanche"
+import { NonceLab } from "@/components/lesson/basics/nonce"
+import { BasicsStepper } from "@/components/lesson/basics/stepper"
+import { BreakLab } from "@/components/lesson/basics/lab"
+import { Predict } from "@/components/lesson/predict"
+import { CodeBlock } from "@/components/lesson/code-block"
+import { Callout } from "@/components/lesson/callout"
+import { Term } from "@/components/lesson/term"
+import { Check } from "@/components/lesson/check"
+import { Deeper } from "@/components/lesson/deeper"
+import { PullQuote } from "@/components/lesson/pull-quote"
+import { Level } from "@/components/lesson/level"
+import { Primer } from "@/components/lesson/primer"
+import { Exercise } from "@/components/lesson/exercise"
+import { ExplainBack } from "@/components/lesson/explain-back"
+import { Recap } from "@/components/lesson/recap"
+
+<Level id="idea">
+
+### Three strings that look like gibberish
+
+You open a database export and find three columns. One holds `SGkgQm9i`. One holds a row of sixty-four letters and digits that means nothing to you. One holds a longer row that looks just as meaningless. A colleague says, "Do not worry, it is all encrypted."
+
+Is it? Often it is not. Of those three columns, at most one keeps a secret, and each of the three was made by a different kind of tool. People mix the tools up all the time, and the mix-up leaves passwords readable. This lesson teaches you to tell them apart, so that you pick the right one and so that you can see at a glance when someone has picked the wrong one.
+
+<PullQuote>Encoding changes the form, and anyone can undo it. Hashing makes a fingerprint nobody can undo. Encryption can be undone only with the key.</PullQuote>
+
+The whole lesson unpacks that one sentence.
+
+### Everything is bytes
+
+All three tools start from the same thing. A computer stores text, images and files as <Term id="byte">bytes</Term>, and a byte is a number from 0 to 255. A message is a row of them.
+
+<Primer id="bits-and-bytes" />
+
+Long rows of numbers are tiring to read, so programmers write each byte as exactly two characters in <Term id="hex">hex</Term>. You will see that below.
+
+<Primer id="hex" />
+
+Each tool takes bytes in and gives bytes out. What differs is what the output lets you do.
+
+### The same message, three ways
+
+Our message is `Hi Bob`: six characters, six bytes. Here are the three tools, in the order of the sentence above.
+
+- **Encoding** with <Term id="base64">Base64</Term>. It rewrites the bytes using 64 safe characters, so they can travel in places that only allow plain text, such as an email. You will build it in level 3.
+- **Hashing** with SHA-256. SHA stands for *Secure Hash Algorithm*, and 256 is the size of the result in bits. It boils any input down to a fixed-size <Term id="hash">fingerprint</Term>, 32 bytes long, written here as 64 hex characters.
+- **Encryption** with AES-GCM. AES is the *Advanced Encryption Standard*, a recipe that scrambles data using a secret key, and GCM (*Galois/counter mode*) is the way of using it on a message of any length. The output is locked bytes.
+
+Type your own message below. Then try to undo each output. The first button needs nothing. The second is a guessing box, because a hash has no button. The third wants a key.
+
+<div className="l-wide">
+  <Triptych />
+</div>
+
+Three things to notice.
+
+The encoded version came back at once, with no key. If a value is only encoded, treat it as written in plain sight.
+
+The hash did not come back at all. All you can do is take a guess, hash the guess and see whether the fingerprints agree. Change the guess to match your message exactly, and the fingerprints agree.
+
+The locked bytes opened with the real key and stayed shut for a wrong one. This is the only one of the three where a secret decides who can read the message.
+
+### The words the course uses
+
+From here on the course uses a few words precisely.
+
+- The <Term id="plaintext">plaintext</Term> is a message before it is locked. The <Term id="ciphertext">ciphertext</Term> is the locked result. The <Term id="key">key</Term> is the secret that locks and unlocks.
+- Three goals come up again and again.
+  - <Term id="secrecy">Secrecy</Term>: only the people meant to read the message can read it.
+  - <Term id="integrity">Integrity</Term>: if the message changes on the way, someone notices.
+  - <Term id="authenticity">Authenticity</Term>: you know who made it.
+
+Now see which tool gives which goal.
+
+- Encoding gives none of the three. It is not meant to.
+- A hash helps with integrity, but only if you got the fingerprint from a place you trust. If the fingerprint travels next to the message, whoever changes the message simply recomputes the fingerprint.
+- Encryption gives secrecy. The AES-GCM mode used here also adds a check value that gives integrity, and it gives authenticity only in a limited sense: the message came from someone holding the key. Authenticity against everyone else needs more, and later lessons cover it.
+
+<Check
+  question="A colleague stores a user's password as its Base64 text and calls it encrypted. What is the right reaction?"
+  options={[
+    "That is fine, because Base64 looks like gibberish",
+    "Anyone who sees the column can decode it with no key, so the passwords are stored in plain sight",
+    "It is fine as long as the column is long enough",
+    "Base64 is a kind of hash, so it cannot be undone",
+  ]}
+  whys={[
+    "Looking like gibberish proves nothing. The rules of Base64 are public.",
+    null,
+    "Length makes no difference. Decoding takes a fraction of a second at any length.",
+    "Base64 is an encoding. It was designed to be undone.",
+  ]}
+  hints={["Which of the three tools needs no key to undo?", "Try the first button in the figure."]}
+  answer={1}
+>
+  Encoding has no secret in it. The right tool for stored passwords is neither of the other two as they stand, and the hashing level of this course shows why.
+</Check>
+
+<Check
+  question="You have a file and its SHA-256 fingerprint. How do you test whether the file is the one that was fingerprinted?"
+  options={[
+    "Decode the fingerprint and compare the file with the result",
+    "Hash the file yourself and compare the two fingerprints",
+    "Decrypt the fingerprint with the file",
+    "You cannot test it",
+  ]}
+  whys={[
+    "There is nothing to decode. A hash does not contain the file.",
+    null,
+    "A hash is not encrypted, so there is nothing to decrypt.",
+    "You can: that comparison is exactly what a hash is for.",
+  ]}
+  hints={["The guessing box in the figure did this.", "Same input, same fingerprint."]}
+  answer={1}
+>
+  A hash goes one way. You recompute the fingerprint of what you have and compare.
+</Check>
+
+<ExplainBack
+  prompt="In your own words: how do encoding, hashing and encryption differ, and which one keeps a secret?"
+  points={[
+    "Encoding rewrites data in another form with public rules, so anyone can undo it.",
+    "A hash is a fixed-size fingerprint that cannot be turned back into the message. You can only compare.",
+    "Encryption locks data with a key and can be undone only with the key.",
+    "Only encryption keeps a secret. Gibberish alone proves nothing.",
+  ]}
+>
+  Encoding only changes how data is written, with public rules, so anyone can undo it. A hash boils data down to a fingerprint nobody can reverse, which is good for checking that something matches. Encryption locks data with a key and only the key undoes it, so it is the only one of the three that keeps a message secret.
+</ExplainBack>
+
+</Level>
+
+<Level id="how">
+
+This level stands alone. A refresher if you came straight here: a <Term id="byte">byte</Term> is a number from 0 to 255, <Term id="hex">hex</Term> writes it as two characters from 0 to 9 and a to f, and a <Term id="bit">bit</Term> is one on/off switch, eight to a byte. Encoding rewrites data with public rules, hashing makes a fingerprint, and encryption locks data with a key.
+
+### From text to Base64
+
+Take `Hi Bob`. Here is the whole path of Base64 in five steps, and the figure lets you walk it. The steps are:
+
+1. **Text to bytes.** Each character is a number. H is 72, i is 105, a space is 32, B is 66, o is 111 and b is 98.
+2. **Bytes to bits.** Each byte is eight bits, so three bytes are 24 bits.
+3. **Regroup.** Cut the same 24 bits into four pieces of six bits.
+4. **Numbers.** Six bits can be set in 64 different ways, so each piece is a number from 0 to 63.
+5. **Alphabet.** The alphabet has 64 characters, numbered 0 to 63: capitals A to Z, small letters a to z, digits 0 to 9, then `+` and `/`. Each number picks its character.
+
+That is why the alphabet has 64 characters. It is the number of patterns six bits can make, and three bytes divide into four pieces of six with nothing left over.
+
+<div className="l-wide">
+  <Base64Steps />
+</div>
+
+`Hi Bob` is two groups of three bytes and becomes `SGkgQm9i`. Six bytes in, eight characters out. In general every three bytes become four characters, so Base64 text is a third bigger than the data it holds. Hex is two characters per byte, so it doubles the size.
+
+<Predict
+  answer="136"
+  hint="Three bytes become four characters. How many groups of three does 100 bytes need, counting a last group that is not full?"
+  why={<>100 bytes are 33 full groups (99 bytes) and one byte left over. The last byte still needs a group of four characters, two characters and two <code>=</code> signs. That is 34 groups of four, so 136 characters.</>}
+  choices={[
+    { value: "100", label: "100 characters" },
+    { value: "133", label: "133 characters" },
+    { value: "136", label: "136 characters" },
+    { value: "200", label: "200 characters" },
+  ]}
+>
+  You encode 100 bytes of data. How long is the Base64 text?
+</Predict>
+
+### The padding
+
+Try the other two presets in the figure. Not every message has a length that is a multiple of three. When the last group holds only two bytes, 16 bits fill two six-bit pieces and four bits of a third, so three characters carry data and one `=` fills the fourth place. When it holds one byte, 8 bits fill one piece and two bits of a second, so two characters carry data and two `=` signs fill the rest. `Hi B` becomes `SGkgQg==` and `Hi` becomes `SGk=`.
+
+The `=` signs are there so that Base64 text is always a multiple of four characters long, and a reader knows how many bytes the last group holds.
+
+### Relatives of Base64
+
+Other encodings follow the same pattern: public rules, no key, built to be undone.
+
+- **Hex** writes each byte as two characters. `Hi Bob` is `486920426f62`. It is bigger than Base64 but easy to read byte by byte.
+- **URL encoding** (also called percent encoding) leaves letters, digits and the four marks `-`, `.`, `_` and `~` alone, and writes every other byte as `%` and two hex digits, so `Hi Bob!` becomes `Hi%20Bob%21`. It lets any text sit inside a web address.
+- **Base64url** is Base64 with `-` and `_` instead of `+` and `/`, and often without the `=`. The characters `+` and `/` mean something inside a web address, and these two do not. The two bytes `fb ff` are `+/8=` in Base64 and `-_8` in Base64url.
+
+<Callout kind="note" title="Why encode at all?">
+  Many places accept only plain text: email, JSON (a common text format for data), web addresses, headers. Encoding carries arbitrary bytes through them safely. It is a transport tool, not a protection tool.
+</Callout>
+
+### What a hash does
+
+A hash function takes any input and returns a fixed-size fingerprint. SHA-256 always returns 32 bytes, 64 hex characters, whether the input is one letter or a whole film. Three properties matter.
+
+- **Same input, same output.** `Hi Bob` always gives `18bdc796…630e`. That is what makes comparing possible.
+- **Fixed length.** The output does not grow with the input.
+- **One changed bit changes about half of the output.** The smallest possible change to the input gives a fingerprint that looks unrelated.
+
+Try it. A bit is a single switch, and the slider picks which switch of the message to flip. At the start it flips the last bit of the first byte, which turns the letter H into I.
+
+<div className="l-wide">
+  <HashAvalanche />
+</div>
+
+For `Hi Bob`, flipping bit 7 changes 132 of the 256 hash bits, and flipping bit 0 changes 126. Over all 48 single-bit flips of this message, the smallest change is 109 bits, the largest is 147, and the average is 126.6. About half, as a fair coin would give. Because of this, a fingerprint gives no hint of how close two inputs were.
+
+<Predict
+  answer="half"
+  hint="Think of each of the 256 output bits as a fair coin that the change flips or leaves alone."
+  why={<>About half, near 128. Across the 48 single-bit flips of <code>Hi Bob</code> the count is never below 109 or above 147.</>}
+  choices={[
+    { value: "one", label: "Only a few bits, because the input barely changed" },
+    { value: "half", label: "About half of them, near 128" },
+    { value: "all", label: "All 256, every time" },
+  ]}
+>
+  You flip one bit of the input of SHA-256. How many of the 256 output bits change?
+</Predict>
+
+<Deeper title="Why can nobody turn a hash back into the message?">
+  Two reasons. First, the hash throws information away: a 32-byte output cannot hold every possible input, and an input can be a gigabyte. Second, no one knows a way to find an input for a given fingerprint that is faster than trying inputs. The number of possible fingerprints is 2²⁵⁶ (2 multiplied by itself 256 times), a number with 78 digits. Nobody can try that many. This is a design goal that has held up under years of attack, not a mathematical proof. The hashing lessons in this course show the steps inside SHA-256.
+</Deeper>
+
+### What a hash does not do
+
+Two limits are worth learning now, because they cause most real mistakes.
+
+**A plain hash is not proof of who sent a message.** Anyone can hash anything. If an attacker changes a message and sends the new message with a new fingerprint, the two match perfectly. A hash tells you that two things are equal, not who made them. To prove who made a message you need a secret that only the sender has. The [HMAC lesson](/learn/computer-science/cryptography/message-auth/hmac) shows the usual way of mixing a secret key into a hash.
+
+**A hash of a guessable value can be found by guessing.** The attacker cannot run the hash backwards, but can hash many candidates and compare each with the stolen fingerprint. If the secret is a short PIN or a common password, the list of candidates is short. In level 4 you will break a hashed 4-digit PIN in a moment. The [salting lesson](/learn/computer-science/cryptography/hashing/salting) shows what a salt adds, and what it does not.
+
+### What encryption adds
+
+Encryption adds two things a hash and an encoding do not have.
+
+- A **key**. Everything about the recipe is public, and only the key decides who can unlock. Without the key, a wrong guess fails.
+- A **<Term id="nonce">nonce</Term>**, short for *number used once*. Encryption is a fixed recipe, so locking the same message with the same key would give the same bytes every time, and a listener could see that you sent the same thing twice. The nonce is a fresh number mixed in, stored openly beside the ciphertext. Locking `Hi Bob` twice with two different nonces gives two unrelated results.
+
+AES-GCM also appends a 16-byte <Term id="tag">tag</Term>, a check value. When unlocking, the library recomputes the tag. If the key is wrong, or even one bit of the message, the nonce or the tag changed, unlocking fails and returns nothing. That is how GCM gives you integrity along with secrecy.
+
+Send `Hi Bob` again and again below. The hash never changes. The locked bytes change as long as the nonce does, and switching the nonce off shows what happens when it repeats.
+
+<div className="l-wide">
+  <NonceLab />
+</div>
+
+The length of the result for `Hi Bob` is 12 bytes of nonce, 6 bytes of ciphertext (as long as the message) and 16 bytes of tag, 34 bytes in all.
+
+<Callout kind="security" title="One rule for the nonce">
+  Under one key a nonce must never repeat. For AES-GCM the usual way is 12 fresh random bytes for every message. NIST allows at most 2³² messages (about 4.3 billion) per key this way, because after that a chance repeat is no longer unlikely enough. This page fixes the nonce only to make its output repeatable, and says so each time. Real code never does.
+</Callout>
+
+<Check
+  question="Someone changes a message and recomputes its SHA-256 fingerprint, and sends both. The receiver recomputes the fingerprint and it matches. What did the receiver learn?"
+  options={[
+    "That the message is the one the sender made",
+    "That the message and fingerprint belong together, and nothing about who made them",
+    "That the message was encrypted",
+    "That the sender holds the key",
+  ]}
+  whys={[
+    "The attacker could have produced a matching pair for any message at all.",
+    null,
+    "A hash does not encrypt anything.",
+    "No key is involved in a plain hash.",
+  ]}
+  hints={["Can an attacker compute SHA-256?", "What secret would only the real sender have?"]}
+  answer={1}
+>
+  A plain hash needs no secret, so everyone, including an attacker, can make a matching pair. Proof of origin needs a key.
+</Check>
+
+<Check
+  question="You encrypt the same message twice with the same key and a different nonce each time. What do you expect?"
+  options={[
+    "Two identical outputs",
+    "Two different outputs that both unlock to the same message",
+    "Two different messages",
+    "One of them fails to unlock",
+  ]}
+  whys={[
+    "That would happen with the same nonce. The nonce exists to prevent it.",
+    null,
+    "The nonce changes the locked bytes, not the message.",
+    "Each one unlocks with its own nonce and the key.",
+  ]}
+  hints={["Look at the two rows in the nonce lab.", "The nonce is stored next to the ciphertext."]}
+  answer={1}
+>
+  The nonce changes the locked bytes. Anyone with the key and the stored nonce gets the same message back from either.
+</Check>
+
+<ExplainBack
+  prompt="In your own words: how does Base64 turn three bytes into four characters, and why does a hash change so much when one bit changes?"
+  points={[
+    "Three bytes are 24 bits, cut into four pieces of six bits, and six bits can be set in 64 ways.",
+    "Each of the four numbers from 0 to 63 picks a character of a 64-character alphabet.",
+    "A last group with fewer than three bytes gets = signs so the length stays a multiple of four.",
+    "A hash scrambles so thoroughly that each output bit behaves like a coin flip: about half change.",
+  ]}
+>
+  Base64 takes three bytes, 24 bits, and cuts them into four pieces of six bits. Six bits give 64 possible numbers, and each number picks a character from a 64-character alphabet. An incomplete last group is filled with = signs. A hash mixes its input so thoroughly that flipping one input bit flips each output bit about half of the time, so around half of the 256 output bits change.
+</ExplainBack>
+
+</Level>
+
+<Level id="build">
+
+You know the steps. (If you skipped ahead: Base64 turns every three bytes into four characters by cutting 24 bits into four pieces of six, and writing each as one of 64 characters. Level 2 shows it on `Hi Bob`.) Writing it is the surest way to know it. The six exercises below build Base64 piece by piece, first the encoder and then the decoder. They run in this page, in TypeScript or Python, and the encoder is checked against the standard's own test vectors. Each exercise hands you the earlier pieces, so you can start at any of them. Hints go from small to large, and the solution is there if you get stuck.
+
+### Step by step
+
+First, text becomes bytes. This exercise handles plain English letters, digits and punctuation, where one character is one byte (this is called ASCII). Other characters take several bytes, which libraries handle for you.
+
+<Exercise data={props.exercises["to-bytes"]}>Turn text into a list of byte numbers. `Hi Bob` must give 72, 105, 32, 66, 111, 98.</Exercise>
+
+Next, three bytes are joined into one 24-bit number. The first byte goes in the top eight bits. If the group has fewer than three bytes, the missing ones count as zero.
+
+<Exercise data={props.exercises["join-bits"]}>Put up to three bytes side by side as one 24-bit number. For 72, 105, 32 the answer is 4745504.</Exercise>
+
+Then the 24 bits are cut into four pieces of six.
+
+<Exercise data={props.exercises["split-bits"]}>Cut a 24-bit number into four numbers from 0 to 63. For 4745504 the answer is 18, 6, 36, 32.</Exercise>
+
+Each number then picks its character.
+
+<Exercise data={props.exercises["alphabet-lookup"]}>Replace each number by its character in the alphabet, and join them. For 18, 6, 36, 32 the answer is SGkg.</Exercise>
+
+Now put the pieces into a loop, and handle the end of the data. A group with fewer than three bytes keeps only `bytes + 1` characters and is filled up with `=`.
+
+<Exercise data={props.exercises["base64-encode"]}>Encode a list of bytes as Base64 text with padding. It must match the RFC 4648 vectors, including the empty input.</Exercise>
+
+The decoder reverses all of it, and has one extra job: deciding what to do with bad input. A decoder that accepts garbage and returns something is a security problem, because two programs that read the same text differently can be fooled against each other. This one is strict. It returns nothing (`null`, or `None` in Python) when:
+
+- the length is not a multiple of four,
+- a character is outside the alphabet,
+- an `=` appears anywhere but the last one or two places,
+- the bits it throws away at the end are not zero (the standard lets a decoder refuse these, and without this rule `Zg==` and `Zh==` would both decode to the same byte).
+
+<Exercise data={props.exercises["base64-decode"]}>Decode Base64 text into bytes, or return nothing for text that no encoder could have written.</Exercise>
+
+### Which tool is this?
+
+You can often guess which tool made a value from its shape.
+
+<Check
+  question="A value is 44 characters of letters and digits ending in a single =, and the input was a 32-byte key. Which tool made it?"
+  options={[
+    "A hash in hex",
+    "Base64",
+    "Encryption with AES-GCM",
+    "Compression",
+  ]}
+  whys={[
+    "A hex value has only 0 to 9 and a to f, and two characters per byte. 32 bytes would be 64 characters.",
+    null,
+    "Encryption output is bytes that look random. Written as text it still needs an encoding such as Base64 or hex, which is what you would see.",
+    "Compression gives bytes, not text of letters and digits.",
+  ]}
+  hints={["32 bytes is not a multiple of three. How many groups is that, and how long is the last one?", "Work out 4 times 11 groups."]}
+  answer={1}
+>
+  32 bytes are ten full groups and one group of two bytes: 40 + 4 = 44 characters, with one `=` for the short group. The shape fits Base64. Whether those bytes were then encrypted is something the text alone cannot tell you.
+</Check>
+
+### See it run
+
+Below is a complete Base64 encoder and decoder, written without a library. Pick a message and press play or use the arrow keys. Each step highlights the lines that do it, next to the group of bytes it works on. The second and third presets end in a group with two bytes missing and one byte missing.
+
+<div className="l-wide">
+  <BasicsStepper listings={props.code.base64} />
+</div>
+
+All five listings were compiled or run here and print the same output. They encode `Hi Bob`, `Hi B` and `Hi`, check the seven test vectors in section 10 of RFC 4648 (*Request for Comments* 4648, the document that defines Base64), decode `SGkgQm9i`, and show four kinds of bad input being refused. If your own version prints the same lines, it is correct.
+
+### The full listing
+
+<div className="l-wide">
+  <CodeBlock listings={props.code.base64} checkedLabel="Checked against RFC 4648 section 10" />
+</div>
+
+<Callout kind="pitfall" title="Where first Base64 versions go wrong">
+  Forgetting that the last group may be short, so the padding is missing or the output ends in a stray `A`. Writing the six-bit pieces in the wrong order. Building the 24-bit number from bytes in the wrong order. Using the characters A to Z and a to z as a formula (`65 + n`), which works only for the first 26 numbers. And accepting any input in the decoder instead of refusing it.
+</Callout>
+
+<Callout kind="security" title="Do not write your own for real work">
+  Encoding is simple enough to write once to learn it. In real code, use the standard library, which has been tested on every odd input. Level 4 shows each language's version. Note that libraries differ on strictness: some skip unknown characters or accept leftover bits unless you ask them not to.
+</Callout>
+
+</Level>
+
+<Level id="expert">
+
+This level stands alone. A refresher if you came straight here. Encoding (such as Base64) rewrites data with public rules, so anyone can undo it. A hash (such as SHA-256) is a fixed-size fingerprint that nobody can run backwards. Encryption (such as AES-GCM) locks data with a key and a fresh <Term id="nonce">nonce</Term>, and a wrong key or a changed byte makes unlocking fail.
+
+### Use the libraries
+
+For all three, use a well-tested library. Go and Node ship with everything needed here. Python needs the `cryptography` package for AES-GCM, Rust needs crates (its packages), and C uses OpenSSL. The listing below does the same job in all five languages: it encodes and decodes, hashes, then encrypts and decrypts `Hi Bob` with AES-128-GCM and shows a wrong key being rejected. A 16-byte (128-bit) key keeps the numbers short on this page. A 32-byte key (AES-256) is also fine. In C, Rust and TypeScript you then also choose the 256-bit version of the cipher by name.
+
+<div className="l-wide">
+  <CodeBlock listings={props.code.three} checkedLabel="Run here: encodes, hashes, encrypts, rejects a wrong key" />
+</div>
+
+Read the nonce carefully. The function that really encrypts (`seal`) draws 12 random bytes from the operating system for every message. A second function, `seal_with_nonce`, exists only so that the demo can use a fixed nonce, because otherwise the output would be different on each run and nothing could be checked. It is labelled in every language, and real code never calls it with a number it chose. The output also shows two real seals of the same message coming out different.
+
+The result is stored as `nonce`, then ciphertext, then tag. The nonce is not secret, and the receiver needs it. If unlocking fails, throw everything away and report an error.
+
+The key in the listing is a demo key printed on this page, so it protects nothing. Real keys come from a secure random generator and live in a secrets manager, never in the source.
+
+### Which tool for which job
+
+<div className="l-wide bsc-tblwrap">
+<table className="bsc-tbl">
+<thead>
+<tr><th>The job</th><th>The tool</th><th>Why</th></tr>
+</thead>
+<tbody>
+<tr><td>Send bytes through a text-only place (email, JSON, a URL)</td><td>Encoding: Base64 or hex, and Base64url or URL encoding inside a web address</td><td>It only changes the form. Public rules, no key.</td></tr>
+<tr><td>Check that a downloaded file is the one you expect</td><td>A hash, with the fingerprint from a trusted place</td><td>Same input gives the same fingerprint, and a changed byte gives a different one.</td></tr>
+<tr><td>Keep a message secret from anyone without the key</td><td>Encryption: AES-GCM with a fresh random nonce</td><td>Only the key undoes it, and the tag notices changes.</td></tr>
+<tr><td>Prove who made a message and that it is unchanged</td><td>A keyed seal or a signature (later lessons)</td><td>A plain hash needs no secret, so anyone can make a matching pair.</td></tr>
+<tr><td>Store a password so a thief cannot read it</td><td>A slow, salted password hash (hashing lessons)</td><td>A fast plain hash is quick to guess against, and an encrypted password can be unlocked by anyone who finds the key.</td></tr>
+<tr><td>Get a smaller file</td><td>Compression (such as zip)</td><td>It shrinks data and anyone can decompress it. Not a secret.</td></tr>
+<tr><td>Catch a flipped bit on a disk or cable</td><td>A checksum (such as CRC-32)</td><td>It catches accidents. Anyone can recompute it, so a deliberate change goes through.</td></tr>
+</tbody>
+</table>
+</div>
+
+Two more lookalikes complete the family. **Compression** rewrites data into fewer bytes, and the result can look random, but anyone can decompress it. **A checksum** such as CRC (*cyclic redundancy check*) is a short number that catches accidental damage on a disk or a cable. It is quick and has no secret, so it is no defence against someone who changes the data on purpose.
+
+### Try to break it
+
+Three real mix-ups, each one a case where something encoded or hashed was treated as if it were locked. Work through the three tabs.
+
+<BreakLab />
+
+**A password in a header.** HTTP (the protocol of the web) has a login method called Basic authentication. It sends `user:password` as Base64, as RFC 7617 (a numbered internet standard) describes, and says plainly that the credentials travel as cleartext and should only be used over a secure connection. With the lab's values the header is `Basic YWxpY2U6aHVudGVyMg==`, and decoding it gives `alice:hunter2` at once. The fix is not a cleverer encoding. It is an encrypted connection (HTTPS, web traffic locked in transit), and better still, not sending the password on every request.
+
+**A hashed PIN.** The hash of `4821` is `a388f562…0fa2`, and the thief tries every PIN from `0000` and finds it on guess 4,822 out of 10,000. The hash did exactly what a hash does. The mistake was using it on a value from a tiny set. A salt does not repair this, because a salt stops one precomputed table working against many users and does not make 10,000 guesses expensive. A slow hash makes each guess cost more, but 10,000 guesses stay cheap. What does help is keeping the check where the thief cannot read it, for example comparing with a keyed seal whose key is stored outside the database, and limiting the number of tries.
+
+**A token's payload.** A JSON Web Token (a login token written in JSON) has a header, a payload and a signature, each written in Base64url. Anyone holding the token reads the payload with no key, as RFC 7519 shows. The signature stops a change: the lab shows that editing `role` to `admin` while keeping the old signature fails the server's check. But signing is not hiding. Keep private data out of the payload, or use an encrypted token.
+
+<Callout kind="security" title="The pattern behind all three">
+  Each time, the value looked scrambled and someone trusted it. The question to ask of any scrambled-looking value is: what would a stranger need in order to undo it? If the answer is "nothing", it is an encoding. If it is "a guess", it is a hash. Only if it is "the key" is it locked.
+</Callout>
+
+<Check
+  question="A web token's payload says {&quot;sub&quot;:&quot;alice&quot;,&quot;role&quot;:&quot;user&quot;} and you worry users can see it. What is the fix?"
+  options={[
+    "Sign it again with a longer secret",
+    "Encode it with Base64 twice",
+    "Keep private data out of it, or encrypt the token as well as signing it",
+    "Hash the payload",
+  ]}
+  whys={[
+    "A longer secret makes forgery harder, but the payload is still readable by anyone.",
+    "Encoding twice is still encoding, and anyone can decode twice.",
+    null,
+    "A hash of the payload could not be read back by the server either.",
+  ]}
+  hints={["Which tool is the only one that hides contents?", "Does a signature hide anything?"]}
+  answer={2}
+>
+  Signing gives integrity, not secrecy. Secrecy needs encryption, or simply not putting the secret there.
+</Check>
+
+### Interview questions
+
+Questions people really get asked, each with a short answer to compare yours against. Try answering out loud first, then open it.
+
+<Deeper title="What is the difference between encoding, hashing and encryption?">
+  Encoding rewrites data in another form so it fits somewhere, with public rules and no key, so anyone can undo it. Hashing maps any input to a fixed-size fingerprint that cannot be reversed, so you can only compare. Encryption locks data with a key and is undone only with the key. Only encryption is meant to keep a secret.
+</Deeper>
+
+<Deeper title="Is Base64 encryption?">
+  No. It has no key, and the rules are published in RFC 4648. It exists so binary data can travel through text-only places. Anything Base64-encoded can be read by anyone who sees it.
+</Deeper>
+
+<Deeper title="Why does Base64 text end in = signs, and why is it a third bigger?">
+  It turns every group of three bytes into four characters, so the text is four thirds the size. When the last group has one or two bytes, it still writes four characters, and `=` fills the places that carry no data, so the length is always a multiple of four.
+</Deeper>
+
+<Deeper title="Can you decrypt a hash?">
+  No. A hash is not encrypted, so there is nothing to decrypt. It throws information away, and no known method finds an input for a given hash faster than trying inputs. What attackers do instead is guess inputs, hash them and compare, which is why hashing a guessable secret such as a short PIN protects very little.
+</Deeper>
+
+<Deeper title="Why is a plain hash not enough to prove who sent a message?">
+  Anyone can compute a hash without a secret. An attacker who changes a message just computes the new hash. To prove origin you need something only the sender holds: a shared key (HMAC) or a private key (a signature).
+</Deeper>
+
+<Deeper title="Why does encryption need a nonce, and what happens if it repeats?">
+  Encryption is a fixed recipe, so the same key and message would give the same bytes, and a listener would see repeats. The nonce is a fresh number mixed in so equal messages look different. With AES-GCM, reusing a nonce under one key leaks information about the messages and lets an attacker forge messages, so every message gets 12 fresh random bytes.
+</Deeper>
+
+<Deeper title="What does the tag in AES-GCM do?">
+  It is a 16-byte check value over the ciphertext (and any extra data you bind to it). When unlocking, the library recomputes it. A wrong key or any changed byte makes the check fail, and no plaintext is returned. That gives integrity as well as secrecy, though only between the people who hold the key.
+</Deeper>
+
+<Deeper title="Is a CRC or a compressed file secure?">
+  No. A CRC (cyclic redundancy check) catches accidental damage and anyone can recompute it. Compressed data can look random, and anyone can decompress it. Neither uses a secret, so neither gives secrecy or protects against a deliberate change.
+</Deeper>
+
+<Recap title="Encoding, hashing and encryption on one page">
+
+#### The sentence
+
+- Encoding changes the form and anyone can undo it. Hashing makes a fingerprint nobody can undo. Encryption can be undone only with the key.
+- Looking like gibberish proves nothing.
+
+#### Base64 in five steps
+
+1. Text to bytes. 2. Three bytes are 24 bits. 3. Cut them into four pieces of six bits. 4. Each piece is a number from 0 to 63. 5. The number picks a character of the 64-character alphabet. A short last group is padded with `=`.
+- Three bytes become four characters, a third bigger. Test: `f` gives `Zg==`, `foobar` gives `Zm9vYmFy`.
+
+#### Hashing
+
+- Same input, same output. Fixed length (SHA-256: 32 bytes, 64 hex characters).
+- One flipped input bit changes about half of the 256 output bits.
+- It is no proof of who sent a message, and a hash of a guessable value is found by trying the values.
+
+#### Encryption
+
+- A key, and a fresh nonce for every message. A tag in AES-GCM makes any change or wrong key fail.
+- Real code: the library, AES-GCM, 12 random bytes of nonce, stored with the ciphertext. Fixed nonces only in labelled demos.
+
+#### The three mix-ups
+
+- A Basic authentication header is Base64 of `user:password`. A JWT payload is readable by anyone. A hashed 4-digit PIN falls to 10,000 guesses.
+- Compression and checksums also scramble without securing.
+
+</Recap>
+
+</Level>
+
+## What's next
+
+You now know which tool does which job. The next lesson, [Classical ciphers and how to crack them](/learn/computer-science/cryptography/foundations/classical-ciphers), looks at the oldest ways of locking a message with a key, Caesar, substitution and Vigenère, and shows how each one is cracked. It makes the idea of a key and a recipe concrete before the modern ciphers come.
+
+One challenge before you go. Take any Base64 text you meet this week, in a header, a config file or a token, and decode it with the decoder you wrote. Before you do, write down what you expect to find, and whether it was a secret that someone thought was protected.

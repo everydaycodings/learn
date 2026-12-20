@@ -1,0 +1,138 @@
+{
+  "title": "Base64 encode, with padding",
+  "entry": {
+    "ts": "base64Encode",
+    "python": "base64_encode"
+  },
+  "hints": [
+    "Work through the bytes three at a time. For each group: join the bytes, split into four numbers, look them up.",
+    "A group of 3 bytes gives 4 characters. A group of 2 bytes gives only 3 useful characters, and a group of 1 byte gives 2. The rest of the four places are filled with =.",
+    "kept = len(group) + 1 characters, then (4 - kept) copies of =. Add each group's text to the result."
+  ],
+  "tests": [
+    {
+      "name": "the running example: Hi Bob (two full groups)",
+      "args": [
+        [
+          72,
+          105,
+          32,
+          66,
+          111,
+          98
+        ]
+      ],
+      "expected": "SGkgQm9i"
+    },
+    {
+      "name": "four bytes: one byte is left over, so two = signs",
+      "args": [
+        [
+          72,
+          105,
+          32,
+          66
+        ]
+      ],
+      "expected": "SGkgQg=="
+    },
+    {
+      "name": "two bytes: one = sign",
+      "args": [
+        [
+          72,
+          105
+        ]
+      ],
+      "expected": "SGk="
+    },
+    {
+      "name": "RFC 4648 section 10: \"\"",
+      "args": [
+        []
+      ],
+      "expected": ""
+    },
+    {
+      "name": "RFC 4648 section 10: \"f\"",
+      "args": [
+        [
+          102
+        ]
+      ],
+      "expected": "Zg=="
+    },
+    {
+      "name": "RFC 4648 section 10: \"fo\"",
+      "args": [
+        [
+          102,
+          111
+        ]
+      ],
+      "expected": "Zm8="
+    },
+    {
+      "name": "RFC 4648 section 10: \"foo\"",
+      "args": [
+        [
+          102,
+          111,
+          111
+        ]
+      ],
+      "expected": "Zm9v"
+    },
+    {
+      "name": "RFC 4648 section 10: \"foob\"",
+      "args": [
+        [
+          102,
+          111,
+          111,
+          98
+        ]
+      ],
+      "expected": "Zm9vYg=="
+    },
+    {
+      "name": "RFC 4648 section 10: \"fooba\"",
+      "args": [
+        [
+          102,
+          111,
+          111,
+          98,
+          97
+        ]
+      ],
+      "expected": "Zm9vYmE="
+    },
+    {
+      "name": "RFC 4648 section 10: \"foobar\"",
+      "args": [
+        [
+          102,
+          111,
+          111,
+          98,
+          97,
+          114
+        ]
+      ],
+      "expected": "Zm9vYmFy"
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 1,
+      "output": "SGkgQg",
+      "why": "The padding is missing. Base64 text is always a multiple of 4 characters long, so a group with fewer than 3 bytes is finished with = signs."
+    },
+    {
+      "test": 2,
+      "output": "SGkA",
+      "why": "A group with only two bytes was written as four full characters, and the last one (A) comes from the zero bits that were only filling space. Keep group length + 1 characters and make up the rest with =."
+    }
+  ]
+}

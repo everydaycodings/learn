@@ -1,1 +1,572 @@
-Being written.
+import { ToyGuess } from "@/components/lesson/random/toy-guess"
+import { SeedsFigure } from "@/components/lesson/random/seeds"
+import { BiasFigure } from "@/components/lesson/random/bias"
+import { RandomScrolly } from "@/components/lesson/random/scrolly"
+import { RandomStepper } from "@/components/lesson/random/stepper"
+import { ClockLab } from "@/components/lesson/random/lab"
+import { ScrollyStep } from "@/components/lesson/scrolly"
+import { Predict } from "@/components/lesson/predict"
+import { CodeBlock } from "@/components/lesson/code-block"
+import { Callout } from "@/components/lesson/callout"
+import { Term } from "@/components/lesson/term"
+import { Check } from "@/components/lesson/check"
+import { Deeper } from "@/components/lesson/deeper"
+import { PullQuote } from "@/components/lesson/pull-quote"
+import { Level } from "@/components/lesson/level"
+import { Primer } from "@/components/lesson/primer"
+import { Exercise } from "@/components/lesson/exercise"
+import { ExplainBack } from "@/components/lesson/explain-back"
+import { Recap } from "@/components/lesson/recap"
+
+<Level id="idea">
+
+### A reset code nobody should be able to guess
+
+You forget your password. The site emails you a link with a secret code in it, and whoever opens that link can choose a new password. So the code has to be something nobody else can guess. Somewhere a program had to make that code, and it did it by asking for a "random number".
+
+Which random number it asked for matters more than almost anything else on the site. Ask for the wrong kind and an attacker can work out your code without ever seeing the email. This lesson is about the difference between the two kinds, and about how to always ask for the right one.
+
+### Random-looking is not the same as unguessable
+
+Here is a tiny generator, small enough to run by hand. It remembers one number. To make the next number it multiplies the last one by 21, adds 7, and keeps only the last two digits. Keeping the last two digits is the same as taking the remainder after dividing by 100, which programmers write as `mod 100`.
+
+<Primer id="modulo" />
+
+In symbols, with `a` = 21, `c` = 7 and `m` = 100:
+
+```
+next = (a × last + c) mod m
+```
+
+Start it at 42. The first outputs are 89, 76, 3, 70, 77, 24, 11, 38. For the first: 21 × 42 + 7 = 889, and 889 mod 100 = 89. Those numbers look scattered. This particular generator even gives every number from 0 to 99 exactly once before it repeats, which is a perfect count. Nothing about them looks like a rule.
+
+Now try to beat it. Guess the next number. Then open the trick.
+
+<ToyGuess />
+
+### The state is everything
+
+The one number the toy remembers is its <Term id="state">state</Term>. The value it starts from is the <Term id="seed">seed</Term>. The number it hands out is the output. For the toy, the output *is* the state, so seeing one output means seeing the whole state, and the rest of the sequence follows with no guessing at all.
+
+Real generators are built to hide most of their state. How they do that, and where their first state comes from, is the rest of this lesson. For now, hold on to the difference between two ideas.
+
+- **Looks random:** the numbers are scattered and every value appears about equally often.
+- **Cannot be guessed:** someone who has seen any amount of earlier output, and knows exactly how the generator works, still cannot do better than chance at the next value, because the one thing they lack is a secret.
+
+The toy has the first and not the second. A key, a reset token or a nonce (a number meant to be used once) needs the second.
+
+<PullQuote>A key is only as hard to guess as the randomness it came from.</PullQuote>
+
+So the rule to remember is short. **Take secrets from the operating system's secure generator.** It collects unpredictable events from the real world, and it is built so that its output cannot be run forward from what you have seen. Level 2 shows how.
+
+<Check
+  question="A generator's numbers pass every test for looking random. Is it safe to make keys with it?"
+  options={[
+    "Yes, if it looks random it is random",
+    "Not necessarily: someone may be able to compute its next number from what they have seen",
+    "Yes, as long as it never repeats",
+    "No, no generator is safe",
+  ]}
+  whys={[
+    "Our toy gives each of its 100 numbers exactly once and still loses to one observation.",
+    null,
+    "The toy never repeats within 100 numbers either, and it is still predictable.",
+    "A secure generator exists, and it is what level 2 describes.",
+  ]}
+  hints={["Think back to the toy. Its numbers looked scattered. What did the attacker need?", "What matters is whether the next number can be worked out, not how scattered the old ones look."]}
+  answer={1}
+>
+  Safe means unpredictable to someone who knows how the generator works. Looking random only describes the numbers you have already seen.
+</Check>
+
+<Check
+  question="The toy just gave 70. Its rule is next = (21 × last + 7) mod 100. What does an attacker who knows the rule need to know the next number?"
+  options={[
+    "The seed it started from",
+    "Every earlier number",
+    "Nothing more: 21 × 70 + 7 = 1477, and 1477 mod 100 = 77",
+    "A lucky guess, one in 100",
+  ]}
+  whys={[
+    "The seed is long gone. The last output is the whole state.",
+    "One number is enough.",
+    null,
+    "Guessing is only needed when the rule is unknown.",
+  ]}
+  hints={["What does the toy remember between outputs?", "For this generator the output and the state are the same number."]}
+  answer={2}
+>
+  The output is the state, so the last output is all the attacker needs. They can run the rule forward as far as they like.
+</Check>
+
+<ExplainBack
+  prompt="In your own words: why can a generator whose numbers look random still be useless for making keys, and where should a key's randomness come from?"
+  points={[
+    "Looking random describes numbers already seen. Unguessable means no one can predict the next one without a secret.",
+    "A simple generator keeps a state and computes the next number from it. If the state is the output, one number reveals all later ones.",
+    "A key, token or nonce is only as hard to guess as the randomness behind it.",
+    "Secrets should come from the operating system's secure generator, not from a rule or the clock.",
+  ]}
+>
+  A generator can show numbers that look scrambled while following a rule anyone can run. Our toy multiplies by 21, adds 7 and keeps two digits, so one output, say 70, gives 77 next, then 24, with no guessing. It looks random and cannot be trusted. For a key or a reset token what matters is that nobody can predict the next value, even knowing how the generator works. The operating system's secure generator is built for that, so secrets should come from it.
+</ExplainBack>
+
+</Level>
+
+<Level id="how">
+
+Level 1 showed the problem: the toy generator keeps a state, and one output gave it away. (If you skipped it: a *generator* keeps a hidden number, its state, shows an output made from it, and updates the state for next time.) Now we count how hard a secret is to guess, see how real systems make unpredictable bytes, and fix a subtle bias.
+
+### Seed, state, output
+
+A generator is a machine with a hidden number. The <Term id="seed">seed</Term> is its first state. Each time you ask, it computes an output from the state, replaces the state, and gives the output back. Same seed, same sequence, every time. That is useful for repeating a simulation. It is a disaster for a key, because anyone who learns or guesses the seed owns the whole sequence.
+
+So everything depends on one question: where does the seed come from?
+
+### A seed from the clock
+
+A common beginner choice is the time. It is easy and it differs from run to run. Say the generator is seeded with the clock reading in whole seconds, and the attacker knows the day. They only have to try each second of that day. How many is that?
+
+<Predict
+  answer="86400"
+  hint="Multiply: seconds in a minute, minutes in an hour, hours in a day."
+  choices={[{ value: "1440", label: "1,440" }, { value: "3600", label: "3,600" }, { value: "86400", label: "86,400" }, { value: "8640", label: "8,640" }]}
+  why={<>60 seconds × 60 minutes × 24 hours = 86,400. Then the attacker needs at most 86,400 tries, which a laptop does in a small fraction of a second.</>}
+>
+How many different seconds are there in one day?
+</Predict>
+
+Change the window to see how few seeds a clock gives:
+
+<SeedsFigure />
+
+### Counting in bits
+
+The word for "how hard to guess" is <Term id="entropy">entropy</Term>, and we count it in <Term id="bit">bits</Term>. A bit is one yes or no. One bit separates 2 possibilities, two bits separate 4, three bits separate 8. Each extra bit **doubles** the number of possibilities. Written as a power, 2¹⁷ means 2 multiplied by itself 17 times, which is 131,072.
+
+A day has 86,400 seconds. That sits between 2¹⁶ = 65,536 and 2¹⁷ = 131,072, so it takes 17 bits to write a second of the day down. Its entropy is a little less than that, log2(86,400) = 16.4 bits. (log2 asks "2 to what power gives this?") An hour of seconds, 3,600, is 11.8 bits.
+
+Now the other end. A secret with 128 bits has 2¹²⁸ possible values, a number with 39 digits, about 3.4 × 10³⁸ (a 3.4 with the point moved 38 places to the right). Suppose, generously, that an attacker can try a trillion (10¹²) values a second:
+
+<table className="rnd-table">
+  <thead><tr><th scope="col">Bits of entropy</th><th scope="col">Time to try every value at 10¹² a second</th></tr></thead>
+  <tbody>
+    <tr><td className="num">17</td><td>well under a microsecond</td></tr>
+    <tr><td className="num">64</td><td>about 213 days</td></tr>
+    <tr><td className="num">80</td><td>about 38,000 years</td></tr>
+    <tr><td className="num">96</td><td>about 2.5 billion years</td></tr>
+    <tr><td className="num">128</td><td>about 1.1 × 10¹⁹ years</td></tr>
+  </tbody>
+</table>
+
+Two things follow. A clock seed is in the first row, and a secure secret is in the last. And **hashing does not add entropy.** If you hash the clock with [SHA-256](/learn/computer-science/cryptography/hashing/sha256-steps) (a hash is a function that turns any input into a fixed-size fingerprint, 32 bytes for SHA-256), you get 32 bytes that look huge and carry the same 17 bits, because the attacker simply hashes each second too.
+
+### How the operating system makes unpredictable bytes
+
+Your operating system has a generator built for exactly this. Its output is bytes, so two quick basics first.
+
+<Primer id="bits-and-bytes" />
+
+<Primer id="hex" />
+
+The way the generator works is the same in outline everywhere. Here is the Linux version, as its source code and manual pages describe it. Scroll through the steps.
+
+<div className="l-wide">
+<RandomScrolly>
+
+<ScrollyStep show="events">
+
+**Collect unpredictable events.** The kernel feeds its pool from events nobody can replay. Its source describes interrupt timing (roughly once a second or after 64 interrupts, crediting 1 bit of entropy), keyboard and mouse timing, the timing of disk requests, and, whenever a key is made, the processor's own random-number instruction if it has one. Some inputs, such as a network card's address or a serial number, differ between machines but are not secret, so the source mixes them in **without** counting any entropy for them.
+
+That last detail is the honest part. The kernel counts only what it can defend, and counts low.
+
+</ScrollyStep>
+
+<ScrollyStep show="pool">
+
+**Hash them into a pool.** In the source's words, "there is one input pool, into which various pieces of data are hashed." The hash is BLAKE2s, which gives a 256-bit pool. Hashing mixes everything together, so events the attacker can see do no harm. As long as enough of what went in was hidden from the attacker, the pool as a whole cannot be guessed.
+
+</ScrollyStep>
+
+<ScrollyStep show="key">
+
+**The pool becomes a key.** Until enough entropy is credited, the generator is not ready, and the calls we meet in level 4 wait. Then, as the source says, the hash is finalised and "handed as a key to a stream cipher that expands it indefinitely". A <Term id="chacha20">stream cipher</Term> is a recipe that turns a short key into as many random-looking bytes as you like. The one the kernel uses is ChaCha20, which [has its own lesson](/learn/computer-science/cryptography/symmetric/chacha20) on this site: from a 32-byte key and a counter it computes 64-byte blocks of output.
+
+</ScrollyStep>
+
+<ScrollyStep show="output">
+
+**Stretch the key into output.** The kernel computes one ChaCha20 block from its key. The source says the function "generates a ChaCha block using the provided key, and then immediately overwrites that key with half the block", and the other 32 bytes are the random data it hands out.
+
+</ScrollyStep>
+
+<ScrollyStep show="erase">
+
+**Replace the key.** After the block is made, the old key is gone. The source marks the working copy to be zeroed "immediately after using in order to maintain forward secrecy". This is the idea the standards call *backtracking resistance*: someone who steals the generator's state now cannot work out the bytes it produced earlier, because the key that made them no longer exists anywhere.
+
+<Predict
+  answer="no"
+  hint="Which key made your bytes, and where is it now?"
+  choices={[{ value: "yes", label: "Yes, the thief can recompute them" }, { value: "no", label: "No, the key that made them was replaced" }]}
+  why={<>The bytes you were given came from a key that has been overwritten. Going back from the new key to the old one would mean undoing the stream cipher, which is believed to be impossible. So earlier output stays safe even if the state leaks later.</>}
+>
+A thief copies the generator's current key right now. Can they work out the bytes you were handed ten minutes ago?
+</Predict>
+
+</ScrollyStep>
+
+<ScrollyStep show="reseed">
+
+**Add fresh events, and repeat.** A copied key would let the thief predict every later byte, unless the generator takes in something the thief cannot know. It does: the key "is periodically refreshed as the various entropy collectors ... add data to the input pool." The source sets the refresh interval to 60 seconds once the system is running, and shorter early in boot. A refresh that mixes in an event the thief never saw makes the thief's copy useless for the next bytes. NIST calls this *prediction resistance* when the new input is unpredictable, and *backtracking resistance* for the protection of old output.
+
+</ScrollyStep>
+
+</RandomScrolly>
+</div>
+
+Other operating systems differ in the details. The Go documentation lists the call each one uses: `getrandom` on Linux, `arc4random_buf` on macOS, `ProcessPrng` on Windows. The shape is the same: unpredictable events in, a replaced state, and fresh entropy later.
+
+<Callout kind="note" title="Where it is described">
+  Everything in this scroll comes from the kernel source file `drivers/char/random.c` and the `getrandom(2)` manual page, both listed in the references. The kernel moves on, so check the current source if the detail matters to you.
+</Callout>
+
+### Modulo bias: a perfect generator can still give a crooked die
+
+Suppose you have a perfect source of random bytes, and you want a die roll from 1 to 6. The tempting recipe is `byte mod 6 + 1`. A byte is a number from 0 to 255, so there are 256 of them. But 256 is not a multiple of 6: 256 = 6 × 42 + 4. Go through the bytes 0 to 255 and take each one mod 6, and four of the six answers get one more byte than the other two.
+
+Operate the figure. Switch between a die and a decimal digit, then throw away the leftover bytes.
+
+<BiasFigure />
+
+<Predict
+  answer="43"
+  hint="Face 1 is a remainder of 0: bytes 0, 6, 12 and so on. The last one below 256 is 252."
+  choices={[{ value: "42", label: "42" }, { value: "43", label: "43" }, { value: "44", label: "44" }, { value: "256", label: "256" }]}
+  why={<>The bytes 0, 6, 12, … 252 are 43 values (0 through 42, times 6). The next, 258, is too big. Faces 5 and 6 stop one short at 42 bytes each.</>}
+>
+How many of the 256 byte values give face 1 when you compute byte mod 6 + 1?
+</Predict>
+
+Faces 1 to 4 have 43 bytes each, faces 5 and 6 have 42. That is a chance of 43/256 = 16.80 percent against 42/256 = 16.41 percent, about 2.4 percent likelier for the favoured faces. It is small, but it is a bias you built into the system, and with a larger gap (a byte mod 10 gives 26 against 25, 4.0 percent) or many draws, an attacker can use it.
+
+The fix is <Term id="rejection">rejection sampling</Term>. Throw away the bytes that cause the bias, and draw again. For six faces, 252 = 6 × 42 is the largest multiple of 6 that fits in a byte, so keep the bytes 0 to 251 and discard 252 to 255. Each face now has exactly 42 bytes. The price is that 4 draws in 256 are wasted, so on average 256/252 = 1.016 bytes per roll.
+
+<Callout kind="note" title="Libraries do this for you">
+  Node's documentation says its `randomInt` "avoids modulo bias". CPython's `secrets.randbelow` draws enough bits and tries again while the number is too big, which is the same idea. Write rejection yourself only to learn it, as level 3 does, or when no library function fits.
+</Callout>
+
+<Check
+  question="You seed a generator with the current time in seconds and the attacker knows the hour. About how many bits of entropy does the seed have?"
+  options={[
+    "About 128, because the generator makes long output",
+    "About 11.8, because there are only 3,600 seconds in the hour",
+    "About 3,600 bits",
+    "Zero, because the clock is public",
+  ]}
+  whys={[
+    "Output length is not entropy. The output is a function of a seed with only 3,600 possibilities.",
+    null,
+    "Entropy counts the log of the number of possibilities, not the number itself.",
+    "The attacker still has to find which second, so it is more than zero. It is just very small.",
+  ]}
+  hints={["How many seeds could it be? Entropy is the log2 of that.", "log2 of 3,600 is between 11 and 12."]}
+  answer={1}
+>
+  The attacker has 3,600 seeds to try, and log2(3,600) = 11.8. More output from the same seed adds no entropy.
+</Check>
+
+<Check
+  question="Which change makes a die made from random bytes fair?"
+  options={[
+    "Use a bigger modulus, such as byte mod 60 + 1",
+    "Throw away bytes of 252 or more, then use byte mod 6 + 1",
+    "Add 1 to the byte before taking the remainder",
+    "Use a slower generator",
+  ]}
+  whys={[
+    "Neither 60 nor any other number that does not divide 256 evenly removes the bias.",
+    null,
+    "Shifting every byte by one only moves which faces get the extra bytes.",
+    "Speed has nothing to do with it. The leftover bytes are the cause.",
+  ]}
+  hints={["The cause is that 256 is not a whole number of rounds of six.", "Which bytes are left over when you lay six faces along 0 to 255?"]}
+  answer={1}
+>
+  Bytes 0 to 251 are exactly 42 rounds of six faces. Anything above them would give low faces an extra chance, so it is discarded.
+</Check>
+
+<Deeper title="Is the 17-bit number the full cost of a clock seed?">
+
+In practice the attacker often knows less than the day, so the real search is smaller. A web server's logs, the time in an email header, or the order of requests can narrow it to a few seconds. Level 4 breaks a toy token this way. Every bit you can remove from the search halves the work.
+
+</Deeper>
+
+<Deeper title="Why not just trust entropy estimates from the kernel?">
+
+They are conservative on purpose. The kernel source credits 1 bit for each batch of interrupt timing (roughly once a second or after 64 interrupts), and credits nothing for values that differ between machines but are not secret. The aim is a count the kernel can defend: the pool is never claimed to hold more unpredictability than it can justify.
+
+</Deeper>
+
+<ExplainBack
+  prompt="Explain to a friend how a computer makes bytes an attacker cannot predict, and why a seed from the clock fails."
+  points={[
+    "A generator has a seed, a state and an output. If the seed is guessable the whole sequence is.",
+    "A clock seed has few possibilities: 86,400 for a known day, about 16.4 bits, which is a trivial search.",
+    "The operating system collects unpredictable events, hashes them into a pool, makes a key from it and stretches the key with a stream cipher.",
+    "After each request the key is replaced, so old output stays safe if the state leaks, and fresh events are added over time so the future recovers.",
+  ]}
+>
+  A generator starts from a seed and turns its hidden state into output. If the seed can be guessed, so can everything after it. A clock seed has only 86,400 possibilities in a day, about 16.4 bits, so an attacker tries them all. The operating system instead collects events nobody can replay, such as the timing of interrupts, hashes them into a pool, and uses the pool as a key for a stream cipher to make output. After every request it replaces the key, so a stolen state cannot recompute old output, and it keeps adding fresh events, so a stolen state stops being useful for new output too.
+</ExplainBack>
+
+</Level>
+
+<Level id="build">
+
+You now know what a secure generator does. (If you skipped ahead: a generator keeps a hidden state and a seed starts it; entropy counts guesses in bits; a secure generator replaces its state after each use; a die made from bytes needs the biased bytes thrown away.) Writing the pieces is the surest way to know them. There are seven small exercises. They run in this page, in TypeScript or Python, and are checked against numbers from this lesson. **Everything you build here is for learning. Never use it as a real source of random numbers.**
+
+### The toy generator
+
+Start with one step of the toy. The rule is `next = (21 × state + 7) mod 100`.
+
+<Exercise data={props.exercises["lcg-step"]}>Write one step of the toy generator: multiply by 21, add 7, keep the remainder after dividing by 100.</Exercise>
+
+Now be the attacker. You saw one output. Write the numbers that will follow.
+
+<Exercise data={props.exercises["predict-next"]}>Given the last number seen and a count, return that many of the numbers that come next. After 89 come 76, 3, 70.</Exercise>
+
+### Counting guesses
+
+How many bits does it take to name one of n equally likely things? Answer by doubling.
+
+<Exercise data={props.exercises["bits-needed"]}>Return the smallest number of bits b with 2^b at least n. For 86,400 seconds in a day the answer is 17.</Exercise>
+
+### A fair die
+
+First measure the bias. Count how many of the 256 byte values land on each answer.
+
+<Exercise data={props.exercises["byte-counts"]}>For each answer from 0 to m − 1, count how many of the 256 byte values give it when you take the byte mod m. For m = 6 the answer is 43, 43, 43, 43, 42, 42.</Exercise>
+
+Then remove it. Take the first byte that is safe to use.
+
+<Exercise data={props.exercises["fair-die"]}>Return a die roll from 1 to 6 using the first byte below 252, or null (None in Python) if there is none.</Exercise>
+
+### The core of a real generator
+
+A <Term id="drbg">DRBG</Term> (deterministic random bit generator) is NIST's name for a secure generator that has a seed, produces output and replaces its state. HMAC-DRBG, defined in NIST SP 800-90A, builds one from <Term id="hmac">HMAC</Term> (see the [HMAC lesson](/learn/computer-science/cryptography/message-auth/hmac)): a keyed hash, which turns a key and a message into a 32-byte fingerprint that only a key holder could make. It keeps two 32-byte values, a key `K` and a value `V`. To make output it computes `HMAC(K, V)`. To replace its state it updates `K` and `V` from that output, so that the key which made the output is gone. This is the "generate and replace the key" step from level 2, with HMAC in place of ChaCha20.
+
+<Exercise data={props.exercises["generate-block"]}>Make one 32-byte output block, HMAC(K, V), then replace the state: the new K is HMAC(K, output followed by a 00 byte), and the new V is HMAC(new K, output). The helpers are given.</Exercise>
+
+### Formatting a token
+
+The generator's output is bytes. A reset link needs text.
+
+<Exercise data={props.exercises["token-text"]}>Write the label rst_ followed by each byte as two lower-case hex characters. The bytes 0, 15, 255 give rst_000fff.</Exercise>
+
+### See it run
+
+Below is a complete HMAC-DRBG with SHA-256, kept readable. It has an instantiate step (start from a seed), an update step (mix data into the state), a generate step and a reseed step. The stepper runs it on NIST's first published test vector. Use the arrow keys or the play button, and change the seed to see that one different byte gives completely different state.
+
+<div className="l-wide">
+  <RandomStepper listings={props.code.drbg} />
+</div>
+
+The last step compares the generator's second output with the 128 bytes NIST's file lists. NIST's test file generates twice and lists only the second result, which tests that the state replacement works as well as the first output.
+
+### The full listing
+
+<div className="l-wide">
+  <CodeBlock listings={props.code.drbg} checkedLabel="Run here: matches NIST CAVP HMAC_DRBG SHA-256 test vector 0, and a changed seed gives a different output" />
+</div>
+
+HMAC-DRBG's rules, from SP 800-90A Rev. 1 (section 10.1.2 and Table 2): a request returns at most 2¹⁹ bits (65,536 bytes), after 2⁴⁸ requests the generator must be reseeded, and the seed needs at least as many bits of entropy as the security strength you want, 256 for SHA-256. The listing leaves these checks out, and it takes the seed on trust.
+
+<Callout kind="pitfall" title="Where first implementations go wrong">
+  The usual bug is in the state replace. If the replacement after a request goes wrong (a new V made with the old K, a missing 00 byte, or no replacement at all), the first output can still match while every later one is wrong. A test that generates twice, as NIST's does, catches it. The second bug is a seed that is guessable: the arithmetic can be perfect and the generator still worthless.
+</Callout>
+
+<Check
+  question="Your HMAC-DRBG gives the right first output but a wrong second output. What is the most likely cause?"
+  options={[
+    "The HMAC is wrong",
+    "The state replace after the first call is wrong, for example the new V is made with the old key",
+    "The seed is too short",
+    "SHA-256 is broken",
+  ]}
+  whys={[
+    "A wrong HMAC would already spoil the first output.",
+    null,
+    "A short seed would still give the right output for that seed.",
+    "SHA-256 is fine. Everything up to the first output works.",
+  ]}
+  hints={["What differs between the first call and the second?", "The second call starts from the replaced state."]}
+  answer={1}
+>
+  The first output uses the state straight from seeding. The second uses the state your first call replaced, so a mistake in the replace shows up only there.
+</Check>
+
+<Callout kind="security" title="This is for learning, never for real use">
+  You have built a working generator, and it matches the standard. That is the point of this level and the reason to put it away. It is not constant time, nothing zeroes its memory, it has no reseed counter, and it has no source of entropy: whoever calls it must supply a seed, and everything above depends on that seed being secret. Real programs should call the operating system, as level 4 shows.
+</Callout>
+
+</Level>
+
+<Level id="expert">
+
+This level stands alone. A quick refresher if you came straight here. A *generator* keeps a hidden state and makes output from it. Its <Term id="seed">seed</Term> is the first state, and <Term id="entropy">entropy</Term> counts in bits how many guesses it takes to find a secret: n bits means 2ⁿ possibilities. A <Term id="csprng">CSPRNG</Term> is a generator whose output nobody can predict without its state, and the operating system provides one. A <Term id="token">token</Term> is a random value, like the code in a reset email, that works as proof. <Term id="hmac">HMAC</Term> is a keyed hash, and <Term id="chacha20">ChaCha20</Term> is a stream cipher that turns a key into a long stream of bytes.
+
+### What to call, and what not to
+
+The rule is one line: **ask the operating system, through the standard library of your language.** Below is each language's safe call, and the call you will be tempted to use instead, with what its own documentation says.
+
+**Python.** Use the `secrets` module. Its documentation says it provides "access to the most secure source of randomness that your operating system provides". The calls: `secrets.token_bytes(n)`, `secrets.token_hex(n)`, `secrets.token_urlsafe(n)`, `secrets.randbelow(n)`. Not `random`: "The pseudo-random generators of this module should not be used for security purposes." Even `random.randbytes` is out: "This method should not be used for generating security tokens."
+
+**Node.js.** `crypto.randomBytes(size)` "generates cryptographically strong pseudorandom data". `crypto.randomInt(min, max)` returns an integer from min up to but not including max, and its documentation says "This implementation avoids modulo bias". Both are in the built-in `node:crypto`. In a browser use `crypto.getRandomValues`. Not `Math.random`: MDN says it "does not provide cryptographically secure random numbers. Do not use them for anything related to security."
+
+**Go.** `crypto/rand`. Since Go 1.24, `rand.Read` never returns an error: the release notes say it "is now guaranteed not to fail" and will "always return nil as the error result", and if the system generator failed the program would crash instead. (Older versions can fail, and so can an overridden `rand.Reader`.) `rand.Int(rand.Reader, max)` gives a uniform integer below `max`. Not `math/rand`: its documentation says "it should not be used for security-sensitive work" and that "outputs might be easily predictable regardless of how it's seeded".
+
+**Rust.** The `getrandom` crate, here pinned at `=0.4.4` (its latest version when this was written; it needs rustc 1.85). `getrandom::fill(&mut buf)` fills a buffer from the operating system and returns an error "on any failure, including partial reads", so check it. Higher-level crates such as `rand` (0.10.5 at the time of writing) can sit on top of it. This lesson names `getrandom` because it is the thin layer, and does not describe `rand`'s own types.
+
+**C.** On Linux, `getrandom(buf, len, 0)` from `<sys/random.h>` (glibc 2.25 and Linux 3.17 or later). Its manual page says that with flags 0 it draws from the same source as `/dev/urandom` and blocks until that source is initialised, and that reads of up to 256 bytes always return what you asked for, uninterrupted. Check for -1, and loop for larger requests, as the listing does. Or OpenSSL's `RAND_bytes`, which "generates num random bytes using a cryptographically secure pseudo random generator (CSPRNG)", returns 1 on success and warns: "it is important to always check the error return value". Not `rand()`: its manual page says the lower-order bits are "much less random" on some systems and "Do not use this function in applications intended to be portable when good randomness is needed". It never promises security.
+
+Here is the same job done properly in all five languages: a key, a reset token and a fair die. Each prints facts that are the same on every run, because the values themselves are random.
+
+<div className="l-wide">
+  <CodeBlock listings={props.code.token} checkedLabel="Run here: a 32-byte key, a 36-character token, two tokens that differ, 600 die rolls between 1 and 6" />
+</div>
+
+### How to read this code
+
+The key is 32 bytes (256 bits) because a symmetric key is that size for AES-256 and ChaCha20. The token is 16 bytes, 128 bits, written as 32 hex characters and given a label, `rst_`, so a person or a scanner can tell what it is. Python's documentation says that, as of 2015, 32 bytes "is sufficient for the typical use-case" of its secrets module, so 32 bytes is a comfortable size for a token. The die uses the library's uniform integer, or rejection in C and Rust where none is built in. The two-tokens line is a sanity check: two equal tokens in a row would mean the generator is broken.
+
+### How long should a token be?
+
+Work it out. A token of b bits has 2ᵇ possible values, and a guesser needs about half of them on average.
+
+- 4 bytes (32 bits): 4,294,967,296 values. An online attacker making 1,000 guesses a second needs about 50 days to try them all, and an attacker who can check guesses offline at a billion a second needs about 4.3 seconds.
+- 16 bytes (128 bits): 2¹²⁸ values. At a trillion guesses a second, trying them all takes about 1.1 × 10¹⁹ years.
+
+So 128 bits or more, always from the operating system's generator. Length also does not rescue a token from other problems: set it to expire, accept it once, limit guesses, and store only its SHA-256 hash, so that a leaked database does not hand out working links.
+
+### Break it: a reset token seeded from the clock
+
+This lab uses only the toy generator from level 1, widened with bigger constants (a = 1,664,525, c = 1,013,904,223, m = 2³²) so that the numbers are not hand sized. A made-up server seeds it with the clock, in seconds, takes the first output and keeps six digits as the reset token. The attacker knows only that the request was made in the last hour. They try each second, newest first, run the same rule, and compare. No email is read, no password is guessed. Operate it, then switch the server to the secure generator.
+
+<ClockLab />
+
+With the clock the search is at most 3,600 tries. If the attacker can also see when the request was made, from an email's timestamp, say, it is one try. With the secure generator there is nothing to search except all one million six-digit values, and a real token is not six digits. That is the whole difference this lesson is about. The lab breaks only the toy: it recovers a seed by counting seconds, and it works on nothing else.
+
+### Real incidents
+
+**Debian OpenSSL, 2008.** On 13 May 2008 Debian published advisory DSA-1571-1: "the random number generator in Debian's openssl package is predictable. This is caused by an incorrect Debian-specific change to the openssl package (CVE-2008-0166)". The Debian wiki explains the effect: the generator was seeded only by the process number, which left 32,767 possible streams per kind of machine, and 98,301 across the three machine types it counts, for keys generated since 17 September 2006. That is the lab, with the clock replaced by a process number: a key anyone could find by trying 98,301 candidates.
+
+### The other ways it goes wrong
+
+- **Forks and snapshots.** A program that keeps its own generator state, and then forks, leaves parent and child with the same state and the same next output. A virtual machine restored from a snapshot has the same problem for the whole machine. The Linux source handles the second: when a hypervisor reports a new virtual machine identity, the kernel mixes it into the pool and "force-reseeds the crng" ("crng reseeded due to virtual machine fork"). RFC 9562 also lists forks among the events that call for reseeding. Prefer a call that goes to the kernel each time.
+- **Early boot.** Right after power-on a machine may have collected little. The `getrandom(2)` manual page says the call blocks until the source is initialised, and `random(7)` says that reading `/dev/urandom` before that point "may be low entropy and unsuitable for cryptography". The kernel comment on device identifiers mentions the embedded world as the place with the least to go on. Use `getrandom` (or your language's wrapper), which waits.
+- **UUIDs are not tokens.** A version 4 UUID has 122 random bits, because six of its 128 are fixed. RFC 9562 says implementations "SHOULD NOT assume that UUIDs are hard to guess" and that they "MUST NOT be used as security capabilities". Make a token from random bytes.
+- **`/dev/random` or `/dev/urandom`.** Today `getrandom` by default draws from the `urandom` source. The `random(7)` page says you "probably shouldn't be reading from the /dev/random device" and that the urandom algorithms "should be sufficient for all purposes". Since Linux 5.6, `/dev/random` no longer blocks except early in boot, so the old advice to prefer it for keys is out of date.
+- **Statistical tests do not prove security.** A generator can pass tests that count digits and look for patterns. Our toy gives every number from 0 to 99 exactly once per round, a perfect count, and one output predicts the rest. NIST's own test document says that "statistical testing cannot serve as a substitute for cryptanalysis".
+
+<Callout kind="security" title="Where secrets come from">
+  Never seed anything secret from the clock, a process number, a counter or a hash of those. Never use a language's everyday random function for a key, token, password, salt or nonce. Always check for an error from the call, and treat a failure as fatal.
+</Callout>
+
+<Check
+  question="Your service makes password-reset tokens with Python's random.getrandbits(128). The tokens are 128 bits long. What is wrong?"
+  options={[
+    "Nothing, 128 bits is enough",
+    "The generator behind random is not meant for security, so its output may be predictable regardless of length",
+    "128 bits is too short",
+    "The tokens should be decimal",
+  ]}
+  whys={[
+    "Length counts only if the bits are unpredictable.",
+    null,
+    "128 bits is fine if they come from the right source.",
+    "The text form is not the problem.",
+  ]}
+  hints={["What does the documentation of the random module say about security?", "Which call should it be?"]}
+  answer={1}
+>
+  The documentation says the module's generators should not be used for security purposes. Use `secrets.token_hex(16)` or `secrets.token_bytes(16)` instead.
+</Check>
+
+### Interview questions
+
+<Deeper title="What is the difference between a PRNG and a CSPRNG?">
+
+A pseudorandom number generator stretches a seed into numbers that look random and is fine for simulations and games. A cryptographically secure one adds a guarantee: someone who has seen any amount of output, and knows the algorithm, cannot predict the next output or work out earlier output without the secret state or seed. Real designs add a replaced state (backtracking resistance) and fresh entropy (prediction resistance).
+
+</Deeper>
+
+<Deeper title="Why can you not use Math.random or rand() to make a token?">
+
+They are built for speed and statistical spread, not secrecy. Their state can often be worked out from enough of their output, and some seed from the clock or a fixed value. Their documentation says as much: MDN says not to use `Math.random` for anything related to security, and Python and Go say the same of `random` and `math/rand`.
+
+</Deeper>
+
+<Deeper title="How many bits of entropy does a token need, and how do you check?">
+
+At least 128, from the operating system. A token of b bits has 2ᵇ values. Check by counting what an attacker has to try: a clock seed from one hour is 3,600 values, about 11.8 bits however long the output is. Hashing or encoding a value does not add entropy.
+
+</Deeper>
+
+<Deeper title="What is modulo bias and how do you remove it?">
+
+Reducing a random number with `mod n` favours the low answers whenever n does not divide the range evenly. A byte mod 6 gives faces 1 to 4 each 43 of 256 bytes and faces 5 and 6 each 42. The fix is rejection sampling: discard values at or above the largest multiple of n that fits (252 here) and draw again. Use library calls like Node's `randomInt` that already do this.
+
+</Deeper>
+
+<Deeper title="What is the difference between /dev/random and /dev/urandom, and what do you call today?">
+
+On current Linux both are fed by the same generator, and since Linux 5.6 both `/dev/random` and `getrandom` wait only until it is first initialised. The difference that remains is early boot: `/dev/urandom` does not wait. Before 5.6, `/dev/random` could block again and again while it waited for more entropy, which is where the old advice comes from. Call `getrandom`, or the wrapper your language gives you.
+
+</Deeper>
+
+<Deeper title="What are backtracking resistance and prediction resistance?">
+
+NIST SP 800-90A defines them. Backtracking resistance means that if an attacker learns the generator's state at some moment, they cannot work out output produced before it. Replacing the state after each request gives it. Prediction resistance means that a leaked state does not help against later output, which requires reseeding with fresh entropy the attacker cannot know.
+
+</Deeper>
+
+<Deeper title="How would you make a six-digit one-time code safely?">
+
+Draw a uniform integer from 0 to 999,999 with the language's secure call, such as `secrets.randbelow(1_000_000)` or `crypto.randomInt(1_000_000)`, and pad it with zeros to six digits. Do not take a few random bytes and use `mod 1,000,000`, which is biased. A six-digit code has only about 19.9 bits, so also expire it in minutes, allow few attempts and accept it once.
+
+</Deeper>
+
+<Recap title="Secure random on one page">
+
+#### The idea
+
+- Looks random is not unguessable. A toy generator (next = (21 × last + 7) mod 100) gives one output that predicts all the rest.
+- A key is only as hard to guess as the randomness it came from. Take it from the operating system.
+
+#### How it works
+
+- Seed, state, output. A guessable seed means a guessable sequence.
+- Entropy in bits: n equally likely choices carry log2(n) bits. A day of seconds is 86,400, about 16.4 bits. 2¹²⁸ at 10¹² a second is about 1.1 × 10¹⁹ years.
+- The OS hashes unpredictable events into a pool, makes a key, stretches it with a stream cipher, replaces the key and adds fresh events.
+- Byte mod 6 is biased (43,43,43,43,42,42). Discard 252 to 255 and draw again.
+
+#### Build it
+
+- HMAC-DRBG: instantiate, update, generate, reseed. Matches NIST CAVP SHA-256 vector 0. For learning only.
+
+#### In real code
+
+- Python `secrets`, Node `crypto.randomBytes` and `randomInt`, Go `crypto/rand`, Rust `getrandom`, C `getrandom` or `RAND_bytes`. Check for errors.
+- Never `random`, `Math.random`, `rand()` or `math/rand` for secrets.
+- Tokens: 128 bits or more, plus expiry, one use and limited guesses.
+- UUIDv4 is not a secret. Statistical tests do not prove security.
+
+</Recap>
+
+</Level>
+
+## What's next
+
+The bytes this lesson makes are the raw material for keys. The next lesson, [Key derivation](/learn/computer-science/cryptography/keys/key-derivation), shows how to turn one good secret into many different keys, and how to stretch a weak password into one.
+
+One challenge before you go. Take the clock-seeded token from the lab and change one thing: seed the toy with the clock in whole minutes instead of seconds. Before you run anything, write down how many seeds the attacker now tries for the last hour, and what that does to the bits of entropy. Then work it out. If your answer was 60 seeds and about 5.9 bits, you understood the lesson.

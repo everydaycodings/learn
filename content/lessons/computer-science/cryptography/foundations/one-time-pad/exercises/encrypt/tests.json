@@ -1,0 +1,130 @@
+{
+  "title": "Encrypt, and refuse a short key",
+  "entry": {
+    "ts": "encrypt",
+    "python": "encrypt"
+  },
+  "hints": [
+    "First check the lengths. A key shorter than the message cannot cover it, so return null (None in Python) and do nothing else.",
+    "If the key is long enough, XOR message byte i with key byte i. A longer key is fine: only the first bytes are used.",
+    "if (key.length < message.length) return null, then message.map((m, i) => m ^ key[i]). In Python: return None, then [m ^ k for m, k in zip(message, key)]."
+  ],
+  "tests": [
+    {
+      "name": "ATTACK with a 6-byte pad",
+      "args": [
+        [
+          65,
+          84,
+          84,
+          65,
+          67,
+          75
+        ],
+        [
+          156,
+          46,
+          209,
+          87,
+          179,
+          104
+        ]
+      ],
+      "expected": [
+        221,
+        122,
+        133,
+        22,
+        240,
+        35
+      ]
+    },
+    {
+      "name": "a longer pad: only the first 6 bytes are used",
+      "args": [
+        [
+          65,
+          84,
+          84,
+          65,
+          67,
+          75
+        ],
+        [
+          156,
+          46,
+          209,
+          87,
+          179,
+          104,
+          8,
+          102,
+          227,
+          60
+        ]
+      ],
+      "expected": [
+        221,
+        122,
+        133,
+        22,
+        240,
+        35
+      ]
+    },
+    {
+      "name": "a 3-byte pad cannot cover 6 letters",
+      "args": [
+        [
+          65,
+          84,
+          84,
+          65,
+          67,
+          75
+        ],
+        [
+          156,
+          46,
+          209
+        ]
+      ],
+      "expected": null
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 2,
+      "output": [
+        221,
+        122,
+        133
+      ],
+      "why": "You locked only the first 3 letters and returned them. The rest of the message was silently dropped. A key shorter than the message must be refused with null (None), not used as far as it goes."
+    },
+    {
+      "test": 2,
+      "output": [
+        221,
+        122,
+        133,
+        221,
+        109,
+        154
+      ],
+      "why": "You repeated the short key. That is the classic way to break the pad: repeating key bytes means the same key byte locks several letters, so patterns come back. Refuse instead."
+    },
+    {
+      "test": 2,
+      "output": [
+        221,
+        122,
+        133,
+        65,
+        67,
+        75
+      ],
+      "why": "The key ran out after 3 bytes and the remaining letters were left unlocked, so they travel in the clear. Refuse a key that is too short."
+    }
+  ]
+}

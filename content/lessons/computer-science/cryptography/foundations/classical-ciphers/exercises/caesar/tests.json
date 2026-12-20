@@ -1,0 +1,53 @@
+{
+  "title": "Caesar a message",
+  "entry": {
+    "ts": "caesar",
+    "python": "caesar"
+  },
+  "hints": [
+    "Go through the message one character at a time and build a new string.",
+    "A character from A to Z goes through shiftLetter. Anything else (a space, a comma, a digit) is copied across untouched.",
+    "TypeScript: for (const ch of text) out += ch >= \"A\" && ch <= \"Z\" ? shiftLetter(ch, k) : ch. Python: the same test with \"A\" <= ch <= \"Z\"."
+  ],
+  "tests": [
+    {
+      "name": "MEET ME AT NOON by 3",
+      "args": [
+        "MEET ME AT NOON",
+        3
+      ],
+      "expected": "PHHW PH DW QRRQ"
+    },
+    {
+      "name": "HELLO, WORLD! by 13",
+      "args": [
+        "HELLO, WORLD!",
+        13
+      ],
+      "expected": "URYYB, JBEYQ!"
+    },
+    {
+      "name": "PHHW PH DW QRRQ by -3",
+      "args": [
+        "PHHW PH DW QRRQ",
+        -3
+      ],
+      "expected": "MEET ME AT NOON"
+    },
+    {
+      "name": "an empty message",
+      "args": [
+        "",
+        5
+      ],
+      "expected": ""
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 0,
+      "output": "PHHW#PH#DW#QRRQ",
+      "why": "This moves every character, spaces included. Only A to Z should move, and spaces and punctuation should stay exactly where they are."
+    }
+  ]
+}

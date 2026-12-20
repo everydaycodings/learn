@@ -1,0 +1,161 @@
+{
+  "title": "Score a shift against English",
+  "entry": {
+    "ts": "scoreShift",
+    "python": "score_shift"
+  },
+  "hints": [
+    "If the message was shifted by `shift`, then the plain letter i shows up in the ciphertext as letter i + shift.",
+    "So multiply how often that ciphertext letter appears, counts[(i + shift) % 26], by how common letter i is in English, ENGLISH[i], and add up over all 26 letters.",
+    "A high total means the counts line up with English. The counts of the real shift pair the many E's with the common letters."
+  ],
+  "tests": [
+    {
+      "name": "the message counts, shift 3",
+      "args": [
+        [
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          3,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          2,
+          2,
+          2,
+          0,
+          0,
+          0,
+          0,
+          2,
+          0,
+          0,
+          0
+        ],
+        3
+      ],
+      "expected": 977
+    },
+    {
+      "name": "the same counts, shift 0",
+      "args": [
+        [
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          3,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          2,
+          2,
+          2,
+          0,
+          0,
+          0,
+          0,
+          2,
+          0,
+          0,
+          0
+        ],
+        0
+      ],
+      "expected": 436
+    },
+    {
+      "name": "the same counts, shift 20",
+      "args": [
+        [
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          3,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          2,
+          2,
+          2,
+          0,
+          0,
+          0,
+          0,
+          2,
+          0,
+          0,
+          0
+        ],
+        20
+      ],
+      "expected": 331
+    },
+    {
+      "name": "English counts, shift 0",
+      "args": [
+        [
+          1,
+          0,
+          1,
+          1,
+          4,
+          1,
+          1,
+          4,
+          4,
+          0,
+          0,
+          0,
+          2,
+          6,
+          3,
+          0,
+          0,
+          3,
+          1,
+          5,
+          0,
+          0,
+          2,
+          0,
+          0,
+          0
+        ],
+        0
+      ],
+      "expected": 2648
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 0,
+      "output": 410,
+      "why": "The direction is reversed. Plain letter i appears in the ciphertext at i + shift, not i - shift."
+    }
+  ]
+}

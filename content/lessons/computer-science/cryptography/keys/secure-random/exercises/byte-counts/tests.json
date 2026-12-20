@@ -1,0 +1,113 @@
+{
+  "title": "Count the bias",
+  "entry": {
+    "ts": "byteCounts",
+    "python": "byte_counts"
+  },
+  "hints": [
+    "A byte can be any of the 256 values 0 to 255. For each one, `byte % m` is an answer from 0 to m - 1. You want to know how many bytes give each answer.",
+    "Make a list of m zeros. Loop over every byte value from 0 to 255 and add one to the slot `byte % m`.",
+    "The loop must include 255: in TypeScript use `b < 256`, in Python `range(256)`."
+  ],
+  "tests": [
+    {
+      "name": "mod 8 is perfectly even",
+      "args": [
+        8
+      ],
+      "expected": [
+        32,
+        32,
+        32,
+        32,
+        32,
+        32,
+        32,
+        32
+      ]
+    },
+    {
+      "name": "mod 6 is uneven",
+      "args": [
+        6
+      ],
+      "expected": [
+        43,
+        43,
+        43,
+        43,
+        42,
+        42
+      ]
+    },
+    {
+      "name": "mod 10 is uneven",
+      "args": [
+        10
+      ],
+      "expected": [
+        26,
+        26,
+        26,
+        26,
+        26,
+        26,
+        25,
+        25,
+        25,
+        25
+      ]
+    },
+    {
+      "name": "mod 1 puts every byte in one slot",
+      "args": [
+        1
+      ],
+      "expected": [
+        256
+      ]
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 1,
+      "output": [
+        43,
+        43,
+        43,
+        42,
+        42,
+        42
+      ],
+      "why": "The loop stops at 254, so the byte 255 is never counted. A byte can be 255: count every value from 0 to 255."
+    },
+    {
+      "test": 1,
+      "output": [
+        42,
+        42,
+        42,
+        42,
+        42,
+        42
+      ],
+      "why": "This assumes every answer gets the same share, which is exactly what is false. Count them one by one: the leftover bytes land on the first few answers."
+    },
+    {
+      "test": 2,
+      "output": [
+        25,
+        25,
+        25,
+        25,
+        26,
+        26,
+        26,
+        26,
+        26,
+        26
+      ],
+      "why": "The counts are right but in the wrong order. Slot 0 should count the bytes that leave remainder 0, and the leftovers fall on the low slots."
+    }
+  ]
+}

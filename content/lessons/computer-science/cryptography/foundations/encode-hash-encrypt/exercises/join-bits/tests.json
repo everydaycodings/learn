@@ -1,0 +1,69 @@
+{
+  "title": "Join three bytes into 24 bits",
+  "entry": {
+    "ts": "joinBits",
+    "python": "join_bits"
+  },
+  "hints": [
+    "Three bytes are 24 bits side by side. The first byte must end up in the top 8 bits, so it has to move 16 places left.",
+    "Shift the first byte left by 16, the second by 8, and leave the third where it is. Then combine them with | (or +).",
+    "(a << 16) | (b << 8) | c. If the list is shorter than three, treat the missing bytes as 0."
+  ],
+  "tests": [
+    {
+      "name": "Hi and a space: 48 69 20",
+      "args": [
+        [
+          72,
+          105,
+          32
+        ]
+      ],
+      "expected": 4745504
+    },
+    {
+      "name": "the biggest value: ff ff ff",
+      "args": [
+        [
+          255,
+          255,
+          255
+        ]
+      ],
+      "expected": 16777215
+    },
+    {
+      "name": "a 1 in the first byte",
+      "args": [
+        [
+          1,
+          0,
+          0
+        ]
+      ],
+      "expected": 65536
+    },
+    {
+      "name": "only two bytes: the third counts as 0",
+      "args": [
+        [
+          72,
+          105
+        ]
+      ],
+      "expected": 4745472
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 0,
+      "output": 209,
+      "why": "That adds the three bytes (72 + 105 + 32). Each byte has to keep its own 8 places, so the first moves left by 16 and the second by 8 before they are combined."
+    },
+    {
+      "test": 0,
+      "output": 301664,
+      "why": "These shifts are 12 and 6, which are six-bit steps. Bytes are 8 bits wide, so the first byte moves left by 16 and the second by 8."
+    }
+  ]
+}

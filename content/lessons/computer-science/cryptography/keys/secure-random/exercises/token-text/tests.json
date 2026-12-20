@@ -1,0 +1,76 @@
+{
+  "title": "Format a token",
+  "entry": {
+    "ts": "tokenText",
+    "python": "token_text"
+  },
+  "hints": [
+    "A token is raw bytes, but it has to travel as text in an email or a URL. Hex writes each byte as exactly two characters, 0 to 9 and a to f.",
+    "Turn each byte into hex, padded with a leading 0 when it is a single digit (the byte 15 must be 0f, not f). Join them with nothing between, and put the label rst_ in front.",
+    "TypeScript: b.toString(16).padStart(2, \"0\"). Python: f\"{b:02x}\" or bytes(list).hex()."
+  ],
+  "tests": [
+    {
+      "name": "three bytes",
+      "args": [
+        [
+          0,
+          15,
+          255
+        ]
+      ],
+      "expected": "rst_000fff"
+    },
+    {
+      "name": "two bytes",
+      "args": [
+        [
+          171,
+          205
+        ]
+      ],
+      "expected": "rst_abcd"
+    },
+    {
+      "name": "no bytes still has the label",
+      "args": [
+        []
+      ],
+      "expected": "rst_"
+    },
+    {
+      "name": "every byte is two characters",
+      "args": [
+        [
+          1,
+          2,
+          3,
+          4
+        ]
+      ],
+      "expected": "rst_01020304"
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 0,
+      "output": "rst_0fff",
+      "why": "Single-digit bytes lose their leading zero: 0 becomes 0 and 15 becomes f. Every byte must be exactly two characters, so pad with a 0."
+    },
+    {
+      "test": 1,
+      "output": "rst_ABCD",
+      "why": "The digits are right but in upper case. Use lower-case a to f so that the text matches what the server compares against."
+    },
+    {
+      "test": 0,
+      "output": "000fff",
+      "why": "The rst_ label is missing at the front."
+    },
+    {
+      "test": 1,
+      "output": "rst_171205",
+      "why": "These are decimal numbers stuck together, so 171 and 205 become 171205 and the byte boundaries are lost. Write each byte as two hex characters."
+    }
+  ]
+}

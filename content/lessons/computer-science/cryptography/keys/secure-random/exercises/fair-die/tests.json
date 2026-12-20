@@ -1,0 +1,81 @@
+{
+  "title": "A fair die by rejection",
+  "entry": {
+    "ts": "fairDie",
+    "python": "fair_die"
+  },
+  "hints": [
+    "You get a list of random bytes. Look at them in order, and take the first one that is a safe byte. Bytes 252, 253, 254 and 255 are not safe: 252 is 6 times 42, so the bytes 0 to 251 split evenly into six faces.",
+    "Skip every byte that is 252 or more. For the first byte below 252, the roll is byte % 6 + 1, a number from 1 to 6, and you can stop.",
+    "If you run out of bytes without finding a safe one, return null in TypeScript and None in Python."
+  ],
+  "tests": [
+    {
+      "name": "the first byte is safe: 7 gives a 2",
+      "args": [
+        [
+          7
+        ]
+      ],
+      "expected": 2
+    },
+    {
+      "name": "skip 255 and 253, then 7 gives a 2",
+      "args": [
+        [
+          255,
+          253,
+          7,
+          9
+        ]
+      ],
+      "expected": 2
+    },
+    {
+      "name": "251 is the last safe byte and gives a 6",
+      "args": [
+        [
+          251
+        ]
+      ],
+      "expected": 6
+    },
+    {
+      "name": "252 is thrown away, 5 gives a 6",
+      "args": [
+        [
+          252,
+          5
+        ]
+      ],
+      "expected": 6
+    },
+    {
+      "name": "nothing safe in the list",
+      "args": [
+        [
+          252,
+          255
+        ]
+      ],
+      "expected": null
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 1,
+      "output": 4,
+      "why": "This uses the first byte without checking it. Bytes 252 to 255 make faces 1 to 4 a little likelier than 5 and 6, which is the bias you are removing. Skip any byte of 252 or more."
+    },
+    {
+      "test": 3,
+      "output": 1,
+      "why": "The limit is off by one. 252 itself must be thrown away: only the 252 bytes from 0 to 251 split evenly, so keep bytes strictly below 252."
+    },
+    {
+      "test": 4,
+      "output": 1,
+      "why": "When no byte is safe there is no honest roll to give. Returning a fixed face is a bias. Return null (None) so the caller can draw more bytes."
+    }
+  ]
+}

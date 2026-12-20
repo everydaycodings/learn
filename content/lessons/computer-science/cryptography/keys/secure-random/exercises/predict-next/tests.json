@@ -1,0 +1,86 @@
+{
+  "title": "Predict what comes next",
+  "entry": {
+    "ts": "predictNext",
+    "python": "predict_next"
+  },
+  "hints": [
+    "For the toy generator the output is the whole state, so the last number you saw is all an attacker needs. Write a loop that runs `count` times.",
+    "Inside the loop, compute the next number from the current one with (21 * x + 7) % 100, keep it in the list, and carry it into the next round.",
+    "Start from `last`, not from a fresh number, and do not put `last` itself in the answer: the answer holds only the numbers that come after it."
+  ],
+  "tests": [
+    {
+      "name": "after 89 come 76, 3, 70",
+      "args": [
+        89,
+        3
+      ],
+      "expected": [
+        76,
+        3,
+        70
+      ]
+    },
+    {
+      "name": "one number after 42",
+      "args": [
+        42,
+        1
+      ],
+      "expected": [
+        89
+      ]
+    },
+    {
+      "name": "after 0 come 4 numbers",
+      "args": [
+        0,
+        4
+      ],
+      "expected": [
+        7,
+        54,
+        41,
+        68
+      ]
+    },
+    {
+      "name": "nothing was asked for",
+      "args": [
+        5,
+        0
+      ],
+      "expected": []
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 0,
+      "output": [
+        89,
+        76,
+        3
+      ],
+      "why": "The list starts with the number you were given. The question asks for what comes after it, so the first number in the answer is the first step, not `last`."
+    },
+    {
+      "test": 0,
+      "output": [
+        76,
+        76,
+        76
+      ],
+      "why": "Every number is computed from `last` again. After the first step you must carry the new number forward, so each one is made from the one before it."
+    },
+    {
+      "test": 0,
+      "output": [
+        3,
+        70,
+        77
+      ],
+      "why": "This is one step too far: it skips the first number after `last`. The answer begins with the very next number."
+    }
+  ]
+}

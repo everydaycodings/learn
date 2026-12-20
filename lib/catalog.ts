@@ -47,9 +47,9 @@ export const subjects: Subject[] = [
             title: "Foundations",
             blurb: "What a secret message is, the old ways to make one, and the words the rest of the course uses.",
             lessons: [
-              L("encode-hash-encrypt", "Encoding, hashing and encryption are different", "Three things that all turn text into gibberish, and only one that keeps a secret. Learn to tell them apart, and what each is for.", 50, "2026-12-19", ["python", "c", "rust", "go", "ts"]),
-              L("classical-ciphers", "Classical ciphers and how to crack them", "Caesar, substitution and Vigenère: lock a message the old way, then break it by counting letters.", 50, "2026-12-19", ["python", "c", "rust", "go", "ts"]),
-              L("one-time-pad", "The one-time pad: a perfect cipher nobody uses", "The only cipher that can never be broken, why it is proven safe, and what happens when its key is used twice.", 50, "2026-12-19", ["python", "c", "rust", "go", "ts"]),
+              L("encode-hash-encrypt", "Encoding, hashing and encryption are different", "Three things that all turn text into gibberish, and only one that keeps a secret. Learn to tell them apart, and what each is for.", 55, "2026-12-19", ["python", "c", "rust", "go", "ts"]),
+              L("classical-ciphers", "Classical ciphers and how to crack them", "Caesar, substitution and Vigenère: lock a message the old way, then break it by counting letters.", 54, "2026-12-19", ["python", "c", "rust", "go", "ts"]),
+              L("one-time-pad", "The one-time pad: a perfect cipher nobody uses", "The only cipher that can never be broken, why it is proven safe, and what happens when its key is used twice.", 55, "2026-12-19", ["python", "c", "rust", "go", "ts"]),
             ],
           },
           {
@@ -88,7 +88,7 @@ export const subjects: Subject[] = [
             title: "Keys and randomness",
             blurb: "Every lock so far needed a key. Where good keys come from, how one becomes many, and how to look after them.",
             lessons: [
-              L("secure-random", "Random numbers an attacker cannot guess", "Why an ordinary random function gives your keys away, and how a secure generator is seeded, stretched and used.", 50, "2026-12-19", ["python", "c", "rust", "go", "ts"]),
+              L("secure-random", "Random numbers an attacker cannot guess", "Why an ordinary random function gives your keys away, and how a secure generator is seeded, stretched and used.", 54, "2026-12-19", ["python", "c", "rust", "go", "ts"]),
               L("key-derivation", "Key derivation: one secret, many keys", "How HKDF, a key derivation function built from HMAC, turns one raw shared secret into separate, safe keys.", 54, "2026-12-19", ["python", "c", "rust", "go", "ts"]),
               L("key-management", "Looking after keys: storage, wrapping and rotation", "Where keys live, how envelope encryption works, and how to replace a key without locking yourself out.", 50, "2026-12-19", ["python", "c", "rust", "go", "ts"]),
             ],

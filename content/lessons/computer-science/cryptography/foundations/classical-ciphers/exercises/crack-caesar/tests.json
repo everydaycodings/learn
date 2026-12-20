@@ -1,0 +1,54 @@
+{
+  "title": "Crack a Caesar cipher",
+  "entry": {
+    "ts": "crackCaesar",
+    "python": "crack_caesar"
+  },
+  "hints": [
+    "Count the letters once with countLetters, then try every shift from 0 to 25.",
+    "Keep the shift with the highest scoreShift. Start with the best score at -1 so the first shift always wins the first comparison.",
+    "Return the shift, not its score. Use > and not >= so that on a tie the lower shift stays."
+  ],
+  "tests": [
+    {
+      "name": "the running message",
+      "args": [
+        "PHHW PH DW QRRQ"
+      ],
+      "expected": 3
+    },
+    {
+      "name": "a sentence moved by 11",
+      "args": [
+        "ZY HTYEPC YTRSED ESP HTYO NLXP TY QCZX ESP YZCES"
+      ],
+      "expected": 11
+    },
+    {
+      "name": "a sentence moved by 25",
+      "args": [
+        "NM VHMSDQ MHFGSR SGD VHMC BZLD HM EQNL SGD MNQSG"
+      ],
+      "expected": 25
+    },
+    {
+      "name": "a sentence that was never shifted",
+      "args": [
+        "ON WINTER NIGHTS THE WIND CAME IN FROM THE NORTH"
+      ],
+      "expected": 0
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 0,
+      "output": 23,
+      "why": "This is the amount to move back, not the amount it was moved forward. Return the shift that was used to lock the message."
+    },
+    {
+      "test": 1,
+      "output": 2648,
+      "why": "This returns the best score, not the shift that earned it. Remember which shift gave the best score and return that."
+    }
+  ]
+}

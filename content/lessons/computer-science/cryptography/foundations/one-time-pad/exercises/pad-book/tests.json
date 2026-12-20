@@ -1,0 +1,167 @@
+{
+  "title": "Take pad bytes once, never twice",
+  "entry": {
+    "ts": "takePad",
+    "python": "take_pad"
+  },
+  "hints": [
+    "`used` is how many bytes from the front are already spent. The next unused byte is at position `used`.",
+    "If used + n goes past the end of the pad, there is not enough left: return null (None). Otherwise the key is pad[used : used + n].",
+    "Return an object with the key and the new count: { key: pad.slice(used, used + n), used: used + n }. In Python a dict with the same two names."
+  ],
+  "tests": [
+    {
+      "name": "first 6 bytes of a 12-byte pad",
+      "args": [
+        [
+          156,
+          46,
+          209,
+          87,
+          179,
+          104,
+          8,
+          102,
+          227,
+          60,
+          95,
+          105
+        ],
+        0,
+        6
+      ],
+      "expected": {
+        "key": [
+          156,
+          46,
+          209,
+          87,
+          179,
+          104
+        ],
+        "used": 6
+      }
+    },
+    {
+      "name": "the next 6 bytes: a different key",
+      "args": [
+        [
+          156,
+          46,
+          209,
+          87,
+          179,
+          104,
+          8,
+          102,
+          227,
+          60,
+          95,
+          105
+        ],
+        6,
+        6
+      ],
+      "expected": {
+        "key": [
+          8,
+          102,
+          227,
+          60,
+          95,
+          105
+        ],
+        "used": 12
+      }
+    },
+    {
+      "name": "the book is empty: refuse",
+      "args": [
+        [
+          156,
+          46,
+          209,
+          87,
+          179,
+          104,
+          8,
+          102,
+          227,
+          60,
+          95,
+          105
+        ],
+        12,
+        1
+      ],
+      "expected": null
+    },
+    {
+      "name": "too few left: refuse",
+      "args": [
+        [
+          156,
+          46,
+          209,
+          87,
+          179,
+          104,
+          8,
+          102,
+          227,
+          60,
+          95,
+          105
+        ],
+        8,
+        6
+      ],
+      "expected": null
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 1,
+      "output": {
+        "key": [
+          156,
+          46,
+          209,
+          87,
+          179,
+          104
+        ],
+        "used": 12
+      },
+      "why": "You took the bytes from the start again. That hands out the same key twice, which is exactly the two-time pad. The key starts at position `used`."
+    },
+    {
+      "test": 0,
+      "output": {
+        "key": [
+          156,
+          46,
+          209,
+          87,
+          179,
+          104
+        ],
+        "used": 0
+      },
+      "why": "The count did not move forward. The next call would give out the same bytes again. Return used + n."
+    },
+    {
+      "test": 3,
+      "output": {
+        "key": [
+          227,
+          60,
+          95,
+          105
+        ],
+        "used": 14
+      },
+      "why": "Only 4 bytes were left and you handed them out as if they were enough. Check used + n against the length of the pad first, and return null (None)."
+    }
+  ]
+}

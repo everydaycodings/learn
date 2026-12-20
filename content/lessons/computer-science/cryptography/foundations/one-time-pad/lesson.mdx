@@ -1,1 +1,545 @@
-Being written.
+import { OtpPick } from "@/components/lesson/otp/pick"
+import { OtpScrolly } from "@/components/lesson/otp/scrolly"
+import { ScrollyStep } from "@/components/lesson/scrolly"
+import { OtpPredict } from "@/components/lesson/otp/predictions"
+import { OtpTamper } from "@/components/lesson/otp/tamper"
+import { OtpCrib } from "@/components/lesson/otp/crib"
+import { OtpStepper } from "@/components/lesson/otp/stepper"
+import { OtpWeaken } from "@/components/lesson/otp/weaken"
+import { CodeBlock } from "@/components/lesson/code-block"
+import { Callout } from "@/components/lesson/callout"
+import { Term } from "@/components/lesson/term"
+import { Check } from "@/components/lesson/check"
+import { Deeper } from "@/components/lesson/deeper"
+import { PullQuote } from "@/components/lesson/pull-quote"
+import { Level } from "@/components/lesson/level"
+import { Primer } from "@/components/lesson/primer"
+import { Exercise } from "@/components/lesson/exercise"
+import { ExplainBack } from "@/components/lesson/explain-back"
+import { Recap } from "@/components/lesson/recap"
+
+<Level id="idea">
+
+### A lock nobody can pick
+
+Every lock you have met so far can be broken in principle. A thief with enough time tries every key, and the one that gives sensible text is the right one. The [classical ciphers lesson](/learn/computer-science/cryptography/foundations/classical-ciphers) showed that even a clever lock falls to patterns, because the right key is the one that makes the message read like language.
+
+This lesson is about a lock where that idea fails completely. The thief can try every key, and every sensible message of that length turns up, each from its own key. Nothing tells them which one is real. It is called the one-time pad, and here is the whole idea in one sentence.
+
+<PullQuote>If the key is truly random, as long as the message, secret and never used again, the locked message fits every possible message equally well, so there is nothing to find.</PullQuote>
+
+The message you start with is the <Term id="plaintext">plaintext</Term>. The locked version is the <Term id="ciphertext">ciphertext</Term>. A <Term id="cipher">cipher</Term> is a public recipe for locking, and a <Term id="key">key</Term> is the secret it uses. In a one-time pad the key is a row of random values called the <Term id="pad">pad</Term>, which is where the name comes from.
+
+### One letter, one dial
+
+Start with one letter. Lock it by turning a dial: the key is a number from 0 to 25, and you move the letter that many places along the alphabet, wrapping from Z back to A. The key is picked by a fair coin-flipping machine, so every turn from 0 to 25 is equally likely.
+
+The locked letter comes out as Q. What was the message? Check three guesses.
+
+- If it was C, the dial was turned 14 places: C is the 3rd letter, and 14 places later is Q.
+- If it was H, the dial was turned 9 places.
+- If it was T, the dial was turned 23 places. Counting past Z wraps round to A and on to Q.
+
+The same works for every one of the 26 letters. Each has exactly one turn that ends at Q, and each turn is equally likely. So the thief who sees Q learns nothing. All 26 letters are still possible, and none is more likely than before.
+
+This is where the picture stops being true. A real pad does not turn a dial. It works on bytes and mixes them with an operation called XOR, which you will meet in a moment. XOR needs no wrapping and undoes itself. The reasoning is the same.
+
+### Everything is bytes
+
+A computer stores letters as <Term id="byte">bytes</Term>: small numbers from 0 to 255. A message is a row of them. Each byte is eight <Term id="bit">bits</Term>, the 0s and 1s a computer works with.
+
+<Primer id="bits-and-bytes" />
+
+A byte written in ordinary numbers takes one to three digits, so rows of them come out ragged. Programmers write each one in <Term id="hex">hex</Term>, always as two characters. The letter A is the byte `41`.
+
+<Primer id="hex" />
+
+The lock itself is <Term id="xor">XOR</Term>, written ⊕. It mixes a message byte with a key byte into one locked byte. Mix the locked byte with the same key byte again and the message comes back.
+
+<Primer id="xor" />
+
+### The running example
+
+We lock six letters, ATTACK, with six pad bytes. The pad here is a fixed list so every number can be matched in your head and in the code. In real life the pad comes from a physical random source and is never printed on a page like this.
+
+```
+ATTACK   41 54 54 41 43 4b     the message
+pad      9c 2e d1 57 b3 68     six random bytes
+locked   dd 7a 85 16 f0 23     message ⊕ pad
+```
+
+The locked bytes `dd 7a 85 16 f0 23` are all an eavesdropper sees. Now the hands-on part. Type any message of six characters below. The figure computes the key that makes `dd 7a 85 16 f0 23` open to it, using one XOR.
+
+<OtpPick />
+
+Try DEFEND, then RETIRE, then BANANA, then type your own. Every message works, because for each there is one key, and every key is just as likely as the real one. So if the thief tries all 281,474,976,710,656 possible six-byte keys, they get back all 281,474,976,710,656 six-byte messages, once each. That number is 256 multiplied by itself six times, one 256 for each key byte, because a byte has 256 possible values. The real message is in the list, and so is every false one.
+
+Locking does not hide the message in a haystack of harder-to-read options. It leaves the thief a list in which everything fits.
+
+### The four conditions
+
+The guarantee holds only if the pad meets four conditions. Each one matters, and the next level shows what each one protects.
+
+1. **Uniformly random.** Every byte value is equally likely, and each byte is picked independently. This is stronger than "looks random".
+2. **As long as the message.** One pad byte for each message byte.
+3. **Secret.** Only the two people have it.
+4. **Used once.** Never again, for any message.
+
+The name says it: one-time pad. A pad used twice is no longer the one-time pad, and the guarantee is gone.
+
+<Check
+  question="You intercept six locked bytes from a one-time pad. You try every possible key. What can you conclude?"
+  options={[
+    "The message is the one that reads like language",
+    "Nothing: every six-byte message appears exactly once, so the real one cannot be told from the rest",
+    "Only the longest message is possible",
+    "The key is the one that is all zeros",
+  ]}
+  whys={[
+    "Many wrong keys give text that also reads like language, for example DEFEND, RETIRE or BANANA. Language does not point to the real message.",
+    null,
+    "All messages have the same length here. The length of the message is the one thing that does show.",
+    "An all-zero key would give a locked message equal to the plain one. It is one key among 281 trillion.",
+  ]}
+  hints={["Think about the figure: how many messages could you make the ciphertext open to?", "Was any message ruled out?"]}
+  answer={1}
+>
+  For every message there is one key that opens the ciphertext to it. Trying all keys finds all messages, so the thief has no way to say which is real.
+</Check>
+
+<Check
+  question="A friend says: 'The one-time pad is unbreakable, so it needs no more checks.' What does the pad's guarantee cover?"
+  options={[
+    "Reading the message: the ciphertext tells an observer nothing about it, if the four conditions hold",
+    "Reading and also changing the message",
+    "Hiding the length of the message",
+    "Every message, even when the pad is used twice",
+  ]}
+  whys={[
+    null,
+    "Changing it is a separate matter. The next level shows how a known message can be rewritten without the pad.",
+    "The length still shows: one pad byte, one message byte.",
+    "A reused pad breaks the guarantee. The next level shows how.",
+  ]}
+  hints={["Look back at the four conditions.", "The guarantee is about what the ciphertext reveals."]}
+  answer={0}
+>
+  Secrecy of the message content, under the four conditions. Length, changes and reuse are covered in the next level.
+</Check>
+
+<ExplainBack
+  prompt="In your own words: why does trying every key not help against a one-time pad?"
+  points={[
+    "XOR with a key byte locks a byte, and the same XOR unlocks it.",
+    "For any message of the same length there is exactly one key that opens the ciphertext to it.",
+    "So every message is possible and equally likely: trying all keys returns all messages.",
+    "That holds only if the key is random, as long as the message, secret and used once.",
+  ]}
+>
+  The pad is a row of random bytes as long as the message. Locking XORs the message with it, and unlocking XORs again. Because the key is random, the same locked bytes could have come from any message of that length, each with one matching key. A thief who tries all keys gets all messages, and cannot tell the real one apart. This holds only while the key is truly random, as long as the message, secret and never used again.
+</ExplainBack>
+
+</Level>
+
+<Level id="how">
+
+Level 1 gave the idea. If you jumped straight here: a <Term id="byte">byte</Term> is a number from 0 to 255, written in <Term id="hex">hex</Term> as two characters. <Term id="xor">XOR</Term>, written ⊕, compares two bits and gives 1 only when they differ, and applying the same key byte twice returns the original. A one-time pad locks a message with a random key as long as the message. The previous lesson, [classical ciphers](/learn/computer-science/cryptography/foundations/classical-ciphers), is where reading a message from patterns was shown.
+
+### The XOR, one step at a time
+
+Scroll through. The figure on the right follows the same running example and a few more facts.
+
+<div className="l-wide">
+<OtpScrolly>
+
+<ScrollyStep show="lock">
+
+Locking is XOR, byte by byte. Take the first byte. The letter A is `41`, which in bits is `01000001`. The first pad byte is `9c`, which is `10011100`. Where the bits differ the answer is 1, and where they agree it is 0. The answer is `11011101`, which is `dd`.
+
+Do that for all six letters and ATTACK becomes `dd 7a 85 16 f0 23`.
+
+</ScrollyStep>
+
+<ScrollyStep show="undo">
+
+Unlocking is the same XOR. Take the locked byte `dd`, XOR it with the pad byte `9c`, and you get `41`, which is A again.
+
+That works because a bit XORed with the same bit twice returns to where it started. So the sender and the receiver run the same function. The pad is the only secret, and both of them need a copy.
+
+</ScrollyStep>
+
+<ScrollyStep show="bit">
+
+Now the reason it is perfect. Look at one bit. Suppose the locked bit is 1. The table shows the two ways it could happen: message 0 with key 1, or message 1 with key 0.
+
+<OtpPredict kind="bit" />
+
+The key bit came from a fair coin, so both rows are equally likely. A locked 1 says nothing about the message bit. A locked 0 says nothing either. This holds for every bit of every byte, and each key bit is picked independently of the others.
+
+<Deeper title="The same argument with probabilities">
+
+Write the message as m and the key as k, both n bytes, and the key uniformly random, so each of the 256<sup>n</sup> keys has probability 1 / 256<sup>n</sup>. The locked message is c = m ⊕ k.
+
+For a fixed message m and any ciphertext c there is exactly one key that gives it, namely k = m ⊕ c. So the probability of seeing c, given the message was m, is 1 / 256<sup>n</sup>. This number does not depend on m.
+
+Now average over every message the sender might choose, with any probabilities at all. The probability of seeing c is the sum of P(m) times 1 / 256<sup>n</sup>, which is 1 / 256<sup>n</sup> again.
+
+Bayes' rule then says the probability that the message was m, given that you saw c, is P(m) × (1 / 256<sup>n</sup>) divided by (1 / 256<sup>n</sup>), which is just P(m). After seeing the ciphertext, the attacker's picture of the message is exactly what it was before. Shannon called this perfect secrecy, and his Theorem 6 says a system has it exactly when the probability of the ciphertext does not depend on the message.
+
+</Deeper>
+
+</ScrollyStep>
+
+<ScrollyStep show="every">
+
+Put the bytes together and you have the figure from level 1. For six bytes there are 281,474,976,710,656 possible keys and just as many possible messages, and each key opens the ciphertext to a different message.
+
+<OtpPredict kind="fake" />
+
+The key `99 3f c3 53 be 67` opens `dd 7a 85 16 f0 23` to DEFEND. It differs from the real pad `9c 2e d1 57 b3 68` in every byte. Nothing in the key itself shows it is the wrong one, because the right key is just another row of random-looking bytes.
+
+<Deeper title="Why the key must be at least as long as the message">
+
+Shannon showed that perfect secrecy needs at least as many keys as there are messages. The reason is a counting argument.
+
+Fix one ciphertext c. Each key opens c to one message, so c can open to at most as many messages as there are keys. Perfect secrecy means every possible message must still be possible after you see c. So the number of keys cannot be smaller than the number of messages.
+
+A message of n bytes has 256<sup>n</sup> possibilities, so the key needs at least 256<sup>n</sup> possibilities too, which means at least n random bytes. A key shorter than the message leaves some messages with no key that opens c to them. Those messages are ruled out, and ruling things out is information.
+
+</Deeper>
+
+</ScrollyStep>
+
+<ScrollyStep show="four">
+
+So the four conditions are the price of the proof.
+
+**Uniformly random.** Every byte value has the same chance and each byte is independent. "Looks random" is weaker. A pad made of random lowercase letters passes a glance, but it uses only 26 of the 256 byte values, so many messages are ruled out. The last level measures it.
+
+**As long as the message.** Shannon's counting above.
+
+**Secret.** The pad is the whole secret. Anyone who has it reads everything.
+
+**Used once.** Reuse is the condition that breaks in real life. The Soviet pads that were read in the 1940s are the famous case, and the last level tells that story. Below, you will break a reused pad yourself.
+
+</ScrollyStep>
+
+<ScrollyStep show="length">
+
+Perfect secrecy covers what the message says, and not how long it is. One pad byte locks one message byte, so the locked message is exactly as long as the plain one.
+
+If the only two messages ever sent are YES (3 bytes) and NO (2 bytes), the length alone gives the answer, whatever the pad. The usual fix is to agree on a fixed length and pad the message with filler before locking, so every message is the same size.
+
+</ScrollyStep>
+
+</OtpScrolly>
+</div>
+
+### The pad does not stop changes
+
+Secrecy and tamper-proofing are different jobs. A pad hides what the message says. It does nothing to stop someone changing the locked bytes on the way.
+
+Here is the danger. Suppose an attacker knows that the message is ATTACK, for example because the order is always the same, and cannot read the pad. The locked bytes are `dd 7a 85 16 f0 23`. XOR them with ATTACK ⊕ DEFEND, which is `05 11 12 04 0d 0f`, and the pad underneath does not care: the receiver unlocks DEFEND. The attacker needed the message but never the pad.
+
+Change just one bit in the last byte and the receiver reads ATTACJ. The bits you flip in the ciphertext are exactly the bits that flip in the message. Try it.
+
+<OtpTamper />
+
+A cipher with this property is called <Term id="malleable">malleable</Term>. The fix is a separate check that the bytes were not changed, a <Term id="tag">tag</Term>. The last level shows it on a real cipher.
+
+<Check
+  question="An attacker knows a locked message is ATTACK but cannot read the pad. What can they do?"
+  options={[
+    "Nothing, because perfect secrecy covers everything",
+    "Rewrite it into any other message of the same length by XORing the difference into the ciphertext",
+    "Recover the pad and read other messages",
+    "Make the message longer",
+  ]}
+  whys={[
+    "Perfect secrecy covers what an observer learns about the message. It says nothing about changes.",
+    null,
+    "They do learn the pad bytes for this message, because they know both sides. The pad is used once, so that does not help with other messages.",
+    "A longer message needs more pad bytes. The attacker does not have them.",
+  ]}
+  hints={["Look at the lab: what did the attacker use to make the change?", "ATTACK ⊕ DEFEND."]}
+  answer={1}
+>
+  XOR is malleable. The attacker needs only the message they want to replace and the one they want to put in its place.
+</Check>
+
+### The two-time pad
+
+Now the condition that breaks most often. Suppose the same pad bytes lock two different messages: c1 = m1 ⊕ pad and c2 = m2 ⊕ pad. An eavesdropper who has both locked messages XORs them together.
+
+<OtpPredict kind="cancel" />
+
+The pad appears on both sides and cancels, because a byte XORed with itself is zero. What is left is m1 ⊕ m2: the two messages XORed together, with no key in it. In our example ATTACK locked with the pad is `dd 7a 85 16 f0 23`. DEFEND locked with the same six pad bytes is `d8 6b 97 12 fd 2c`. XOR those two and you get `05 11 12 04 0d 0f`, which is exactly ATTACK ⊕ DEFEND.
+
+That is the leak. It does not give the messages straight away, but it removes the hardest part. Two English messages XORed together are far from random: letters, spaces and common words show through. The classic way to separate them is the crib drag. Guess a word you think is in one message, XOR it into the combined bytes at one position, and read what the other message would say there. If it reads like language, the guess may be right. If it reads like noise, move the guess along.
+
+The lab has two toy messages of 16 characters, locked with the same pad. It uses only the two locked messages, never the pad. Start with the guess ` THE ` (a space, THE, and a space) and slide it along.
+
+<OtpCrib />
+
+For the guess ` THE ` two of the 12 positions read as language: position 5 gives `AT TH` and position 7 gives `HE PA`. Both look plausible, and that is the catch with cribs. Only the guess at position 7 is about message 1: message 1 really has ` THE ` there (its words are MEET AT THE DOCK), and `HE PA` is the start of the other message. The result at position 5 is real too, but for the other direction. Message 2 has ` THE ` at position 5, so switch "Your guess is part of" to message 2, set position 5, and message 1 reads `AT TH`. From `HE PA` you can guess `PASSES`, and each word you add reveals more of the other message. This guessing back and forth is how reused pads were broken, and with longer messages, and more of them, it gets easier, not harder.
+
+<Check
+  question="You get two ciphertexts made with the same pad bytes. What is the first thing an attacker computes?"
+  options={[
+    "The pad, by XORing both together",
+    "c1 ⊕ c2, which equals m1 ⊕ m2 because the pad cancels",
+    "The length, which is hidden",
+    "A tag that the pad provides",
+  ]}
+  whys={[
+    "XORing the two ciphertexts removes the pad. It does not reveal it.",
+    null,
+    "The length is visible. It does not help here.",
+    "A pad carries no tag. That is part of the problem.",
+  ]}
+  hints={["The pad appears twice. What happens to a value XORed with itself?", "What is left?"]}
+  answer={1}
+>
+  The pad cancels and leaves the two messages XORed together. From there, guessed words reveal the rest.
+</Check>
+
+<ExplainBack
+  prompt="Explain why the pad's guarantee is perfect secrecy, and name two things it does not give you."
+  points={[
+    "A random key bit makes each locked bit 0 or 1 with equal chance, whatever the message bit was.",
+    "So every message of the same length is possible and equally likely: nothing to find.",
+    "It does not hide the length of the message.",
+    "It does not stop changes: a known message can be rewritten by XORing in the difference.",
+    "A reused pad breaks the guarantee: c1 ⊕ c2 = m1 ⊕ m2.",
+  ]}
+>
+  Each pad bit is a fair coin, so a locked bit is equally likely to come from a 0 or a 1, and the whole ciphertext fits every message of that length. The guarantee needs the key to be uniformly random, as long as the message, secret and used once. It does not hide length, and it does not stop changes, because XOR is malleable. Reuse is the worst: two messages on the same pad XOR to m1 ⊕ m2, and guessed words pull them apart.
+</ExplainBack>
+
+</Level>
+
+<Level id="build">
+
+You know what the pad does. (If you skipped ahead: it locks each message byte by XORing it with a pad byte, and the same XOR unlocks it. The pad must be random, as long as the message and used once, and level 2 shows what each condition protects.) Writing it makes the rules concrete. Below are six small exercises. They run in this page, in TypeScript or Python, and the tests use the running example. Each exercise gives you the earlier functions where it needs them, so you can start at any of them.
+
+### Step by step
+
+First, XOR on one byte. The operator is the same in both languages.
+
+<Exercise data={props.exercises["xor-byte"]}>Return the XOR of two bytes. For the first byte of the running example, 65 (the letter A) and the pad byte 156 give 221.</Exercise>
+
+Next, a whole message. Lock or unlock a list of bytes with a key of the same length.
+
+<Exercise data={props.exercises["xor-messages"]}>Return the XOR of each message byte with the key byte in the same position. For ATTACK and the example pad, the answer is dd 7a 85 16 f0 23.</Exercise>
+
+You have shown the thief's problem. For any ciphertext and any message you want, there is a key that opens one to the other. Find it.
+
+<Exercise data={props.exercises["find-key"]}>Return the key that turns the ciphertext into the message you want. It is one XOR, and it is why a locked message proves nothing.</Exercise>
+
+Now enforce the first rule: the key must cover the message. A short key must be refused, never repeated and never used as far as it goes.
+
+<Exercise data={props.exercises["encrypt"]}>Lock a message with a pad, but return null (None in Python) if the pad is shorter than the message.</Exercise>
+
+The fourth rule is "used once". A pad book keeps a count of how many bytes are spent. Each call gives out the next bytes and moves the count on.
+
+<Exercise data={props.exercises["pad-book"]}>Give out n pad bytes from position `used`, return the new count with them, and return null (None) if the book has fewer than n left.</Exercise>
+
+Last, see what a mistake costs. Two messages were locked with the same pad. You guess a word in one and read the other.
+
+<Exercise data={props.exercises["crib-drag"]}>Given two ciphertexts made with the same pad, a guessed word and its position, return the letters of the other message at that position. For the guess ` THE ` at position 7 the answer reads HE PA.</Exercise>
+
+### See it run
+
+Below is the whole pad in five languages: XOR, the short-key refusal, a pad book that burns every byte it gives out, and the reuse leak. The stepper runs on the running example. Pick a language, press play or use the arrow keys, and each step highlights the code that does it, next to the values it prints.
+
+<div className="l-wide">
+  <OtpStepper listings={props.code.otp} />
+</div>
+
+Notice what the book does that the plain XOR cannot. It keeps a flag for each pad byte, checks the whole range before changing anything, and wipes the bytes as it hands them out. The receiver has its own copy of the book and burns the same bytes, so replaying a message, or sending a second message at the same offset, is refused on both sides.
+
+### The full listing
+
+<div className="l-wide">
+  <CodeBlock listings={props.code.otp} checkedLabel="Run here: the same output in all five languages" />
+</div>
+
+<Callout kind="pitfall" title="Where first versions go wrong">
+  Four mistakes come up again and again. Repeating a short key to reach the message length. Reusing a pad because a counter was not saved. Filling the pad with a program's ordinary random function, which is predictable. And keeping used pad bytes around after use, so a copy can be stolen. The code above refuses the first, wipes bytes to cover the fourth, and stops the second only while its record of used bytes survives. The third depends on where the pad comes from.
+</Callout>
+
+<Check
+  question="A pad book is saved to disk and restored after a crash, but the 'used' flags were not saved. What can happen?"
+  options={[
+    "Nothing, because the pad is the same",
+    "Bytes that were already used are handed out again, so two messages share pad bytes",
+    "The pad becomes shorter",
+    "The message gets longer",
+  ]}
+  whys={[
+    "The pad is the same, and that is the problem: it can be used a second time.",
+    null,
+    "The pad is the same length. Only the record of what is spent is lost.",
+    "The length of messages does not change.",
+  ]}
+  hints={["What does the flag record?", "What happens when two messages use the same pad bytes?"]}
+  answer={1}
+>
+  The flags are the memory of what is spent. Lose them and the same bytes can be given out again, which is the two-time pad. The count has to be saved before the bytes are used.
+</Check>
+
+<Callout kind="security" title="Do not ship your own pad">
+  This code is for understanding. A real pad needs bytes from a physical random source, a safe way to deliver a copy to the other person, storage that cannot be copied, and a reliable record of what is used. The next level shows why almost nobody does that, and what is used instead.
+</Callout>
+
+</Level>
+
+<Level id="expert">
+
+This level stands alone. A quick recap if you came straight here: the one-time pad locks a message by XORing it with a random key as long as the message. If the key is uniformly random, secret and never used again, the ciphertext fits every possible message equally well, which is <Term id="perfect">perfect secrecy</Term>. It hides the content but not the length, and it does not stop changes. Using a pad twice leaks the two messages XORed together.
+
+### Why nobody uses it
+
+The pad is the strongest lock there is, and still almost nothing uses it. Four practical problems, each one a condition from level 1.
+
+- **Delivery.** The pad is as long as all the traffic the two people will ever exchange, and both need a copy before they start, delivered in a way nobody can read. So the pad only helps when you can meet safely first and write later. If you have a safe way to send that many bytes now, send the message that way.
+- **Storage.** A pad of a million bytes is a million bytes that must be kept safe on both sides, and a used byte must be destroyed, not just ignored.
+- **True randomness.** The bytes must be uniformly random and unpredictable, which needs a physical source. A software generator is not good enough, for a reason below.
+- **Never reuse.** One slip, one saved counter lost in a crash, one pad copied twice, and the guarantee is gone, with nothing to warn you.
+
+### Where it was used, and what went wrong
+
+Two stories, from sources the lesson lists.
+
+The Washington-Moscow hotline went live on 13 July 1963. According to the Crypto Museum's account, it was protected by one-time tape machines. Because each side wanted to make its own keys, each made its own key tapes and couriers carried them to the other embassy. This is the pad used where it makes sense: two parties, a small amount of traffic, and a courier route that exists anyway.
+
+The Venona project is the story of the pad used twice. Soviet diplomatic and intelligence messages were locked with one-time pads. According to the Wikipedia article on Venona, about 35,000 pages of duplicate key numbers were produced in 1942, so some pads were used more than once. The US Army's Signal Intelligence Service began work in 1943 and read about 2,200 messages in the years that followed, and the program was made public in 1995. The US Department of Energy's page describes the cause as a Soviet procedural error. The pad was not broken. Its rules were.
+
+### The step to stream ciphers
+
+What do real systems do? They keep the shape, a key XORed into the message, and change where the key comes from. Instead of a pad as long as the message, they take a short key, such as 32 bytes, and a number used once, a <Term id="nonce">nonce</Term>, and let an algorithm stretch them into a long row of pseudo-random bytes called a <Term id="keystream">keystream</Term>. That is a <Term id="stream">stream cipher</Term>. [ChaCha20](/learn/computer-science/cryptography/symmetric/chacha20) is one, and the counter mode inside [AES-GCM](/learn/computer-science/cryptography/symmetric/block-modes) works the same way.
+
+This changes the guarantee, and the change is worth saying exactly.
+
+A keystream from a generator is not a one-time pad. A 32-byte key has about 2<sup>256</sup> possible values, a number with 78 digits. A message of 1,000 bytes has far more possible values than that. By the counting argument in level 2, there must be messages that no key can produce, so the cipher cannot be perfectly secret. What replaces perfect secrecy is a bet about effort: nobody knows a way to tell the keystream from truly random bytes, or to find the key, without an amount of computing that nobody has. That is a real kind of security, and the world runs on it. It is not the same kind, and it needs the other pad rule, "never twice", in a new form.
+
+<PullQuote>A keystream makes the key short. It does not make the key a pad.</PullQuote>
+
+### The nonce rule is the pad rule
+
+The pad must never lock two messages. A stream cipher must never use the same keystream for two messages. Since the key stays the same, the nonce is what changes the keystream. The rule is: under one key, a nonce must never repeat. Break it and the two ciphertexts XOR to the two messages XORed together, exactly the leak from level 2.
+
+The listing below uses AES-256-GCM, which every one of the five languages can do from its standard tools or a well-known library. It locks a 1,000-byte message with a 32-byte key, rejects a tampered copy, builds each nonce from a sender number and a counter, and then breaks the rule on purpose to show the leak.
+
+<div className="l-wide">
+  <CodeBlock listings={props.code.stream} checkedLabel="Run here: the same output in all five languages, tampering rejected, the nonce-reuse leak shown" />
+</div>
+
+Reading the output: the key is 32 bytes and the message 1,000, yet it opens, and the ciphertext is the message plus a 16-byte <Term id="tag">tag</Term>. Flipping one bit makes opening fail, which is what the pad could not do. Two messages sealed with the same nonce XOR to the same thing as the two messages, and an attacker who knows one reads the other. With a fresh nonce the same attack reads nothing.
+
+Three things about the nonce that the listing handles and your code must too.
+
+- **Across restarts.** A counter kept in memory starts again from zero after a crash. Write the next value to disk before using it.
+- **Across senders.** Two machines sharing one key and both counting from zero collide. Give each its own fixed part, as the listing does with a sender number, or give each its own key.
+- **Random nonces.** Instead of a counter, a fresh random 12-byte nonce works while the number of messages under one key stays small. [NIST SP 800-38D](https://csrc.nist.gov/pubs/sp/800/38/d/final) limits an implementation using random nonces to 2<sup>32</sup> messages per key (section 8.3). By the usual birthday estimate that keeps the chance of any repeat near 1 in 2<sup>33</sup>, about 8.6 billion.
+
+The listing also shows what the pad could not do. Flip one bit of the ciphertext and opening fails, because the tag no longer matches, instead of quietly opening to a changed message. How the tag is built, and how to combine it with encryption correctly, is the subject of [authenticated encryption](/learn/computer-science/cryptography/message-auth/authenticated-encryption), later in the path. For now, use a library that gives you both in one call.
+
+<Callout kind="security" title="Be careful with 'unbreakable one-time pad'">
+  Some products advertise an unbreakable one-time pad. Ask four questions. Where does the key come from: a physical random source, or a password, a seed or a program? If it is a seed or a generator, it is a stream cipher, which can be a good one but is not the pad. How long is the key compared with all the traffic: a pad as long as the data, or a short key that repeats or is stretched? How did the key reach the other side, and is it ever used twice? And does anything catch a changed message? A claim of perfect secrecy needs all four answers to be the strict ones.
+</Callout>
+
+### Try to break it
+
+The guarantee needs the strictest version of every condition. Here is what happens when you loosen one. The panel locks ATTACK with a key that is shorter than the message and repeats, or with random bytes that are only lowercase letters. It counts which messages can still be the answer.
+
+<OtpWeaken />
+
+Try these in order. With 6 bytes, a real pad, all 308,915,776 six-letter capital messages stay possible, and nothing can be found. Set the key to 1 byte and only 14 remain. You can read the list yourself, and one is a word: ATTACK. At 2 bytes there are 288, at 3 bytes 11,440, and each one is a list a computer can filter with a dictionary. Now go back to 6 bytes and switch on "lowercase letters only". The key looks random, and every byte of it was drawn at random from a fair choice of 26 letters, but only 77,440,000 of the 308,915,776 capital-letter messages are still possible, about a quarter. Roughly three of every four are ruled out by a key that merely looked random. That is the difference between uniformly random and random-looking.
+
+### Interview questions
+
+Questions people really get asked, with a short answer to compare yours against.
+
+<Deeper title="Why is the one-time pad unbreakable?">
+
+For any ciphertext and any message of the same length there is exactly one key that opens the first to the second, and all keys are equally likely. So seeing the ciphertext leaves every message exactly as likely as before. This is perfect secrecy, and it holds against an attacker with unlimited computing power, as long as the key is uniformly random, as long as the message, secret and never reused.
+
+</Deeper>
+
+<Deeper title="Why must the key be as long as the message?">
+
+Perfect secrecy needs every message to stay possible after the attacker sees the ciphertext. Each key opens the ciphertext to one message, so there must be at least as many keys as messages. An n-byte message has 256<sup>n</sup> possibilities, so the key needs at least 256<sup>n</sup>, which is n random bytes. Shannon proved this in 1949.
+
+</Deeper>
+
+<Deeper title="What happens if you reuse a pad?">
+
+The two ciphertexts XOR to the two plaintexts XORed together, because the pad cancels. That leaves language with its structure, and guessed words (cribs) reveal the other message position by position. Venona is the historical case.
+
+</Deeper>
+
+<Deeper title="Does the one-time pad protect against tampering?">
+
+No. XOR is malleable: flipping a ciphertext bit flips the same plaintext bit. Someone who knows the message can rewrite it into any other message of the same length without the pad. You need a separate authentication tag. Perfect secrecy and integrity are different properties.
+
+</Deeper>
+
+<Deeper title="Is a stream cipher a one-time pad?">
+
+No. A stream cipher stretches a short key into a long keystream with an algorithm. There are far fewer keystreams than messages, so it cannot be perfectly secret. Its security is computational: breaking it needs more work than anyone can do, as far as is known. A keystream from a generator is not a one-time pad.
+
+</Deeper>
+
+<Deeper title="Why is a short key repeated over the message a problem?">
+
+Repeating the key means one key byte locks several message bytes, and two message bytes locked with the same key byte XOR to the message bytes XORed together. It is the two-time pad inside a single message. The weaken panel above shows how few messages remain possible.
+
+</Deeper>
+
+<Deeper title="What do stream ciphers and AES-GCM share with the pad's 'never twice' rule?">
+
+The nonce rule. Under one key, a nonce must never repeat, or two messages share a keystream and leak their XOR. In AES-GCM it also lets forgery follow. Build nonces from a counter that survives restarts, or a sender number and a counter when senders share a key, or random 12-byte nonces with at most 2<sup>32</sup> messages per key.
+
+</Deeper>
+
+<Deeper title="Does the one-time pad hide the length of the message?">
+
+No. One pad byte locks one message byte, so the ciphertext is as long as the message. If length matters, agree on a fixed message size and fill short messages before locking.
+
+</Deeper>
+
+<Recap title="The one-time pad on one page">
+
+#### The idea
+
+- Lock with XOR, unlock with the same XOR. The key is a pad of random bytes.
+- If the pad is uniformly random, as long as the message, secret and used once, every message of that length fits the ciphertext, each with one key. Nothing to find.
+- Running example: ATTACK ⊕ pad `9c 2e d1 57 b3 68` is `dd 7a 85 16 f0 23`, and the key `99 3f c3 53 be 67` opens the same bytes to DEFEND.
+
+#### What it does not give you
+
+- It does not hide length.
+- It does not stop changes: XOR in ATTACK ⊕ DEFEND and the message becomes DEFEND.
+- It does not survive reuse: c1 ⊕ c2 = m1 ⊕ m2, and guessed words pull the two apart.
+
+#### Why it is rare
+
+- A key as long as all the traffic, delivered first, made from true randomness, never reused, and destroyed after use.
+- Used: the Washington-Moscow hotline, with tapes carried by couriers. Broken by reuse: Venona.
+
+#### What replaces it
+
+- A short key and a nonce stretched into a keystream (ChaCha20, AES-GCM). Security rests on computing effort, not on perfect secrecy.
+- A keystream from a generator is not a one-time pad.
+- Never repeat a nonce under one key. Use a tag so changes are caught.
+
+</Recap>
+
+</Level>
+
+## What's next
+
+The next lesson in the path is [AES, the Advanced Encryption Standard](/learn/computer-science/cryptography/symmetric/aes-rounds). The pad needs a key as long as the message. AES, in the version you will build, uses a 16-byte key to scramble a 16-byte block so thoroughly that no known attack is meaningfully faster than trying every key. You will follow one byte through ten rounds and write the whole thing.
+
+One challenge before you go. Take the `encrypt` you wrote in level 3 and lock two different messages of 32 bytes with the same 32-byte pad. Then write the function that reads the second message when you know the first, and check that it reads it back. Then change one byte of the first ciphertext and open it: which byte of the message changed, and what did that tell you about what a pad does not do?

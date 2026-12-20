@@ -1,0 +1,66 @@
+{
+  "title": "Shift one letter",
+  "entry": {
+    "ts": "shiftLetter",
+    "python": "shift_letter"
+  },
+  "hints": [
+    "Turn the letter into a number from 0 to 25 (A is 0): ch.charCodeAt(0) - 65 in TypeScript, ord(ch) - 65 in Python.",
+    "Add k, then wrap round the alphabet with % 26, so X plus 3 lands on A and not on a character after Z.",
+    "TypeScript keeps the minus sign for a negative remainder, so use ((n % 26) + 26) % 26. Python's % already stays between 0 and 25. Then add 65 back and turn the number into a letter."
+  ],
+  "tests": [
+    {
+      "name": "M moved by 3",
+      "args": [
+        "M",
+        3
+      ],
+      "expected": "P"
+    },
+    {
+      "name": "X moved by 3",
+      "args": [
+        "X",
+        3
+      ],
+      "expected": "A"
+    },
+    {
+      "name": "D moved by -3",
+      "args": [
+        "D",
+        -3
+      ],
+      "expected": "A"
+    },
+    {
+      "name": "B moved by -3",
+      "args": [
+        "B",
+        -3
+      ],
+      "expected": "Y"
+    },
+    {
+      "name": "Q moved by 26",
+      "args": [
+        "Q",
+        26
+      ],
+      "expected": "Q"
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 1,
+      "output": "[",
+      "why": "No wrap: X moved by 3 runs past Z into a character that is not a letter. After adding k, take the remainder by 26 so the result comes back to A to Z."
+    },
+    {
+      "test": 3,
+      "output": "?",
+      "why": "It wraps going forward but not backwards. In TypeScript a negative number stays negative after %, so add 26 and take % 26 again."
+    }
+  ]
+}

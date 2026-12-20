@@ -1,0 +1,83 @@
+{
+  "title": "Split 24 bits into four 6-bit numbers",
+  "entry": {
+    "ts": "splitBits",
+    "python": "split_bits"
+  },
+  "hints": [
+    "Cut the 24 bits into four pieces of 6 bits. The first piece is the top six bits, so move them down by 18 places.",
+    "After moving, keep only the lowest six bits with & 63 (63 is six 1-bits in a row). Do it for shifts 18, 12, 6 and 0.",
+    "[(n >> 18) & 63, (n >> 12) & 63, (n >> 6) & 63, n & 63]"
+  ],
+  "tests": [
+    {
+      "name": "Hi and a space",
+      "args": [
+        4745504
+      ],
+      "expected": [
+        18,
+        6,
+        36,
+        32
+      ]
+    },
+    {
+      "name": "all zero",
+      "args": [
+        0
+      ],
+      "expected": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "all ones",
+      "args": [
+        16777215
+      ],
+      "expected": [
+        63,
+        63,
+        63,
+        63
+      ]
+    },
+    {
+      "name": "a single 1 in the second piece",
+      "args": [
+        65536
+      ],
+      "expected": [
+        0,
+        16,
+        0,
+        0
+      ]
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 0,
+      "output": [
+        18,
+        1158,
+        74148,
+        4745504
+      ],
+      "why": "Without & 63 the upper bits stay in each number, so the pieces are far bigger than 63. Keep only the lowest six bits after each shift."
+    },
+    {
+      "test": 0,
+      "output": [
+        72,
+        105,
+        32
+      ],
+      "why": "That cuts the 24 bits into three pieces of 8, which is how they came in. Base64 cuts them into four pieces of 6, so shift by 18, 12, 6 and 0 and mask with 63."
+    }
+  ]
+}
