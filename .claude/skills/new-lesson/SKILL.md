@@ -5,7 +5,7 @@ description: Write a complete lesson for this site, from topic to passing checks
 
 # Write a lesson
 
-The rules live in `DESIGN.md` (Lesson building blocks, Authoring architecture, Writing rules, How to add a lesson) and `PRODUCT.md`. Read both first, then read the AES lesson, which is the model: `content/lessons/computer-science/cryptography/symmetric/aes-rounds/`.
+Read `KIT.md` beside this file and `PRODUCT.md` first. The kit condenses the lesson parts of `DESIGN.md` and the AES model lesson (`content/lessons/computer-science/cryptography/symmetric/aes-rounds/`): open those only for a question the kit leaves open, and then only the part you need. Every file read stays in context and is paid for again on each later step.
 
 ## 1. Decide before writing
 
