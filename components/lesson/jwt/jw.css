@@ -1,0 +1,86 @@
+/* JWT lesson parts. Blue = data (header, payload), amber = what the key makes (the signature). Every part carries a text label, so colour is never the only cue. */
+.jw-token { display: grid; gap: 0.5rem; margin: 0; min-width: 0; }
+.jw-seg { display: grid; gap: 0.15rem; min-width: 0; padding: 0.5rem 0.7rem; border: 1px solid color-mix(in oklab, var(--jw) 38%, var(--line)); border-radius: var(--r-sm); background: color-mix(in oklab, var(--jw) 8%, var(--surface)); }
+.jw-seg[data-kind="header"], .jw-seg[data-kind="payload"] { --jw: var(--blue); }
+.jw-seg[data-kind="signature"] { --jw: var(--amber); }
+.jw-seg[data-off="true"] { opacity: 0.45; }
+.jw-seg > b { font-size: var(--t-xs); font-weight: 650; color: var(--ink); }
+.jw-seg > code { font-family: var(--font-mono), ui-monospace, monospace; font-size: var(--t-xs); line-height: 1.5; overflow-wrap: anywhere; color: var(--ink); background: none; padding: 0; }
+.jw-seg > code mark { background: none; color: inherit; font-weight: 700; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; }
+.jw-seg > code:empty::before { content: "(empty)"; color: var(--ink-2); font-family: inherit; }
+.jw-pre { margin: 0; padding: 0.5rem 0.7rem; border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--bg); font-family: var(--font-mono), ui-monospace, monospace; font-size: var(--t-xs); line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--ink); }
+.jw-pre mark { background: none; color: inherit; font-weight: 700; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; }
+
+/* hero */
+.jw-hero { margin: 0; }
+.jw-hero-panel { display: grid; gap: 1rem; }
+.jw-card { display: grid; gap: 0.6rem; align-content: start; padding: 0.9rem 1rem; border: 1px solid var(--line); border-radius: var(--radius); background: var(--bg); min-width: 0; }
+.jw-card h3 { margin: 0; font-size: var(--t-md); font-weight: 650; }
+.jw-card [data-on="false"] { opacity: 0.18; }
+.jw-card [data-on] { transition: opacity 0.5s cubic-bezier(0.16, 1, 0.3, 1); }
+.jw-card mark { background: none; color: inherit; font-weight: 700; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; }
+.jw-line { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.1rem 0.6rem; margin: 0; font-size: var(--t-sm); color: var(--ink-2); }
+.jw-line b { font-weight: 550; color: var(--ink); min-width: 8.5rem; }
+.jw-mono { font-family: var(--font-mono), ui-monospace, monospace; font-size: var(--t-xs); overflow-wrap: anywhere; }
+.jw-verdict { display: flex; align-items: flex-start; gap: 0.4rem; margin: 0; font-size: var(--t-md); font-weight: 600; line-height: 1.4; }
+.jw-verdict svg { flex: none; margin-top: 0.1rem; width: 1.25rem; height: 1.25rem; }
+.jw-verdict.is-ok { color: var(--blue); }
+
+/* labs */
+.jw-lab { display: grid; gap: 1.1rem; }
+.jw-ctl { display: grid; gap: 0.75rem 1rem; grid-template-columns: minmax(0, 1fr); margin: 0; padding: 0; border: 0; min-width: 0; }
+@media (min-width: 40rem) { .jw-ctl.is-two { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.jw-ctl legend { padding: 0; margin-bottom: 0.25rem; font-size: var(--t-sm); font-weight: 550; color: var(--ink-2); }
+.jw-chips { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.jw-area { width: 100%; min-height: 6.5rem; padding: 0.6rem 0.85rem; border: 1px solid var(--line-strong); border-radius: var(--r-sm); background: var(--bg); color: var(--ink); font-family: var(--font-mono), ui-monospace, monospace; font-size: var(--t-sm); line-height: 1.5; resize: vertical; }
+.jw-area:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+.jw-btns { display: flex; flex-wrap: wrap; gap: 0.5rem 1rem; align-items: center; }
+.jw-servers { display: grid; gap: 1rem; grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 48rem) { .jw-servers { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.jw-server { display: grid; gap: 0.6rem; align-content: start; padding: 0.9rem 1rem; border: 1px solid var(--line); border-radius: var(--radius); background: var(--bg); min-width: 0; }
+.jw-server h3 { margin: 0; font-size: var(--t-md); font-weight: 650; }
+.jw-checks { display: grid; gap: 0.45rem; margin: 0; padding: 0; list-style: none; }
+.jw-checks li { display: grid; grid-template-columns: 1.25rem minmax(0, 1fr); gap: 0.5rem; align-items: start; font-size: var(--t-sm); line-height: 1.4; }
+.jw-checks li svg { margin-top: 0.1rem; }
+.jw-checks li small { display: block; font-size: var(--t-xs); color: var(--ink-2); }
+.jw-checks li[data-status="unreached"] { color: var(--ink-2); }
+.jw-checks li[data-status="fail"] > span > span { font-weight: 650; }
+.jw-res { display: flex; align-items: flex-start; gap: 0.4rem; margin: 0; font-size: var(--t-md); font-weight: 650; line-height: 1.4; }
+.jw-res svg { flex: none; margin-top: 0.1rem; }
+
+/* break lab table */
+.jw-table { width: 100%; border-collapse: collapse; font-size: var(--t-sm); }
+.jw-table th, .jw-table td { padding: 0.55rem 0.5rem; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; line-height: 1.4; }
+.jw-table th { font-size: var(--t-xs); font-weight: 650; color: var(--ink-2); }
+.jw-table td:last-child { white-space: normal; }
+.jw-table tr[data-bad="true"] td { font-weight: 650; }
+.jw-flags { display: grid; gap: 0 1rem; grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 40rem) { .jw-flags { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* scrolly figure and stepper figure */
+.jw-fig { display: grid; gap: 0.6rem; width: 100%; margin: 0; }
+.jw-fig figcaption { font-size: var(--t-sm); font-weight: 600; }
+.jw-list { display: grid; gap: 0.4rem; margin: 0; padding: 0; list-style: none; }
+.jw-list li { display: grid; grid-template-columns: 1.25rem minmax(0, 1fr); gap: 0.5rem; align-items: start; font-size: var(--t-xs); line-height: 1.4; padding: 0.3rem 0.1rem; }
+.jw-list li svg { margin-top: 0.05rem; }
+.jw-list li.is-off { opacity: 0.4; }
+.jw-list li.is-here { font-weight: 650; }
+.jw-list li small { display: block; font-weight: 400; color: var(--ink-2); font-size: var(--t-xs); }
+.jw-row { display: grid; gap: 0.2rem; min-width: 0; }
+.jw-row > span:first-child { font-size: var(--t-sm); color: var(--ink-2); }
+.jw-cells { display: flex; flex-wrap: wrap; gap: 2px; font-family: var(--font-mono), ui-monospace, monospace; font-size: var(--t-xs); line-height: 1; }
+.jw-cells i { font-style: normal; padding: 0.25rem 0.35rem; border-radius: var(--r-xs); border: 1px solid color-mix(in oklab, var(--jw) 38%, var(--line)); background: color-mix(in oklab, var(--jw) 9%, var(--surface)); color: var(--ink); }
+.jw-cells i[data-t="data"] { --jw: var(--blue); }
+.jw-cells i[data-t="key"] { --jw: var(--amber); }
+.jw-cells i[data-t="plain"] { --jw: var(--ink-2); background: transparent; }
+.jw-out { display: flex; flex-wrap: wrap; gap: 0.3rem 0.6rem; align-items: baseline; margin: 0; }
+.jw-note { margin: 0; font-size: var(--t-sm); color: var(--ink-2); }
+.jw-simple { margin: 1rem 0 0; padding: 0; list-style: none; display: grid; gap: 0.5rem; }
+.jw-simple li { font-size: var(--t-sm); }
+.jw-simple code { font-size: var(--t-xs); }
+
+/* claims and algorithm tables in the prose */
+.jw-claims { width: 100%; border-collapse: collapse; font-size: var(--t-sm); margin-block: 1.25rem; }
+.jw-claims th, .jw-claims td { padding: 0.5rem 0.5rem; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; line-height: 1.4; }
+.jw-claims thead th { font-size: var(--t-xs); font-weight: 650; color: var(--ink-2); }
+.jw-claims tbody th { font-weight: 600; }

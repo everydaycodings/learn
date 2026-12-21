@@ -1,0 +1,534 @@
+{
+  "title": "Walk the chain",
+  "entry": {
+    "ts": "checkChain",
+    "python": "check_chain"
+  },
+  "hints": [
+    "Start with the name: at least one name in the leaf (chain[0].names) must match the host. If not, return \"name\".",
+    "Find the root in the store by the last certificate's issuer name, and add it to the end of the path. Then loop over the path: for certificate i, check its dates; and, if there is a next certificate, check signedBy and mayIssue(up.ca, up.pathLen, i), where i counts the CAs between the issuer and the leaf.",
+    "Return \"dates\", \"signature\" or \"ca\" at the first problem. After the loop, return \"trust\" if no root was found in the store, otherwise \"ok\"."
+  ],
+  "tests": [
+    {
+      "name": "the good chain",
+      "args": [
+        [
+          {
+            "subject": "bank.example",
+            "names": [
+              "bank.example",
+              "www.bank.example"
+            ],
+            "key": [
+              16,
+              4
+            ],
+            "issuer": "Example Issuing CA",
+            "from": "2026-12-10",
+            "to": "2027-03-10",
+            "ca": false,
+            "pathLen": null,
+            "R": [
+              13,
+              10
+            ],
+            "s": 18
+          },
+          {
+            "subject": "Example Issuing CA",
+            "names": [],
+            "key": [
+              0,
+              6
+            ],
+            "issuer": "Example Root CA",
+            "from": "2025-06-01",
+            "to": "2035-06-01",
+            "ca": true,
+            "pathLen": 0,
+            "R": [
+              3,
+              1
+            ],
+            "s": 15
+          }
+        ],
+        "bank.example",
+        "2026-12-21",
+        [
+          {
+            "subject": "Example Root CA",
+            "names": [],
+            "key": [
+              13,
+              10
+            ],
+            "issuer": "Example Root CA",
+            "from": "2025-01-01",
+            "to": "2045-01-01",
+            "ca": true,
+            "pathLen": null,
+            "R": [
+              16,
+              13
+            ],
+            "s": 6
+          }
+        ]
+      ],
+      "expected": "ok"
+    },
+    {
+      "name": "the wrong name",
+      "args": [
+        [
+          {
+            "subject": "bank.example",
+            "names": [
+              "bank.example",
+              "www.bank.example"
+            ],
+            "key": [
+              16,
+              4
+            ],
+            "issuer": "Example Issuing CA",
+            "from": "2026-12-10",
+            "to": "2027-03-10",
+            "ca": false,
+            "pathLen": null,
+            "R": [
+              13,
+              10
+            ],
+            "s": 18
+          },
+          {
+            "subject": "Example Issuing CA",
+            "names": [],
+            "key": [
+              0,
+              6
+            ],
+            "issuer": "Example Root CA",
+            "from": "2025-06-01",
+            "to": "2035-06-01",
+            "ca": true,
+            "pathLen": 0,
+            "R": [
+              3,
+              1
+            ],
+            "s": 15
+          }
+        ],
+        "evil.example",
+        "2026-12-21",
+        [
+          {
+            "subject": "Example Root CA",
+            "names": [],
+            "key": [
+              13,
+              10
+            ],
+            "issuer": "Example Root CA",
+            "from": "2025-01-01",
+            "to": "2045-01-01",
+            "ca": true,
+            "pathLen": null,
+            "R": [
+              16,
+              13
+            ],
+            "s": 6
+          }
+        ]
+      ],
+      "expected": "name"
+    },
+    {
+      "name": "the leaf has expired",
+      "args": [
+        [
+          {
+            "subject": "bank.example",
+            "names": [
+              "bank.example",
+              "www.bank.example"
+            ],
+            "key": [
+              16,
+              4
+            ],
+            "issuer": "Example Issuing CA",
+            "from": "2026-12-10",
+            "to": "2027-03-10",
+            "ca": false,
+            "pathLen": null,
+            "R": [
+              13,
+              10
+            ],
+            "s": 18
+          },
+          {
+            "subject": "Example Issuing CA",
+            "names": [],
+            "key": [
+              0,
+              6
+            ],
+            "issuer": "Example Root CA",
+            "from": "2025-06-01",
+            "to": "2035-06-01",
+            "ca": true,
+            "pathLen": 0,
+            "R": [
+              3,
+              1
+            ],
+            "s": 15
+          }
+        ],
+        "bank.example",
+        "2027-03-11",
+        [
+          {
+            "subject": "Example Root CA",
+            "names": [],
+            "key": [
+              13,
+              10
+            ],
+            "issuer": "Example Root CA",
+            "from": "2025-01-01",
+            "to": "2045-01-01",
+            "ca": true,
+            "pathLen": null,
+            "R": [
+              16,
+              13
+            ],
+            "s": 6
+          }
+        ]
+      ],
+      "expected": "dates"
+    },
+    {
+      "name": "the intermediate has expired",
+      "args": [
+        [
+          {
+            "subject": "bank.example",
+            "names": [
+              "bank.example",
+              "www.bank.example"
+            ],
+            "key": [
+              16,
+              4
+            ],
+            "issuer": "Example Issuing CA",
+            "from": "2026-12-10",
+            "to": "2027-03-10",
+            "ca": false,
+            "pathLen": null,
+            "R": [
+              13,
+              10
+            ],
+            "s": 18
+          },
+          {
+            "subject": "Example Issuing CA",
+            "names": [],
+            "key": [
+              0,
+              6
+            ],
+            "issuer": "Example Root CA",
+            "from": "2025-06-01",
+            "to": "2026-06-01",
+            "ca": true,
+            "pathLen": 0,
+            "R": [
+              10,
+              11
+            ],
+            "s": 14
+          }
+        ],
+        "bank.example",
+        "2026-12-21",
+        [
+          {
+            "subject": "Example Root CA",
+            "names": [],
+            "key": [
+              13,
+              10
+            ],
+            "issuer": "Example Root CA",
+            "from": "2025-01-01",
+            "to": "2045-01-01",
+            "ca": true,
+            "pathLen": null,
+            "R": [
+              16,
+              13
+            ],
+            "s": 6
+          }
+        ]
+      ],
+      "expected": "dates"
+    },
+    {
+      "name": "the root is not in the store",
+      "args": [
+        [
+          {
+            "subject": "bank.example",
+            "names": [
+              "bank.example",
+              "www.bank.example"
+            ],
+            "key": [
+              16,
+              4
+            ],
+            "issuer": "Example Issuing CA",
+            "from": "2026-12-10",
+            "to": "2027-03-10",
+            "ca": false,
+            "pathLen": null,
+            "R": [
+              13,
+              10
+            ],
+            "s": 18
+          },
+          {
+            "subject": "Example Issuing CA",
+            "names": [],
+            "key": [
+              0,
+              6
+            ],
+            "issuer": "Example Root CA",
+            "from": "2025-06-01",
+            "to": "2035-06-01",
+            "ca": true,
+            "pathLen": 0,
+            "R": [
+              3,
+              1
+            ],
+            "s": 15
+          }
+        ],
+        "bank.example",
+        "2026-12-21",
+        [
+          {
+            "subject": "Mallory Root CA",
+            "names": [],
+            "key": [
+              3,
+              1
+            ],
+            "issuer": "Mallory Root CA",
+            "from": "2025-01-01",
+            "to": "2045-01-01",
+            "ca": true,
+            "pathLen": null,
+            "R": [
+              9,
+              16
+            ],
+            "s": 18
+          }
+        ]
+      ],
+      "expected": "trust"
+    },
+    {
+      "name": "the leaf was edited after signing",
+      "args": [
+        [
+          {
+            "subject": "bank.example",
+            "names": [
+              "bank.example",
+              "www.bank.example"
+            ],
+            "key": [
+              16,
+              4
+            ],
+            "issuer": "Example Issuing CA",
+            "from": "2026-12-10",
+            "to": "2040-01-01",
+            "ca": false,
+            "pathLen": null,
+            "R": [
+              13,
+              10
+            ],
+            "s": 18
+          },
+          {
+            "subject": "Example Issuing CA",
+            "names": [],
+            "key": [
+              0,
+              6
+            ],
+            "issuer": "Example Root CA",
+            "from": "2025-06-01",
+            "to": "2035-06-01",
+            "ca": true,
+            "pathLen": 0,
+            "R": [
+              3,
+              1
+            ],
+            "s": 15
+          }
+        ],
+        "bank.example",
+        "2026-12-21",
+        [
+          {
+            "subject": "Example Root CA",
+            "names": [],
+            "key": [
+              13,
+              10
+            ],
+            "issuer": "Example Root CA",
+            "from": "2025-01-01",
+            "to": "2045-01-01",
+            "ca": true,
+            "pathLen": null,
+            "R": [
+              16,
+              13
+            ],
+            "s": 6
+          }
+        ]
+      ],
+      "expected": "signature"
+    },
+    {
+      "name": "a certificate signed by a leaf",
+      "args": [
+        [
+          {
+            "subject": "shop.example",
+            "names": [
+              "shop.example"
+            ],
+            "key": [
+              3,
+              1
+            ],
+            "issuer": "bank.example",
+            "from": "2026-12-10",
+            "to": "2027-03-10",
+            "ca": false,
+            "pathLen": null,
+            "R": [
+              9,
+              1
+            ],
+            "s": 3
+          },
+          {
+            "subject": "bank.example",
+            "names": [
+              "bank.example",
+              "www.bank.example"
+            ],
+            "key": [
+              16,
+              4
+            ],
+            "issuer": "Example Issuing CA",
+            "from": "2026-12-10",
+            "to": "2027-03-10",
+            "ca": false,
+            "pathLen": null,
+            "R": [
+              13,
+              10
+            ],
+            "s": 18
+          },
+          {
+            "subject": "Example Issuing CA",
+            "names": [],
+            "key": [
+              0,
+              6
+            ],
+            "issuer": "Example Root CA",
+            "from": "2025-06-01",
+            "to": "2035-06-01",
+            "ca": true,
+            "pathLen": 0,
+            "R": [
+              3,
+              1
+            ],
+            "s": 15
+          }
+        ],
+        "shop.example",
+        "2026-12-21",
+        [
+          {
+            "subject": "Example Root CA",
+            "names": [],
+            "key": [
+              13,
+              10
+            ],
+            "issuer": "Example Root CA",
+            "from": "2025-01-01",
+            "to": "2045-01-01",
+            "ca": true,
+            "pathLen": null,
+            "R": [
+              16,
+              13
+            ],
+            "s": 6
+          }
+        ]
+      ],
+      "expected": "ca"
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 6,
+      "output": "ok",
+      "why": "Every signature checked out, but you never asked whether each issuer is allowed to issue. The bank's own certificate is not a CA, so it must not vouch for shop.example. Add the mayIssue check."
+    },
+    {
+      "test": 3,
+      "output": "ok",
+      "why": "You checked the dates of the leaf only. Every certificate on the path has its own dates, and one expired link breaks the chain."
+    },
+    {
+      "test": 4,
+      "output": "ok",
+      "why": "You never checked that the chain ends at a root you already hold. A chain that is perfect in itself but ends at someone else's root must be refused: return \"trust\" when no root was found in the store."
+    }
+  ]
+}

@@ -1,0 +1,262 @@
+{
+  "title": "Read the signature counter",
+  "entry": {
+    "ts": "readCounter",
+    "python": "read_counter"
+  },
+  "hints": [
+    "Authenticator data is 32 bytes of hash, 1 byte of flags, then 4 bytes of counter, so the counter is bytes 33 to 36 and the whole thing is at least 37 bytes.",
+    "Big-endian means the first byte is the biggest: ((b33 × 256 + b34) × 256 + b35) × 256 + b36.",
+    "If there are fewer than 37 bytes, return -1 before you read anything."
+  ],
+  "tests": [
+    {
+      "name": "Alice's login, counter 8",
+      "args": [
+        [
+          15,
+          89,
+          70,
+          60,
+          96,
+          108,
+          91,
+          14,
+          93,
+          61,
+          168,
+          31,
+          54,
+          227,
+          247,
+          193,
+          117,
+          172,
+          35,
+          12,
+          96,
+          231,
+          92,
+          33,
+          68,
+          206,
+          59,
+          117,
+          34,
+          71,
+          96,
+          124,
+          29,
+          0,
+          0,
+          0,
+          8
+        ]
+      ],
+      "expected": 8
+    },
+    {
+      "name": "counter 256: the second byte from the right",
+      "args": [
+        [
+          15,
+          89,
+          70,
+          60,
+          96,
+          108,
+          91,
+          14,
+          93,
+          61,
+          168,
+          31,
+          54,
+          227,
+          247,
+          193,
+          117,
+          172,
+          35,
+          12,
+          96,
+          231,
+          92,
+          33,
+          68,
+          206,
+          59,
+          117,
+          34,
+          71,
+          96,
+          124,
+          29,
+          0,
+          0,
+          1,
+          0
+        ]
+      ],
+      "expected": 256
+    },
+    {
+      "name": "the largest counter, four bytes of ff",
+      "args": [
+        [
+          15,
+          89,
+          70,
+          60,
+          96,
+          108,
+          91,
+          14,
+          93,
+          61,
+          168,
+          31,
+          54,
+          227,
+          247,
+          193,
+          117,
+          172,
+          35,
+          12,
+          96,
+          231,
+          92,
+          33,
+          68,
+          206,
+          59,
+          117,
+          34,
+          71,
+          96,
+          124,
+          29,
+          255,
+          255,
+          255,
+          255
+        ]
+      ],
+      "expected": 4294967295
+    },
+    {
+      "name": "counter 0",
+      "args": [
+        [
+          15,
+          89,
+          70,
+          60,
+          96,
+          108,
+          91,
+          14,
+          93,
+          61,
+          168,
+          31,
+          54,
+          227,
+          247,
+          193,
+          117,
+          172,
+          35,
+          12,
+          96,
+          231,
+          92,
+          33,
+          68,
+          206,
+          59,
+          117,
+          34,
+          71,
+          96,
+          124,
+          29,
+          0,
+          0,
+          0,
+          0
+        ]
+      ],
+      "expected": 0
+    },
+    {
+      "name": "one byte short",
+      "args": [
+        [
+          15,
+          89,
+          70,
+          60,
+          96,
+          108,
+          91,
+          14,
+          93,
+          61,
+          168,
+          31,
+          54,
+          227,
+          247,
+          193,
+          117,
+          172,
+          35,
+          12,
+          96,
+          231,
+          92,
+          33,
+          68,
+          206,
+          59,
+          117,
+          34,
+          71,
+          96,
+          124,
+          29,
+          0,
+          0,
+          0
+        ]
+      ],
+      "expected": -1
+    },
+    {
+      "name": "empty",
+      "args": [
+        []
+      ],
+      "expected": -1
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 1,
+      "output": 65536,
+      "why": "You read the bytes smallest first (little-endian). WebAuthn writes the counter big-endian: the first byte is the biggest."
+    },
+    {
+      "test": 0,
+      "output": 486539264,
+      "why": "You started one byte too early. Byte 32 is the flags byte. The counter is bytes 33 to 36."
+    },
+    {
+      "test": 2,
+      "output": -1,
+      "why": "In JavaScript a shift works on 32 signed bits, so a top byte of ff makes a negative number. Multiply by 256 instead of shifting."
+    }
+  ]
+}

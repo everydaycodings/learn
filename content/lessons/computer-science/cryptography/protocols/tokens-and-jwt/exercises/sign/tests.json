@@ -1,0 +1,67 @@
+{
+  "title": "Sign a token",
+  "entry": {
+    "ts": "signToken",
+    "python": "sign_token"
+  },
+  "hints": [
+    "Encode the header text and the payload text separately, each as base64url of its UTF-8 bytes (utf8 then base64url), and join them with a dot. That is the signing input.",
+    "The signature is hmacSha256 with the key's bytes as the key and the bytes of the signing input as the message.",
+    "The finished token is the signing input, a dot, and the signature written with base64url."
+  ],
+  "tests": [
+    {
+      "name": "our token",
+      "args": [
+        "{\"alg\":\"HS256\",\"typ\":\"JWT\"}",
+        "{\"iss\":\"https://auth.example.test\",\"sub\":\"alice\",\"aud\":\"shop-api\",\"role\":\"user\",\"iat\":1700000000,\"exp\":1700000900}",
+        "demo-hs256-key-not-a-real-secret"
+      ],
+      "expected": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJodHRwczovL2F1dGguZXhhbXBsZS50ZXN0Iiwic3ViIjoiYWxpY2UiLCJhdWQiOiJzaG9wLWFwaSIsInJvbGUiOiJ1c2VyIiwiaWF0IjoxNzAwMDAwMDAwLCJleHAiOjE3MDAwMDA5MDB9.HRmnCfGLbTVM3L5Ni5u4LMQWMKzIuuEzvNUJo7LvcYI"
+    },
+    {
+      "name": "the same payload with role admin",
+      "args": [
+        "{\"alg\":\"HS256\",\"typ\":\"JWT\"}",
+        "{\"iss\":\"https://auth.example.test\",\"sub\":\"alice\",\"aud\":\"shop-api\",\"role\":\"admin\",\"iat\":1700000000,\"exp\":1700000900}",
+        "demo-hs256-key-not-a-real-secret"
+      ],
+      "expected": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJodHRwczovL2F1dGguZXhhbXBsZS50ZXN0Iiwic3ViIjoiYWxpY2UiLCJhdWQiOiJzaG9wLWFwaSIsInJvbGUiOiJhZG1pbiIsImlhdCI6MTcwMDAwMDAwMCwiZXhwIjoxNzAwMDAwOTAwfQ.7JQGxYv9ooKEIEyzy90MxZxBdtRg9ximLglmCGpaUj0"
+    },
+    {
+      "name": "another key",
+      "args": [
+        "{\"alg\":\"HS256\",\"typ\":\"JWT\"}",
+        "{\"iss\":\"https://auth.example.test\",\"sub\":\"alice\",\"aud\":\"shop-api\",\"role\":\"user\",\"iat\":1700000000,\"exp\":1700000900}",
+        "another-key-of-thirty-two-bytes!!"
+      ],
+      "expected": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJodHRwczovL2F1dGguZXhhbXBsZS50ZXN0Iiwic3ViIjoiYWxpY2UiLCJhdWQiOiJzaG9wLWFwaSIsInJvbGUiOiJ1c2VyIiwiaWF0IjoxNzAwMDAwMDAwLCJleHAiOjE3MDAwMDA5MDB9.23YVuyILta-IWzd_d1E932ybsu7m8gGv5yqzAout0ew"
+    },
+    {
+      "name": "a payload with a non-ASCII name",
+      "args": [
+        "{\"alg\":\"HS256\",\"typ\":\"JWT\"}",
+        "{\"sub\":\"zoë\"}",
+        "demo-hs256-key-not-a-real-secret"
+      ],
+      "expected": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJ6b8OrIn0.xqZrw1SYYaZgiMn89xq7kjufrqSW8Na4pupJ2j4Jg0E"
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 0,
+      "output": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJodHRwczovL2F1dGguZXhhbXBsZS50ZXN0Iiwic3ViIjoiYWxpY2UiLCJhdWQiOiJzaG9wLWFwaSIsInJvbGUiOiJ1c2VyIiwiaWF0IjoxNzAwMDAwMDAwLCJleHAiOjE3MDAwMDA5MDB9.1d19a709f18b6d354cdcbe4d8b9bb82cc41630acc8bae133bcd509a3b2ef7182",
+      "why": "The signature is written as base64url like the other parts, not as hex. A server that expects base64url cannot read it."
+    },
+    {
+      "test": 0,
+      "output": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJodHRwczovL2F1dGguZXhhbXBsZS50ZXN0Iiwic3ViIjoiYWxpY2UiLCJhdWQiOiJzaG9wLWFwaSIsInJvbGUiOiJ1c2VyIiwiaWF0IjoxNzAwMDAwMDAwLCJleHAiOjE3MDAwMDA5MDB9.o2cXCdDP822eDkY_sOogOZ1PLPygu0nGGsMo3fj_8Y8",
+      "why": "The HMAC must cover the two encoded parts, with the dot, exactly as they travel. Here it covered the raw JSON, so a verifier computing the HMAC of what arrived gets a different value."
+    },
+    {
+      "test": 0,
+      "output": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJodHRwczovL2F1dGguZXhhbXBsZS50ZXN0Iiwic3ViIjoiYWxpY2UiLCJhdWQiOiJzaG9wLWFwaSIsInJvbGUiOiJ1c2VyIiwiaWF0IjoxNzAwMDAwMDAwLCJleHAiOjE3MDAwMDA5MDB9",
+      "why": "That is only the signing input. The token needs a dot and the signature after it."
+    }
+  ]
+}

@@ -1,0 +1,135 @@
+{
+  "title": "Check the clock",
+  "entry": {
+    "ts": "checkTimes",
+    "python": "check_times"
+  },
+  "hints": [
+    "Parse the payload. exp has to be a whole number. In TypeScript that is typeof exp === \"number\" and Number.isInteger(exp). In Python use type(exp) is int, because isinstance(True, int) is true.",
+    "Expired means now >= exp + leeway. Note the >=: exp is the first second that is too late, not the last second that is good.",
+    "nbf is checked only when it is there. If it is there it must be a whole number too. Not yet valid means now + leeway < nbf.",
+    "Order matters for the answer: exp problems first (bad exp, then expired), then nbf problems."
+  ],
+  "tests": [
+    {
+      "name": "our token's moment, 300 seconds after iat",
+      "args": [
+        "{\"sub\":\"alice\",\"exp\":1700000900,\"iat\":1700000000}",
+        1700000300,
+        30
+      ],
+      "expected": "ok"
+    },
+    {
+      "name": "the last second before exp, no leeway",
+      "args": [
+        "{\"sub\":\"alice\",\"exp\":1700000900,\"iat\":1700000000}",
+        1700000899,
+        0
+      ],
+      "expected": "ok"
+    },
+    {
+      "name": "exactly exp, no leeway: exp is the first second that is too late",
+      "args": [
+        "{\"sub\":\"alice\",\"exp\":1700000900,\"iat\":1700000000}",
+        1700000900,
+        0
+      ],
+      "expected": "expired"
+    },
+    {
+      "name": "29 seconds past exp, leeway 30",
+      "args": [
+        "{\"sub\":\"alice\",\"exp\":1700000900,\"iat\":1700000000}",
+        1700000929,
+        30
+      ],
+      "expected": "ok"
+    },
+    {
+      "name": "30 seconds past exp, leeway 30",
+      "args": [
+        "{\"sub\":\"alice\",\"exp\":1700000900,\"iat\":1700000000}",
+        1700000930,
+        30
+      ],
+      "expected": "expired"
+    },
+    {
+      "name": "no exp",
+      "args": [
+        "{\"sub\":\"alice\",\"iat\":1700000000}",
+        1700000300,
+        30
+      ],
+      "expected": "bad exp"
+    },
+    {
+      "name": "exp written as text",
+      "args": [
+        "{\"sub\":\"alice\",\"exp\":\"1700000900\",\"iat\":1700000000}",
+        1700000300,
+        30
+      ],
+      "expected": "bad exp"
+    },
+    {
+      "name": "exp is true",
+      "args": [
+        "{\"sub\":\"alice\",\"exp\":true,\"iat\":1700000000}",
+        1700000300,
+        30
+      ],
+      "expected": "bad exp"
+    },
+    {
+      "name": "exp with a fraction",
+      "args": [
+        "{\"sub\":\"alice\",\"exp\":1700000900.5,\"iat\":1700000000}",
+        1700000300,
+        30
+      ],
+      "expected": "bad exp"
+    },
+    {
+      "name": "nbf 100 seconds in the future",
+      "args": [
+        "{\"sub\":\"alice\",\"exp\":1700000900,\"nbf\":1700000400,\"iat\":1700000000}",
+        1700000300,
+        30
+      ],
+      "expected": "not yet valid"
+    },
+    {
+      "name": "nbf exactly leeway seconds ahead",
+      "args": [
+        "{\"sub\":\"alice\",\"exp\":1700000900,\"nbf\":1700000330,\"iat\":1700000000}",
+        1700000300,
+        30
+      ],
+      "expected": "ok"
+    },
+    {
+      "name": "nbf written as text",
+      "args": [
+        "{\"sub\":\"alice\",\"exp\":1700000900,\"nbf\":\"soon\",\"iat\":1700000000}",
+        1700000300,
+        30
+      ],
+      "expected": "bad nbf"
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 2,
+      "output": "ok",
+      "why": "exp is the first second the token is no longer good, so at exactly exp it is already expired. Use >=, not >."
+    },
+    {
+      "test": 7,
+      "output": "expired",
+      "why": "true was added to the leeway as the number 1, so the token looked like one from 1970, and it was reported as expired. The answer is a coincidence: the right answer is \"bad exp\", because exp is not a number at all, and a missing type check can also let a bad value through."
+    }
+  ]
+}

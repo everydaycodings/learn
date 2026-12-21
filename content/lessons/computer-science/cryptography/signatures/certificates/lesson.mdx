@@ -1,1 +1,548 @@
-Being written.
+import { EditLab } from "@/components/lesson/certs/edit-lab"
+import { HostMatch } from "@/components/lesson/certs/host-match"
+import { CertScrolly } from "@/components/lesson/certs/scrolly"
+import { CertStepper } from "@/components/lesson/certs/stepper"
+import { SkipLab } from "@/components/lesson/certs/skip-lab"
+import { CertCard } from "@/components/lesson/certs/cert-card"
+import { bank } from "@/lib/certs"
+import { ScrollyStep } from "@/components/lesson/scrolly"
+import { CodeBlock } from "@/components/lesson/code-block"
+import { Callout } from "@/components/lesson/callout"
+import { Term } from "@/components/lesson/term"
+import { Check } from "@/components/lesson/check"
+import { Deeper } from "@/components/lesson/deeper"
+import { PullQuote } from "@/components/lesson/pull-quote"
+import { Predict } from "@/components/lesson/predict"
+import { Level } from "@/components/lesson/level"
+import { Exercise } from "@/components/lesson/exercise"
+import { ExplainBack } from "@/components/lesson/explain-back"
+import { Recap } from "@/components/lesson/recap"
+
+<Level id="idea">
+
+### Whose key is this?
+
+You sit in a café and type your bank's address, `bank.example`, into your browser. Before anything private is sent, the bank has to send you a <Term id="publickey">public key</Term>: the half of a key pair that is safe to share. Your browser uses it to check the bank's signatures and to set up a secret conversation.
+
+The key arrives over the café's Wi-Fi, which a stranger can also use. The stranger can make a key pair in a second, sit between you and the bank, and send you a public key of their own. Both keys are just numbers. In this lesson a toy key is a pair of small numbers such as (16, 4). Which one belongs to the bank?
+
+The last lesson gave you <Term id="signature">digital signatures</Term>: a number made from a message and a private key, which anyone holding the matching public key can check. That does not help here. If the stranger signs "I am the bank" with their own key, the signature is perfectly valid. A valid signature shows that someone who holds a key signed something. It never says whose key that is.
+
+<PullQuote>A signature says which key signed. Something else has to say whose key it is.</PullQuote>
+
+### A signed note from someone you already trust
+
+Think of a passport. A border officer cannot know you. They look at a page that says "this photo belongs to this name", and they believe it because a government they trust signed it.
+
+A <Term id="certificate">certificate</Term> is that page for a public key. It is a short note that says **this public key belongs to this name**, and it is signed by an organisation called a <Term id="ca">certificate authority</Term> (CA). Here is the one the bank sends, in the simple toy format this lesson uses. A real certificate has the same ideas in a more complicated format, and we reach it in level 4.
+
+<div className="l-wide ct-fig">
+  <CertCard c={bank} title="The bank's certificate (a toy)" />
+</div>
+
+Read it from the top.
+
+- **subject** is who the certificate is about, and **names** are the sites it covers.
+- **public key** is the number pair we were worried about.
+- **issuer** is the authority that signed it.
+- **valid from** and **valid to** are the first and last day it counts.
+- **CA** says whether this key may itself issue certificates. The bank's may not. We come back to this: it matters more than it looks.
+- **signature** is the issuer's signature over all of the lines above it.
+
+Your browser checks the signature with the issuer's public key. But now the same question comes back one step up: whose key is the issuer's? That is where the passport picture stops being true. A border officer trusts one government. Your device carries a list of authorities it trusts from the start, put there when it was made or updated. Those are the <Term id="root">root certificates</Term>, and the list is the <Term id="truststore">trust store</Term>. A root vouches for the next certificate, which vouches for the next, until you reach the bank. Nobody on the way has to be trusted by you personally, only the root at the top.
+
+### Three certificates in a chain
+
+In practice there are usually three. The root is already on your device. A middle one, an <Term id="intermediate">intermediate</Term>, is signed by the root and does the everyday signing. The last, the <Term id="leaf">leaf</Term>, is the bank's, signed by the intermediate. The bank's server sends the leaf and the intermediate. The root is already with you. Watch the checks go down the chain.
+
+### Break a certificate and see what notices
+
+Here are the two certificates the bank sends. Pick one, change one field, and read which checks fail. The edits are fixed ones, so every result is a real run of the same checker you will build in level 3.
+
+<div className="l-wide">
+  <EditLab />
+</div>
+
+Whatever you change, the signature check notices. The signature is made from the text of every field, so a different value gives a different text and a signature that no longer fits. Tick "Leave the signature check out" and every edit slips through: without the signature, the fields are just text that anyone can write.
+
+One honest warning about the toy. Its signatures live on a clock of 19, so a random edit would still pass about once in 19 tries by luck. The edits in this lab were each tried and all fail. A real signature has odds of about 1 in 2²⁵⁶, a number with 78 digits.
+
+<Check
+  question="You get a certificate for bank.example, signed by a key you have never heard of. What is still missing before you believe it?"
+  options={[
+    "A longer signature",
+    "A path of signatures from that key up to a root your device already trusts",
+    "A newer date on the certificate",
+    "The bank's private key",
+  ]}
+  whys={[
+    "Length does not help. A stranger can make a signature of any length with their own key.",
+    null,
+    "A date says when it is valid, not who vouches for it.",
+    "Nobody else should ever see the bank's private key. The point is to believe a public key without it.",
+  ]}
+  hints={["A valid signature only says which key signed.", "Something has to tie that signing key to a name you trust."]}
+  answer={1}
+>
+  Trust has to start from something you already hold. Each certificate is vouched for by the one above it, and the top one is in your trust store.
+</Check>
+
+<Check
+  question="An attacker takes the bank's real certificate and replaces its public key with their own. Everything else stays the same. What happens?"
+  options={[
+    "The certificate is accepted, because the name is still the bank's",
+    "The signature no longer fits the changed text, so the check fails",
+    "The browser asks the attacker for the old key",
+    "The root is removed from the trust store",
+  ]}
+  whys={[
+    "The name is right, but the key is what the name is tied to. Changing it changes the signed text.",
+    null,
+    "Browsers do not ask. They only check.",
+    "Nothing about the trust store changes.",
+  ]}
+  hints={["Try it in the lab above: choose Public key.", "Which part of the certificate does the signature cover?"]}
+  answer={1}
+>
+  The signature covers the public key. Replace it and the signed text is different, so the issuer's signature fits the old key and not the new one.
+</Check>
+
+<ExplainBack
+  prompt="In your own words: why is a valid signature not enough to trust a public key, and what does a certificate add?"
+  points={[
+    "A signature only shows which key signed. Anyone can make a key pair.",
+    "A certificate is a note, signed by an authority, saying this public key belongs to this name.",
+    "You believe the authority because its key was already on your device.",
+    "Authorities sign for each other in a chain, and the top of it is a root you already hold.",
+    "Change any field of a certificate and its signature stops fitting.",
+  ]}
+>
+  A signature proves that the holder of some key signed, not who the holder is. A certificate fills that gap: an authority signs a note saying this public key belongs to this name. You believe the note because you can follow signatures up to a root certificate that your device already holds. The signature covers every field, so editing one, such as the key or the dates, breaks it.
+</ExplainBack>
+
+</Level>
+
+<Level id="how">
+
+Level 1 gave you the picture. If you jumped straight here: a <Term id="certificate">certificate</Term> is a note signed by an authority, saying that a public key belongs to a name. Your device holds a few root certificates, the <Term id="truststore">trust store</Term>, and a certificate is believed when signatures lead up to one of them. The numbers in this level are the toy ones from level 1: the same bank, the same intermediate, the same root.
+
+### What is inside a real certificate
+
+The toy has eight fields. A real certificate in the <Term id="x509">X.509</Term> format has the same ideas under longer names, plus a few more.
+
+<table className="ct-table">
+  <thead><tr><th scope="col">Toy field</th><th scope="col">In X.509</th><th scope="col">What it does</th></tr></thead>
+  <tbody>
+    <tr><th scope="row">subject</th><td>Subject</td><td>Who the certificate is about. For a website it is little more than a label.</td></tr>
+    <tr><th scope="row">names</th><td>Subject alternative name</td><td>The sites it covers. Browsers match the site name against this list, and not against the common name that older certificates used (RFC 9525).</td></tr>
+    <tr><th scope="row">public key</th><td>Subject public key info</td><td>The key, and which algorithm it is for.</td></tr>
+    <tr><th scope="row">issuer</th><td>Issuer</td><td>The name of the signer, so the verifier can find the certificate above.</td></tr>
+    <tr><th scope="row">valid from, valid to</th><td>Validity</td><td>Not before and not after, down to the second.</td></tr>
+    <tr><th scope="row">CA, path length</th><td>Basic constraints</td><td>Whether the key may issue certificates, and how many CA certificates may follow.</td></tr>
+    <tr><th scope="row">(left out)</th><td>Key usage, extended key usage</td><td>What the key may do: sign certificates, or authenticate a TLS server.</td></tr>
+    <tr><th scope="row">(left out)</th><td>Serial number, key identifiers</td><td>A unique number, and short names for the issuer's and the subject's key.</td></tr>
+    <tr><th scope="row">signature</th><td>Signature algorithm and value</td><td>The issuer's signature over everything above.</td></tr>
+  </tbody>
+</table>
+
+The part that is signed is called the "to be signed" text. In the toy it is the eight lines of text. In X.509 it is a binary encoding of the same fields.
+
+### How you get one
+
+You do not write your own certificate. You ask a CA for one, in three steps.
+
+1. **Make a key pair** on your server. The private key never leaves it.
+2. **Send a <Term id="csr">certificate signing request</Term>**: your public key and the names you want, signed with your private key. The signature shows you hold the key that you are asking about.
+3. **Prove you control the name.** The CA checks that the person asking controls the domain, called domain validation. It may ask you to put a file at a given web address or a given record in the domain's DNS (the Domain Name System, the internet's directory of names). If the check passes, the CA signs your certificate.
+
+Today a program does all three. The <Term id="acme">ACME</Term> protocol (RFC 8555) lets a server prove control of a domain and fetch a certificate with no human steps, so that certificates can be renewed again and again. Note what the CA has checked: that you control the domain. It has not checked that you are honest. We return to this at the end.
+
+### Why roots stay offline
+
+If the root signed every site's certificate, its private key would be used all day, and a leak would be a disaster: the root is in the trust store of every device, and those cannot all be changed quickly. So a root signs only a handful of certificates, the intermediates, and its key can stay locked away and switched off. The intermediates do the daily signing. If one leaks, the CA stops using it and replaces it, and only the certificates under that one are affected.
+
+Intermediates can be several levels deep. There are limits on that, and we meet them in a moment.
+
+### Follow the chain
+
+Now the walk itself. Scroll through the six steps. The panel shows the real result of each check on our chain, for the site `bank.example` on 21 December 2026, the fixed "today" this lesson uses everywhere.
+
+<div className="l-wide">
+<CertScrolly>
+
+<ScrollyStep show="send">
+
+The server sends two certificates: its own, the leaf, and the intermediate that signed it. Your device holds the root. The server does not send the root, and you would not believe a "root" that arrived over the wire anyway: it has to be one you already had.
+
+</ScrollyStep>
+
+<ScrollyStep show="signature">
+
+**Is each certificate really signed by the one above it?** Two things. The issuer name in the certificate must be the name of the next one up. And the signature must check under that certificate's public key, using the signature check of the last lesson on the certificate's text. Here the bank's certificate is checked against the intermediate's key, and the intermediate's against the root's.
+
+</ScrollyStep>
+
+<ScrollyStep show="dates">
+
+**Is every certificate valid today?** Each has a first and a last day, and the check is made for each one, not just the leaf. An expired intermediate breaks every certificate under it.
+
+</ScrollyStep>
+
+<ScrollyStep show="names">
+
+**Is this the site you asked for?** The name you typed, `bank.example`, must be in the leaf's list of names. Without this check, a perfectly valid certificate for another site would do. The matching has rules about stars, which come next.
+
+</ScrollyStep>
+
+<ScrollyStep show="ca">
+
+**May each issuer issue?** A certificate says in its basic constraints whether its key is a CA. A leaf says no. Only a certificate that says yes may sign another one. The intermediate also has a **path length** of 0, which means no other CA may sit below it: it may sign leaves and nothing else. The bank's leaf must not be able to sign anything.
+
+</ScrollyStep>
+
+<ScrollyStep show="trust">
+
+**Does the chain end at a root you hold?** The root is found in the trust store by the name the last certificate gives as its issuer. Its key is then used to check that last signature. If no root matches, the chain may be perfect in itself and still be worthless: anyone can make their own root and sign a perfect chain with it.
+
+</ScrollyStep>
+
+</CertScrolly>
+</div>
+
+### Names and stars
+
+A certificate can list a name with a star at the front, a <Term id="wildcard">wildcard</Term>, so one certificate covers many sites. The rule (RFC 9525, section 6.3) is strict. The star must be the whole first <Term id="label">label</Term>, where a label is one piece of the name between dots, and it stands for **exactly one** label. Try some.
+
+<div className="l-wide">
+  <HostMatch />
+</div>
+
+<Predict
+  answer="www"
+  hint="Count the labels. www.bank.example has three, and *.bank.example has three."
+  why="The star stands for exactly one whole label. www.bank.example has one label where the star is, so it matches. bank.example has no label there, a.b.bank.example has two, and www.evil.example has different labels after the star."
+  choices={[
+    { value: "bare", label: "bank.example", mono: true },
+    { value: "www", label: "www.bank.example", mono: true },
+    { value: "deep", label: "a.b.bank.example", mono: true },
+    { value: "evil", label: "www.evil.example", mono: true },
+  ]}
+>
+Which one of these sites does the name *.bank.example cover?
+</Predict>
+
+### A certificate is public, so what proves the server holds the key?
+
+Nothing in a certificate is secret. Anyone can download the bank's certificate and send it to you. So a valid chain only shows that the key in the certificate belongs to bank.example. It does not show that the machine you are talking to holds the matching private key.
+
+That last step is a signature. In TLS (Transport Layer Security, the protocol behind HTTPS), the server sends its certificate and then signs the handshake so far with the certificate's private key. The signature is made over fresh values from this very conversation, so nobody can replay an old one. In TLS 1.3 (RFC 9846) the message is called CertificateVerify. The browser checks that signature with the public key in the leaf. A copy of the certificate without the private key cannot pass this.
+
+<PullQuote>The certificate says whose key it is. The handshake signature shows that this server holds it.</PullQuote>
+
+<Deeper title="Why can dates be compared as text?">
+
+Because they are written year, month, day, each with fixed width: `2026-12-21`. Compare two such strings character by character and the first difference decides, which is the same as comparing the dates. The exercise in level 3 uses plain text comparison. Real certificates are different: they store the date and time to the second in a binary form, and dates before 2050 carry only two digits of the year (RFC 5280), so a library turns them into a real time before comparing. Never compare those raw strings.
+
+</Deeper>
+
+<Deeper title="What is key usage for?">
+
+A key is meant for one job. The key usage extension lists the allowed uses, such as signing certificates (keyCertSign) or signing data (digitalSignature), and the extended key usage lists purposes such as authenticating a TLS server. A verifier checks that the leaf may be used for server authentication, and that a CA's key may sign certificates, so a key made for one purpose cannot be pressed into another. RFC 5280 sets the rules: a key whose usage omits certificate signing must not be used to verify signatures on certificates.
+
+</Deeper>
+
+<Check
+  question="The intermediate's certificate has a path length of 0. What does that stop?"
+  options={[
+    "The intermediate signing the bank's leaf",
+    "Another CA certificate sitting between the intermediate and a leaf",
+    "The root signing the intermediate",
+    "The leaf being valid for more than 90 days",
+  ]}
+  whys={[
+    "Path length 0 allows exactly that: signing leaves.",
+    null,
+    "The limit is on what comes below the intermediate, not above.",
+    "Length of life is a different field, in the validity dates.",
+  ]}
+  hints={["It counts CA certificates below this one.", "0 means zero CAs allowed below it."]}
+  answer={1}
+>
+  The intermediate may issue leaves and nothing else. Path length limits how many CA certificates can follow it in a chain.
+</Check>
+
+<Check
+  question="Why does the browser check the dates of the intermediate as well as the leaf?"
+  options={[
+    "To be thorough, though it changes nothing",
+    "Because a certificate that has expired can no longer vouch for the ones under it",
+    "Because intermediates have shorter lives than the root",
+    "Because the leaf has no dates",
+  ]}
+  whys={[
+    "It changes the result: an expired link breaks the chain.",
+    null,
+    "That is often true, but it is not the reason for the check.",
+    "A leaf has dates, and the lesson's leaf lasts 90 days.",
+  ]}
+  hints={["Every certificate on the path is a promise by its issuer.", "A promise past its end date is no longer one."]}
+  answer={1}
+>
+  Every certificate in the chain makes a claim for a limited time. If the middle one has expired, the leaf below it hangs from nothing.
+</Check>
+
+<ExplainBack
+  prompt="In your own words: list the checks a browser makes on a chain, and say what each one stops."
+  points={[
+    "Signature and issuer name: each certificate is really signed by the one above.",
+    "Dates: every certificate is valid today.",
+    "Name: the leaf covers the site you asked for, and a star covers one label.",
+    "CA flag and path length: each issuer is allowed to issue.",
+    "Trust store: the chain ends at a root the device already holds.",
+    "And separately, the server signs the handshake to show it holds the leaf's private key.",
+  ]}
+>
+  The browser checks, for each link, that the issuer name and signature fit the certificate above; that every certificate is inside its dates; that the leaf lists the site name, where a star covers exactly one label; that each issuer is a CA and that the path length allows the CAs below it; and that the chain ends at a root in the trust store. Separately the server signs the handshake with the leaf's private key, which shows that it holds the key and is not only holding a copy of the certificate.
+</ExplainBack>
+
+</Level>
+
+<Level id="build">
+
+You know the checks. (If you skipped ahead: a chain is a leaf, then the intermediates the server sent, then a root that the verifier finds in its own trust store. Each certificate carries a name, a list of site names, a public key, an issuer, a first and last day, a CA flag, a path length and the issuer's toy signature.) Now write them. The exercises run in this page in TypeScript or Python on the toy certificates. Each one is a function you will use again in the last exercise.
+
+### The pieces
+
+First, the dates. Text in year-month-day form sorts in date order, and both ends count.
+
+<Exercise data={props.exercises["valid-on"]}>Return true when today is on or between the first and last day.</Exercise>
+
+Now the name. Compare the two names label by label, and let a star stand for the first label only.
+
+<Exercise data={props.exercises["host-match"]}>Return true when the certificate's name covers the site.</Exercise>
+
+Next, one link in the chain. The signature check and the toy hash are given. You decide what a link needs.
+
+<Exercise data={props.exercises["signed-by"]}>Return true when a certificate was issued by the other one: the names fit, and the signature checks under its key.</Exercise>
+
+Then the right to issue.
+
+<Exercise data={props.exercises["may-issue"]}>Return true when a certificate may issue another, given its CA flag, its path length and how many CAs are below it.</Exercise>
+
+Finally put it together. The four functions you just wrote are given.
+
+<Exercise data={props.exercises["check-chain"]}>Walk a chain and return "ok" or the first check that failed.</Exercise>
+
+### See it run
+
+Below is the whole verifier. The curve and signature code come from the last lesson. The new parts are the certificate, the signed text, the name rule and the chain walk. The stepper runs it for a case you choose: press play or use the arrow keys, and each step highlights its lines beside the numbers they produce.
+
+<div className="l-wide">
+  <CertStepper listings={props.code.chain} />
+</div>
+
+All five listings were compiled or run here and print the same six lines, one for each case. The signatures were made by `lib/certs.ts` with the toy Schnorr signature.
+
+### The full listing
+
+<div className="l-wide">
+  <CodeBlock listings={props.code.chain} checkedLabel="Run here: output checked" />
+</div>
+
+<Callout kind="pitfall" title="Where first verifiers go wrong">
+  Checking only the names of the issuers, and not the signatures, lets anyone write any issuer into a certificate they made. Checking only the signatures lets a genuine signature from the wrong certificate through. Checking the leaf's dates and forgetting the others lets an expired intermediate vouch for a leaf. Forgetting to check that the chain ends at a root you hold lets in anyone with a root of their own. And a verifier that never asks whether each issuer may issue is the subject of the next level.
+</Callout>
+
+<Check
+  question="Your verifier accepts the real chain but also one whose root is Mallory's own, with a perfect chain under it. What did you forget?"
+  options={[
+    "To check the dates",
+    "To check that the chain ends at a root in the trust store",
+    "To check the leaf's name",
+    "To compare the signatures",
+  ]}
+  whys={[
+    "Dates may well be fine in a chain that Mallory made herself.",
+    null,
+    "The name matters, but Mallory can put bank.example into her own certificate.",
+    "Her signatures are genuine. They are made with her own keys.",
+  ]}
+  hints={["Which check asks who the final signer is?", "Mallory can make every other part of the chain perfectly valid."]}
+  answer={1}
+>
+  Everything inside a chain can be made perfect by whoever builds it. Only the trust store, which you hold from before, decides which roots count.
+</Check>
+
+<Callout kind="security" title="This is for understanding, not for use">
+  The signatures here live on a clock of 19, so anyone can find a private key from a public key by trying 18 numbers, and the chain would still look fine. A real verifier uses real signatures, parses the binary format without being fooled by odd encodings, and knows many more rules than these seven. Use your platform's own verifier, as the next level shows.
+</Callout>
+
+</Level>
+
+<Level id="expert">
+
+This level stands alone. Quick refresher: a <Term id="certificate">certificate</Term> is a note, signed by an authority, saying a public key belongs to a name. A chain is a leaf, the intermediates, and a root that is already in the device's <Term id="truststore">trust store</Term>. A verifier checks signatures, dates, the name, the CA flag and path length, and the trust store. The listings in this level use real certificates in the <Term id="x509">X.509</Term> format, usually shown as PEM text between BEGIN CERTIFICATE and END CERTIFICATE lines.
+
+### Use it in real code
+
+Never write the path checks yourself in production. Every language has a verifier, and you give it three things: the trust store, the intermediates the server sent, and the name you wanted. The listing below does that in five languages. It uses five real test certificates made with ECDSA on the P-256 curve: a root, an intermediate with path length 0, a leaf for `bank.example` valid for 90 days from 10 December 2026, a second self-signed root that nobody trusts, and a certificate for `shop.example` that was signed with the bank's leaf key. The clock is fixed at 21 December 2026, 12:00 UTC, so the listing does not break when these dates pass.
+
+<div className="l-wide">
+  <CodeBlock listings={props.code.x509} checkedLabel="Run here: output checked" />
+</div>
+
+Every language prints the same five answers: the real chain is accepted, and a wrong name, an expired certificate, an unknown root and a leaf used as a CA are all refused. The libraries do not agree on the words they use when they refuse. For the same four cases, here is what two of them say.
+
+<table className="ct-table">
+  <thead><tr><th scope="col">Case</th><th scope="col">Go (crypto/x509)</th><th scope="col">OpenSSL (the C listing)</th></tr></thead>
+  <tbody>
+    <tr><th scope="row">wrong name</th><td className="mono">certificate is valid for bank.example, www.bank.example, not evil.example</td><td className="mono">hostname mismatch</td></tr>
+    <tr><th scope="row">expired</th><td className="mono">certificate has expired or is not yet valid</td><td className="mono">certificate has expired</td></tr>
+    <tr><th scope="row">unknown root</th><td className="mono">certificate signed by unknown authority</td><td className="mono">unable to get local issuer certificate</td></tr>
+    <tr><th scope="row">leaf used as CA</th><td className="mono">certificate signed by unknown authority (possibly because of "parent certificate cannot sign this kind of certificate")</td><td className="mono">invalid CA certificate</td></tr>
+  </tbody>
+</table>
+
+Three practical notes. First, Python (the `cryptography` library, version 43 here) and Go build the path for you from the intermediates you hand over. OpenSSL, through C or through Rust's `openssl` crate, does too. Second, a server must send its intermediates, because a client has only roots. A site that sends only the leaf may work in a client that can fetch a missing intermediate and fail in one that cannot, so never rely on it. Third, Node.js has no function that builds and validates a whole path at a time of your choosing. Its TLS connections validate through OpenSSL, but that cannot be tested with a fixed clock. So the Node listing checks by hand what its `X509Certificate` class exposes: the issuer, the signature, the dates, the CA flag, the name and the server-authentication purpose. It does not expose the path length or the key usage bits of CA certificates, so it is not a complete verifier. Say so in any code that does this, and use the platform's validation wherever you can.
+
+### Break it: leave a check out
+
+Here is why the CA flag matters. The owner of `bank.example` holds the private key of a perfectly valid leaf. Suppose they use it to sign a new certificate, for `shop.example`. The signature is genuine: it was made with the key in the bank's certificate. A verifier that only checks signatures, names, dates and the trust store accepts the chain `shop.example`, then `bank.example`, then the intermediate, then the root. Every link checks out.
+
+So anyone who owns any certificate could issue certificates for any name. The check that stops it is the CA flag: the bank's leaf says it is not a CA, so the verifier refuses to treat its signature as vouching for another certificate.
+
+Untick checks below and watch which attacks get in. There are four chains: the real one, the forged `shop.example`, a certificate for `bank.example` issued by Mallory's own authority, and the bank's certificate with a later end date.
+
+<div className="l-wide">
+  <SkipLab />
+</div>
+
+Two things to notice. Each attack is stopped by its own check: the forgery by the CA flag, Mallory's authority by the trust store, the edit by the signature. And with the lesson's intermediate, which has a path length of 0, the forgery is also stopped by the path length, so skipping the CA flag alone is not enough to get in. Choose "No limit" for the intermediate's path length and the CA flag is the only thing in the way. Many real intermediates do carry a path length, but not all. A check that something else happens to cover is a check you may be tempted to drop, and the cover can be taken away.
+
+### When a key leaks: revocation
+
+A certificate lasts for months, but a private key can leak tomorrow. <Term id="revocation">Revocation</Term> is cancelling a certificate early. It has two classic tools. A <Term id="crl">certificate revocation list</Term> (CRL) is a signed list of the serial numbers a CA has cancelled. <Term id="ocsp">OCSP</Term>, the Online Certificate Status Protocol, asks the CA's server about one certificate at a time.
+
+Both have costs. A CRL can be large. OCSP tells the CA which sites you visit, and a browser that cannot reach the responder has to decide whether to carry on. The state of things in late 2026:
+
+- The CA/Browser Forum's Baseline Requirements, the rules public CAs follow, made OCSP optional and CRLs required (ballot SC-063, in 2023).
+- Let's Encrypt, one of the largest CAs, switched its OCSP service off on 6 August 2025 and publishes revocations only as CRLs. It gave privacy and a simpler design as reasons.
+- Browsers do not fetch a list for every site you visit. They ship compact summaries of revocations that they update in the background. Firefox calls its version CRLite.
+
+The other half of the answer is making certificates short. A certificate that lives for weeks is a smaller risk if it leaks, and it needs less revoking.
+
+### Shorter lives
+
+The Baseline Requirements set the longest life a public TLS certificate may have. Their table of dates lists: 200 days from 15 March 2026, 100 days from 15 March 2027, and 47 days from 15 March 2029. Today the 200 day limit applies. The toy and the real leaf of this lesson last 90 days, which is under all but the last limit.
+
+Short lives only work if renewal is automatic, which is what ACME is for. A certificate that someone renews by hand every 47 days will be missed.
+
+### Certificate Transparency
+
+What if a CA issues a certificate for `bank.example` to someone who is not the bank, by mistake or under pressure? Certificate Transparency (CT) makes it visible. CAs write each certificate to public logs, which are append-only <Term id="merkle">Merkle trees</Term>: [the hash tree of the Merkle trees lesson](/learn/computer-science/cryptography/hashing/merkle-trees). A log gives back a <Term id="sct">signed certificate timestamp</Term>, a receipt that promises the certificate will be in the log (RFC 6962 describes the first version of the idea). Chrome requires that public TLS certificates carry these receipts: at least two from different logs for a certificate valid for up to 180 days, from at least two different log operators. Anyone can watch the logs, and the owner of `bank.example` can look for certificates they never asked for.
+
+CT does not stop a wrong certificate. It stops a secret one.
+
+### What a certificate does not prove
+
+A valid chain for `bank.example` says that someone proved control of that domain to a CA, and that this key belongs to that name. It does not say that:
+
+- the site is honest or safe. A criminal can get a certificate for their own domain, `bank-example.com`, as easily as the bank can, and it will be valid;
+- the private key has not leaked, which is why revocation and short lives exist;
+- the content is true, or that the company behind it is who it claims to be.
+
+The padlock in the address bar means that the connection is to the holder of the key for this name. It does not mean that the name is a good one.
+
+### Private CAs and mutual TLS
+
+You can also run your own CA. A company installs its own root in the trust store of its laptops, and then its internal sites use certificates that the laptops believe and nobody else's does. Everything in this lesson applies unchanged, with a trust store you control. The same idea turns up in <Term id="mtls">mutual TLS</Term> (mTLS), where the client also shows a certificate, and the server checks it against its own list of CAs. A service can then tell which client is calling without a password.
+
+### Post-quantum signatures in certificates
+
+The signatures on certificates today are RSA and elliptic-curve signatures, which a large enough quantum computer could break. NIST's final report on the transition (IR 8547, October 2026) says to deprecate such public-key signatures after 2030 and disallow them after 2035. A post-quantum signature standard exists, ML-DSA (FIPS 204), and RFC 9881 (October 2025) says how to put it in X.509 certificates. The catch is size: an ML-DSA-44 signature is 2,420 bytes and its public key is 1,312 bytes (FIPS 204), against 64 bytes each for a P-256 signature and public key written plainly. A chain of a leaf and one intermediate carries two signatures and two keys, about 7.5 thousand bytes against about 256, before counting the handshake signature and the receipts of the logs. Chrome's announcement of 27 February 2026 says it has no immediate plan to put certificates with post-quantum cryptography into its root store. It is developing Merkle Tree Certificates instead, where a CA signs one tree head over many certificates and the browser gets a small proof of inclusion. It lists a first public phase for early 2027, and a separate root store only for such certificates for the third quarter of 2027. For private PKIs, it said it expected to support quantum-resistant X.509 during 2026. These are plans, and may change.
+
+### Interview questions
+
+Try answering out loud first, then open each.
+
+<Deeper title="What is a certificate, and what does it prove?">
+
+A signed statement that a public key belongs to a name, made by a CA. A verifier that trusts the CA's key learns that this key was vouched for by that CA for this name, within the dates. It does not prove that the site is honest, that the key has not leaked, or anything about the content.
+
+</Deeper>
+
+<Deeper title="Walk me through how a browser validates a server certificate.">
+
+It takes the leaf and the intermediates the server sent and builds a path to a root in its trust store. For each link it checks that the issuer name fits and the signature verifies under the issuer's key, that the dates cover now, that the issuer's basic constraints allow it to issue and that the path length is not exceeded, and that key usage allows the purpose. It checks that the site name matches one of the leaf's subject alternative names, where a star covers exactly one label. It checks that the path ends at a trusted root, and the leaf must carry valid proof of Certificate Transparency in Chrome. Separately, the TLS handshake includes a signature by the leaf's private key.
+
+</Deeper>
+
+<Deeper title="Why do we have intermediate CAs?">
+
+So the root's private key can stay offline. The root signs a few intermediates, and the intermediates sign leaves every day. If an intermediate is compromised, the CA stops using it, revokes it and replaces it. A compromised root would mean changing the trust store on every device.
+
+</Deeper>
+
+<Deeper title="What does the CA flag in basicConstraints protect against?">
+
+Against any certificate holder acting as a CA. Without it, the owner of a valid leaf could sign a certificate for any name with the leaf's key, and a verifier that only checks signatures would accept the chain. The path length limits how deep the chain of CAs may go.
+
+</Deeper>
+
+<Deeper title="The certificate is public. Why can an attacker not just copy it and pose as the server?">
+
+A certificate only binds a name to a public key. In the handshake the server has to sign values from that very connection with the matching private key. A copy of the certificate has no private key, so it cannot make the signature.
+
+</Deeper>
+
+<Deeper title="How does a wildcard certificate match?">
+
+The star may only be the entire leftmost label, and it matches exactly one label. `*.bank.example` matches `www.bank.example` but not `bank.example` or `a.b.bank.example`, and `w*.bank.example` is not a valid pattern at all (RFC 9525, section 6.3). The common name is not used for matching.
+
+</Deeper>
+
+<Deeper title="What is the state of revocation today, and why are lifetimes shrinking?">
+
+OCSP is optional and CRLs are required for public CAs, and some CAs, Let's Encrypt among them, have turned OCSP off. Browsers use compact lists that they update in the background. Maximum lifetimes are going from 200 days now to 100 days in March 2027 and 47 days in March 2029, so that a leaked key is useful for less time, with ACME doing the renewals.
+
+</Deeper>
+
+<Deeper title="What does Certificate Transparency do, and what can it not do?">
+
+It records every publicly issued certificate in append-only public logs built as Merkle trees, so domain owners and researchers can find wrong certificates. It does not prevent mis-issuance, and it does not cancel a certificate. It makes secret issuance impossible for a certificate that a browser will accept.
+
+</Deeper>
+
+<Recap title="Certificates on one page">
+
+#### The idea
+
+- A signature shows which key signed, not whose key it is. A certificate is a note, signed by a CA, saying this public key belongs to this name.
+- You believe it because signatures lead up to a root that was already in your trust store. The chain is root, intermediate, leaf.
+- The signature covers every field, so editing any field breaks it.
+
+#### The checks (toy chain: bank.example, Example Issuing CA, Example Root CA)
+
+1. Signature and issuer name on every link.
+2. Dates: every certificate valid today. The leaf runs 2026-12-10 to 2027-03-10, 90 days.
+3. Name: bank.example is in the leaf's list. A star covers exactly one label.
+4. CA flag and path length: every issuer is a CA, and the intermediate allows none below it.
+5. Trust store: the chain ends at a root you hold.
+6. Separately: the server signs the handshake, to show it holds the leaf's private key.
+
+#### In real code
+
+- Use the platform verifier with a trust store, the intermediates and the name. Node cannot build a whole path at a chosen time.
+- Skip the CA flag, with no path limit, and a site owner can issue for any name.
+- 2026: 200 day certificates, 100 from 15 March 2027, 47 from 15 March 2029. OCSP is optional, CRLs required. CT logs make wrong certificates visible.
+- A valid certificate says whose domain it is, not that the site is honest. Post-quantum signatures are big, and Chrome plans Merkle Tree Certificates.
+
+</Recap>
+
+</Level>
+
+## What's next
+
+The next lesson, [Tokens and JWT](/learn/computer-science/cryptography/protocols/tokens-and-jwt), uses the same ideas for a different job. A certificate is a signed statement about a key: this key belongs to this name. A token is a signed statement about a person or a request: this user is logged in, until this time. You will see the same checks of signature, dates and issuer, and the same ways of getting them wrong.
+
+One challenge before you go. In the lab, untick only the CA flag with the intermediate's path length at 0, and note what stops the forgery. Then choose "No limit" and see it get in. Say in one sentence why a verifier should run both checks.

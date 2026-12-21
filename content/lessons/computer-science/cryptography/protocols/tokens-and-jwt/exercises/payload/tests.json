@@ -1,0 +1,68 @@
+{
+  "title": "Read the payload of a token",
+  "entry": {
+    "ts": "payloadText",
+    "python": "payload_text"
+  },
+  "hints": [
+    "Split the token at every dot. A signed token has exactly three parts, so any other count is \"malformed\".",
+    "The payload is the second part, parts[1]. Pass it to decodeText.",
+    "decodeText gives null (None in Python) when the part is not strict base64url or not valid text. That is also \"malformed\". So is an empty result: an empty text is not a JSON object."
+  ],
+  "tests": [
+    {
+      "name": "our token",
+      "args": [
+        "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJodHRwczovL2F1dGguZXhhbXBsZS50ZXN0Iiwic3ViIjoiYWxpY2UiLCJhdWQiOiJzaG9wLWFwaSIsInJvbGUiOiJ1c2VyIiwiaWF0IjoxNzAwMDAwMDAwLCJleHAiOjE3MDAwMDA5MDB9.HRmnCfGLbTVM3L5Ni5u4LMQWMKzIuuEzvNUJo7LvcYI"
+      ],
+      "expected": "{\"iss\":\"https://auth.example.test\",\"sub\":\"alice\",\"aud\":\"shop-api\",\"role\":\"user\",\"iat\":1700000000,\"exp\":1700000900}"
+    },
+    {
+      "name": "a token whose payload was edited: reading still works, trusting is another matter",
+      "args": [
+        "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJodHRwczovL2F1dGguZXhhbXBsZS50ZXN0Iiwic3ViIjoiYWxpY2UiLCJhdWQiOiJzaG9wLWFwaSIsInJvbGUiOiJhZG1pbiIsImlhdCI6MTcwMDAwMDAwMCwiZXhwIjoxNzAwMDAwOTAwfQ.HRmnCfGLbTVM3L5Ni5u4LMQWMKzIuuEzvNUJo7LvcYI"
+      ],
+      "expected": "{\"iss\":\"https://auth.example.test\",\"sub\":\"alice\",\"aud\":\"shop-api\",\"role\":\"admin\",\"iat\":1700000000,\"exp\":1700000900}"
+    },
+    {
+      "name": "two parts",
+      "args": [
+        "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJodHRwczovL2F1dGguZXhhbXBsZS50ZXN0Iiwic3ViIjoiYWxpY2UiLCJhdWQiOiJzaG9wLWFwaSIsInJvbGUiOiJ1c2VyIiwiaWF0IjoxNzAwMDAwMDAwLCJleHAiOjE3MDAwMDA5MDB9"
+      ],
+      "expected": "malformed"
+    },
+    {
+      "name": "four parts",
+      "args": [
+        "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJodHRwczovL2F1dGguZXhhbXBsZS50ZXN0Iiwic3ViIjoiYWxpY2UiLCJhdWQiOiJzaG9wLWFwaSIsInJvbGUiOiJ1c2VyIiwiaWF0IjoxNzAwMDAwMDAwLCJleHAiOjE3MDAwMDA5MDB9.HRmnCfGLbTVM3L5Ni5u4LMQWMKzIuuEzvNUJo7LvcYI.x"
+      ],
+      "expected": "malformed"
+    },
+    {
+      "name": "a ! in the payload",
+      "args": [
+        "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOi!odHRwczovL2F1dGguZXhhbXBsZS50ZXN0Iiwic3ViIjoiYWxpY2UiLCJhdWQiOiJzaG9wLWFwaSIsInJvbGUiOiJ1c2VyIiwiaWF0IjoxNzAwMDAwMDAwLCJleHAiOjE3MDAwMDA5MDB9.HRmnCfGLbTVM3L5Ni5u4LMQWMKzIuuEzvNUJo7LvcYI"
+      ],
+      "expected": "malformed"
+    },
+    {
+      "name": "an empty payload",
+      "args": [
+        "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..HRmnCfGLbTVM3L5Ni5u4LMQWMKzIuuEzvNUJo7LvcYI"
+      ],
+      "expected": "malformed"
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 2,
+      "output": "{\"iss\":\"https://auth.example.test\",\"sub\":\"alice\",\"aud\":\"shop-api\",\"role\":\"user\",\"iat\":1700000000,\"exp\":1700000900}",
+      "why": "With two parts there is no signature at all, and the second part is not the payload of a signed token. Count the parts first."
+    },
+    {
+      "test": 4,
+      "output": null,
+      "why": "decodeText gave back null, and null is not the word \"malformed\". Check for it and return the word."
+    }
+  ]
+}

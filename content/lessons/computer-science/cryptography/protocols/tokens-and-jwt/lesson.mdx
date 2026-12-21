@@ -1,1 +1,634 @@
-Being written.
+import { TokenAnatomy } from "@/components/lesson/jwt/anatomy"
+import { OrderScrolly } from "@/components/lesson/jwt/scrolly"
+import { JwtLab } from "@/components/lesson/jwt/lab"
+import { JwtStepper } from "@/components/lesson/jwt/stepper"
+import { BreakLab } from "@/components/lesson/jwt/break-lab"
+import { ScrollyStep } from "@/components/lesson/scrolly"
+import { Predict } from "@/components/lesson/predict"
+import { CodeBlock } from "@/components/lesson/code-block"
+import { Callout } from "@/components/lesson/callout"
+import { Term } from "@/components/lesson/term"
+import { Check } from "@/components/lesson/check"
+import { Deeper } from "@/components/lesson/deeper"
+import { PullQuote } from "@/components/lesson/pull-quote"
+import { Level } from "@/components/lesson/level"
+import { Primer } from "@/components/lesson/primer"
+import { Exercise } from "@/components/lesson/exercise"
+import { ExplainBack } from "@/components/lesson/explain-back"
+import { Recap } from "@/components/lesson/recap"
+
+<Level id="idea">
+
+### A wristband at a festival
+
+At the gate of a festival you show your ticket and your ID once. A person checks them, then snaps a paper wristband on your wrist. After that nobody asks for your ID. The woman at the food stall looks at your wristband, sees the colour and the date, and serves you.
+
+A signed token works the same way. You log in once, with your password. The server gives you a short piece of text. Every later request carries that text, and each service that receives it reads it and decides what you may do.
+
+The wristband has one more property that matters. Anyone can look at it and read it. What they cannot do is make one that the stalls will accept, because the festival uses a stamp nobody else owns. A token is a **readable note with a seal on it**: anyone can read it, only the holder of the key can make it, and every server must check the seal itself.
+
+The picture stops being true in two places. A paper wristband is hard to copy, but a token is only text, so copying it is easy, and whoever holds a copy is you until it runs out. And a stall worker can see the stamp with their eyes. A server has to work the seal out with a calculation, every time, and a server that forgets to is the whole story of level 4.
+
+### A tiny real token
+
+Here is our running example, a real token made for a user called alice. It is 233 characters long.
+
+```
+eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJodHRwczovL2F1dGguZXhhbXBsZS50ZXN0Iiwic3ViIjoiYWxpY2UiLCJhdWQiOiJzaG9wLWFwaSIsInJvbGUiOiJ1c2VyIiwiaWF0IjoxNzAwMDAwMDAwLCJleHAiOjE3MDAwMDA5MDB9.HRmnCfGLbTVM3L5Ni5u4LMQWMKzIuuEzvNUJo7LvcYI
+```
+
+It is a **JWT**, short for <Term id="jwt">JSON Web Token</Term>. There are three parts, separated by two dots.
+
+1. The **header**, 36 characters. It says how the token was sealed.
+2. The **payload**, 152 characters. It holds the <Term id="claim">claims</Term>: statements such as who the token is about and when it stops working.
+3. The **signature**, 43 characters. It is the seal.
+
+The first two parts look like noise, but they are only text written in a different alphabet. The alphabet is <Term id="base64url">base64url</Term>: it writes any data using 64 characters that are safe inside a web address, namely letters, digits, `-` and `_`. It is a way of writing, not a lock. Anyone can turn it back, and a tool does it in one step. The text underneath is <Term id="json">JSON</Term>, a plain way to write named values, like `{"sub":"alice"}`.
+
+Try it. The payload is shown as plain text. Change `user` to `admin` and watch the token and the verdict.
+
+<TokenAnatomy />
+
+Three things to notice.
+
+- **The box that says "readable" needs no key.** Reading a token takes nobody's permission.
+- **When you edit the payload, the payload part changes and the signature part does not.** The signature belongs to the old payload.
+- **The server says rejected.** It makes the seal again from the first two parts it received, gets a different value, and refuses the token. Now tick "Sign it again": a valid token with role admin appears, but only because the issuer, who holds the key, did it. You cannot do that without the key.
+
+<PullQuote>Signed does not mean secret. Anyone can read it. Only the key holder can make it.</PullQuote>
+
+### Signed is not encrypted
+
+This is the mistake people make first. A signature proves that the issuer made the text and that it was not changed. It hides nothing. Never put a password, a home address or anything private in the payload of an ordinary JWT. Put an id, and look the rest up on the server.
+
+There is a second format that does hide the payload: JSON Web Encryption, <Term id="jwe">JWE</Term>. It scrambles the contents so only the holder of the right key can read them. It is used less, it is harder to get right, and OWASP's advice is to keep sensitive data on the server and use JWE only when the data has to travel with the token. Everything in this lesson is about the ordinary, signed kind.
+
+### What the server does with it
+
+The seal is made with a secret key, using a recipe from an earlier lesson, [HMAC](/learn/computer-science/cryptography/message-auth/hmac): a short value made from a message and a secret key, which only key holders can make. (A one-line reminder: a hash is a fixed recipe that turns any text into a short fingerprint, and HMAC mixes a key into it.)
+
+For every request the server does three jobs, and it does them itself, because the token cannot vouch for itself.
+
+1. **Is the seal right?** Make it again from the first two parts and compare.
+2. **Is it still good?** The payload says when it stops working.
+3. **Is it for me?** The payload says who made it and which service it is for.
+
+<Check
+  question="Someone copies a JWT from a browser. With no key at all, what can they do?"
+  options={[
+    "Read the payload",
+    "Make a valid signature for a changed payload",
+    "Decrypt the signature",
+    "Nothing: it is locked",
+  ]}
+  whys={[
+    null,
+    "That is exactly what the key is for. Without it every guess fails the check.",
+    "A signature is not encrypted data. There is nothing to decrypt.",
+    "The payload is only base64url, which anyone can turn back into text.",
+  ]}
+  hints={["Look at the readable box in the figure above.", "Which step needed the issuer's key?"]}
+  answer={0}
+>
+  Base64url is a way of writing, not a lock, so the payload can be read by anyone. Only making a valid signature needs the key.
+</Check>
+
+<Check
+  question="A payload is edited from role user to role admin and the rest is left alone. What does a server that checks the signature see?"
+  options={[
+    "Nothing: the payload is not covered",
+    "A signature that no longer fits the payload",
+    "A wrong header",
+    "An expired token",
+  ]}
+  whys={[
+    "The signature covers the header and the payload together.",
+    null,
+    "The header was not touched.",
+    "Time is not involved in this edit.",
+  ]}
+  hints={["What did the server make the seal from?", "Compare the signature in the token with the one the server makes."]}
+  answer={1}
+>
+  The signature was made from the old first two parts. From the new ones the server makes a different value, so the token is rejected.
+</Check>
+
+<ExplainBack
+  prompt="In your own words: what is a JWT, what can anyone do with one, and what only the key holder?"
+  points={[
+    "Three parts joined by dots: a header, a payload of claims, and a signature.",
+    "The first two parts are only base64url text, so anyone can read them. Signed is not encrypted.",
+    "Anyone can edit the payload, but the signature was made from the old one, so the server notices.",
+    "Only a holder of the secret key can make a signature that fits, and every server must check it itself.",
+  ]}
+>
+  A JWT is a readable note with a seal on it. It has a header, a payload of claims and a signature, joined by dots. The first two parts are just base64url text, so anyone who holds the token can read them, and nothing private belongs there. Anyone can also change the payload, but the signature was made from the original header and payload with a secret key, so the server, which makes the signature again from what arrived, sees that it does not fit and refuses the token. Only the key holder can make a fitting one. The server checks the seal, the time and who the token is for, on every request.
+</ExplainBack>
+
+</Level>
+
+<Level id="how">
+
+Level 1 gave the idea. (A quick reminder if you skipped it: a <Term id="jwt">JWT</Term> is a header, a payload of claims and a signature, joined by dots and written in <Term id="base64url">base64url</Term>. Anyone can read it, only the key holder can make it, and each server checks it.) Now we see exactly how it is made and checked.
+
+### How the seal is made
+
+The common algorithm is <Term id="hs256">HS256</Term>, which means <Term id="hmac">HMAC</Term> with SHA-256. Four steps, which you will write yourself in level 3.
+
+1. Write the header as text: `{"alg":"HS256","typ":"JWT"}`. Write the payload as text too.
+2. Turn each into base64url, and join them with a dot. This text is the **signing input**.
+3. Compute the HMAC-SHA-256 of the signing input, using a secret key of 32 bytes. The key is a secret text here: ours is `demo-hs256-key-not-a-real-secret`, 32 characters.
+4. Write the 32 bytes of the HMAC as base64url (43 characters) and add them after a third dot.
+
+The signature covers the text of the first two parts exactly as they travel. If a server parsed the JSON and wrote it out again with different spacing, it would be checking a different text, and every token would fail.
+
+### How base64url works
+
+<Primer id="bits-and-bytes" />
+
+Computers store text as bytes, and a byte is eight bits. Base64url reads the bytes three at a time. Three bytes are 24 bits. Cut them into four groups of 6 bits. Each group is a number from 0 to 63, and picks one character out of 64: first `A` to `Z`, then `a` to `z`, then `0` to `9`, then `-`, then `_`.
+
+Our header text begins with the three characters `{"a`. Their bytes are `7b 22 61`, their 24 bits cut into six-bit groups give 30, 50, 9 and 33, and those pick `e`, `y`, `J` and `h`. That is why every JWT header made this way begins `eyJh`. A last group of one byte gives two characters, and a group of two bytes gives three. There is no `=` padding at the end.
+
+Why not plain base64? It uses `+` and `/`, which mean something inside a web address, and it ends in `=`. Base64url swaps in `-` and `_` and drops the `=`, so a token can sit in a header or a link unharmed. Bytes made into text, in the same way, appear in [Encode, hash, encrypt](/learn/computer-science/cryptography/foundations/encode-hash-encrypt).
+
+### What the payload says
+
+The payload is a list of **claims**. The ones the standard (RFC 7519, section 4.1) names, and the one extra our example adds, are below. A time is written in <Term id="unix">Unix time</Term>: seconds since 1 January 1970.
+
+<table className="jw-claims">
+  <thead><tr><th scope="col">Claim</th><th scope="col">Means</th><th scope="col">The server checks</th></tr></thead>
+  <tbody>
+    <tr><th scope="row"><code>iss</code></th><td>Issuer: who made the token</td><td>It is the issuer this server trusts</td></tr>
+    <tr><th scope="row"><code>sub</code></th><td>Subject: who it is about, here <code>alice</code></td><td>That it names a real user</td></tr>
+    <tr><th scope="row"><code>aud</code></th><td>Audience: which service it is for, here <code>shop-api</code></td><td>That it names this service</td></tr>
+    <tr><th scope="row"><code>exp</code></th><td>Expiry: first second it is no longer good, here 1700000900</td><td>That now is before it</td></tr>
+    <tr><th scope="row"><code>nbf</code></th><td>Not before: first second it may be used</td><td>That now has reached it</td></tr>
+    <tr><th scope="row"><code>iat</code></th><td>Issued at, here 1700000000</td><td>Usually only read, for logs</td></tr>
+    <tr><th scope="row"><code>jti</code></th><td>A unique id for this token</td><td>Used for denylists and for stopping replays</td></tr>
+    <tr><th scope="row"><code>role</code></th><td>Our own claim: what alice may do</td><td>Used after everything else passes</td></tr>
+  </tbody>
+</table>
+
+Our token lives for 900 seconds, 15 minutes, from `iat` 1700000000 to `exp` 1700000900.
+
+### Clocks never agree
+
+The issuer and the server each have a clock, and the two are never exactly the same. A token made one second "in the future" by the issuer's clock would be refused, and one that is a second past its end would too. So servers allow some **leeway**, a few seconds. RFC 7519 says usually no more than a few minutes. We use 30 seconds: a token is refused from `exp` + 30, here 1700000930. Time checks also need whole numbers. `exp` as text, `true`, or missing is refused as malformed.
+
+### Which algorithm
+
+HS256 uses one secret key, held by whoever makes tokens and by every service that checks them. A service that can check a token can also make one. That is fine when the maker and the checker are the same program. It is a poor fit when ten services check tokens from one login service, because a leak at any of the ten lets an attacker make tokens for all of them. (OWASP adds that each maker and checker pair needs its own secret.)
+
+The fix is a public-key signature, which you met in [digital signatures](/learn/computer-science/cryptography/signatures/digital-signatures). The issuer signs with a private key, and services check with the matching public key, which can be published. The common JWT choices:
+
+<table className="jw-claims">
+  <thead><tr><th scope="col">alg</th><th scope="col">What it is</th><th scope="col">Signature size</th><th scope="col">Note</th></tr></thead>
+  <tbody>
+    <tr><th scope="row"><code>HS256</code></th><td>HMAC with SHA-256</td><td>32 bytes, 43 characters</td><td>One shared secret. Same program signs and checks.</td></tr>
+    <tr><th scope="row"><code>RS256</code></th><td>RSA, 2048-bit key or more, SHA-256</td><td>256 bytes, 342 characters</td><td>Very widely supported. Big.</td></tr>
+    <tr><th scope="row"><code>ES256</code></th><td>ECDSA on the P-256 curve</td><td>64 bytes, 86 characters</td><td>Small. Needs good randomness, or the deterministic form of RFC 6979.</td></tr>
+    <tr><th scope="row"><code>EdDSA</code></th><td>Ed25519 (RFC 8037)</td><td>64 bytes, 86 characters</td><td>Small and deterministic. Check your libraries support it.</td></tr>
+  </tbody>
+</table>
+
+A word on the date. NIST's transition report IR 8547 (final in October 2026) says RSA, ECDSA and EdDSA signatures are deprecated after 2030 and disallowed after 2035, because a large quantum computer would break them. OWASP's current JWT cheat sheet already marks them "not recommended" and points to ML-DSA, a post-quantum signature that RFC 9964 (May 2026) defines for JWTs, with the warning to check support at every verifier. Tokens live minutes, so an old token recorded today is of no use later. The risk is different: once such a machine exists, it could work out the private key from the published public key and make new tokens. So the lesson for design is to keep the algorithm a setting, bound to each key, so that you can change it. Level 4 shows how. The post-quantum signatures are in [lattice keys](/learn/computer-science/cryptography/post-quantum/lattice-keys).
+
+### The order of the checks
+
+A careful server checks in a fixed order, and the order matters. Scroll through it on our token. The figure lists every check, and the one the text is about is bold.
+
+<div className="l-wide">
+<OrderScrolly>
+
+<ScrollyStep show="shape">
+
+**1. Shape.** Exactly three parts. Each part is real base64url, with only the 64 characters and no `=`. The header decodes to JSON. If anything is off, stop: it is not a token, and nothing inside it is worth reading.
+
+</ScrollyStep>
+
+<ScrollyStep show="alg">
+
+**2. The algorithm is the server's choice.** The header says `HS256`. The server compares that with the one algorithm it is willing to use. It does not look at the header and then do what it says. A header that says `none`, or `hs256` in lower case, or `HS512` is refused.
+
+<Predict
+  answer="refused"
+  hint="The server decides which algorithm it accepts."
+  choices={[{ value: "accepted", label: "Accepted" }, { value: "refused", label: "Refused" }]}
+  why={<>The header names <code>none</code>, which means no signature. A server that only accepts HS256 refuses it before it looks at any signature.</>}
+>
+A token's header says <code>"alg":"none"</code>. A server that accepts only HS256 does what?
+</Predict>
+
+</ScrollyStep>
+
+<ScrollyStep show="signature">
+
+**3. The signature.** Make the HMAC again from the first two parts, exactly as they arrived, and compare it with the third part. The comparison must look at every byte and take the same time wherever the two differ, as in [HMAC](/learn/computer-science/cryptography/message-auth/hmac). Only if this passes does the payload count as written by the issuer.
+
+</ScrollyStep>
+
+<ScrollyStep show="type">
+
+**4. The kind of token.** The header has `typ`, here `JWT`. One issuer often makes several kinds of token: an access token to call an API, an ID token that says who logged in. A server that accepts one kind must refuse the others, even though the issuer signed them. The explicit `typ` is how.
+
+</ScrollyStep>
+
+<ScrollyStep show="time">
+
+**5. The times.** `exp` must be a whole number and still ahead, with the leeway. If `nbf` is there it must have been reached. Our token has 600 seconds left at the clock we use, 1700000300.
+
+<Predict
+  answer="yes"
+  hint="Refused from exp + leeway, that is 1700000930."
+  choices={[{ value: "yes", label: "Yes" }, { value: "no", label: "No" }]}
+  why={<>The token is refused from 1700000900 + 30 = 1700000930. At 1700000925 it is five seconds short of that, so it is still accepted.</>}
+>
+Our <code>exp</code> is 1700000900 and the leeway is 30 seconds. At 1700000925 is the token accepted?
+</Predict>
+
+</ScrollyStep>
+
+<ScrollyStep show="who">
+
+**6. Who made it, and who it is for.** `iss` must be the issuer this server trusts, and `aud` must name this service. A genuine, correctly signed token made for the admin service must not work on the shop service. A signature says who made the token. It does not say the token was made for you.
+
+</ScrollyStep>
+
+</OrderScrolly>
+</div>
+
+Why signature before claims? The payload can be read before the signature is checked, because it is just text. Reading it is harmless. Trusting it is what must wait.
+
+### Two servers, side by side
+
+Now send tokens to a careful server and a careless one. The careless one trusts the algorithm named in the header, so it accepts `none`, and it skips `iss`, `aud` and `typ`. Choose a starting token, change the header or the payload, move the clock, and read both servers' check lists. The tick box means the real issuer signs exactly what you wrote, which is what a legitimate issuer might do for the wrong service.
+
+<JwtLab />
+
+Try these. Pick "Payload edited": both refuse it, because both check the signature. Pick `Algorithm "none"`: only the careless server lets role admin in. Pick "Other service": the signature is real, and the careless server never asks who the token is for. Last, drag the clock past 900 seconds: both refuse, and with the clock between 900 and 930 you see the leeway at work.
+
+<Callout kind="note" title="One key, many kinds of token">
+  A server may use the same key to sign more than one kind of token. OWASP says that is fine as long as it cannot lead to confusing one kind with another. The checks on `typ`, `iss` and `aud` are what keep them apart.
+</Callout>
+
+<Check
+  question="What exactly does an HS256 signature cover?"
+  options={[
+    "Only the payload",
+    "The first two parts as base64url text, joined by a dot",
+    "The decoded JSON, tidied up",
+    "The header only",
+  ]}
+  whys={[
+    "A signature on the payload alone would let someone swap the header.",
+    null,
+    "Re-writing the JSON changes the text, so the signature would fail.",
+    "Then the payload could be changed freely.",
+  ]}
+  hints={["Look at the step that makes the signing input.", "Which text does the server feed to the HMAC?"]}
+  answer={1}
+>
+  The signing input is the header part, a dot and the payload part, exactly as they travel. The server checks that same text, never a re-written copy.
+</Check>
+
+<Check
+  question="Our exp is 1700000900, the leeway is 30 seconds and the server's clock reads 1700000930. Is the token accepted?"
+  options={["Yes", "No: it is refused from exp + leeway", "Yes, because leeway is added to now", "Only if nbf is present"]}
+  whys={[
+    "Check the rule: refused when now is at or past exp + leeway.",
+    null,
+    "Leeway is added to exp, not to now, when checking expiry.",
+    "nbf is a different claim.",
+  ]}
+  hints={["Compute exp + 30.", "Is now at or past that?"]}
+  answer={1}
+>
+  exp + leeway is 1700000930, and now is exactly that, so it is refused. One second earlier it would pass.
+</Check>
+
+<Deeper title="What are crit, cty and the other header values?">
+
+The header can carry more than <code>alg</code> and <code>typ</code>. <code>kid</code> names the key (level 4). <code>cty</code> names the content type of a nested token. <code>crit</code> lists extensions that a verifier must understand, or refuse the token. A careful server refuses a token that lists a <code>crit</code> entry it does not know. RFC 7515 section 4.1 has the full list. The rule that matters for safety is the same everywhere: a header value is a request from the sender, never an instruction to the server.
+
+</Deeper>
+
+<Deeper title="Duplicate names in JSON">
+
+A JSON object can contain the same name twice, such as two <code>exp</code> entries with different values. Parsers disagree on which one wins, and some refuse it. RFC 7519 section 4 says a verifier must either reject a token with a repeated claim name or use a parser that returns the last one. Two parts of a system that read the same token with different parsers can disagree about what it says. Where you can, refuse duplicates, as our C and Rust listings do.
+
+</Deeper>
+
+<ExplainBack
+  prompt="Explain the order a server checks a token in, and why the signature comes before the claims."
+  points={[
+    "Shape first: three parts, real base64url, a header that is a JSON object.",
+    "The algorithm is chosen by the server. The header is compared with it, never obeyed.",
+    "Then the signature, made again from the first two parts exactly as received and compared in constant time.",
+    "Only then are the claims believed: type, expiry (with leeway), issuer and audience.",
+  ]}
+>
+  The server first checks the shape of the token: three parts, each real base64url. Then it checks that the algorithm in the header is the one it has chosen, since the token must not choose. Then it makes the signature again from the first two parts, exactly as they arrived, and compares it in constant time. Only after that does it trust the payload, and it checks the type, that exp has not passed (with a few seconds of leeway), that iss is an issuer it trusts and that aud names it. The signature comes first because anything inside the payload could have been written by anybody until the signature fits.
+</ExplainBack>
+
+</Level>
+
+<Level id="build">
+
+You know the recipe. (A reminder if you skipped ahead: a JWT is a base64url header, a base64url payload and a base64url signature, joined by dots. The signature is the HMAC-SHA-256 of the first two parts and a secret key. A careful server checks the shape, the algorithm, the signature and then the claims.) Writing it is the surest way to know it. Six small exercises run in this page, in TypeScript or Python, and each gives you what the earlier ones built. Hints go from small to large, and the solution is always there.
+
+### Step by step
+
+First the alphabet. Every JWT part goes through this.
+
+<Exercise data={props.exercises["b64url"]}>Encode a list of bytes as base64url, with no padding. For the bytes of the letters "foobar" the answer is Zm9vYmFy, and 251, 255, 191 give -_-_.</Exercise>
+
+Now read a token. Reading is not trusting, so the function does not check the signature, only the shape.
+
+<Exercise data={props.exercises["payload"]}>Return the payload of a token as text, or "malformed".</Exercise>
+
+Then make one. You are given base64url, HMAC and a way to turn text into bytes.
+
+<Exercise data={props.exercises["sign"]}>Make a token from a header, a payload and a key. Our token must come out ending in HRmnCfGLbTVM3L5Ni5u4LMQWMKzIuuEzvNUJo7LvcYI.</Exercise>
+
+The server's choice of algorithm, as one small function.
+
+<Exercise data={props.exercises["alg"]}>Check a token's header against the one algorithm the server allows.</Exercise>
+
+The clock, with leeway and the types that trip people.
+
+<Exercise data={props.exercises["times"]}>Check exp and nbf at a given moment with a given leeway.</Exercise>
+
+Finally the whole verifier, in the order from level 2.
+
+<Exercise data={props.exercises["verify"]}>Verify a token: shape, algorithm, signature, then exp and aud. Answer "accepted" or "rejected: " and the reason.</Exercise>
+
+### See it run
+
+Below is the same thing written once in each of five languages, from the language's own hash and HMAC. Pick a language and press play or use the arrow keys. Each step highlights its lines next to the values it produces. Change the payload or the key and everything after it changes. The last step shows the words the program prints for our token and eight wrong ones.
+
+<div className="l-wide">
+  <JwtStepper listings={props.code.jwt} />
+</div>
+
+Every listing was compiled or run here and prints the same lines. Each one makes the signature of the example in RFC 7515 Appendix A.1 and checks it against the published value. The C and Rust versions read the little JSON they need with a small reader of their own, a flat object of text and whole numbers, and refuse a repeated name. The other three use the language's JSON parser.
+
+### The full listing
+
+<div className="l-wide">
+  <CodeBlock listings={props.code.jwt} checkedLabel="Run here: matches RFC 7515 A.1, accepts the real token, rejects eight wrong ones" />
+</div>
+
+<Callout kind="pitfall" title="The language traps">
+  Four things go wrong in real code. <strong>A decoder that skips junk:</strong> Python&apos;s <code>urlsafe_b64decode</code> and Node&apos;s <code>Buffer.from(…, &quot;base64url&quot;)</code> both turn <code>Zm9v!YmFy</code> into the same bytes as <code>Zm9vYmFy</code>, and Go&apos;s decoder skips line breaks, so check the alphabet first. <strong>A compare that throws:</strong> Node&apos;s <code>timingSafeEqual</code> raises an error for two different lengths, so check the length first. <strong>A number that is not a number:</strong> in Python, <code>True</code> is an <code>int</code>, so use <code>type(exp) is int</code>. In JavaScript, a text exp plus a number glues text together instead of adding. <strong>A repeated name:</strong> Python, Node and Go take the last one, and our C and Rust readers refuse it.
+</Callout>
+
+<Check
+  question="A server decodes base64url with a decoder that silently skips characters it does not know. What can go wrong?"
+  options={[
+    "Nothing, the bytes are the same",
+    "Different texts decode to the same bytes, so the text you checked is not always the text you stored or logged",
+    "The signature gets longer",
+    "The token becomes encrypted",
+  ]}
+  whys={[
+    "The bytes are the same, which is the problem: two texts, one meaning.",
+    null,
+    "The decoder does not change length that way.",
+    "Decoding never encrypts.",
+  ]}
+  hints={["Compare Zm9v!YmFy and Zm9vYmFy.", "What if a denylist or a log stores the token text?"]}
+  answer={1}
+>
+  A token with stray characters passes as the real one, but no longer equals it as text. A denylist keyed on the text then misses it. Accept only the one form the issuer wrote.
+</Check>
+
+<Callout kind="security" title="Do not ship your own verifier">
+  You built a working verifier, and that is the point of this level. In real code use a maintained library, and give it a fixed list of algorithms, the issuer, the audience and the type you expect. The next level shows the settings that matter.
+</Callout>
+
+</Level>
+
+<Level id="expert">
+
+This level stands alone. A quick refresher. A <Term id="jwt">JWT</Term> is a header, a payload of <Term id="claim">claims</Term> and a signature, written in <Term id="base64url">base64url</Term> and joined by dots. Anyone can read it and anyone can change it, and only the key holder can make a signature that fits. A server checks the shape, the algorithm, the signature and then the claims: <Term id="exp">exp</Term>, <Term id="iss">iss</Term> and <Term id="aud">aud</Term>.
+
+### The classic mistakes, from the defender's side
+
+Every famous JWT failure is one server believing something the token said. Here is each, with the fix. The break lab after this list lets you switch the first five on and see which wrong tokens get in.
+
+**Decoding without verifying.** A library offers "decode" which reads the payload and "verify" which checks the signature first. Code that calls the first and trusts the result lets anyone edit the payload. Always use the verifying call, and read the claims only from its result.
+
+**Accepting "none".** The standard has an algorithm called `none`, for tokens that carry no signature at all, for cases where something else already protects them. A server that lets the header choose will accept a token that says `none` and has no signature, with role admin. Refuse it. RFC 8725 says libraries should not accept it unless the caller explicitly asks.
+
+**Letting the token choose the algorithm.** This is the one with a name: key confusion, or the RS256/HS256 trick. A server holds an RSA public key to check RS256 tokens. The public key is public, by design. If the server obeys the header, a token that says HS256 makes it check an HMAC using the key it has on hand, which is that public key, and anyone who knows the public key can make such a token. The fix is one rule, RFC 8725 section 3.1: **each key is used with exactly one algorithm, fixed by the server.** The server decides, not the token. The session listing below does it, and prints the refusal.
+
+**Weak HMAC secrets.** An HMAC secret that is a word or a short password can be guessed by anyone who holds one token, offline, by trying candidates until one reproduces the signature. A secret of six lower-case letters has about 309 million possibilities, which is nothing to a machine, and a secret of 32 random bytes has 2<sup>256</sup>, a number with 78 digits. RFC 7518 requires a key at least as long as the hash output (32 bytes for HS256), and OWASP says to generate it with a cryptographically secure generator and never to use a password. See [secure random](/learn/computer-science/cryptography/keys/secure-random).
+
+**Not checking `iss` or `aud`.** A token from your staging server, or one made for another service by the same issuer, has a perfectly good signature. RFC 8725 section 3.9 says to check the audience. The signature says who made it, `aud` says it was made for you.
+
+**Trusting `kid`, `jku` and friends.** The `kid` header names a key. If the server uses it as part of a file name or a database query, an attacker puts a path or an injection in it. If the header holds a `jku` or `x5u` address, a server that fetches it is fetching a link chosen by the attacker. If it holds an embedded key (`jwk`), trusting it means checking the token with a key the attacker made. The rule (RFC 8725 section 3.10, OWASP): take keys only from a list you already trust, and treat the header values as a request to look something up in that list.
+
+**Mixing up kinds of token.** An ID token says who logged in. An access token lets you call an API. If both are signed by the same issuer and the API only checks the signature, an ID token can be used as an access token. Use the `typ` header (RFC 9068 gives access tokens `at+jwt`), different `aud` values or different keys, and write the rules so one kind of token fails the other's check (RFC 8725 sections 3.11 and 3.12).
+
+**Tokens in URLs and in localStorage.** A URL lands in browser history, server logs and referrer headers. And `localStorage` can be read by any script on the page, so a single injected script steals every token. OWASP's session guide says not to store tokens in it.
+
+### Break it
+
+Switch the mistakes on and watch which of the six wrong tokens get in. The real token always works, which is why these mistakes survive testing: everything legitimate keeps working.
+
+<BreakLab />
+
+Try each switch alone, then all of them. Each switch lets in its own kind of token and no others, with one exception: not checking `iss` and `aud` lets in two. The careful server, with no switch on, keeps all six out, each for its own reason.
+
+<Callout kind="note" title="Why the key confusion trick is not in the lab">
+  The lab's server uses one shared secret, so there is no public key to confuse it with. The next section's verifier does have one, and its output includes the confused token being refused.
+</Callout>
+
+### The repaired verifier
+
+Here is the pattern most services want. Short access tokens signed with a public-key algorithm, a list of keys the server holds itself, and the checks in the right order. The listing signs with Ed25519, a signature that is small and deterministic. The key set holds the public half of two keys, `k1` (retired) and `k2` (current), and the verifier never reads a key from anywhere else.
+
+<div className="l-wide">
+  <CodeBlock listings={props.code.session} checkedLabel="Run here in five languages, same output: accepts k1 and k2, refuses none, HS256 confusion, a kid path, an ID token, edits and expiry" />
+</div>
+
+How to read it.
+
+1. **The algorithm is bound to the key set.** The set holds only Ed25519 keys, so the header must say `EdDSA`. `HS256` and `none` are refused before any key is touched. That one line removes the key confusion trick.
+2. **`typ` must be `at+jwt`.** An ID token from the same issuer is refused even with a good signature.
+3. **`kid` is looked up in a fixed list.** An unknown kid, `../../etc`, anything, is an "unknown key" rejection. Nothing is opened or fetched.
+4. **The signature, then the claims:** `exp` with leeway, `iss`, `aud`. A signature of the wrong length is an error, not a crash.
+5. **The access token lives 900 seconds.** That short life is part of the design, as the next sections show.
+
+The listing's RFC 8032 test seeds stand in for real keys, which come from a random generator and live in a key store ([key management](/learn/computer-science/cryptography/keys/key-management)).
+
+### Publishing keys and changing them
+
+Services that check tokens need the public keys. The issuer publishes them as a <Term id="jwks">JWKS</Term>, a JSON Web Key Set: a JSON list of public keys, each with its `kid` and its intended `alg`, at a fixed address that your service has been configured with. Checking services fetch it and keep a copy for a while.
+
+Changing a key without logging everyone out takes four steps, in this order.
+
+1. **Publish the new key** in the set, so that every checker learns it. Wait for the copies to refresh.
+2. **Start signing with the new key.** Its tokens carry the new `kid`.
+3. **Keep the old key listed** until the last token it signed has expired. The listing shows it: `k1` tokens still pass while `k1` is in the set.
+4. **Remove the old key.** The listing shows the next line: `k1 removed` gives "unknown key".
+
+A checker that sees an unknown kid may refetch the set, but only from the address it was configured with, and not too often. That is how step 1 reaches it.
+
+### Logging out, and revoking
+
+A token carries its own expiry, and a server that only checks the signature and the clock asks nobody. That is what "stateless" means, and it is why a token cannot simply be cancelled. If alice logs out, or her account is stolen, her access token with 10 minutes left still passes every check. The ways around it, from lightest to heaviest:
+
+- **Short lives.** Make the access token last 5 to 15 minutes. After that it dies on its own. This is why ours lives 900 seconds.
+- **Refresh tokens.** The app also holds a long-lived random value, the <Term id="refresh">refresh token</Term>, which it swaps for a new access token. The server keeps only the hash of each refresh token, which is plain SHA-256: with 256 bits of randomness there is nothing to guess, so no salt or slow hash is needed. To log out, delete the refresh token.
+- **Rotation with reuse detection.** Give out a new refresh token every time one is used, and retire the old. If a retired one is shown again, someone has a copy, and the server cannot tell who. So it revokes the whole family and the user signs in again. That is RFC 9700 section 4.14.2. The second half of the listing prints it: "replay 1" revokes the family, and token 3, valid a moment before, is refused. Marking a token as used must be one atomic database update, or two requests at the same moment could both win.
+- **A denylist.** Keep a list of revoked token ids (`jti`) and check it on every request. It works, and the server is no longer stateless. OWASP warns against keying the list on the token text or its hash, because the same token can be written in more than one way. Key it on `jti`.
+
+<Callout kind="note" title="The honest comparison">
+  A plain server session is a random id, at least 128 bits from a secure random source, in a cookie, with the data kept on the server. Logging out deletes the record, and the id stops working at once. For one website with one backend, that is usually the simpler and better answer, and the OWASP JWT cheat sheet says to consider it before reaching for JWTs. Tokens earn their place when many services must check a login without calling the login service, when a token is handed to another party, or when tokens are short-lived API access.
+</Callout>
+
+### Where the browser keeps it
+
+For a browser app, put the session id or token in a cookie with three settings (OWASP session guide). **HttpOnly** hides it from scripts, so an injected script cannot read it. **Secure** sends it only over HTTPS. **SameSite=Strict** (or Lax) keeps the browser from sending it with requests started on other sites. The name prefix `__Host-` makes the browser refuse the cookie unless it is Secure, has `Path=/` and names no domain, so another site on a sibling domain cannot set or replace it. For example `Set-Cookie: __Host-session=…; Secure; HttpOnly; SameSite=Strict; Path=/`. SameSite is a second line of defence against forged requests, not a replacement for a CSRF token.
+
+### Other formats
+
+**PASETO** (platform-agnostic security tokens) fixes the algorithm by the token's version instead of by a header, so there is no `alg` for an attacker to play with. It has far fewer users and libraries than JWT, and it does not fix the revocation problem either, since a PASETO is also a stateless token. Use it when you control both ends and want fewer ways to go wrong. If you need a token that others will check, JWT is what they will expect, and the checks in this lesson are how to use it safely.
+
+### What the standards say now
+
+RFC 7519 defines the token and RFC 7515 the signature format. RFC 8725 is the best-practice document and is still current on 21 December 2026 as BCP 225. A revision, <code>draft-ietf-oauth-rfc8725bis</code>, has finished its review and waits in the RFC Editor&apos;s queue. When it is published it will replace RFC 8725, so look for the newer number. OWASP&apos;s JWT cheat sheet is stricter than the RFCs on algorithms, as level 2 noted.
+
+<Check
+  question="Why is it dangerous to let the token's alg header decide how it is verified?"
+  options={[
+    "It makes verification slower",
+    "A server holding a public key can be made to use it as an HMAC secret, and everyone knows the public key",
+    "It breaks base64url",
+    "It matters only for expired tokens",
+  ]}
+  whys={[
+    "Speed is not the issue.",
+    null,
+    "Base64url has nothing to do with it.",
+    "The danger is in the signature step.",
+  ]}
+  hints={["What does the server hold for an RS256 or EdDSA check?", "What if the header says HS256?"]}
+  answer={1}
+>
+  The attacker picks HS256 and signs with the public key as the secret. A server that obeys the header accepts it. Bind each key to one algorithm.
+</Check>
+
+<Check
+  question="A refresh token that was already swapped for a new one arrives again. What should the server do?"
+  options={[
+    "Accept it, it is a real token",
+    "Reject it and revoke the whole family of refresh tokens",
+    "Ignore it",
+    "Issue a third token",
+  ]}
+  whys={[
+    "A copy exists somewhere. Accepting lets the copy keep going.",
+    null,
+    "Ignoring it leaves the thief with a working newer token, if there is one.",
+    "That doubles the problem.",
+  ]}
+  hints={["Who holds the newer token?", "Can the server tell which of the two parties is the thief?"]}
+  answer={1}
+>
+  The honest client holds the newer token, so someone else holds a copy of the old. The server cannot tell which is which, so it cancels the family and the user signs in again.
+</Check>
+
+### Interview questions
+
+Questions people really get asked, each with a short answer to compare yours against. Try answering out loud first, then open it.
+
+<Deeper title="What is a JWT, and is it encrypted?">
+
+Three base64url parts joined by dots: a header, a payload of claims and a signature. An ordinary JWT is signed, not encrypted, so anyone who holds it can read the payload. The signature gives integrity and proof of who made it. For secrecy use JWE, or keep the data on the server.
+
+</Deeper>
+
+<Deeper title="What do you check when verifying a JWT?">
+
+In order: the shape, then that the algorithm is the one the server allows, then the signature in constant time, then the claims. The claims are the type, exp (with a small leeway), nbf if present, the issuer and the audience. Only after the signature passes is the payload trusted.
+
+</Deeper>
+
+<Deeper title="What is the alg none attack, and how do you stop it?">
+
+A token whose header says none and that has no signature. A server that lets the header choose the algorithm treats it as valid. Stop it by fixing the accepted algorithms on the server, so that none is never on the list, and by using a library that refuses unsecured tokens unless asked.
+
+</Deeper>
+
+<Deeper title="What is algorithm confusion between RS256 and HS256?">
+
+The server holds a public key to check RS256. If it obeys the token's header, a token that says HS256 gets checked as an HMAC using that same public key as the secret, which anyone knows. The fix is to bind each key to one algorithm on the server and ignore the header's choice.
+
+</Deeper>
+
+<Deeper title="HS256 or RS256, ES256 or EdDSA?">
+
+HS256 when the maker and the checker are the same program. A public-key algorithm when several services check tokens, so that checkers cannot also make them. ES256 and EdDSA give small signatures, 64 bytes against 256 for RSA-2048. Keep the algorithm a per-key setting so it can change, because NIST's transition timetable deprecates all three public-key families after 2030.
+
+</Deeper>
+
+<Deeper title="How do you log a user out of a stateless token system?">
+
+You cannot cancel an access token that nobody asks about. Keep access tokens short, 5 to 15 minutes. Revoke the refresh token on logout, rotate refresh tokens and revoke the family when an old one is reused, or keep a denylist of jti values. Or use a server session, where deleting the record ends it.
+
+</Deeper>
+
+<Deeper title="Where do you store a token in a browser, and why?">
+
+In an HttpOnly, Secure, SameSite cookie, with the __Host- prefix. Not in localStorage, which every script on the page can read, and not in a URL, which ends up in logs and history.
+
+</Deeper>
+
+<Deeper title="Should this system use JWTs at all?">
+
+For one site with one backend, a random session id with server-side state is simpler and revocable at once. JWTs fit when many services check a login without calling the issuer, or for short-lived API access. Say what you give up: instant revocation.
+
+</Deeper>
+
+<Recap title="Signed tokens on one page">
+
+#### The idea
+
+- A JWT is a readable note with a seal: header, payload, signature, joined by dots, in base64url.
+- Anyone can read and edit the payload. Only the key holder can make a signature that fits. Signed is not encrypted.
+
+#### The signature
+
+1. Signing input = base64url(header) + "." + base64url(payload).
+2. Signature = base64url(HMAC-SHA-256(key, signing input)). The key is 32 bytes at least.
+3. Our token is 233 characters and ends `HRmnCfGLbTVM3L5Ni5u4LMQWMKzIuuEzvNUJo7LvcYI`. RFC 7515 A.1 gives `dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk`.
+
+#### The verifier
+
+- The order: shape, algorithm, signature (constant time), type, then exp with leeway, nbf, iss, aud.
+- The server chooses the algorithm and binds each key to one. Never obey the header.
+- Look up kid in a fixed set. Never use it as a path, a query or a URL.
+
+#### The mistakes
+
+- Decoding without verifying, accepting none, letting the token pick the algorithm, weak secrets, no iss or aud check, trusting kid or jku, mixing token types, tokens in URLs or localStorage.
+
+#### Living with it
+
+- Stateless tokens stay good until exp: use short lives, refresh tokens with rotation and reuse detection, or a denylist on jti.
+- A plain session id is often the simpler right answer.
+- Cookies: HttpOnly, Secure, SameSite, __Host- prefix.
+- RFC 8725 is current; its update waits in the RFC Editor queue.
+
+</Recap>
+
+</Level>
+
+## What's next
+
+[Passkeys](/learn/computer-science/cryptography/protocols/passkeys) take the idea of a public-key signature one step further: instead of a password at the gate, your phone signs a fresh challenge, and a fake website gets nothing it can use. The step before this lesson was [certificates](/learn/computer-science/cryptography/signatures/certificates), which show how a public key, like the one in a key set, gets trusted in the first place.
+
+One challenge before you go. Take our token and write down, before running anything, what a careful server says when its clock is at 1700000929 and at 1700000930, with the 30-second leeway. Then test both with your verifier from level 3.

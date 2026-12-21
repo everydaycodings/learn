@@ -1,0 +1,129 @@
+{
+  "title": "Encode bytes as base64url",
+  "entry": {
+    "ts": "base64url",
+    "python": "base64url"
+  },
+  "hints": [
+    "Start with the bytes in groups of three: slice(i, i + 3) for i = 0, 3, 6 and so on. The last group may be shorter.",
+    "Join a group into one 24-bit number: first byte shifted left by 16, plus the second shifted left by 8, plus the third. A missing byte counts as 0.",
+    "Read the 24-bit number as four 6-bit numbers: (n >> 18) & 63, (n >> 12) & 63, (n >> 6) & 63 and n & 63. Each one is an index into ALPHABET.",
+    "A group of 3 bytes writes 4 characters, a group of 2 writes 3, and a group of 1 writes 2. That is group length + 1 characters, taken from the front. No \"=\" at the end."
+  ],
+  "tests": [
+    {
+      "name": "no bytes",
+      "args": [
+        []
+      ],
+      "expected": ""
+    },
+    {
+      "name": "one byte, the letter f",
+      "args": [
+        [
+          102
+        ]
+      ],
+      "expected": "Zg"
+    },
+    {
+      "name": "two bytes, fo",
+      "args": [
+        [
+          102,
+          111
+        ]
+      ],
+      "expected": "Zm8"
+    },
+    {
+      "name": "three bytes, foo: exactly one group",
+      "args": [
+        [
+          102,
+          111,
+          111
+        ]
+      ],
+      "expected": "Zm9v"
+    },
+    {
+      "name": "six bytes, foobar: two groups",
+      "args": [
+        [
+          102,
+          111,
+          111,
+          98,
+          97,
+          114
+        ]
+      ],
+      "expected": "Zm9vYmFy"
+    },
+    {
+      "name": "bytes that need - and _ (251, 255, 191)",
+      "args": [
+        [
+          251,
+          255,
+          191
+        ]
+      ],
+      "expected": "-_-_"
+    },
+    {
+      "name": "the header of our token, 27 bytes",
+      "args": [
+        [
+          123,
+          34,
+          97,
+          108,
+          103,
+          34,
+          58,
+          34,
+          72,
+          83,
+          50,
+          53,
+          54,
+          34,
+          44,
+          34,
+          116,
+          121,
+          112,
+          34,
+          58,
+          34,
+          74,
+          87,
+          84,
+          34,
+          125
+        ]
+      ],
+      "expected": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9"
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 5,
+      "output": "+/+/",
+      "why": "That is ordinary base64: it writes + and / for the 6-bit numbers 62 and 63. Base64url writes - and _, because + and / mean something inside a web address."
+    },
+    {
+      "test": 1,
+      "output": "Zg==",
+      "why": "A JWT writes no = padding. Stop after group length + 1 characters."
+    },
+    {
+      "test": 1,
+      "output": "",
+      "why": "A last group of one or two bytes still needs writing: it gives 2 or 3 characters. Only skipping the zero-filled part is right."
+    }
+  ]
+}

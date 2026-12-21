@@ -1,0 +1,108 @@
+{
+  "title": "Read the flags byte",
+  "entry": {
+    "ts": "readFlags",
+    "python": "read_flags"
+  },
+  "hints": [
+    "The flags byte is eight switches. In WebAuthn, bit 0 is user present, bit 2 is user verified, bit 3 is backup eligible and bit 4 is backed up. Bit 1 is not used.",
+    "Bit n is worth 2 to the power n: bits 0, 2, 3 and 4 are 1, 4, 8 and 16. Test one with flags & value.",
+    "Return the four answers as a list in the order [present, verified, eligible, backed up], each true or false."
+  ],
+  "tests": [
+    {
+      "name": "Alice's login: all four set",
+      "args": [
+        29
+      ],
+      "expected": [
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "name": "present and verified, not synced",
+      "args": [
+        5
+      ],
+      "expected": [
+        true,
+        true,
+        false,
+        false
+      ]
+    },
+    {
+      "name": "touch only, nobody verified",
+      "args": [
+        1
+      ],
+      "expected": [
+        true,
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "name": "attested data present adds a bit we ignore",
+      "args": [
+        65
+      ],
+      "expected": [
+        true,
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "name": "synced, but nobody touched it",
+      "args": [
+        24
+      ],
+      "expected": [
+        false,
+        false,
+        true,
+        true
+      ]
+    },
+    {
+      "name": "nothing set",
+      "args": [
+        0
+      ],
+      "expected": [
+        false,
+        false,
+        false,
+        false
+      ]
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 1,
+      "output": [
+        true,
+        false,
+        true,
+        false
+      ],
+      "why": "You counted the bits as 1, 2, 3 and 4 positions apart by one. The bits are 0, 2, 3 and 4, worth 1, 4, 8 and 16: bit 1 is skipped."
+    },
+    {
+      "test": 5,
+      "output": [
+        true,
+        true,
+        true,
+        true
+      ],
+      "why": "You returned the values without looking at the byte. Test each bit with flags & value."
+    }
+  ]
+}

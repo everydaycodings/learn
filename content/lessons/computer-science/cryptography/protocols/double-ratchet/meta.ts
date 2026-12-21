@@ -1,3 +1,227 @@
-import type { LessonMeta } from "@/lib/lesson-types"
+import type { GlossaryEntry, LangId, LessonMeta, LevelMeta, Reference } from "@/lib/lesson-types"
 
-export const meta: LessonMeta = { langs: [], code: [], exercises: [], levels: [], glossary: {}, references: [] }
+const langs: LangId[] = ["python", "c", "rust", "go", "ts"]
+
+const glossary: Record<string, GlossaryEntry> = {
+  fs: { term: "Forward secrecy", definition: "Messages recorded in the past stay locked even if a key is stolen later, because the keys that locked them were deleted." },
+  pcs: { term: "Post-compromise security (healing)", definition: "After a thief has copied a phone's secrets, the conversation becomes private again once both sides have mixed in a fresh secret the thief never saw. It holds against a thief who only listens." },
+  ratchet: { term: "Ratchet", definition: "A step that only turns one way, like the tooth of a ratchet wrench. Here: a key is replaced by another made from it, and nobody can work backwards." },
+  chainkey: { term: "Chain key", definition: "A 32-byte secret that makes the next message key and the next chain key, then is deleted." },
+  messagekey: { term: "Message key", definition: "The key that locks exactly one message. It is made from the chain key, used once and deleted." },
+  hmac: { term: "HMAC (hash-based message authentication code)", definition: "A keyed fingerprint made from a hash function. HMAC-SHA-256 takes a key and a message and gives 32 bytes that nobody without the key can predict." },
+  dh: { term: "Diffie–Hellman", definition: "Two people each make a private number and publish a public one. Each combines their own private number with the other's public number and gets the same shared secret, which was never sent." },
+  x25519: { term: "X25519", definition: "The Diffie–Hellman function on a modern elliptic curve. Keys are 32 bytes." },
+  hkdf: { term: "HKDF", definition: "A key derivation function: it turns a secret and some context into well-mixed keys of the length you ask for." },
+  rootkey: { term: "Root key", definition: "The secret at the base of the double ratchet. Every Diffie–Hellman step mixes a new shared secret into it and makes a fresh chain key." },
+  header: { term: "Header", definition: "Three public values sent with each message: the sender's current ratchet public key, PN (how long the sender's previous chain was) and N (this message's number in its chain)." },
+  ad: { term: "Associated data", definition: "Information that an authenticated cipher checks but does not hide. Here: the two identities and the header." },
+  maxskip: { term: "MAX_SKIP", definition: "The most keys one message may make the receiver skip. It exists because the number in a header is written by whoever sent the message, which may be an attacker." },
+  x3dh: { term: "X3DH", definition: "Extended Triple Diffie–Hellman: how Signal starts a chat with someone who is offline, using keys they uploaded in advance." },
+  pqxdh: { term: "PQXDH", definition: "X3DH with an extra post-quantum key encapsulation step (Kyber, now standardised as ML-KEM) mixed in, so recorded start-ups cannot be opened later by a quantum computer." },
+  safety: { term: "Safety number", definition: "A number both people can compare in person or over another channel. It is computed from their identity keys, so it differs if someone sits in the middle." },
+  mls: { term: "MLS (Messaging Layer Security)", definition: "RFC 9420: an internet standard for end-to-end encrypted group messaging, built on a tree of keys so that updates cost about the logarithm of the group size." },
+  spqr: { term: "SPQR / Triple Ratchet", definition: "Signal's sparse post-quantum ratchet. Its keys are mixed with the Double Ratchet's, so an attacker must break both the elliptic curve and ML-KEM." },
+  deniable: { term: "Deniability", definition: "Nothing in a transcript proves to a third party that a particular person wrote a message." },
+}
+
+const references: Reference[] = [
+  { title: "The Double Ratchet Algorithm (Signal)", href: "https://signal.org/docs/specifications/doubleratchet/", note: "The specification this lesson follows: KDF_CK with the constants 0x01 and 0x02, KDF_RK, the header, MAX_SKIP, state discarded when a message fails to authenticate, and section 8 on deletion, recovery and dropped messages, and section 7.2 for the lock it recommends (AES-256-CBC with HMAC). It has no test vectors." },
+  { title: "The X3DH Key Agreement Protocol (Signal)", href: "https://signal.org/docs/specifications/x3dh/", note: "How a chat starts with someone who is offline: identity, signed prekey and one-time prekey, and the associated data." },
+  { title: "The PQXDH Key Agreement Protocol (Signal, revision 3)", href: "https://signal.org/docs/specifications/pqxdh/", note: "X3DH plus a post-quantum KEM. Its own text says authentication is not quantum-secure." },
+  { title: "Signal's Sparse Post-Quantum Ratchet (SPQR), 2 October 2025", href: "https://signal.org/blog/spqr/", note: "The Triple Ratchet: ML-KEM key material sent in small chunks beside the ordinary messages and mixed with the Double Ratchet." },
+  { title: "RFC 9420: The Messaging Layer Security (MLS) Protocol", href: "https://www.rfc-editor.org/rfc/rfc9420", note: "Group messaging with forward secrecy and post-compromise security, using a ratchet tree." },
+  { title: "RFC 7748: Elliptic Curves for Security", href: "https://www.rfc-editor.org/rfc/rfc7748", note: "X25519. Section 5.2 and 6.1 hold the test vectors lib/ratchet.ts is checked against; section 6.1 says to reject an all-zero result." },
+  { title: "Technology preview: Sealed sender for Signal", href: "https://signal.org/blog/sealed-sender/", note: "What sealed sender hides from the server, and what it does not." },
+]
+
+const levels: LevelMeta[] = [
+  {
+    id: "idea",
+    title: "The idea",
+    promise: "Say why a stolen phone does not open last year's chat, and what the two tricks are.",
+    minutes: 12,
+    learned: [
+      "With one long-term key, a thief who copies the key opens every recorded message, past and future.",
+      "Forward secrecy: every message gets its own key, made by a one-way step from the one before and then deleted, so recorded ciphertext whose keys are gone stays locked.",
+      "Messages still stored on the phone, as text, are not protected by this. It is about recordings of the network.",
+      "Chains alone never heal: the thief who holds the chain keeps reading everything that follows.",
+      "A fresh Diffie–Hellman secret with every reply locks the thief out again, after a round trip.",
+    ],
+    review: [
+      {
+        id: "what-stolen",
+        question: "A thief copies your phone today. Which of last year's messages does forward secrecy protect?",
+        options: ["All of them, including the ones still shown in the app", "Recorded ciphertext whose keys were already deleted, but not text still stored on the phone", "None: a stolen phone opens everything", "Only messages sent by the other person"],
+        answer: 1,
+        why: "Forward secrecy is about keys. Once a message key is deleted, the recording of its ciphertext cannot be opened. A message the app still keeps as plain text can simply be read.",
+      },
+      {
+        id: "one-key",
+        question: "In the lab, one long-term key is copied after message 2. How many of the 8 messages does the thief read?",
+        options: ["Only the 6 later ones", "Only the first 2", "All 8", "None"],
+        answer: 2,
+        why: "The same key locked every message, so it opens the earlier ones and the later ones. That is the problem the ratchet solves.",
+      },
+      {
+        id: "chains-heal",
+        question: "With chains only, a thief copies the phone after message 2. Which later messages open?",
+        options: ["None, the old keys are deleted", "Messages 3 and 4 only", "All 6 later messages, and every one after", "Only Alice's"],
+        answer: 2,
+        why: "The thief holds the chain key and runs the same one-way step forward. The step cannot be run backwards, but it can always be run forwards.",
+      },
+    ],
+  },
+  {
+    id: "how",
+    title: "How it works",
+    promise: "Follow one message key from the chain, then follow the Diffie–Hellman step that locks the thief out, and count what is still exposed.",
+    minutes: 14,
+    learned: [
+      "KDF_CK: message key = HMAC(chain key, 0x01), next chain key = HMAC(chain key, 0x02). The two constants make two unrelated outputs.",
+      "The DH ratchet: a new key pair with each change of speaker, and KDF_RK mixes the shared secret into the root key and makes a fresh chain key.",
+      "A phone holds a root key, a sending and a receiving chain, its current private ratchet key and the other side's public key.",
+      "The header (ratchet public key, PN, N) is public and is covered by the check as associated data.",
+      "Late messages need stored keys, and each stored key is a key that has not yet been deleted.",
+      "A thief who only listens reads the rest of the phone's chain, the chain before it that is still arriving, and the reply that follows, and then is locked out.",
+    ],
+    review: [
+      {
+        id: "two-constants",
+        question: "Why does KDF_CK use two different constants?",
+        options: ["So the output is longer", "So the message key and the next chain key are unrelated: one must not give the other away", "It is a checksum", "Because HMAC needs two inputs"],
+        answer: 1,
+        why: "If both were made with the same constant they would be equal, and a leaked message key would be the chain key too. Different constants give two separate outputs.",
+      },
+      {
+        id: "heal-count",
+        question: "In the chat, a thief copies Alice's phone after message 2 and only listens. Which messages does the thief read?",
+        options: ["#3 and #4, then locked out from #5", "#1 and #2", "#3 to #8", "Only #3"],
+        answer: 0,
+        why: "Alice holds her private ratchet key. Bob's reply (#3, #4) uses a new Bob key combined with it, so the thief can follow. Alice's next message (#5) mixes in a new Alice key the thief never saw.",
+      },
+      {
+        id: "stored-weakens",
+        question: "Why do stored skipped keys weaken forward secrecy?",
+        options: ["They are longer", "Each is a key not yet deleted, so a thief who copies the phone can open the recorded message it belongs to", "They reuse nonces", "They stop the ratchet"],
+        answer: 1,
+        why: "Forward secrecy depends on deleting keys. A key kept for a message that has not arrived is a key that has not been deleted.",
+      },
+      {
+        id: "header-ad",
+        question: "The header is sent in the clear. Why put it in the associated data?",
+        options: ["To hide it", "So that changing the header makes the check fail", "To make it shorter", "Because HMAC requires it"],
+        answer: 1,
+        why: "Associated data is not hidden but it is covered by the tag. A changed N or ratchet key then fails the check.",
+      },
+    ],
+  },
+  {
+    id: "build",
+    title: "Build it",
+    promise: "Write the chain step, the Nth key, the skipped-key store, a toy DH ratchet step, the thief's reach and a receiver that changes state only after the check.",
+    minutes: 15,
+    learned: [
+      "You wrote one chain step with HMAC and the constants 1 and 2, and the Nth message key from a chain key.",
+      "You kept skipped keys for late messages, refused replays and refused jumps over the limit.",
+      "You did a toy Diffie–Hellman ratchet step on the clock of 23 with a real HKDF, and the rule for which messages a thief can read.",
+      "You wrote a receiver that returns the old state when a message is refused.",
+      "The listing is a complete double ratchet in five languages (X25519, HKDF-SHA-256, HMAC-SHA-256, AES-128-GCM), and it attacks itself.",
+    ],
+    review: [
+      {
+        id: "commit-after",
+        question: "A forged message reaches a receiver. When may the receiver's state change?",
+        options: ["Before the check, to save time", "Only after the message has authenticated", "Never", "Only if the header looks plausible"],
+        answer: 1,
+        why: "The header is written by the sender. If the state moved on a forgery, a stranger could make the receiver skip, delete or lose real keys. The specification discards the changes when authentication fails.",
+      },
+      {
+        id: "replay",
+        question: "The receiver expects message number 5 next. A copy of message 3 arrives, and 3 was already opened. What should happen?",
+        options: ["Open it again", "Refuse it: its key was used and deleted", "Store a key for it", "Roll back to 3"],
+        answer: 1,
+        why: "N is lower than Nr and no key is stored for it, so it is a replay. The listing refuses it before doing any work.",
+      },
+      {
+        id: "zero",
+        question: "A header carries an all-zero public key. What does X25519 give, and what should the receiver do?",
+        options: ["A random secret; continue", "An all-zero secret that anyone can predict; refuse the message", "An error in every library; nothing to do", "The private key"],
+        answer: 1,
+        why: "A low-order point forces the result to zero. RFC 7748 section 6.1 says to check for it. Some libraries do, some leave it to you.",
+      },
+      {
+        id: "listing-real",
+        question: "What is fixed or toy in the listing that real code must change?",
+        options: ["HMAC and AES", "The private keys are fixed test values, so it prints the same bytes every time; real code draws them at random", "X25519", "The header"],
+        answer: 1,
+        why: "Fixed keys make every language print the same output. With them anyone can recompute every key, so a real product must use random keys and, better, libsignal.",
+      },
+    ],
+  },
+  {
+    id: "expert",
+    title: "Use it and break it",
+    promise: "Know what Signal adds around the ratchet, what it still leaks, and answer interview questions.",
+    minutes: 15,
+    learned: [
+      "Break it: a forged message, an all-zero key or a huge N breaks a receiver that changes state early or has no limit, and does nothing to the careful one.",
+      "X3DH starts a chat with someone offline, and PQXDH adds a post-quantum step. Safety numbers are how you notice a man in the middle.",
+      "The ratchet does not hide metadata (who talks to whom, when, how much) and cannot protect a phone that is already compromised.",
+      "Groups use sender keys or MLS (RFC 9420), and Signal added a post-quantum ratchet (SPQR) beside the Double Ratchet in 2025.",
+      "Use libsignal or an MLS library. Never write your own.",
+    ],
+    review: [
+      {
+        id: "x3dh",
+        question: "What problem does X3DH solve?",
+        options: ["Encrypting each message", "Starting a conversation with someone who is offline, using keys they uploaded earlier", "Hiding metadata", "Group chat"],
+        answer: 1,
+        why: "Alice needs a shared secret to start the ratchet, but Bob may be asleep. Bob uploads a signed prekey and one-time prekeys in advance, and Alice combines them with her own keys.",
+      },
+      {
+        id: "mitm",
+        question: "What does the ratchet not do about a man in the middle at the start?",
+        options: ["Nothing, it blocks him", "It cannot tell whether the identity key is really Bob's; people have to compare safety numbers", "It encrypts the safety number", "It signs the header"],
+        answer: 1,
+        why: "Everything starts from keys fetched through a server. If those are swapped, the maths works perfectly with the wrong person. The safety number is the out-of-band check.",
+      },
+      {
+        id: "metadata",
+        question: "Which of these does end-to-end encryption with the double ratchet not hide by itself?",
+        options: ["Message text", "Who talks to whom, when and how much", "Message keys", "Which key locked which message"],
+        answer: 1,
+        why: "The server must route messages, so it sees addresses, times and sizes unless something else is built to hide them (Signal's sealed sender hides the sender from the server, not the recipient).",
+      },
+      {
+        id: "backup",
+        question: "Message keys are deleted after use. A phone is backed up to the cloud with all messages as text. Is forward secrecy intact for those messages?",
+        options: ["Yes, the keys are deleted", "No: the backup is another copy of the text, and deleting a key on the phone does nothing to it", "Yes, the backup is encrypted", "Only the newest"],
+        answer: 1,
+        why: "Forward secrecy protects the recordings of the network. A copy of the plain text, or of old keys, elsewhere is outside what the ratchet controls.",
+      },
+      {
+        id: "spqr",
+        question: "Why did Signal add SPQR beside the Double Ratchet?",
+        options: ["To speed it up", "So that keys stay safe against a future quantum computer: an attacker must break both the elliptic curve and ML-KEM", "To remove the chains", "To hide metadata"],
+        answer: 1,
+        why: "X25519 would fall to a large quantum computer, so recorded traffic could be opened later. Mixing in ML-KEM keys means both must be broken.",
+      },
+      {
+        id: "heal-active",
+        question: "The thief who copied the phone does not just listen: they send messages as Alice. Does the conversation heal?",
+        options: ["Yes, always", "Not against an active thief: they can take part in the ratchet, though the real phone then falls out of step", "Only after one message", "Yes, if the header is checked"],
+        answer: 1,
+        why: "The specification says these ratchets recover security against a passive eavesdropper. A thief who keeps the stolen keys and acts as Alice can keep up the exchange.",
+      },
+    ],
+  },
+]
+
+export const meta: LessonMeta = {
+  langs,
+  code: ["ratchet", "doubleratchet"],
+  exercises: ["chain-step", "nth-key", "skipped-keys", "dh-step", "thief", "receive-step"],
+  levels,
+  glossary,
+  references,
+}

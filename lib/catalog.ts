@@ -110,7 +110,7 @@ export const subjects: Subject[] = [
             blurb: "Prove who wrote something, to everyone, and know whose key you are looking at.",
             lessons: [
               L("digital-signatures", "How a digital signature works", "Sign with a private key, check with a public one: from the idea to Schnorr, ECDSA and Ed25519, and the one reused number that gives the key away.", 54, "2026-12-19", ["python", "c", "rust", "go", "ts"]),
-              L("certificates", "Certificates and the chain of trust", "How your browser knows a public key really belongs to your bank: certificates, authorities and the checks that link them.", 50, "2026-12-19", ["python", "c", "rust", "go", "ts"]),
+              L("certificates", "Certificates and the chain of trust", "How your browser knows a public key really belongs to your bank: certificates, authorities and the checks that link them, from a toy chain you build to real X.509.", 55, "2026-12-19", ["python", "c", "rust", "go", "ts"]),
             ],
           },
           {
@@ -118,9 +118,9 @@ export const subjects: Subject[] = [
             title: "Crypto in real systems",
             blurb: "Everything so far, put together in tools you use every day.",
             lessons: [
-              L("tokens-and-jwt", "Signed tokens and JWT", "What is inside a JSON Web Token, how a server checks it, and the classic mistakes that let anyone log in as admin.", 50, "2026-12-19", ["python", "c", "rust", "go", "ts"]),
-              L("passkeys", "Passkeys: logging in without a password", "How your phone proves it is you by signing a challenge, and why a fake website gets nothing.", 50, "2026-12-19", ["python", "c", "rust", "go", "ts"]),
-              L("double-ratchet", "How Signal keeps chats private", "The double ratchet: a new key for every message, so a stolen phone does not open the past.", 50, "2026-12-19", ["python", "c", "rust", "go", "ts"]),
+              L("tokens-and-jwt", "Signed tokens and JWT", "What is inside a JSON Web Token, how a server checks it, and the classic mistakes that let anyone log in as admin.", 54, "2026-12-19", ["python", "c", "rust", "go", "ts"]),
+              L("passkeys", "Passkeys: logging in without a password", "How your phone proves it is you by signing a challenge, and why a fake website gets nothing.", 54, "2026-12-19", ["python", "c", "rust", "go", "ts"]),
+              L("double-ratchet", "How Signal keeps chats private", "The double ratchet: a new key for every message, so a stolen phone does not open the past.", 56, "2026-12-19", ["python", "c", "rust", "go", "ts"]),
             ],
           },
           {

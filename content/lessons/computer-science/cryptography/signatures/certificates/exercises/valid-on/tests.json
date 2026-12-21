@@ -1,0 +1,71 @@
+{
+  "title": "Dates: is the certificate valid today?",
+  "entry": {
+    "ts": "validOn",
+    "python": "valid_on"
+  },
+  "hints": [
+    "Dates written as year-month-day sort correctly as plain text, so you can compare the three strings with <= and >=.",
+    "Two things must both hold: the certificate has started, and it has not ended.",
+    "Both the first day and the last day count as valid. Return notBefore <= today and today <= notAfter."
+  ],
+  "tests": [
+    {
+      "name": "a day in the middle",
+      "args": [
+        "2026-12-10",
+        "2027-03-10",
+        "2026-12-21"
+      ],
+      "expected": true
+    },
+    {
+      "name": "the first day",
+      "args": [
+        "2026-12-10",
+        "2027-03-10",
+        "2026-12-10"
+      ],
+      "expected": true
+    },
+    {
+      "name": "the last day",
+      "args": [
+        "2026-12-10",
+        "2027-03-10",
+        "2027-03-10"
+      ],
+      "expected": true
+    },
+    {
+      "name": "the day after the last day",
+      "args": [
+        "2026-12-10",
+        "2027-03-10",
+        "2027-03-11"
+      ],
+      "expected": false
+    },
+    {
+      "name": "the day before the first day",
+      "args": [
+        "2026-12-10",
+        "2027-03-10",
+        "2026-12-09"
+      ],
+      "expected": false
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 2,
+      "output": false,
+      "why": "You used < on both ends, so the first and last day are refused. A certificate is valid on its last day too: use <= on both sides."
+    },
+    {
+      "test": 4,
+      "output": true,
+      "why": "You only checked that the certificate has not ended. A certificate can also be not yet valid: check notBefore <= today as well."
+    }
+  ]
+}

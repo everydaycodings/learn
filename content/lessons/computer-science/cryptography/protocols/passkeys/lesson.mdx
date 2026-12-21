@@ -1,1 +1,602 @@
-Being written.
+import { PasskeysStepper } from "@/components/lesson/passkeys/stepper"
+import { LoginLab } from "@/components/lesson/passkeys/login-lab"
+import { AuthDataFigure } from "@/components/lesson/passkeys/authdata"
+import { CeremonyScrolly } from "@/components/lesson/passkeys/ceremony"
+import { AttackLab } from "@/components/lesson/passkeys/attack-lab"
+import { ScrollyStep } from "@/components/lesson/scrolly"
+import { CodeBlock } from "@/components/lesson/code-block"
+import { Callout } from "@/components/lesson/callout"
+import { Term } from "@/components/lesson/term"
+import { Check } from "@/components/lesson/check"
+import { Deeper } from "@/components/lesson/deeper"
+import { PullQuote } from "@/components/lesson/pull-quote"
+import { Predict } from "@/components/lesson/predict"
+import { Level } from "@/components/lesson/level"
+import { Primer } from "@/components/lesson/primer"
+import { Exercise } from "@/components/lesson/exercise"
+import { ExplainBack } from "@/components/lesson/explain-back"
+import { Recap } from "@/components/lesson/recap"
+
+<Level id="idea">
+
+### Alice types her password into the wrong page
+
+Alice gets an email: her order from shop.example is delayed. She clicks the link. The page looks right, with the same logo and the same colours and a login box. The address bar says sh0p.example, with a zero where the second letter o should be. She does not notice. She types her email and her password and presses enter.
+
+The page that received them is not the shop. It is a copy built to collect passwords. It now holds her password, and a second later it can type it into the real shop.example.
+
+Passwords have this problem built in. A password is a secret you hand over. To log in, you give the site the very thing that proves you are you, so anyone who looks like the site gets it too. And people are bad at telling a good lookalike from the real thing.
+
+So here is the question for this lesson. What could Alice hold that proves it is her, without her handing it over, and that a fake site cannot talk her into giving away?
+
+### A stamp that never leaves your pocket
+
+Think of a personal stamp that nobody else has. You never hand it over. When someone gives you a slip, you stamp it and give the slip back. Anyone can check the mark against a sample kept on file, but nobody can make the mark without the stamp.
+
+That is close to a passkey. This is where the picture stops being true: a real stamp makes the same mark every time, so a copied mark could be glued onto another slip. A digital <Term id="signature">signature</Term> is worked out from the slip itself, so a signature made for one slip fits no other.
+
+The stamp is a <Term id="keypair">key pair</Term>, two linked numbers. The **private key** makes signatures, and it stays inside your device. The **public key** checks them, and you can give it to anyone, because it cannot make a signature. The [digital signatures lesson](/learn/computer-science/cryptography/signatures/digital-signatures) builds this from scratch. In one sentence: a signature is a number made from a message and a private key, and anyone with the matching public key can check it, but only the holder of the private key could have made it.
+
+A <Term id="passkey">passkey</Term> is a key pair used for logging in. Alice's device makes one for each site she signs up to. The website keeps only the public half.
+
+### Three steps
+
+1. **Signing up.** Alice's device makes a new key pair for shop.example. The private key stays in the device. The public key goes to the shop, which stores it with her account.
+2. **The shop asks.** When Alice wants in, the shop sends a <Term id="challenge">challenge</Term>: a fresh random number, used once.
+3. **The device signs.** Alice touches the fingerprint reader. The device signs the challenge with the private key and sends the signature back. The shop checks it with the public key it stored.
+
+No secret travelled. The shop received a signature, and a signature is useless to anyone who wants to log in a second time.
+
+### Why the challenge is fresh
+
+Suppose the shop always asked for the same number. A spy who recorded one login could send the recording again tomorrow, and the signature would still check out. With a new random challenge each time, the recording answers a question the shop has stopped asking. The shop also remembers which challenges it has already used, so an old answer is turned away even if the spy is quick.
+
+### What the browser adds: the real address
+
+Here is the part that stops Alice's lookalike. The device does not sign the challenge alone. The browser, the program that actually knows which page it is showing, adds two more things to what is signed: the page's real address (its <Term id="origin">origin</Term>) and the fact that this is a login request. The page cannot change what the browser writes, because the page does not write it.
+
+Two more things work against a lookalike. The device keeps one key per site name and finds a key by that name only. A page at sh0p.example can only ask for the name sh0p.example, and the device has no key for that, so it has nothing to sign. And the browser refuses to let sh0p.example ask for the name shop.example at all.
+
+If something still did go wrong and a signature was made on the lookalike, it would carry the lookalike's address. The real shop reads the address inside the signed message, sees sh0p.example, and refuses.
+
+<PullQuote>Nothing secret is handed over, and the signature names the site it was made for.</PullQuote>
+
+### Try it
+
+Alice's device sends a login. Pick one thing to change and watch which check on the shop's side refuses it. Beside it, see what a password login would have done in the same situation. The signing here is real, done in your browser with a test key.
+
+<LoginLab simple />
+
+Each change is caught by exactly one check, and each of those checks only exists because of a real attack. A copy of an old login, a login for another site, a login without a fingerprint and a signature from the wrong key all fail in different places.
+
+### Where does the fingerprint go?
+
+Nowhere. Alice's fingerprint is compared with the one stored inside her device, by the device. The device only decides yes or no for itself, and a yes unlocks the private key for one signature. The website never receives a fingerprint, a face or a PIN. It receives a signature and a note from the device saying a check happened. That is why a passkey is safe to use with a biometric: the biometric is a lock on the key, and the key does the logging in.
+
+<Check
+  question="Alice approves a passkey login on the lookalike site sh0p.example. Why does the lookalike not get a login to shop.example?"
+  options={[
+    "Passkeys are encrypted, so the lookalike cannot read them",
+    "The device has no key for sh0p.example, and anything signed there carries the lookalike's address, which the real shop refuses",
+    "The lookalike is blocked by the internet provider",
+    "Her fingerprint is checked by the real shop",
+  ]}
+  whys={[
+    "Nothing here is hidden by encryption. The protection is that the signature is made for one site, and names it.",
+    null,
+    "Providers do not stop lookalikes. The protection is in the browser, the device and the shop's own checks.",
+    "The fingerprint never leaves her device. The shop does not see it.",
+  ]}
+  hints={["What is added to what the device signs?", "Who writes the address into the signed message: the page or the browser?"]}
+  answer={1}
+>
+  The key is made for one site name, and the browser writes the true address into what is signed. A login made at the lookalike names the lookalike, and the shop refuses a login that names anyone else.
+</Check>
+
+<Check
+  question="A spy records Alice's whole login at shop.example and sends it to the shop an hour later. What happens?"
+  options={[
+    "It works, because the signature is valid",
+    "It fails: the signature answers a challenge the shop has already used",
+    "It works only if the spy also has her fingerprint",
+    "It fails because signatures expire after one minute",
+  ]}
+  whys={[
+    "The signature is valid for the old challenge. But the shop has stopped accepting that challenge, so validity is not enough.",
+    null,
+    "The fingerprint does not leave her device, so the spy cannot supply it, and does not need to. The old challenge is already spent.",
+    "Signatures do not carry a clock. It is the shop that gives each challenge a short life.",
+  ]}
+  hints={["What does the shop do with a challenge after one login?", "Does the signature say anything about time?"]}
+  answer={1}
+>
+  A fresh challenge is used once. The recorded login answers a challenge that no longer exists, so the shop turns it away.
+</Check>
+
+<ExplainBack
+  prompt="In your own words: how does Alice log in without a password, and why does a lookalike site get nothing it can use?"
+  points={[
+    "A key pair is made for the site: the private key stays in the device and the site stores the public key.",
+    "The site sends a fresh challenge and the device signs it, so an old recording is useless.",
+    "The browser adds the real page address to what is signed, and the device only has a key for the site's own name.",
+    "The fingerprint only unlocks the key inside the device and is never sent.",
+  ]}
+>
+  Signing up makes a key pair for one site. The private key never leaves the device, and the site stores the public key. At login the site sends a new random challenge, the device signs it after a fingerprint check, and the site checks the signature. The browser writes the real page address into what is signed, and the device only has a key for the site's own name, so a lookalike can neither get a signature it can use nor reuse one. There is no secret to type, so there is none to steal.
+</ExplainBack>
+
+</Level>
+
+<Level id="how">
+
+Level 1 gave the story. Now we name the parts and look at the real bytes. If you jumped straight here: a passkey is a key pair made for one site. The private key stays in the device, the site keeps the public key, and logging in means signing a fresh random challenge. The browser adds the real page address to what is signed.
+
+### The cast
+
+WebAuthn, the web standard behind passkeys, gives each party a name.
+
+- The <Term id="rp">relying party</Term> is the website. It relies on the passkey to know who you are. Its ID is its domain name, such as `shop.example`, and the standard calls that the <Term id="rpid">RP ID</Term>.
+- The <Term id="authenticator">authenticator</Term> is whatever holds the private key and signs: a phone, a laptop's secure chip, or a security key you plug in.
+- The <Term id="client">client</Term> is the browser or operating system between the two. It talks to the authenticator for the page, and it is the one that knows the page's real <Term id="origin">origin</Term>.
+
+Each run of the protocol is a <Term id="ceremony">ceremony</Term>. Registration makes a passkey. Authentication uses it.
+
+### Registration and login, step by step
+
+Scroll through both ceremonies. Each step adds to the three lanes, the website, the browser and the device. The values are the running example: the challenge, the credential ID and the signature are the ones you will meet again in the code.
+
+<div className="l-wide">
+<CeremonyScrolly>
+
+<ScrollyStep show="reg-0">
+
+**Registration, step 1.** The website starts with a challenge, kept with this user's session, and its site ID. It also sends a user handle: an opaque number that stands for the account. The standard says the handle must not contain personal data such as an email address, and recommends 64 random bytes.
+
+</ScrollyStep>
+
+<ScrollyStep show="reg-1">
+
+**Registration, step 2.** The browser looks at the page it is showing. The ID `shop.example` must be the page's own domain or a parent of it. It builds the client data, a small piece of JSON text with the type (`webauthn.create`), the challenge and the real origin, and passes the site ID and a hash of that text to the device.
+
+</ScrollyStep>
+
+<ScrollyStep show="reg-2">
+
+**Registration, step 3.** The device asks the user to prove they are there, with a fingerprint, face or PIN, and makes a new key pair for this site ID. The private key stays inside. The device sends back a credential ID, which names this key, and the public key.
+
+<Predict
+  answer="no"
+  hint="Who needs to sign something later: the website or the device?"
+  why="The website only checks signatures, which takes the public key. The private key signs, and it never leaves the device."
+  choices={[
+    { value: "yes", label: "Yes, the website needs it to check logins" },
+    { value: "no", label: "No, the website only needs the public key" },
+  ]}
+>
+Does the private key travel to the website at registration?
+</Predict>
+
+</ScrollyStep>
+
+<ScrollyStep show="reg-3">
+
+**Registration, step 4.** The website stores the credential ID, the public key, a counter that starts at 0 and the user handle. Because the public key is public, this record can be stored like any other row. Nothing in it can log anyone in.
+
+</ScrollyStep>
+
+<ScrollyStep show="log-0">
+
+**Login, step 1.** The website sends a new challenge. Each one is random, used once, tied to this session and thrown away after a couple of minutes.
+
+</ScrollyStep>
+
+<ScrollyStep show="log-1">
+
+**Login, step 2.** The browser builds the client data again, this time with the type `webauthn.get`, the challenge and the true origin, and hands the device the site ID and the hash of that text.
+
+</ScrollyStep>
+
+<ScrollyStep show="log-2">
+
+**Login, step 3.** The device finds the key made for exactly this site ID. If it has none, it stops here. It checks the fingerprint, face or PIN, and signs the authenticator data followed by the SHA-256 hash of the client data. Those two pieces are explained next.
+
+</ScrollyStep>
+
+<ScrollyStep show="log-3">
+
+**Login, step 4.** The website receives the signature with the data it covers and runs its checks: type, challenge, origin, site hash, flags, signature and counter. Only if all pass is Alice logged in.
+
+</ScrollyStep>
+
+</CeremonyScrolly>
+</div>
+
+### What is really signed
+
+The device signs two things joined together.
+
+1. **Authenticator data**: bytes the device writes itself. It says which site the key is for, whether a person was present and checked, and how many times the key has signed.
+2. **The hash of the client data JSON**: bytes the browser writes. It holds the challenge, the real origin and the type of request. A <Term id="sha256">hash</Term> turns any amount of text into 32 bytes, the same each time for the same text. The [SHA-256 lesson](/learn/computer-science/cryptography/hashing/sha256-steps) builds it.
+
+The device signs the authenticator data **followed by** the 32-byte hash. The signature is made with <Term id="ecdsa">ECDSA</Term> on the P-256 curve in the example here, the most widely supported choice, called ES256 in the standard. The server rebuilds the same bytes and checks the signature against the stored public key.
+
+### The bytes of authenticator data
+
+The server looks at bytes, so you will too. <Term id="authdata">Authenticator data</Term> is at least 37 bytes. A byte is a number from 0 to 255, and bytes are written in <Term id="hex">hex</Term>, two characters per byte.
+
+<Primer id="bits-and-bytes" />
+
+<Primer id="hex" />
+
+The layout is fixed.
+
+<table className="pk-table">
+<thead><tr><th scope="col">Bytes</th><th scope="col">Name</th><th scope="col">What it holds</th></tr></thead>
+<tbody>
+<tr><th scope="row">0 to 31</th><td>rpIdHash</td><td>the SHA-256 hash of the site ID, 32 bytes</td></tr>
+<tr><th scope="row">32</th><td>flags</td><td>eight on/off bits in one byte</td></tr>
+<tr><th scope="row">33 to 36</th><td>signCount</td><td>a counter, 4 bytes, biggest byte first</td></tr>
+</tbody></table>
+
+The <Term id="flags">flags</Term> byte has eight switches. Four matter to a server: bit 0 is **UP**, user present (someone touched the device). Bit 2 is **UV**, user verified (a fingerprint, face or PIN was checked: <Term id="uv">user verification</Term>). Bit 3 is **BE**, backup eligible (the key may be copied to other devices). Bit 4 is **BS**, backed up (it is copied now). Bits 1 and 5 are reserved, and bits 6 and 7 say that extra data follows the counter, which this lesson leaves out.
+
+Flip the flags and change the counter below. The hash is for shop.example. A registration adds a block of data after these 37 bytes (the new public key). In Alice's login nothing follows them.
+
+<AuthDataFigure />
+
+Two things in the figure are rules the standard sets. BE never changes after registration, and BS cannot be set unless BE is: a key that may not be backed up cannot be backed up. And the counter is written biggest byte first, so 256 is `00 00 01 00` and not `00 01 00 00`.
+
+### Who enforces what
+
+Three layers check the site name, and each one catches a different failure.
+
+<table className="pk-table">
+<thead><tr><th scope="col">Who</th><th scope="col">What it enforces</th><th scope="col">What it stops</th></tr></thead>
+<tbody>
+<tr><th scope="row">The browser</th><td>The RP ID a page asks for must be the page's own domain or a parent of it. https://login.example.com can use <code>login.example.com</code> or <code>example.com</code>, never <code>com</code> or another site. It also writes the true origin into the client data.</td><td>A page that asks for a name that is not its own, and a page that tries to say another address.</td></tr>
+<tr><th scope="row">The device</th><td>It only finds keys scoped to the exact site ID it was given, and it writes the hash of that ID into the authenticator data.</td><td>A key made for one site being used for another.</td></tr>
+<tr><th scope="row">The server</th><td>It checks the origin against its own list, the hash against its own site ID, the challenge against the one it issued, the flags, the signature and the counter.</td><td>Everything above, if a layer failed or lied, plus replays and the wrong user.</td></tr>
+</tbody></table>
+
+The standard says the server must still validate the origin, because it is a second line of defence in case a faulty authenticator does not enforce the scope. Relying on the browser alone would put the whole check in one place.
+
+### Challenges
+
+A challenge is only as good as its rules. The standard requires enough randomness to make guessing infeasible and says challenges should be at least 16 bytes. Four rules make a good one.
+
+- **Random.** From a secure random generator. A counter or a timestamp can be predicted.
+- **Single use.** Mark it used, or delete it, the moment an answer arrives, even a bad answer. Then a failed try cannot be repeated with the same challenge.
+- **Tied to the session.** Store it with the session that asked for it, so a challenge issued to one person cannot be answered by another.
+- **Expiring.** A login should be answered within a minute or two. Anything older is dropped.
+
+<Predict
+  answer="refused"
+  hint="Which rule is broken: random, single use, tied to the session or expiring?"
+  why="The challenge is already used. A good server removes a challenge as soon as it is answered, so the second try finds nothing to match and is refused."
+  choices={[
+    { value: "accepted", label: "Accepted: the signature is valid" },
+    { value: "refused", label: "Refused: the challenge was already used" },
+  ]}
+>
+The shop receives a correctly signed login. The challenge in it was answered successfully ten seconds ago. What does the shop do?
+</Predict>
+
+### Play it again, with the details
+
+Here is the same lab as level 1, now with the real fields. Each row on the left is something the server reads, and each row on the right is a check from the standard. Change one thing at a time. Notice that the signature is valid in most of these cases: the data was signed after the change. It is the other checks that refuse, which is why the signature alone is not enough.
+
+<LoginLab />
+
+<Callout kind="note" title="Which of these a real browser would let through">
+  Changing the origin or the site hash in this lab shows what the server does if something wrong reaches it. A real browser would not ask for another site's name, and a real device would not sign for a site it has no key for. The server checks anyway, because it cannot see what happened on the way.
+</Callout>
+
+### The state the server keeps
+
+At registration the server stores one record per passkey: the credential ID (the name of the key), the public key, the counter, the user handle and the flags it saw. At login it looks the record up by credential ID, or by the user handle if the device chose the passkey itself. The user handle is the same for every passkey of one account and stands in for the account. The standard says it must not contain personal information, because a device may reveal it without asking the user first.
+
+<Check
+  question="The site ID is shop.example and a page at https://login.shop.example starts a login. Which RP IDs may the browser allow?"
+  options={[
+    "Only login.shop.example",
+    "login.shop.example and shop.example, but not a bare top level or another site",
+    "Any domain that ends in .example",
+    "Only shop.example",
+  ]}
+  whys={[
+    "A parent of the page's domain is also allowed, so shop.example works too.",
+    null,
+    "A page can never ask for a name that is not its own or a parent of it, and a bare top level such as com is not allowed either.",
+    "The page's own domain is allowed as well.",
+  ]}
+  hints={["The rule is the page's own domain or a parent of it.", "Is a name like com or example allowed?"]}
+  answer={1}
+>
+  The browser allows the page's own domain, and any parent of it that is not a public suffix. The standard's own example: a page at https://login.example.com can use login.example.com or example.com, but not m.login.example.com and not com.
+</Check>
+
+<Check
+  question="In authenticator data, where is the counter and which byte is first?"
+  options={["Bytes 0 to 3, smallest first", "Bytes 33 to 36, biggest first", "Bytes 32 to 35, biggest first", "Bytes 33 to 36, smallest first"]}
+  whys={[
+    "The first 32 bytes are the hash of the site ID.",
+    null,
+    "Byte 32 is the flags byte. The counter starts after it.",
+    "WebAuthn writes the counter with the biggest byte first (big-endian).",
+  ]}
+  hints={["32 bytes of hash come first, then 1 byte of flags.", "Biggest byte first means 256 is 00 00 01 00."]}
+  answer={1}
+>
+  32 bytes of hash, 1 flags byte at position 32, then the counter at positions 33 to 36, biggest byte first. The whole thing is at least 37 bytes.
+</Check>
+
+<ExplainBack
+  prompt="In your own words: what does the device sign, and which part of the system stops a lookalike site?"
+  points={[
+    "The device signs the authenticator data followed by the SHA-256 hash of the client data JSON.",
+    "Authenticator data holds the site hash, the flags and the counter. Client data holds the challenge, the origin and the type.",
+    "The browser refuses an RP ID that does not fit the page, the device only finds keys for the ID it is given, and the server checks the origin and hash again.",
+  ]}
+>
+  The device signs 37 or more bytes of authenticator data (a 32-byte hash of the site ID, a flags byte and a 4-byte counter) followed by the 32-byte SHA-256 hash of the client data JSON, which holds the type, the challenge and the origin the browser saw. A lookalike is stopped in three places: the browser will not let a page ask for a site ID that is not its own, the device will not sign without a key for that ID, and the server rejects a login whose origin or site hash is not its own.
+</ExplainBack>
+
+</Level>
+
+<Level id="build">
+
+You have the parts. (If you skipped ahead: at login the device signs the authenticator data, which is a 32-byte site hash, a flags byte and a 4-byte counter, followed by the SHA-256 hash of the client data JSON. The server must check that the signature fits the stored public key, and that the challenge, origin, site hash, flags and counter are right.) Now write the checks. The exercises run in this page in TypeScript or Python and use the running example, shop.example and Alice's login.
+
+### The idea in code
+
+First the shape of the whole thing in about sixty lines, with a simple signature from a library (Ed25519, from the [digital signatures lesson](/learn/computer-science/cryptography/signatures/digital-signatures)). It is not the WebAuthn byte format. It has the parts that matter: a key per site found by site name, a browser that supplies the origin, a challenge that is issued, expires and is used once, and a server that checks the origin before the signature. It prints the genuine login and the cases that must fail.
+
+<div className="l-wide">
+  <CodeBlock listings={props.code.passkey} checkedLabel="Run here: output checked, including the rejected cases" />
+</div>
+
+All five languages print the same lines. The one signature line is the same in every language because Ed25519 signatures do not use a random nonce. The case "origin rewritten" shows the point of writing the origin into the signed message: the signature was made for sh0p.example, the attacker swaps the text back to shop.example, and the check fails because the signed bytes no longer match.
+
+### The pieces, one check at a time
+
+Now the checks of the real format. Start with the challenge. It is stored when issued, and it may be answered once, within its life.
+
+<Exercise data={props.exercises["check-challenge"]}>Return true only when the submitted challenge equals the issued one, it has not been used, and the time now is before the expiry time.</Exercise>
+
+Next the origin. It is a piece of text that the browser wrote, so the whole of it has to match.
+
+<Exercise data={props.exercises["check-origin"]}>Return true only when the origin is exactly one of the allowed origins.</Exercise>
+
+Now the flags byte, the first of the bits-and-bytes jobs. Alice's login has the flags byte 0x1d, which is 29: bits 0, 2, 3 and 4.
+
+<Exercise data={props.exercises["read-flags"]}>Return [present, verified, eligible, backedUp] for a flags byte. For 0x1d all four are true.</Exercise>
+
+The counter is four bytes, and a short read is a bug, so check the length first.
+
+<Exercise data={props.exercises["read-counter"]}>Read the counter from bytes 33 to 36 of authenticator data, biggest byte first, or return -1 when there are fewer than 37 bytes. Alice's login gives 8.</Exercise>
+
+Then the bytes the signature covers.
+
+<Exercise data={props.exercises["signed-bytes"]}>Return the authenticator data followed by the SHA-256 hash of the client data JSON. Alice's login gives 37 + 32 = 69 bytes.</Exercise>
+
+Last, put the checks in order. The signature check itself needs an elliptic-curve library, so here it arrives as a yes or no. The listing below does the real check.
+
+<Exercise data={props.exercises["verify-assertion"]}>Return the name of the first check that fails, or "ok". Alice's genuine login gives "ok".</Exercise>
+
+### See it run
+
+Below is a server check for a real assertion: the data comes from an ECDSA P-256 signature made over the 69 bytes of Alice's login, with the test key from RFC 6979. The stepper shows the code beside the real bytes of the login you pick. With "Nothing changed" every step passes. Pick a change and the step that catches it fails.
+
+<div className="l-wide">
+  <PasskeysStepper listings={props.code.webauthn} />
+</div>
+
+### The full listing
+
+<div className="l-wide">
+  <CodeBlock listings={props.code.webauthn} checkedLabel="Run here: the genuine login and ten refused ones, in five languages" />
+</div>
+
+Every language prints the same fourteen lines. The first three show the layout it read: 69 signed bytes, flags `0x1d`, and counter 8 against a stored 7. Then come eleven cases, one genuine and ten refused: a lookalike origin, a wrong challenge, a hash for another site, a missing user verification, a flipped signature bit, an empty signature, a counter that did not go up, 36 bytes of authenticator data, no authenticator data and no client data.
+
+Four things to take from it.
+
+- **Check lengths before you read.** 36 bytes and 0 bytes of authenticator data must fail with a refusal, never an index error and never a read past the end. In C that difference is a security bug.
+- **Hash exactly the bytes you received.** The client data JSON is hashed as the raw text the browser sent. Parsing it and writing it out again can change the bytes and break a good signature.
+- **Act on the result of verify.** OpenSSL returns exactly 1 for a good signature, so the C listing tests for 1 and treats everything else as a refusal. Python and Node raise or return a flag, and the listing refuses on any error.
+- **Compare whole values.** The origin is compared with a list, the site hash byte by byte, and the challenge as the same text the server issued.
+
+<Callout kind="pitfall" title="Where first-time servers go wrong">
+  Checking the signature and nothing else. Accepting any origin that starts with, ends with or contains the right text. Not requiring the user-verified flag when the site needs a second factor: the default in the standard is only "preferred", so a site that needs it must ask for "required" and check the flag. Treating a counter of 0 as a failure and locking out synced passkeys. Keeping challenges in a table that is never cleaned, or reusing one challenge for many logins.
+</Callout>
+
+<Callout kind="security" title="This is for understanding, not for use">
+  The key in the listing is a published test key, so anyone can sign as Alice. A real passkey key pair is made inside the device, from a secure random generator, and never leaves it. The listings read the authenticator data and client data from fixed values and skip registration, key formats (the standard sends public keys in a format called COSE, which you must parse), attestation, extensions and credential lookup. Use a maintained WebAuthn server library, and treat the code here as a way to read what it does.
+</Callout>
+
+<Check
+  question="Genuine logins start failing at the signature check after you parse the client data JSON and write it back out before hashing. What is the likely cause?"
+  options={[
+    "The key is too short",
+    "The hash covers the bytes the browser wrote, and writing the JSON out again changed them",
+    "The counter did not go up",
+    "The origin list is empty",
+  ]}
+  whys={[
+    "Key length does not change with your parsing code.",
+    null,
+    "A counter failure would be reported by the counter check, not the signature.",
+    "An empty list would fail the origin check, which comes before the signature.",
+  ]}
+  hints={["The signature covers the hash of the client data JSON.", "Do two different texts with the same meaning have the same hash?"]}
+  answer={1}
+>
+  A hash depends on every byte. Spaces, key order or escapes can change when JSON is parsed and written back, so hash the exact bytes you received.
+</Check>
+
+</Level>
+
+<Level id="expert">
+
+This level stands alone. Quick refresher: a **passkey** is a key pair for one site. At login the server sends a fresh challenge and the device signs the authenticator data (a hash of the site ID, a flags byte and a counter) followed by the SHA-256 hash of the client data JSON, which holds the challenge and the origin the browser saw. The server checks the origin, the hash, the flags, the signature and the counter. Numbers are in <Term id="hex">hex</Term>, two characters per byte.
+
+### Use it in real code
+
+The page asks the browser for a registration or a login, and the server does the rest. WebAuthn Level 3 adds helper functions so the options can travel as JSON, with binary values written in <Term id="base64url">base64url</Term>. Three bytes become four characters of letters, digits, `-` and `_`, so the challenge fits in text.
+
+```
+// Registration: the server sends options, the browser makes the key, the server stores the result.
+const options = PublicKeyCredential.parseCreationOptionsFromJSON(await (await fetch("/passkey/options")).json())
+const credential = await navigator.credentials.create({ publicKey: options })
+await fetch("/passkey/register", { method: "POST", body: JSON.stringify(credential.toJSON()) })
+
+// Login: the same shape, with get() in place of create().
+const request = PublicKeyCredential.parseRequestOptionsFromJSON(await (await fetch("/passkey/challenge")).json())
+const assertion = await navigator.credentials.get({ publicKey: request })
+```
+
+The options the server sends are where the security decisions are.
+
+- `rp.id` and the origin check are the site's name. Set the ID to the domain you want the key tied to, usually your main domain.
+- `challenge` is at least 16 random bytes, per login, stored with the session. The standard says at least 16.
+- `userVerification: "required"` when a fingerprint, face or PIN must be checked. The default is only "preferred", so check the UV flag on the server as well.
+- `pubKeyCredParams` lists the algorithms you accept. The standard recommends including at least EdDSA (-8), ES256 (-7) and RS256 (-257), so that most devices can register.
+- `attestation` is "none" by default. Keep it, unless you have a reason to know the device model.
+- `excludeCredentials` stops a user registering the same device twice.
+
+### What the server stores, and what a leak reveals
+
+<table className="pk-table">
+<thead><tr><th scope="col">Field</th><th scope="col">What it is</th><th scope="col">If the store leaks</th></tr></thead>
+<tbody>
+<tr><th scope="row">Credential ID</th><td>the name of the key, random bytes</td><td>names a key. Not secret in the standard, and not enough to log in.</td></tr>
+<tr><th scope="row">Public key</th><td>for P-256, two 32-byte numbers (a point on the curve), sent in the COSE format: 77 bytes</td><td>checks signatures. It cannot make one.</td></tr>
+<tr><th scope="row">Counter</th><td>last value seen</td><td>shows how many times a device has signed, if it counts.</td></tr>
+<tr><th scope="row">User handle</th><td>up to 64 bytes, random, no personal data</td><td>names the account here. Meaningless elsewhere.</td></tr>
+<tr><th scope="row">Flags</th><td>BE and BS as last seen</td><td>shows whether the key may be, and is, synced.</td></tr>
+<tr><th scope="row">Optional</th><td>nickname, last used, transports, attestation data</td><td>whatever you stored. Attestation can name the device model.</td></tr>
+</tbody></table>
+
+A copy of this store gives the attacker public keys and a few facts. It does not give any private key, any fingerprint, or any way to sign a login, so the stolen data cannot be used to log in. What it does reveal: that each account exists here, a rough count of logins for devices that count, and whether each key is a synced one. Each site holds a different key for each person, so the same public key cannot be used to link a person across sites, as a reused password can. The attack to expect instead is the data around the passkeys: names and emails in the user table, and recovery information.
+
+Public keys are also not secret in a way that matters later. A quantum computer large enough to break ECDSA could work out a private key from a public key. That is the reason for the note at the end of this level.
+
+Here is one record and the best attack on it.
+
+<AttackLab />
+
+### Discoverable credentials and autofill
+
+A key can be stored so the device can find it without being told which one. That is a **<Term id="discoverable">discoverable credential</Term>**, once called a resident key. Then the user does not type a username: the device lists the passkeys it holds for the site, the user picks one, and the assertion carries the user handle so the server can tell who it is. In the login form this is called **conditional UI**: the page calls `get()` with `mediation: "conditional"` and marks the username field `autocomplete="username webauthn"`. The browser then offers the passkeys in the field's autofill list, so the user can pick a passkey or type a password from the same field. The standard names the `webauthn` autofill token and gives `username webauthn` as its example.
+
+### Synced or bound to a device
+
+Where does the private key live?
+
+- A **device-bound** passkey never leaves the device that made it, such as a security key or a phone's protected chip. It is the strongest form, and it is gone when the device is. BE is 0.
+- A <Term id="synced">synced</Term> passkey is backed up and copied to your other devices through an account, such as a phone maker's cloud or a password manager. BE is 1, and BS is 1 once it is backed up. It survives a lost phone and works on a new one. The key can now be reached by whoever controls the sync account, so that account is part of the login.
+
+BE never changes, and BS can. If BS changes from 1 to 0, the key is no longer backed up. The standard gives this as a moment when a site may want an extra check, or to ask the user to add another passkey.
+
+### The counter, and what it can tell you
+
+A counter exists to spot a **copied key**. If a device counts each signature and two copies of the key sign in turn, the stored number stops going up. The standard says this is a signal that a clone may exist, a faulty device or a race, not proof, and leaves the response to the site. Devices that do not count send 0 every time. A key copied between devices, as in syncing, cannot keep one count, so synced passkeys commonly send 0. The rule in the listing, "if either number is not 0, the new one must be higher", fits both.
+
+### Attestation, in brief
+
+At registration the device can add a signed statement about what kind of device it is and how it protects keys. That is **<Term id="attestation">attestation</Term>**. It lets a site decide that only a certain kind of hardware key is allowed. The cost is privacy and friction, and the standard defaults to "none". Most sites never ask. The standard also says a statement is limited in what it can prove.
+
+### Logging in from another device
+
+Alice's laptop has no passkey for shop.example, but her phone does. With a **<Term id="hybrid">hybrid</Term>** login, the laptop shows a QR code. The code holds a public key and a secret. Alice scans it with her phone, and the phone and laptop talk through a relay service. They also send Bluetooth Low Energy advertisements, so the two devices must be close to each other: that is the proximity check. The CTAP standard describes this in section 11.5. The laptop's browser still writes the page's origin into the signed data, and the phone still looks for a key for that site ID, so the rules from level 2 apply the same way.
+
+### Honest limits
+
+<Callout kind="note" title="A passkey makes logging in hard to steal, and the rest of the system easy to forget">
+  The lab above lists nine attacks. The ones a passkey does not stop are the ones that go around the login: a stolen session cookie after login, malware on the device, an attacker who controls the sync account, and the recovery path. Recovery is often the weakest of them. If "I lost my phone" ends in an SMS code or a link in an email, a thief only needs the code or the link. Fallback passwords and SMS codes are weaker than the passkey, so they set the strength of the account.
+</Callout>
+
+Practical rules that follow:
+
+- **Offer more than one passkey.** The standard says relying parties should allow and encourage registering several, such as a phone and a security key, because losing the one device would otherwise lock the user out.
+- **Make recovery as strong as login.** A second passkey, recovery codes kept somewhere safe, or a slow and checked process. Do not let an SMS code undo a security key.
+- **Treat the session as a secret too.** After login the site gives out a session token. [Tokens and JWT](/learn/computer-science/cryptography/protocols/tokens-and-jwt) covers what that is: a small signed note you present on every request. Keep it short-lived, and ask for the passkey again before large actions.
+- **Keep personal data out of the user handle and the credential ID.** The standard says the handle must not contain it, and a hash of an email address does not count as hiding it.
+- **Do not enumerate users.** The response to "does this account exist?" should look the same either way.
+
+### Where the standards stand
+
+- **WebAuthn Level 3** is a W3C Recommendation, published 25 August 2026. It is the web API and the server checks described here.
+- **CTAP**, the FIDO Alliance's Client to Authenticator Protocol, is how the browser talks to a phone or security key. Version 2.2 is a Proposed Standard dated 14 July 2025.
+- **NIST SP 800-63B-4**, from July 2025, says verifiers must offer a phishing-resistant option at the middle assurance level (AAL2) and requires it at the highest (AAL3). It says syncable authenticators must not be used at AAL3, because syncing needs an exportable key, and allows them at AAL2 under conditions: keys stored encrypted, sync access protected by AAL2-equivalent multi-factor authentication, and the UV flag inspected. If the user is not verified, the authenticator is treated as single-factor.
+
+<Callout kind="note" title="Quantum computers">
+  ES256, EdDSA and RSA are the signatures WebAuthn uses today, and a large quantum computer could break all of them. NIST IR 8547 (final) says ECDSA and EdDSA are deprecated after 2030 and disallowed after 2035. The WebAuthn Level 3 text names no post-quantum signature algorithm. Algorithms are named by numbers from the COSE registry, which is where new ones would be added. A passkey does not carry a secret that an eavesdropper could save and open later, so the usual "record now, break later" worry is smaller than for encrypted messages. The risk is a forged login, once the machine exists, from a public key that was stored. Plan for new algorithms, and keep the ability to replace a passkey.
+</Callout>
+
+### Interview questions
+
+<Deeper title="What is a passkey, in one minute?">
+  A passkey is a key pair made for one website. The private key stays in the user's device and is unlocked by a fingerprint, face or PIN. The site stores the public key. To log in, the site sends a fresh challenge, the device signs it together with data that names the site, and the site checks the signature. There is no shared secret, so there is nothing to phish or to leak from the server.
+</Deeper>
+
+<Deeper title="Why are passkeys phishing-resistant?">
+  Because the thing that proves identity is never typed or sent as a secret, and because the site name is tied in at three layers. The device only finds keys for the exact site ID it is given. The browser refuses a site ID that does not fit the page and writes the real origin into the signed data. The server checks the origin and the site hash again. A lookalike can neither get a usable signature nor reuse one.
+</Deeper>
+
+<Deeper title="What exactly does the device sign?">
+  The authenticator data followed by the SHA-256 hash of the client data JSON. The authenticator data is a 32-byte hash of the site ID, a flags byte and a 4-byte counter. The client data JSON holds the type, the challenge and the origin. The server rebuilds the same bytes and verifies the signature with the stored public key.
+</Deeper>
+
+<Deeper title="What must a server check for a login?">
+  The type is webauthn.get. The challenge equals the one issued, and is single use and unexpired. The origin is exactly one it expects. The hash in the authenticator data is the hash of its site ID. UP is set, and UV if it requires it. The signature fits the stored key over the right bytes. The counter, if either number is nonzero, is higher than the stored one. Then it updates the counter and the backup flags.
+</Deeper>
+
+<Deeper title="What is the signature counter for, and why do synced passkeys send 0?">
+  It lets a server notice a cloned key: if two copies sign, the counter stops increasing. Many synced passkeys send 0, because a copied key cannot keep one shared count. The rule is that the new counter must be higher only when either value is nonzero, and a failure is a signal to weigh, not proof.
+</Deeper>
+
+<Deeper title="A site has added passkeys. What still goes wrong?">
+  Recovery by SMS or email, since the weakest door sets the strength. A stolen session cookie after login. Malware that runs inside the logged-in device. Takeover of the sync account for a synced passkey. Lock-out when only one device holds the only passkey. The fixes are several passkeys per account, recovery as strong as login, short sessions with re-authentication for big actions, and a protected sync account.
+</Deeper>
+
+<Deeper title="What does a database leak reveal when a site uses only passkeys?">
+  Credential IDs, public keys, counters, flags and user handles, plus whatever else is in the user table. None of it can sign a login, and the public keys are different on every site. It reveals that an account exists, roughly how often a counting device was used, and whether keys are synced. It does not contain private keys or fingerprints.
+</Deeper>
+
+<Recap title="Passkeys on one page">
+
+#### The idea
+
+- A passkey is a key pair made for one site. The private key stays in the device. The site stores the public key.
+- Login: a fresh challenge, signed by the device after a fingerprint, face or PIN check. No secret is sent.
+- The browser writes the real origin into the signed data. The device only finds keys for the site ID it is given. The server checks the origin and site hash again.
+
+#### The bytes (shop.example, Alice's login)
+
+1. Authenticator data is 37 bytes: 32 of hash of the site ID, 1 flags byte (UP bit 0, UV bit 2, BE bit 3, BS bit 4), 4 of counter, biggest first.
+2. Client data JSON: type webauthn.get, challenge, origin, crossOrigin.
+3. Signed: authenticator data, then SHA-256 of the client data. 37 + 32 = 69 bytes. Alice's flags are 0x1d and her counter is 8 against a stored 7.
+4. The server checks type, challenge, origin, site hash, UP, UV, backup flags, signature and counter.
+
+#### Challenges and counters
+
+- A challenge is at least 16 random bytes, single use, tied to the session and expiring.
+- The counter must rise if either number is nonzero. Synced passkeys often send 0.
+
+#### Limits
+
+- Not stopped by a passkey: a stolen session cookie, malware in the device, a taken-over sync account and weak recovery.
+- Offer several passkeys, and make recovery as strong as login.
+- Server store: credential ID, public key, counter, flags, user handle. A leak gives public keys and facts, and no way to log in.
+- Standards: WebAuthn Level 3 (W3C Recommendation, August 2026), CTAP 2.2, NIST SP 800-63B-4. ECDSA and EdDSA are deprecated after 2030 and disallowed after 2035 under NIST IR 8547.
+
+</Recap>
+
+</Level>
+
+## What's next
+
+The next lesson, [Double ratchet](/learn/computer-science/cryptography/protocols/double-ratchet), moves from proving who you are to keeping a conversation secret. A chat app changes its keys with every message, so a stolen key opens one message and not the whole history. It combines the key agreement from the Diffie-Hellman lesson with the hash and key-derivation tools from earlier.
+
+One challenge before you go. Take the verifier from the "build it" level and give it a stored counter of 7 and a login with a counter of 8, then 7, then 0. Before you run it, write down which are accepted and why. You should find that 8 passes, 7 fails because it did not go up, and 0 fails too, because the stored counter is not 0. Then try stored 0 with a login of 0, and explain why that one passes.

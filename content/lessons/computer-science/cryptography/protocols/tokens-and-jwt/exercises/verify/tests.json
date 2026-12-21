@@ -1,0 +1,178 @@
+{
+  "title": "Verify a token",
+  "entry": {
+    "ts": "verifyToken",
+    "python": "verify_token"
+  },
+  "hints": [
+    "Start with the shape: split at the dots and demand 3 parts. Decode the header and the signature with the functions you were given. Null (None) from either is \"rejected: malformed\".",
+    "Parse the header text as JSON (an object, or \"rejected: malformed\"). Its alg must be exactly \"HS256\". Do not look at the signature yet when the algorithm is wrong.",
+    "Make the signature yourself: hmacSha256 of the key's bytes and the bytes of parts[0] + \".\" + parts[1], using the parts exactly as they arrived. Compare with sameBytes. A mismatch, of any length, is \"rejected: bad signature\".",
+    "Only now read the payload: decodeText, then JSON. Not valid JSON, or not an object, is \"rejected: malformed\".",
+    "exp must be a whole number (\"rejected: bad exp\"), now must be before it (\"rejected: expired\"), and aud must equal the audience (\"rejected: wrong audience\"). Then \"accepted\"."
+  ],
+  "tests": [
+    {
+      "name": "our token",
+      "args": [
+        "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJodHRwczovL2F1dGguZXhhbXBsZS50ZXN0Iiwic3ViIjoiYWxpY2UiLCJhdWQiOiJzaG9wLWFwaSIsInJvbGUiOiJ1c2VyIiwiaWF0IjoxNzAwMDAwMDAwLCJleHAiOjE3MDAwMDA5MDB9.HRmnCfGLbTVM3L5Ni5u4LMQWMKzIuuEzvNUJo7LvcYI",
+        "demo-hs256-key-not-a-real-secret",
+        1700000300,
+        "shop-api"
+      ],
+      "expected": "accepted"
+    },
+    {
+      "name": "payload edited to role admin, old signature kept",
+      "args": [
+        "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJodHRwczovL2F1dGguZXhhbXBsZS50ZXN0Iiwic3ViIjoiYWxpY2UiLCJhdWQiOiJzaG9wLWFwaSIsInJvbGUiOiJhZG1pbiIsImlhdCI6MTcwMDAwMDAwMCwiZXhwIjoxNzAwMDAwOTAwfQ.HRmnCfGLbTVM3L5Ni5u4LMQWMKzIuuEzvNUJo7LvcYI",
+        "demo-hs256-key-not-a-real-secret",
+        1700000300,
+        "shop-api"
+      ],
+      "expected": "rejected: bad signature"
+    },
+    {
+      "name": "alg \"none\" and no signature",
+      "args": [
+        "eyJhbGciOiJub25lIiwidHlwIjoiSldUIn0.eyJpc3MiOiJodHRwczovL2F1dGguZXhhbXBsZS50ZXN0Iiwic3ViIjoiYWxpY2UiLCJhdWQiOiJzaG9wLWFwaSIsInJvbGUiOiJhZG1pbiIsImlhdCI6MTcwMDAwMDAwMCwiZXhwIjoxNzAwMDAwOTAwfQ.",
+        "demo-hs256-key-not-a-real-secret",
+        1700000300,
+        "shop-api"
+      ],
+      "expected": "rejected: algorithm"
+    },
+    {
+      "name": "exactly exp: no longer good",
+      "args": [
+        "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJodHRwczovL2F1dGguZXhhbXBsZS50ZXN0Iiwic3ViIjoiYWxpY2UiLCJhdWQiOiJzaG9wLWFwaSIsInJvbGUiOiJ1c2VyIiwiaWF0IjoxNzAwMDAwMDAwLCJleHAiOjE3MDAwMDA5MDB9.HRmnCfGLbTVM3L5Ni5u4LMQWMKzIuuEzvNUJo7LvcYI",
+        "demo-hs256-key-not-a-real-secret",
+        1700000900,
+        "shop-api"
+      ],
+      "expected": "rejected: expired"
+    },
+    {
+      "name": "one second before exp",
+      "args": [
+        "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJodHRwczovL2F1dGguZXhhbXBsZS50ZXN0Iiwic3ViIjoiYWxpY2UiLCJhdWQiOiJzaG9wLWFwaSIsInJvbGUiOiJ1c2VyIiwiaWF0IjoxNzAwMDAwMDAwLCJleHAiOjE3MDAwMDA5MDB9.HRmnCfGLbTVM3L5Ni5u4LMQWMKzIuuEzvNUJo7LvcYI",
+        "demo-hs256-key-not-a-real-secret",
+        1700000899,
+        "shop-api"
+      ],
+      "expected": "accepted"
+    },
+    {
+      "name": "a genuine token for another service",
+      "args": [
+        "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJodHRwczovL2F1dGguZXhhbXBsZS50ZXN0Iiwic3ViIjoiYWxpY2UiLCJhdWQiOiJhZG1pbi1hcGkiLCJyb2xlIjoidXNlciIsImlhdCI6MTcwMDAwMDAwMCwiZXhwIjoxNzAwMDAwOTAwfQ.i2PfYXqUTexssTxsAQgiaU2-_WkYlQ3H8n71ESrpnwI",
+        "demo-hs256-key-not-a-real-secret",
+        1700000300,
+        "shop-api"
+      ],
+      "expected": "rejected: wrong audience"
+    },
+    {
+      "name": "two parts",
+      "args": [
+        "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJodHRwczovL2F1dGguZXhhbXBsZS50ZXN0Iiwic3ViIjoiYWxpY2UiLCJhdWQiOiJzaG9wLWFwaSIsInJvbGUiOiJ1c2VyIiwiaWF0IjoxNzAwMDAwMDAwLCJleHAiOjE3MDAwMDA5MDB9",
+        "demo-hs256-key-not-a-real-secret",
+        1700000300,
+        "shop-api"
+      ],
+      "expected": "rejected: malformed"
+    },
+    {
+      "name": "an = added at the end",
+      "args": [
+        "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJodHRwczovL2F1dGguZXhhbXBsZS50ZXN0Iiwic3ViIjoiYWxpY2UiLCJhdWQiOiJzaG9wLWFwaSIsInJvbGUiOiJ1c2VyIiwiaWF0IjoxNzAwMDAwMDAwLCJleHAiOjE3MDAwMDA5MDB9.HRmnCfGLbTVM3L5Ni5u4LMQWMKzIuuEzvNUJo7LvcYI=",
+        "demo-hs256-key-not-a-real-secret",
+        1700000300,
+        "shop-api"
+      ],
+      "expected": "rejected: malformed"
+    },
+    {
+      "name": "a + in the signature",
+      "args": [
+        "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJodHRwczovL2F1dGguZXhhbXBsZS50ZXN0Iiwic3ViIjoiYWxpY2UiLCJhdWQiOiJzaG9wLWFwaSIsInJvbGUiOiJ1c2VyIiwiaWF0IjoxNzAwMDAwMDAwLCJleHAiOjE3MDAwMDA5MDB9.HRmnCfGLbTVM3L5Ni5u4LMQWMKzIuuEzvNUJo7LvcY+",
+        "demo-hs256-key-not-a-real-secret",
+        1700000300,
+        "shop-api"
+      ],
+      "expected": "rejected: malformed"
+    },
+    {
+      "name": "a signature cut short, to 6 bytes",
+      "args": [
+        "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJodHRwczovL2F1dGguZXhhbXBsZS50ZXN0Iiwic3ViIjoiYWxpY2UiLCJhdWQiOiJzaG9wLWFwaSIsInJvbGUiOiJ1c2VyIiwiaWF0IjoxNzAwMDAwMDAwLCJleHAiOjE3MDAwMDA5MDB9.HRmnCfGL",
+        "demo-hs256-key-not-a-real-secret",
+        1700000300,
+        "shop-api"
+      ],
+      "expected": "rejected: bad signature"
+    },
+    {
+      "name": "signed, but exp is missing",
+      "args": [
+        "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJodHRwczovL2F1dGguZXhhbXBsZS50ZXN0Iiwic3ViIjoiYWxpY2UiLCJhdWQiOiJzaG9wLWFwaSIsImlhdCI6MTcwMDAwMDAwMH0.t8T9MSqRJt6q_hT7X6wLSM3dF20JvqB909Yw1XmIj6Y",
+        "demo-hs256-key-not-a-real-secret",
+        1700000300,
+        "shop-api"
+      ],
+      "expected": "rejected: bad exp"
+    },
+    {
+      "name": "signed, but exp is text",
+      "args": [
+        "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJodHRwczovL2F1dGguZXhhbXBsZS50ZXN0Iiwic3ViIjoiYWxpY2UiLCJhdWQiOiJzaG9wLWFwaSIsInJvbGUiOiJ1c2VyIiwiaWF0IjoxNzAwMDAwMDAwLCJleHAiOiIxNzAwMDAwOTAwIn0.qtokhrWrH74HuHWH0INO2uQaYlODq46F7uBY5zMEU6g",
+        "demo-hs256-key-not-a-real-secret",
+        1700000300,
+        "shop-api"
+      ],
+      "expected": "rejected: bad exp"
+    },
+    {
+      "name": "signed, but the payload is not JSON",
+      "args": [
+        "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.bm90IGpzb24.GSTmP7cW43oqD0GkLvj4oR9uSBhAWChiZQ3rLQ805Dg",
+        "demo-hs256-key-not-a-real-secret",
+        1700000300,
+        "shop-api"
+      ],
+      "expected": "rejected: malformed"
+    },
+    {
+      "name": "signed, but the payload is a list",
+      "args": [
+        "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.WzFd.fxOzinatyj42gtACj8eitTd7h2pQudGR8TYSMECwNhQ",
+        "demo-hs256-key-not-a-real-secret",
+        1700000300,
+        "shop-api"
+      ],
+      "expected": "rejected: malformed"
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 2,
+      "output": "accepted",
+      "why": "The token named its own algorithm, \"none\", and the code believed it and skipped the signature. The server decides the algorithm. A token that asks for \"none\" is refused."
+    },
+    {
+      "test": 1,
+      "output": "accepted",
+      "why": "The payload was decoded and trusted without checking the signature. Anyone can write a payload. The signature is the only thing that says the issuer made it."
+    },
+    {
+      "test": 5,
+      "output": "accepted",
+      "why": "The signature is real, but the token was made for another service. Without an audience check, a token for a small service works on a big one."
+    },
+    {
+      "test": 3,
+      "output": "accepted",
+      "why": "The expiry was never compared with now. A signed token stays valid forever, even after the time it was given to live."
+    }
+  ]
+}

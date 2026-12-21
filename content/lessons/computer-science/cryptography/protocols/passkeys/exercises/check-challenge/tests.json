@@ -1,0 +1,97 @@
+{
+  "title": "Is the challenge fresh and unused?",
+  "entry": {
+    "ts": "challengeOk",
+    "python": "challenge_ok"
+  },
+  "hints": [
+    "Three things must all be true: the submitted text equals the one we issued, it has not been used, and the time now is before the expiry time.",
+    "Return true only when all of them hold. In TypeScript, use && between the parts.",
+    "The expiry time is the first second it is no good: at now equal to expires, the answer is false."
+  ],
+  "tests": [
+    {
+      "name": "the challenge we issued, a minute in",
+      "args": [
+        "pqjedRPH69FRuIhfJcJFmAoEiSpwg_YaKAoUZUsbCDs",
+        "pqjedRPH69FRuIhfJcJFmAoEiSpwg_YaKAoUZUsbCDs",
+        1120,
+        1060,
+        false
+      ],
+      "expected": true
+    },
+    {
+      "name": "a different challenge",
+      "args": [
+        "pqjedRPH69FRuIhfJcJFmAoEiSpwg_YaKAoUZUsbCDs",
+        "1v-I0C1nvp_-TsSBnpuQuO7nHiCy7RKkkxKdDOlQHi8",
+        1120,
+        1060,
+        false
+      ],
+      "expected": false
+    },
+    {
+      "name": "the right challenge, already used",
+      "args": [
+        "pqjedRPH69FRuIhfJcJFmAoEiSpwg_YaKAoUZUsbCDs",
+        "pqjedRPH69FRuIhfJcJFmAoEiSpwg_YaKAoUZUsbCDs",
+        1120,
+        1060,
+        true
+      ],
+      "expected": false
+    },
+    {
+      "name": "the second it expires",
+      "args": [
+        "pqjedRPH69FRuIhfJcJFmAoEiSpwg_YaKAoUZUsbCDs",
+        "pqjedRPH69FRuIhfJcJFmAoEiSpwg_YaKAoUZUsbCDs",
+        1120,
+        1120,
+        false
+      ],
+      "expected": false
+    },
+    {
+      "name": "one second before it expires",
+      "args": [
+        "pqjedRPH69FRuIhfJcJFmAoEiSpwg_YaKAoUZUsbCDs",
+        "pqjedRPH69FRuIhfJcJFmAoEiSpwg_YaKAoUZUsbCDs",
+        1120,
+        1119,
+        false
+      ],
+      "expected": true
+    },
+    {
+      "name": "two minutes late",
+      "args": [
+        "pqjedRPH69FRuIhfJcJFmAoEiSpwg_YaKAoUZUsbCDs",
+        "pqjedRPH69FRuIhfJcJFmAoEiSpwg_YaKAoUZUsbCDs",
+        1120,
+        1240,
+        false
+      ],
+      "expected": false
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 2,
+      "output": true,
+      "why": "You did not look at used. A challenge that was answered once must never be accepted again, or a recorded login can be sent twice."
+    },
+    {
+      "test": 3,
+      "output": true,
+      "why": "You used now <= expires. The expiry is the first second it is no good, so the test is now < expires."
+    },
+    {
+      "test": 1,
+      "output": true,
+      "why": "You did not compare the submitted challenge with the issued one."
+    }
+  ]
+}

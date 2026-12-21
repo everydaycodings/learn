@@ -1,0 +1,96 @@
+{
+  "title": "Is this origin one we expect?",
+  "entry": {
+    "ts": "originOk",
+    "python": "origin_ok"
+  },
+  "hints": [
+    "An origin is the scheme, the host and the port written together, such as https://shop.example. It has to be exactly one of the allowed ones.",
+    "Compare the whole text with each allowed origin. Do not look at only the start or the end.",
+    "In TypeScript allowed.includes(origin) does it. In Python, origin in allowed."
+  ],
+  "tests": [
+    {
+      "name": "the real origin",
+      "args": [
+        "https://shop.example",
+        [
+          "https://shop.example"
+        ]
+      ],
+      "expected": true
+    },
+    {
+      "name": "the lookalike with a zero",
+      "args": [
+        "https://sh0p.example",
+        [
+          "https://shop.example"
+        ]
+      ],
+      "expected": false
+    },
+    {
+      "name": "the real name, then more",
+      "args": [
+        "https://shop.example.evil.test",
+        [
+          "https://shop.example"
+        ]
+      ],
+      "expected": false
+    },
+    {
+      "name": "the right name inside another",
+      "args": [
+        "https://evilshop.example",
+        [
+          "https://shop.example"
+        ]
+      ],
+      "expected": false
+    },
+    {
+      "name": "plain http",
+      "args": [
+        "http://shop.example",
+        [
+          "https://shop.example"
+        ]
+      ],
+      "expected": false
+    },
+    {
+      "name": "another port",
+      "args": [
+        "https://shop.example:8443",
+        [
+          "https://shop.example"
+        ]
+      ],
+      "expected": false
+    },
+    {
+      "name": "empty",
+      "args": [
+        "",
+        [
+          "https://shop.example"
+        ]
+      ],
+      "expected": false
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 2,
+      "output": true,
+      "why": "You checked only the start. https://shop.example.evil.test begins with the right text and is somebody else's site. Compare the whole origin."
+    },
+    {
+      "test": 3,
+      "output": true,
+      "why": "You checked only the end. evilshop.example ends with shop.example and is somebody else's site. Compare the whole origin."
+    }
+  ]
+}

@@ -1,1 +1,505 @@
-Being written.
+import { ThiefLab } from "@/components/lesson/ratchet/thief-lab"
+import { RatchetScrolly, ChainsTable } from "@/components/lesson/ratchet/figures"
+import { DeliveryLab } from "@/components/lesson/ratchet/delivery-lab"
+import { RatchetStepper } from "@/components/lesson/ratchet/stepper"
+import { BreakLab } from "@/components/lesson/ratchet/break-lab"
+import { ScrollyStep } from "@/components/lesson/scrolly"
+import { Predict } from "@/components/lesson/predict"
+import { CodeBlock } from "@/components/lesson/code-block"
+import { Callout } from "@/components/lesson/callout"
+import { Term } from "@/components/lesson/term"
+import { Check } from "@/components/lesson/check"
+import { Deeper } from "@/components/lesson/deeper"
+import { PullQuote } from "@/components/lesson/pull-quote"
+import { Level } from "@/components/lesson/level"
+import { Primer } from "@/components/lesson/primer"
+import { Exercise } from "@/components/lesson/exercise"
+import { ExplainBack } from "@/components/lesson/explain-back"
+import { Recap } from "@/components/lesson/recap"
+
+<Level id="idea">
+
+### A phone is stolen today
+
+Alice and Bob have been chatting for a year in an app that locks every message. Today a thief takes Alice's phone, unlocks it and copies everything inside. Alice asks one question: what about last year's chat?
+
+Be exact about the answer, because it is the whole point of this lesson.
+
+- Messages the app still stores on the phone, as readable text, can be read. No key protects a text that is sitting there in the clear.
+- A **recording** is different. Someone may have copied the locked messages as they crossed the network, a year ago, and kept them. Can the thief, who now holds the phone, open those recordings?
+
+With most simple designs the answer is yes. With the design in this lesson, the answer is no: the keys that locked those messages were deleted long ago, so the recordings stay locked. That property has a name, <Term id="fs">forward secrecy</Term>: a key stolen today does not open what was recorded before.
+
+This lesson builds the idea Signal calls the Double Ratchet. It is for learning. Real products use **libsignal** (Signal's own library) or an **MLS** library, and never code written from a lesson.
+
+### The problem with one key
+
+The simplest plan is one secret key that Alice and Bob share. Every message is locked with it. (A lock, here, is an authenticated cipher: it hides the text and adds a tag that fails if anything is changed. The [authenticated encryption lesson](/learn/computer-science/cryptography/message-auth/authenticated-encryption) builds one.) If a thief ever copies that key, every recorded message from the past opens, and every message from the future too.
+
+Our running example is a short chat. Alice and Bob exchange eight messages:
+
+1. Alice: "hi bob"
+2. Alice: "lunch at noon?"
+3. Bob: "yes, noon works"
+4. Bob: "see you at the cafe"
+5. Alice: "on my way"
+6. Alice: "running 5 minutes late"
+7. Bob: "no problem"
+8. Alice: "arrived"
+
+A **byte** is one small number from 0 to 255, and a key is a list of them. Whenever the lesson shows bytes, it shows them as two hex digits each (for example `ff`), and it says how many there are.
+
+<Primer id="bits-and-bytes" />
+
+### Trick 1: a new key for every message, and a step that only goes forward
+
+Picture a chain of keys. Alice and Bob start with one secret, the first **chain key**. To lock message 1, they do not use the chain key. They make a **message key** from it, use it once, and then replace the chain key with the next one, made from the old by a step that cannot be undone. The old chain key is deleted.
+
+<PullQuote>A key is made, used once, and thrown away. The next key is made from it by a step that only goes forward.</PullQuote>
+
+The step is called a <Term id="ratchet">ratchet</Term>, after the wrench whose teeth let it turn one way and not the other. If it cannot be undone, then a thief who copies the phone holds only the chain key as it stands now. The keys for messages that are already gone cannot be rebuilt from it. That is forward secrecy.
+
+The picture stops being true in one place. A thief who holds the chain key can run the step forward, so every future message is open. Trick 1 closes the past, not the future.
+
+### Trick 2: a fresh secret with every reply
+
+To close the future too, each time the speaker changes, the new speaker adds a **fresh secret** to the chain that nobody has seen. It is made with Diffie–Hellman, the trick from the [Diffie–Hellman lesson](/learn/computer-science/cryptography/public-key/diffie-hellman): each side makes a private number, publishes a public one, and both compute the same shared secret that never crosses the wire. A thief who copied the phone before the new private number existed cannot make it.
+
+The result is two ratchets working together, which is why it is called the double ratchet. One is the chain of one-way steps. The other mixes in a new Diffie–Hellman secret each time the conversation turns around.
+
+### Steal the phone
+
+Below, the chat above is really run, with real keys. You choose whose phone is stolen and at which point. The thief copies everything the phone holds at that moment, and has also recorded every message from the network. Then the lab tries to open every recorded message with what the thief has, under three designs. Each tile is a real attempt to open the real locked bytes, not a drawing.
+
+Start with the slider at 2: Alice's phone is stolen after her first two messages.
+
+<div className="l-wide">
+  <ThiefLab />
+</div>
+
+Look at what the three rows show. With one long-term key, the thief reads all 8 messages, before and after. With chains only, the thief reads none of messages 1 and 2 (their keys are deleted) and all six later ones. With the double ratchet, the thief reads messages 3 and 4, which are Bob's reply, and nothing from 5 onwards. Message 5 is Alice's next message, and she made a new secret for it.
+
+<Predict
+  answer="2"
+  hint="Alice's phone is stolen after message 2. Messages 3 and 4 are Bob's reply, sent before Alice has made a new secret. Message 5 is Alice's next one."
+  why={<>The thief reads messages 3 and 4. Bob&apos;s reply is locked with a key that comes from Bob&apos;s new secret and Alice&apos;s old one, which the thief copied. Alice&apos;s reply, message 5, mixes in a new secret of hers. Move the slider to 2 to check.</>}
+  choices={[{ value: "0", label: "None" }, { value: "2", label: "2 of them" }, { value: "6", label: "All 6" }]}
+>
+  With the double ratchet, Alice&apos;s phone is stolen after message 2 and the thief only listens from then on. How many of the 6 later messages does the thief read?
+</Predict>
+
+<Callout kind="note" title="What the thief does not get">
+  Forward secrecy and healing are about the recordings of the network. They do nothing about text the app still shows or stores on the phone, and they do not protect a phone that stays infected, because malware reads each message as you read it. The ratchet cannot tell the difference between you and a thief who is still inside.
+</Callout>
+
+<Check
+  question="Why can a thief who copies the phone after message 2 still read messages 3 and 4 with the double ratchet?"
+  options={[
+    "The old key was never deleted",
+    "The thief holds Alice's private ratchet key, and Bob's reply is made from that and Bob's new public key, which anyone can see",
+    "Messages 3 and 4 were sent before message 2",
+    "Bob's messages are not locked",
+  ]}
+  whys={[
+    "The keys of messages 1 and 2 were deleted, and the lab shows them locked.",
+    null,
+    "Messages are numbered in the order they are sent: 3 and 4 come after 2.",
+    "All eight messages are locked in every row.",
+  ]}
+  hints={["Which secret did the thief copy that Bob's reply also uses?", "Is Bob's new public key secret?"]}
+  answer={1}
+>
+  A Diffie–Hellman secret can be computed by either side, from one private number and the other side's public number. The thief holds Alice's private number and can see Bob's new public number, so it can compute the same secret. The next secret needs a private number that was made after the theft.
+</Check>
+
+<ExplainBack
+  prompt="In your own words: what do the two tricks protect, and what does each leave open?"
+  points={[
+    "Each message gets its own key from a one-way step, and the old key is deleted, so recorded messages from the past stay locked.",
+    "That alone leaves the future open: the thief runs the one-way step forward.",
+    "A fresh Diffie–Hellman secret with each reply locks the thief out of the future after a round trip.",
+    "Text still stored on the phone, and a phone that stays infected, are not protected.",
+  ]}
+>
+  Every message has its own key. It is made from a chain key by a one-way step, used once and deleted, so a thief who copies the phone cannot go back and open the recordings of old messages. But the thief can run the step forward, so every later message opens. To stop that, each reply mixes in a new Diffie–Hellman secret that the thief has never seen, and after a round trip the thief is locked out. None of this hides text that is stored on the phone, and none of it helps if the phone is still infected.
+</ExplainBack>
+
+</Level>
+
+<Level id="how">
+
+Level 1 said what the two tricks do. This level follows the real steps, first with small numbers and then with the real values, using the same chat. (If you came straight here: Alice and Bob lock each message with its own key, made by a step that only goes forward from a chain key, and every reply mixes in a fresh Diffie–Hellman secret.)
+
+### Scroll through it
+
+On the right the figure changes as you read. Toy numbers come first so that you can follow them. The real values, made with HMAC-SHA-256 and HKDF, come after. An <Term id="hmac">HMAC</Term> is a keyed fingerprint: it takes a key and a message and gives 32 bytes that nobody without the key can predict. <Term id="hkdf">HKDF</Term> turns a secret and some context into keys. Both come from earlier lessons: [HMAC](/learn/computer-science/cryptography/message-auth/hmac) and [key derivation](/learn/computer-science/cryptography/keys/key-derivation).
+
+<Primer id="modulo" />
+
+<RatchetScrolly>
+
+<ScrollyStep show="one-key">
+
+**One key for everything.** Here the thief copied the one long-term key after message 2 and opens all eight messages. Everything else in this level is a way to avoid this picture.
+
+</ScrollyStep>
+
+<ScrollyStep show="chain-toy">
+
+**A chain, with small numbers.** Start with a <Term id="chainkey">chain key</Term>, here the number 5. A rule makes two numbers from it: a <Term id="messagekey">message key</Term> (32), used once for message 0, and the next chain key (27). The old chain key is deleted, and 27 makes the keys for message 1. The rule is a toy and a few tries undo it, which the real one must not allow.
+
+</ScrollyStep>
+
+<ScrollyStep show="chain-real">
+
+**The same chain with HMAC.** In the real thing, both outputs are HMAC-SHA-256 of the chain key. The message key is HMAC(chain key, the byte 0x01) and the next chain key is HMAC(chain key, the byte 0x02). The two constants matter: with the same constant the two outputs would be equal, and a leaked message key would also be the chain key. This is `KDF_CK` in the Signal specification, which recommends exactly these two constants.
+
+</ScrollyStep>
+
+<ScrollyStep show="forward">
+
+**A chain only goes forward.** The thief holds the chain key for message 3. It can run HMAC forward and make the keys for messages 3, 4, 5 and every later one. For messages 0, 1 and 2 it would have to run HMAC backwards, and nobody knows how. That is forward secrecy, and it is also why chains alone never heal.
+
+</ScrollyStep>
+
+<ScrollyStep show="dh-toy">
+
+**A Diffie–Hellman step, with a clock of 23.** Every number on a clock of 23 is kept below 23: 5<sup>6</sup> means multiply 5 by itself six times and keep what is left after dividing by 23. Bob's secret is 15 and his public number is 19. Alice picks a new secret 6 and publishes 8. She computes 19<sup>6</sup> mod 23 = 2 and Bob computes 8<sup>15</sup> mod 23 = 2. The number 2 goes into HKDF as the secret, with the current root key as the salt, and 64 bytes come out: half the new <Term id="rootkey">root key</Term>, half the first chain key of the new chain. The clock is a toy and the HKDF is real.
+
+</ScrollyStep>
+
+<ScrollyStep show="root">
+
+**The root chain.** Each change of speaker does another step: Alice with 6, Bob with a new 3, Alice with a new 7. Each makes a new shared number, and each root key is made from the one before it and that number. So the root keys form a chain of their own, and every chain of message keys hangs off it: one per step.
+
+</ScrollyStep>
+
+<ScrollyStep show="heal">
+
+**Why a thief is locked out.** The thief copied Alice after step 1, so it holds her secret 6 and the root key. Step 2 uses Bob's new secret and Alice's 6, so the thief can compute it. Step 3 uses Alice's new secret 7 and Bob's 3. The thief holds neither, so it cannot make the shared number and cannot make the next root key. Everything after is closed again.
+
+</ScrollyStep>
+
+</RatchetScrolly>
+
+### What a phone holds
+
+In the real <Term id="dh">Diffie–Hellman</Term> ratchet each phone keeps these things (names as in the specification):
+
+- a **root key**, the base of everything;
+- its own current ratchet key pair, a private key and a public key (the real function is <Term id="x25519">X25519</Term>, with 32-byte keys);
+- the other side's latest ratchet public key;
+- a **sending chain key** and a **receiving chain key**, with counters Ns, Nr and PN for how far along they are and how long the previous sending chain was;
+- the stored keys of messages that were skipped.
+
+When the first message of a new chain arrives, the receiver does two Diffie–Hellman steps. The first uses its old private key and the sender's new public key, and gives the **receiving** chain. The second uses a brand new private key of its own, and gives its next **sending** chain. So the receiver already holds the chain for its reply as soon as it has read one message.
+
+The chains of our chat look like this. Each change of speaker starts a new chain with a new public key. PN is the length of the sender's previous chain, which the receiver needs to know how many keys are left over from it.
+
+<ChainsTable />
+
+### The header
+
+Every message travels with a <Term id="header">header</Term> of three public values: the sender's current ratchet public key (32 bytes), PN, and N, the message's number within its chain, counting from 0. In the listing's encoding the header is 40 bytes. The receiver sees a new public key and knows that a new chain has begun. It sees N and knows how many keys to skip.
+
+The header is not secret, but it must not be changeable. So it goes in as <Term id="ad">associated data</Term>: the lock checks it, though it does not hide it. Change N, or the public key, and the check fails. The associated data also starts with the two identities (here the text "alice+bob ratchet v1", standing for the identity keys that the start-up protocol of level 4 puts there).
+
+### Late and lost messages
+
+Networks lose messages and deliver them out of order. The receiver has a counter Nr for the next message it expects. If message N arrives and N is larger, the receiver steps its chain forward to N and **keeps the keys it stepped over** for the messages that may still arrive. If a message from the previous chain arrives late, PN tells the receiver how many keys of that chain it still has to make before it moves on.
+
+The lab uses the real receiver. Pick what the network does, and how big a jump the receiver will accept.
+
+<div className="l-wide">
+  <DeliveryLab />
+</div>
+
+Two things to notice. First, the receiver cannot keep everything: <Term id="maxskip">MAX_SKIP</Term> is a limit on how far one message may jump, because the number in a header is written by the sender, who may be an attacker. The specification leaves the number to the application: high enough for normal losses, low enough that a forged header cannot make the receiver do a lot of work. Try "Backwards" with the limit 2 to see messages refused for that reason. Second, every stored key is a key that has not been deleted. A key kept for a message that never arrives stays until the receiver gives up on it (the specification says to delete skipped keys after an appropriate interval). A thief who copies the phone while keys are stored, and who recorded the matching messages, opens exactly those. So forward secrecy has a price, and the price is paid by every lost or late message.
+
+### Count exactly what is exposed
+
+A thief who holds a phone and only listens (never speaks as the owner) reads exactly these, no more:
+
+1. the rest of the chain the phone was **receiving** on (keys the phone had not used yet);
+2. the chain the phone is **sending** on, or has just prepared to send on;
+3. the reply chain right after it, because it is made from the thief's copied private key and the other side's new public key.
+
+The chain after that is made from a private key made after the theft, so it is closed. Here are the exact numbers from the chat above. Alice robbed after message 2 exposes messages 3 and 4 and nothing after. Alice robbed before any message exposes messages 1 to 4. Bob robbed after message 1 exposes messages 2 to 6, which is 5 messages, because Bob already holds the chain for his reply. The lab in level 1 shows all of them, and an exercise in level 3 asks you to write the rule.
+
+"Heals" needs two conditions. The specification says these ratchets "are designed to recover security against a passive eavesdropper": the thief must only listen, because a thief who also sends messages as Alice, using the stolen keys, can take part in the exchange. And it needs a round trip: Bob has to answer and then Alice has to answer his answer, so that a secret made after the theft goes into the chain.
+
+<Check
+  question="Alice's phone is stolen after message 5 in our chat. Messages 6 to 8 are still to come. Which does a listening thief read?"
+  options={["None of them", "Messages 6 and 7", "Messages 6, 7 and 8", "Only message 8"]}
+  whys={[
+    "Message 6 is Alice's own, on the chain her phone is already sending on, so the thief has its key.",
+    null,
+    "Message 8 is Alice's reply to Bob's message 7, made with a new secret after the theft, so it is closed.",
+    "The thief reads 6 and 7, and 8 is closed.",
+  ]}
+  hints={["Message 6 comes from the chain Alice is on. Message 7 is Bob's reply.", "Who makes a new secret for message 8, and when?"]}
+  answer={1}
+>
+  The lab in level 1 gives 6 and 7 for Alice after message 5. Message 8 follows Bob's reply and uses a new secret of Alice's that the thief never held.
+</Check>
+
+<Check
+  question="Why does a receiver check that the message number is not lower than the next one it expects, before skipping any keys?"
+  options={[
+    "To save memory",
+    "A lower number is a message already opened, or one whose key is gone: it is a replay, and there is nothing to skip",
+    "Because the header is encrypted",
+    "To keep the chain short",
+  ]}
+  whys={[
+    "Memory is not the point.",
+    null,
+    "The header is public, not encrypted.",
+    "The length of the chain is not what is checked.",
+  ]}
+  hints={["What does a lower number than expected mean?", "Where would the key for it be?"]}
+  answer={1}
+>
+  The key for an old message was used and deleted. If it is still in the store, the late message opens. If not, the number is old and the message is refused.
+</Check>
+
+<ExplainBack
+  prompt="Describe what a phone holds, what happens when the first message of a new chain arrives, and what is stored when messages arrive late."
+  points={[
+    "A phone holds a root key, its own ratchet key pair, the other side's public key, sending and receiving chain keys with counters, and stored skipped keys.",
+    "A new public key in a header starts two Diffie–Hellman steps: first the receiving chain, then a new key pair and the sending chain.",
+    "Each step feeds the root key, and the root key makes the chain keys.",
+    "When messages arrive late the receiver steps the chain forward and keeps the keys it passed, up to a limit.",
+    "Stored keys are not yet deleted, so they weaken forward secrecy.",
+  ]}
+>
+  A phone holds a root key, its own current ratchet key pair, the latest public key of the other side, a sending chain and a receiving chain with counters, and the keys of skipped messages. When a message arrives with a new ratchet public key, the receiver does a Diffie–Hellman step with its old private key to get the receiving chain, then makes a new key pair and does another to get its sending chain. Both steps mix into the root key. When a message arrives late, the receiver steps its chain forward and stores the keys it passed, up to MAX_SKIP, and each stored key is one that has not yet been deleted.
+</ExplainBack>
+
+</Level>
+
+<Level id="build">
+
+You know the pieces. (A refresher if you skipped ahead: each message key comes from a chain key by two HMACs and the old chain key is deleted; each change of speaker mixes a fresh Diffie–Hellman secret into the root key; the header, which is public, is checked as associated data; late messages need stored keys with a limit.) Writing them is the surest way to learn them. Six small exercises follow. They run in this page, in TypeScript or Python. The first ones use real HMAC. The lock the last one supplies is a small stand-in made from HMAC, so that it runs in the page. The listing after the exercises uses real AES-GCM.
+
+### One step of the chain
+
+<Exercise data={props.exercises["chain-step"]}>Return [message key, next chain key] for a chain key: HMAC-SHA-256 with the chain key as the key, once with the one-byte message [1] and once with [2]. With the first chain key of our chat, the message key starts 904a3c74.</Exercise>
+
+### The Nth message key
+
+<Exercise data={props.exercises["nth-key"]}>Return the message key for message number n, counting from 0, given the chain key that belongs to message 0. Number 3 is the key that starts b1e961bd.</Exercise>
+
+### Late messages
+
+<Exercise data={props.exercises["skipped-keys"]}>Given the chain key for the next expected message number nr, find the key for message n. Return [key, new chain key, new nr, new list of stored keys], or null when the message must be refused: an old number with no stored key, or a jump of more than maxSkip.</Exercise>
+
+### A toy Diffie–Hellman step
+
+<Exercise data={props.exercises["dh-step"]}>Do one step of the Diffie–Hellman ratchet with the clock of 23: return your new public number, the new root key and the new chain key. With Bob&apos;s public number 19 and Alice&apos;s secret 6, her public number is 8 and the shared number is 2.</Exercise>
+
+### Which messages can a thief read?
+
+This one turns the count from level 2 into a function.
+
+<Exercise data={props.exercises["thief"]}>Given who sent each message of a chat (a string such as "AABBAABA"), after how many messages the phone was stolen, and whose phone it was, return the numbers of the later messages that a listening thief can read. The test answers were produced by running the real ratchet and trying to open every message.</Exercise>
+
+### Receive one message
+
+The last exercise must change nothing when a message is refused. That rule is in the specification: if a message fails to authenticate, its effect on the state is discarded.
+
+<Exercise data={props.exercises["receive-step"]}>Return [text, new state] when the message opens and [null, the state you were given] when it does not. A refusal from takeKey and a failed check are both refusals.</Exercise>
+
+### See it run
+
+The stepper runs the real listing on our chat. Pick a message (1 to 8) and press play or use the arrow keys. Each part of the code is highlighted next to the real values it made for that message. The last step runs six attacks on the receiver.
+
+<div className="l-wide">
+  <RatchetStepper listings={props.code.doubleratchet} />
+</div>
+
+### The chain from scratch, and a thief
+
+First the chain alone, in all five languages. It checks HMAC on a published test case (RFC 4231, case 2), prints the first message keys of our chain, then lets a thief take the chain key after message 3 and shows that it makes every later key and none of the earlier ones.
+
+<div className="l-wide">
+  <CodeBlock listings={props.code.ratchet} checkedLabel="Run here in five languages: RFC 4231 case 2 ok, keys 0 to 2 printed, a stolen chain key makes keys 3 to 12 and none before" />
+</div>
+
+### The full listing
+
+The full listing is a small but complete double ratchet: X25519 for the Diffie–Hellman steps, HKDF-SHA-256 and HMAC-SHA-256 for the keys, and AES-128-GCM for the lock. (The specification recommends AES-256 in CBC mode with an HMAC. We use an authenticated cipher that every language here has, and the chain and the ratchet are the same.) It uses fixed test keys, so every language prints the same bytes. The header is associated data. Messages may arrive out of order, there is a skip limit, and the state changes **only after** a message authenticates. At the end it attacks itself: a replay, an old message from an earlier chain, a forged tag, a changed number in the header, a huge number and an all-zero public key. Every attack must be refused and must leave the state unchanged.
+
+<div className="l-wide">
+  <CodeBlock listings={props.code.doubleratchet} checkedLabel="Run here in five languages: 8 messages open, 3 out of order, 6 attacks refused with the state unchanged" />
+</div>
+
+Some details that are easy to get wrong:
+
+- **X25519 and zero.** If the other side's public key is a low-order point, the result is all zeros, and anyone can predict it. RFC 7748 section 6.1 says to reject it. The listing checks in every language, whatever the library does.
+- **The state is a copy until the end.** Python and TypeScript copy the state, Rust clones it, Go copies the struct and the slices, and C copies the struct. Only a success returns the new copy.
+- **The listing's number N is four bytes**, so one forged header could ask for up to 4,294,967,295 skipped keys, which is about 137 GB of stored keys. The limit refuses that at once, with no work done.
+
+<Callout kind="pitfall" title="Where first versions go wrong">
+  Four slips come up most. Changing the state while checking the message, which lets a forged message break a real conversation (the lab in level 4). Having no limit on skipped keys. Deleting a message key too late, or keeping it in a log. And using the same constant for the message key and the next chain key. Each of these was an exercise or a lab above.
+</Callout>
+
+<Callout kind="security" title="Learn from this, do not ship it">
+  The test keys are fixed, so anyone can recompute every key in the listing. A real implementation draws fresh private keys from the system's random source, wipes secrets from memory, runs in constant time and has been reviewed by experts. Use libsignal for two-person chats and an MLS library for groups.
+</Callout>
+
+<Check
+  question="Why must a receiver work on a copy of its state and keep it only when the message authenticates?"
+  options={[
+    "The copy is faster",
+    "The header is written by the sender: if the state moved on a forged message, a stranger could make the receiver skip or lose real keys, and real messages would stop opening",
+    "Copies use less memory",
+    "The specification forbids copies",
+  ]}
+  whys={[
+    "Copying is no faster.",
+    null,
+    "A copy uses more memory, not less.",
+    "The specification asks for exactly this: discard the changes when authentication fails.",
+  ]}
+  hints={["Who writes the header?", "What would a forger want the receiver's state to be?"]}
+  answer={1}
+>
+  Authentication is the only proof that a message came from the other person. Until it passes, the message is a stranger&apos;s message.
+</Check>
+
+</Level>
+
+<Level id="expert">
+
+This level stands alone. (A refresher if you came straight here: each message is locked with its own key, made from a chain key by a one-way step and deleted after use; each change of speaker mixes a fresh Diffie–Hellman secret into a root key, so that a thief who copied a phone is locked out again after a round trip; the header with the sender's public key, PN and N is checked as associated data; late messages need stored keys, with a limit; and the receiver changes its state only after a message authenticates.)
+
+### Try to break it
+
+Bob has opened message 1 of a short chat. Now a stranger who knows no key sends one message. Pick the attack, then switch the two wrong behaviours on and off, and see what the genuine message 2 does afterwards. The receiver is the library's real one; the two switches turn on the two shortcuts.
+
+<BreakLab />
+
+What it shows: against the careful receiver, a forged message, an all-zero public key and a huge number are all refused, and the state fingerprint does not change. Switch on "change the state before the check" and the forged message and the all-zero key break the conversation: a forger who knew nothing about the keys has made the real message 2 fail. Switch on "no limit" and a huge number makes the receiver start on 999,999 keys (up to 4,294,967,295 for the largest number the header can hold, about 137 GB) before it ever looks at the tag. The replay is harmless to both receivers, because an old number is refused before anything happens.
+
+### Starting a chat with someone who is offline
+
+The ratchet needs a first shared secret. Alice must make one before Bob has said anything, and Bob may be asleep. <Term id="x3dh">X3DH</Term> (extended triple Diffie–Hellman) does it with keys Bob uploaded earlier to the server: his long-term identity key, a signed prekey he rotates, and a batch of one-time prekeys that the server hands out once each. Alice combines several Diffie–Hellman results from her own keys and his into one secret and keeps the identity keys as associated data, which is where our "alice+bob" text stands in. Its specification says that the first two Diffie–Hellman results give mutual authentication and the others give forward secrecy.
+
+<Term id="pqxdh">PQXDH</Term> is the same with one more step: Alice also encapsulates a secret to a post-quantum key of Bob's (Kyber, now standardised as ML-KEM) and mixes it in. The aim is the "harvest now, decrypt later" threat: someone records the start-up today and opens it years from now with a quantum computer. Its specification states a limit plainly: authentication in PQXDH is not quantum-secure. A quantum attacker who is also active could impersonate. Only the secrecy of what was recorded is protected.
+
+### Safety numbers and the man in the middle
+
+All of this starts from keys fetched through a server. If a man in the middle swaps Bob's keys for his own, the maths works perfectly and Alice talks to the wrong person. The ratchet cannot know. What catches it is a <Term id="safety">safety number</Term>: a number computed from both people's identity keys, which they compare in person or over another channel. If it matches, nobody swapped a key. If a person's key changes (a new phone, or an attacker), the number changes, and the app warns. It is only a defence if people actually compare it.
+
+### What it does not hide
+
+- **Metadata.** The server must deliver each message, so it sees who talks to whom, when and how much. Signal's sealed sender hides the sender from the server, but the server still has to know where to deliver: its announcement says the service always needs the destination, and says that traffic correlation by timing and IP address were areas of ongoing development at that time.
+- **The endpoint.** A phone with malware shows the attacker everything you read. Nothing here helps.
+- **What a backup does.** A message key is deleted after use, but a backup that stores the text, or old keys, is another copy. Deleting something on the phone does nothing to what was already copied off it. Forward secrecy is a claim about recordings of the network, not about every copy of the text.
+
+### Groups
+
+Pairwise double ratchets do not scale to a big group: one message would be locked once for every member. Two common answers:
+
+- **Sender keys.** Each member makes a chain of their own and sends its start to every other member over the pairwise sessions. After that they lock each message once, with one key from their chain, for everyone. It is fast, but the chain has no Diffie–Hellman step shared with the group, so recovering after a theft is weak. RFC 9420 says sender keys are simpler but struggle to recover after a compromise.
+- **MLS** (<Term id="mls">Messaging Layer Security</Term>, RFC 9420). A tree of keys over the group: each member holds the private keys on the path from their leaf to the root. Adding, removing or refreshing a member replaces only the keys on one path, so the cost grows about with the logarithm of the group size, and it keeps forward secrecy and post-compromise security. The standard says it is for groups "from two to thousands".
+
+### After the quantum computer: SPQR
+
+On 2 October 2025 Signal announced the Sparse Post-Quantum Ratchet, <Term id="spqr">SPQR</Term>. Its aim is to keep forward secrecy and healing safe against a quantum computer, which would break the X25519 steps of this lesson. It sends key material for ML-KEM-768 in small pieces beside the ordinary messages (the post says that any 10 chunks of the erasure-coded key are enough to rebuild it), and the secret it makes is mixed with the Double Ratchet's. The combination is called the **Triple Ratchet**, and an attacker must break both the elliptic curve and ML-KEM. Signal says it is rolling it out slowly, with existing conversations moving over by themselves. Signal's specification notes one cost: dropped messages can slow the progress of the post-quantum ratchet, which delays healing.
+
+### Deniability
+
+A transcript of a double ratchet chat proves little to a stranger. Every message is locked and authenticated with keys that Alice and Bob both hold, so either of them could have written any message, and nothing in X3DH gives either side a publishable cryptographic proof of the exchange (the specification says so). That is what cryptographers call <Term id="deniable">deniability</Term>, and it is narrow. It is about cryptographic proof only. It does not stop a phone being seized with the chat on it, a screenshot, a server log, or the other person testifying. The X3DH specification itself notes that someone who cooperates with a third party during the exchange can prove what was said.
+
+### Interview questions
+
+Try answering out loud first, then open each one.
+
+<Deeper title="What is forward secrecy, and how does the Double Ratchet get it?">
+
+Forward secrecy means that a key stolen today does not open messages recorded earlier. Each message key comes from a chain key by HMAC, and the chain key is replaced by the next one made with a different constant, so the old chain key is deleted and cannot be rebuilt from the new one. After use, the message key is deleted too.
+
+</Deeper>
+
+<Deeper title="What is post-compromise security, and what does it need?">
+
+It is healing: after a thief copies a phone, the conversation becomes private again. It needs fresh Diffie–Hellman secrets, with each reply mixing a new private key into the root key. It holds against a passive attacker and after a round trip. An active attacker who keeps using the stolen keys can stay in.
+
+</Deeper>
+
+<Deeper title="Why does a symmetric ratchet alone never heal?">
+
+A chain key makes every later key by the same forward step, so anyone who holds it can make them all. Only new secret material that the thief did not copy, such as a Diffie–Hellman secret made after the theft, can lock the thief out.
+
+</Deeper>
+
+<Deeper title="What is in the header and why is it associated data?">
+
+The sender's ratchet public key, PN (the length of their previous chain) and N (the number in this chain). The header is public because the receiver needs it before it can decrypt, but it is checked as associated data so that changing it fails the tag.
+
+</Deeper>
+
+<Deeper title="How does the Double Ratchet handle lost and out-of-order messages, and what does it cost?">
+
+The receiver steps the chain forward to the message's number and stores the keys it passed. A limit (MAX_SKIP) stops a forged header from forcing billions. Each stored key is a key not yet deleted, so a thief who copies the phone and has the recording can open that message. Keys should be dropped after a while.
+
+</Deeper>
+
+<Deeper title="What bug lets a stranger break a conversation, and how do you avoid it?">
+
+Changing the state before the message authenticates. A forged message with a plausible header makes the receiver skip, delete or lose real keys. Work on a copy, keep it only after the tag passes, and check the number and the zero Diffie–Hellman result before doing any work.
+
+</Deeper>
+
+<Deeper title="What do X3DH and PQXDH do, and what does a safety number do?">
+
+X3DH gives the first shared secret with someone who is offline, using keys they uploaded in advance. PQXDH adds a post-quantum KEM so that recorded start-ups cannot be opened later by a quantum computer, though its authentication is not quantum-safe. A safety number is a comparison of identity keys by the two people, so that a man in the middle who swapped keys is noticed.
+
+</Deeper>
+
+<Deeper title="How are group chats encrypted, and what is MLS?">
+
+Either with sender keys (each member's own chain shared with the others, cheap but weak at healing) or with MLS, RFC 9420, which uses a tree of keys so that updates cost about the logarithm of the group size while keeping forward secrecy and post-compromise security.
+
+</Deeper>
+
+<Recap title="The double ratchet on one page">
+
+#### The idea
+
+- Forward secrecy: a key stolen today does not open recordings made earlier. It does not hide text still stored on the phone.
+- Each message has its own key, made from a chain key by HMAC with a constant (1 for the message key, 2 for the next chain key), used once and deleted.
+- A chain alone never heals: the thief runs it forward.
+- Each reply mixes in a new Diffie–Hellman secret, which locks a listening thief out after a round trip.
+
+#### The steps (our chat)
+
+- 8 messages in 5 chains: #1 and #2, #3 and #4, #5 and #6, #7, #8.
+- Alice robbed after message 2: a listening thief reads #3 and #4 only. Chains alone: all six later messages.
+- A header is the ratchet public key, PN and N, checked as associated data.
+- Late messages: step the chain forward, store the keys passed, refuse a jump over the limit.
+
+#### The rules
+
+- The state changes only after a message authenticates.
+- Refuse an old number, a huge number, and an all-zero Diffie–Hellman result.
+- Stored keys weaken forward secrecy, so keep few and drop them.
+
+#### In real code
+
+- Use libsignal (two people) or an MLS library (groups).
+- X3DH or PQXDH starts the chat with someone offline. Safety numbers catch a man in the middle.
+- Metadata and a compromised phone are outside the ratchet. Backups are other copies.
+- Signal added SPQR (ML-KEM) beside the Double Ratchet in 2025: the Triple Ratchet.
+
+</Recap>
+
+</Level>
+
+## What's next
+
+The ratchet depends on small checks done in the right order: authenticate, then change the state. The [padding oracle lesson](/learn/computer-science/cryptography/attacks/padding-oracle) is about what goes wrong when a receiver gives away information about a check that fails, and how to defend against it. It shows why the details of refusing a message matter.
+
+Before you go, a challenge: in the lab in level 1, find the earliest point at which a stolen phone exposes the fewest later messages, and say why. Then compare Alice's phone with Bob's at the same point.

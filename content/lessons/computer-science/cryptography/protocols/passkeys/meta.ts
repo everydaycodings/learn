@@ -1,3 +1,264 @@
-import type { LessonMeta } from "@/lib/lesson-types"
+import type { GlossaryEntry, LangId, LessonMeta, LevelMeta, Reference } from "@/lib/lesson-types"
 
-export const meta: LessonMeta = { langs: [], code: [], exercises: [], levels: [], glossary: {}, references: [] }
+const langs: LangId[] = ["python", "c", "rust", "go", "ts"]
+
+const glossary: Record<string, GlossaryEntry> = {
+  passkey: { term: "Passkey", definition: "A login credential made of a key pair. The private key stays in your device, the website keeps the public key, and logging in means signing a fresh challenge. It cannot be typed, so it cannot be typed into a fake site." },
+  keypair: { term: "Key pair", definition: "Two linked keys. The private key makes signatures and is never shared. The public key checks them and can be given to anyone." },
+  signature: { term: "Signature", definition: "A number worked out from a message and a private key. Anyone with the public key can check it, and only the holder of the private key could have made it." },
+  challenge: { term: "Challenge", definition: "A fresh random number the website sends at the start of a login. The device signs it, so the answer is good for this one login only." },
+  rp: { term: "Relying party", definition: "The website or service that wants to log you in. It relies on the passkey. In WebAuthn it has an ID, its domain name, such as shop.example." },
+  authenticator: { term: "Authenticator", definition: "The thing that holds the private key and signs: a phone, a laptop's secure chip, or a security key. It is checked by a fingerprint, face or PIN before it signs." },
+  client: { term: "Client", definition: "The browser (or operating system) that sits between the website and the authenticator. It adds the real page address to what is signed." },
+  origin: { term: "Origin", definition: "A page's scheme, host and port written together, such as https://shop.example. The browser knows it, and the page cannot change it." },
+  rpid: { term: "RP ID", definition: "The relying party ID: the domain name a passkey is made for, such as shop.example. A page may use its own domain or a parent of it, never another site's." },
+  ceremony: { term: "Ceremony", definition: "WebAuthn's word for one run of the protocol between the website, browser and device. Registration makes a passkey, authentication uses it." },
+  assertion: { term: "Assertion", definition: "What the device sends back at login: the authenticator data, the client data and the signature." },
+  authdata: { term: "Authenticator data", definition: "The bytes the device writes itself: a 32-byte hash of the site ID, one flags byte and a 4-byte counter, at least 37 bytes in all." },
+  clientdata: { term: "Client data JSON", definition: "A small piece of text the browser writes: the type (webauthn.get), the challenge, the real origin and whether it came from another site's frame." },
+  flags: { term: "Flags", definition: "One byte of eight on/off bits in the authenticator data. UP is user present, UV is user verified, BE is backup eligible and BS is backed up." },
+  uv: { term: "User verification", definition: "The device checked who is there: a fingerprint, a face or a PIN. It is what unlocks the key. The check happens inside the device and its result is only a flag." },
+  counter: { term: "Signature counter", definition: "A number in the authenticator data that some devices raise by one for each login. A server that sees it fail to go up may be looking at a copy of the key. Many synced passkeys always send 0." },
+  discoverable: { term: "Discoverable credential", definition: "A passkey the device can find without being told which one: it lists the passkeys for the site, so you can log in without typing a username. Also called a resident key." },
+  synced: { term: "Synced passkey", definition: "A passkey whose private key is backed up and copied to your other devices through an account (a cloud service or a password manager). Convenient, and the sync account becomes part of the security." },
+  attestation: { term: "Attestation", definition: "A statement from the device, made at registration, about what kind of device made the key. Most sites ask for none." },
+  hybrid: { term: "Hybrid login", definition: "Logging in on one device (a computer) with a passkey on another (your phone): the computer shows a QR code, the phone scans it, and Bluetooth proves the two are close." },
+  base64url: { term: "base64url", definition: "A way to write bytes as letters, digits, - and _ so they fit in text and web addresses. Three bytes become four characters." },
+  sha256: { term: "SHA-256", definition: "A hash: any amount of data goes in and 32 bytes come out. The same input always gives the same output, and nobody can work back to the input." },
+  hex: { term: "Hex", definition: "Hexadecimal: a way to write a byte as exactly two characters, 0 to 9 and a to f. The byte 255 is ff." },
+  ecdsa: { term: "ECDSA", definition: "The Elliptic Curve Digital Signature Algorithm. WebAuthn's most common choice is ECDSA on the P-256 curve with SHA-256, called ES256." },
+  der: { term: "DER", definition: "A strict way to write structured data as bytes. An ECDSA signature travels as DER: a wrapper that holds two big numbers, r and s." },
+}
+
+const references: Reference[] = [
+  { title: "Web Authentication: An API for accessing Public Key Credentials, Level 3 (W3C Recommendation, 25 August 2026)", href: "https://www.w3.org/TR/webauthn-3/", note: "The standard. Section 6.1 gives the authenticator data layout, section 7.2 the checks a server must make, and section 13.4 the security considerations." },
+  { title: "FIDO Client to Authenticator Protocol (CTAP) 2.2, Proposed Standard, 14 July 2025", href: "https://fidoalliance.org/specs/fido-v2.2-ps-20250714/fido-client-to-authenticator-protocol-v2.2-ps-20250714.html", note: "How a browser talks to a phone or security key. Section 11.5 describes the hybrid transport with its QR code and Bluetooth proximity check." },
+  { title: "NIST SP 800-63B-4: Authentication and Authenticator Management (July 2025)", href: "https://pages.nist.gov/800-63-4/sp800-63b.html", note: "Section 2.3.2 forbids syncable authenticators at the highest assurance level, and Appendix B sets the rules for using them at the middle one." },
+  { title: "NIST IR 8547: Transition to Post-Quantum Cryptography Standards", href: "https://csrc.nist.gov/pubs/ir/8547/final", note: "Table 2 gives the dates after which ECDSA and EdDSA are deprecated (after 2030) and disallowed (after 2035)." },
+]
+
+const levels: LevelMeta[] = [
+  {
+    id: "idea",
+    title: "The idea",
+    promise: "Explain how a device logs you in without a password, and why a fake website gets nothing useful.",
+    minutes: 12,
+    learned: [
+      "A password is a secret you hand over, so anyone you hand it to can use it.",
+      "A passkey is a key pair: the private key stays in your device, and the website keeps only the public key.",
+      "At login the website sends a fresh challenge and the device signs it. A copy of an old answer is no use.",
+      "The browser writes the real page address into what is signed, so a signature made for a lookalike does not fit the real site.",
+      "Your fingerprint or face only unlocks the key inside the device. It is never sent anywhere.",
+    ],
+    review: [
+      {
+        id: "why-nothing",
+        question: "Alice is on a lookalike site and approves a passkey login there. Why does the lookalike get nothing it can use at the real site?",
+        options: [
+          "Passkeys are encrypted so the lookalike cannot read them",
+          "The device only has a key for the real site's name, and what is signed carries the page address the browser saw",
+          "The lookalike is blocked by the internet provider",
+          "Alice's fingerprint is checked by the real site",
+        ],
+        answer: 1,
+        why: "The key is made for one site name and the browser adds the true page address to what is signed. A login made at the lookalike therefore names the lookalike, and the real site refuses it.",
+      },
+      {
+        id: "fresh",
+        question: "Why does the website send a new challenge for every login?",
+        options: [
+          "To make the page load faster",
+          "So a recorded login cannot be sent again, because it answers a challenge that is already used",
+          "So the device can find the right key",
+          "Because the signature gets weaker each time",
+        ],
+        answer: 1,
+        why: "A signature covers one challenge. If the challenge is new and used once, a copy of an old answer answers nothing.",
+      },
+      {
+        id: "biometric",
+        question: "Where does your fingerprint go when you log in with a passkey?",
+        options: ["To the website, to compare with the one on file", "To the browser vendor", "Nowhere: the device checks it locally and then unlocks the key", "Into the signature"],
+        answer: 2,
+        why: "The device compares the fingerprint with what it holds, and only says yes or no to itself. The website never sees it.",
+      },
+      {
+        id: "leak-public",
+        question: "A website's database is copied. It holds each user's public key. What can the thief do with the public keys?",
+        options: ["Log in as the users", "Check signatures, but not make them", "Decrypt the users' messages", "Work out their fingerprints"],
+        answer: 1,
+        why: "A public key checks signatures. Making a signature needs the private key, which is not in the database.",
+      },
+    ],
+  },
+  {
+    id: "how",
+    title: "How it works",
+    promise: "Follow registration and login step by step, read the bytes of a login, and say who enforces which check.",
+    minutes: 14,
+    learned: [
+      "Three parties take part: the relying party (the website), the client (the browser) and the authenticator (the device).",
+      "Registration makes a key pair for one site name and stores the public key. Login signs a new challenge.",
+      "The device signs the authenticator data followed by the SHA-256 hash of the client data JSON. That is 37 bytes plus 32.",
+      "Authenticator data is a 32-byte hash of the site ID, a flags byte (UP, UV, BE, BS) and a 4-byte big-endian counter.",
+      "Three layers check the name: the browser refuses an ID that does not fit the page, the device only finds keys for that ID, and the server checks the origin and hash again.",
+      "Challenges must be random, single use, tied to the session and short-lived.",
+    ],
+    review: [
+      {
+        id: "signed-what",
+        question: "What does the device actually sign?",
+        options: [
+          "The challenge alone",
+          "The authenticator data followed by the SHA-256 hash of the client data JSON",
+          "The username and the password hash",
+          "The public key",
+        ],
+        answer: 1,
+        why: "The signed bytes hold the site hash, flags and counter (authenticator data) and the hash of the text carrying the challenge, origin and type (client data JSON).",
+      },
+      {
+        id: "layout",
+        question: "In authenticator data, where is the counter, and which byte comes first?",
+        options: ["Bytes 0 to 3, smallest byte first", "Bytes 33 to 36, biggest byte first", "Bytes 32 to 35, biggest byte first", "Bytes 33 to 36, smallest byte first"],
+        answer: 1,
+        why: "32 bytes of hash, 1 flags byte at position 32, then the 4-byte counter at positions 33 to 36, written big-endian.",
+      },
+      {
+        id: "layers",
+        question: "A page at https://sh0p.example asks to use the RP ID shop.example. Who refuses it?",
+        options: [
+          "The website's server, after receiving the login",
+          "The browser, because the ID is not the page's own domain or a parent of it",
+          "Nobody, the device signs anything it is asked",
+          "The user's fingerprint check",
+        ],
+        answer: 1,
+        why: "The browser only allows an RP ID that is the page's own domain or a parent of it. The server's checks are a second layer, not the first.",
+      },
+      {
+        id: "challenge-rules",
+        question: "Which set of rules fits a good challenge?",
+        options: [
+          "Same for every user, long, kept forever",
+          "Random, single use, tied to the session, with an expiry",
+          "The username and the time",
+          "Chosen by the browser",
+        ],
+        answer: 1,
+        why: "Random so it cannot be guessed, single use and session-bound so a copy is useless, and expiring so an unused one does not wait for ever.",
+      },
+    ],
+  },
+  {
+    id: "build",
+    title: "Build it",
+    promise: "Write the challenge, origin, flags, counter and signed-bytes checks, then the whole verification, and read a working server check in five languages.",
+    minutes: 13,
+    learned: [
+      "The challenge check has three parts: equal to what we issued, not used before, not expired.",
+      "The origin check compares the whole text with a list. Starts-with and ends-with checks accept somebody else's site.",
+      "Flags are single bits tested with a mask. The counter is four bytes, biggest first, and needs a length check first.",
+      "The signed bytes are the authenticator data then the hash of the client data, in that order.",
+      "A counter rule that treats 0 and 0 as a failure breaks synced passkeys.",
+    ],
+    review: [
+      {
+        id: "starts-with",
+        question: "Why is startsWith(\"https://shop.example\") a bad origin check?",
+        options: [
+          "It is slow",
+          "https://shop.example.evil.test starts with the same text and belongs to somebody else",
+          "It ignores the scheme",
+          "It only works for http",
+        ],
+        answer: 1,
+        why: "Anyone can register a domain that begins with the right text. Compare the whole origin with a list.",
+      },
+      {
+        id: "short-data",
+        question: "A login arrives with 20 bytes of authenticator data. What should the server do before reading the flags?",
+        options: ["Pad it with zeros", "Refuse it because 37 bytes are needed", "Read the flags anyway", "Ask the browser again"],
+        answer: 1,
+        why: "The flags are at byte 32 and the counter at bytes 33 to 36. Reading past the end is a bug, so check the length first and refuse.",
+      },
+      {
+        id: "zero-zero",
+        question: "The stored counter is 0 and the new login says 0. Should the server refuse it?",
+        options: ["Yes, the counter did not go up", "No, many devices never count, and 0 with 0 means no counter", "Yes, it is a replay", "Only if UV is set"],
+        answer: 1,
+        why: "WebAuthn says the new counter must be larger only when either number is not 0. Many synced passkeys always send 0.",
+      },
+      {
+        id: "order",
+        question: "A programmer signs sha256(authData + clientDataJSON) in place of authData + sha256(clientDataJSON). What happens when the server verifies real logins?",
+        options: ["They pass", "They fail, because it signs different bytes", "They pass but slowly", "Only the counter check fails"],
+        answer: 1,
+        why: "The signature covers the exact bytes the standard names. Different bytes give a signature that does not verify.",
+      },
+    ],
+  },
+  {
+    id: "expert",
+    title: "Use it and break it",
+    promise: "Know what a server stores and what a leak reveals, how syncing, recovery and sessions weaken passkeys, and where the standards stand.",
+    minutes: 15,
+    learned: [
+      "A server stores a credential ID, a public key, a counter, flags and a user handle that holds no personal data.",
+      "A leaked store gives public keys, which check signatures and cannot make them, plus a few facts about each account.",
+      "Synced passkeys are convenient and move the weak point to the sync account. Device-bound keys are not synced, and can be lost.",
+      "Recovery by SMS or email, a stolen session cookie and malware are not stopped by a passkey.",
+      "Offer several passkeys per account, and make recovery as strong as login.",
+      "WebAuthn Level 3 is a W3C Recommendation. NIST allows syncable authenticators at AAL2 under conditions and forbids them at AAL3.",
+    ],
+    review: [
+      {
+        id: "leak-reveals",
+        question: "Which statement about a leaked passkey record store is exactly right?",
+        options: [
+          "It lets the thief log in as every user",
+          "It holds public keys, credential IDs, counters and user handles, and none of it can sign a login",
+          "It holds the users' fingerprints",
+          "It holds each user's private key, encrypted",
+        ],
+        answer: 1,
+        why: "The store has no private keys and no biometrics. It does show that each account exists and which keys check its logins.",
+      },
+      {
+        id: "weak-point",
+        question: "A site adds passkeys but keeps \"send me a code by SMS\" as a way to reset access. Where is the weak point?",
+        options: ["In the passkey", "In the recovery path: whoever gets the code gets in", "In the challenge", "In the counter"],
+        answer: 1,
+        why: "The door that is easiest to open decides how strong the account is. A code sent by SMS can be diverted.",
+      },
+      {
+        id: "cookie",
+        question: "Alice logs in with a passkey and then an attacker copies her session cookie from malware. What did the passkey do?",
+        options: [
+          "It stopped the attacker",
+          "Nothing after the login: the cookie is a separate secret that the passkey does not protect",
+          "It made the cookie expire",
+          "It signed the cookie",
+        ],
+        answer: 1,
+        why: "A passkey protects the login moment. The session that follows is as strong as its cookie.",
+      },
+      {
+        id: "several",
+        question: "Why should a site let a user register more than one passkey?",
+        options: ["It makes logins faster", "A lost or broken device would otherwise lock the user out", "The counter needs two keys", "Passkeys expire"],
+        answer: 1,
+        why: "A device-bound key is gone with the device. A second passkey, on a laptop or a security key, keeps the way in open.",
+      },
+    ],
+  },
+]
+
+export const meta: LessonMeta = {
+  langs,
+  code: ["passkey", "webauthn"],
+  exercises: ["check-challenge", "check-origin", "read-flags", "read-counter", "signed-bytes", "verify-assertion"],
+  levels,
+  glossary,
+  references,
+}

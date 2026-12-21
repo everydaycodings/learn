@@ -1,3 +1,230 @@
-import type { LessonMeta } from "@/lib/lesson-types"
+import type { GlossaryEntry, LangId, LessonMeta, LevelMeta, Reference } from "@/lib/lesson-types"
 
-export const meta: LessonMeta = { langs: [], code: [], exercises: [], levels: [], glossary: {}, references: [] }
+const langs: LangId[] = ["python", "c", "rust", "go", "ts"]
+
+const glossary: Record<string, GlossaryEntry> = {
+  json: { term: "JSON", definition: "A plain way to write named values as text, such as {\"sub\":\"alice\"}. Almost every web service reads and writes it." },
+  jwt: { term: "JWT", definition: "JSON Web Token (RFC 7519): three parts joined by dots, a header, a payload of claims and a signature, each written as base64url. Said \"jot\"." },
+  claim: { term: "Claim", definition: "One named statement in a token's payload, such as sub (who it is about) or exp (when it stops working)." },
+  base64url: { term: "Base64url", definition: "A way to write any bytes using only 64 safe characters: letters, digits, - and _. It hides nothing: anyone can turn it back into the bytes." },
+  signature: { term: "Signature", definition: "The last part of a token. A value made from the first two parts and a secret key, so that only a holder of the key can make one that fits." },
+  hmac: { term: "HMAC", definition: "Hash-based message authentication code: a short value made from a message and a shared secret key. HS256 means HMAC with SHA-256." },
+  hs256: { term: "HS256", definition: "The token algorithm that signs with HMAC-SHA-256. The same secret key signs and checks, so everyone who can check a token can also make one." },
+  publickey: { term: "Public-key signature", definition: "A signature made with a private key and checked with a matching public key. The public key can be shared freely, because it can check but not sign." },
+  aud: { term: "aud (audience)", definition: "The claim that names which service a token is for. A service must refuse a token whose audience is not itself." },
+  iss: { term: "iss (issuer)", definition: "The claim that names who made the token. A service must refuse tokens from issuers it does not trust." },
+  exp: { term: "exp (expiry)", definition: "The claim holding the first second, in Unix time, at which the token is no longer good. Unix time counts seconds since 1 January 1970." },
+  leeway: { term: "Leeway", definition: "A few seconds a server forgives when comparing times, because two clocks are never exactly the same. RFC 7519 says usually no more than a few minutes." },
+  kid: { term: "kid (key ID)", definition: "A header value that names which key signed the token, so a server holding several keys can pick the right one. It is only a hint to look something up in a list the server already trusts." },
+  jwks: { term: "JWKS", definition: "JSON Web Key Set: a JSON list of public keys, each with a kid, which an issuer publishes at a fixed web address so that services can check its tokens." },
+  jwe: { term: "JWE", definition: "JSON Web Encryption: a different token format that encrypts the payload, so only the holder of the right key can read it. An ordinary JWT is only signed." },
+  refresh: { term: "Refresh token", definition: "A long-lived random value kept by the app, which it swaps for a new short-lived access token. The server stores only its hash." },
+  rotation: { term: "Rotation", definition: "Giving out a new refresh token every time one is used, and retiring the old one. If a retired one is shown again, someone has a copy." },
+  denylist: { term: "Denylist", definition: "A list of tokens or token ids the server refuses even though their signature and expiry are fine. It brings state back into a stateless design." },
+  session: { term: "Server session", definition: "A random id stored in a cookie, with the real data kept on the server. Logging out deletes the record, so the id stops working at once." },
+  httponly: { term: "HttpOnly", definition: "A cookie setting that stops page scripts from reading the cookie, so a script injected into the page cannot steal it." },
+  samesite: { term: "SameSite", definition: "A cookie setting that tells the browser not to send the cookie with requests started from other sites." },
+  unix: { term: "Unix time", definition: "Time as a count of seconds since 1 January 1970. Our token was made at 1700000000." },
+}
+
+const references: Reference[] = [
+  { title: "RFC 7519: JSON Web Token (JWT)", href: "https://www.rfc-editor.org/rfc/rfc7519", note: "The token and its claims. Section 4.1 defines iss, sub, aud, exp, nbf, iat and jti, and says to allow a little leeway for clock skew." },
+  { title: "RFC 7515: JSON Web Signature (JWS)", href: "https://www.rfc-editor.org/rfc/rfc7515", note: "The three-part format and the signing input. Appendix A.1 is the HS256 example this lesson's code reproduces." },
+  { title: "RFC 8725: JSON Web Token Best Current Practices (BCP 225)", href: "https://www.rfc-editor.org/rfc/rfc8725", note: "Algorithm verification (3.1), audience (3.9), do not trust received claims (3.10) and explicit typing (3.11). Still the current BCP on 21 December 2026; an update, draft-ietf-oauth-rfc8725bis, is in the RFC Editor queue and would obsolete it." },
+  { title: "RFC 9700: Best Current Practice for OAuth 2.0 Security (BCP 240)", href: "https://www.rfc-editor.org/rfc/rfc9700", note: "Section 4.14.2 on refresh token rotation and what to do when an old refresh token is used again." },
+  { title: "OWASP JSON Web Token Cheat Sheet", href: "https://cheatsheetseries.owasp.org/cheatsheets/JSON_Web_Token_Cheat_Sheet.html", note: "Threats, algorithm choice, secrets, revocation, token type confusion, and when not to use JWTs. Its algorithm advice is stricter than the RFCs, because of the post-quantum timeline." },
+]
+
+const levels: LevelMeta[] = [
+  {
+    id: "idea",
+    title: "The idea",
+    promise: "Say what is inside a signed token, why anyone can read it, and why the server has to check it every time.",
+    minutes: 12,
+    learned: [
+      "A JWT is three parts joined by dots: a header, a payload of claims and a signature.",
+      "Anyone can read the payload, because it is only base64url text. Signed does not mean secret.",
+      "Anyone can edit the payload too, but the signature was made from the old one, so the server notices.",
+      "Only a holder of the secret key can make a signature that fits, and the server must check it itself, on every request.",
+    ],
+    review: [
+      {
+        id: "readable",
+        question: "Someone copies a JWT from a browser. With no key at all, what can they do?",
+        options: ["Read the payload", "Make a new valid signature for a changed payload", "Decrypt the signature", "Nothing: it is locked"],
+        answer: 0,
+        why: "The header and payload are base64url, which anyone can turn back into text. Making a valid signature is what needs the key.",
+      },
+      {
+        id: "edit",
+        question: "A token's payload is edited from role user to role admin and everything else is left alone. What does a server that checks the signature see?",
+        options: ["Nothing: the payload is not covered", "A signature that no longer fits the payload", "A wrong header", "An expired token"],
+        answer: 1,
+        why: "The signature was made from the old first two parts. The server makes it again from what arrived and gets a different value.",
+      },
+      {
+        id: "secret-data",
+        question: "Which of these should not go in an ordinary signed JWT's payload?",
+        options: ["A user id", "An expiry time", "A home address and phone number", "The audience"],
+        answer: 2,
+        why: "Anyone who holds the token can read the payload. Keep private data on the server and put only an id in the token, or use an encrypted token (JWE).",
+      },
+      {
+        id: "who-checks",
+        question: "Which service has to check a token's signature?",
+        options: ["Only the login service that made it", "Every service that receives it and trusts what it says", "The browser", "No one: a token vouches for itself"],
+        answer: 1,
+        why: "A token is just text. Nothing about it proves itself, so each service checks the signature and the claims before believing it.",
+      },
+    ],
+  },
+  {
+    id: "how",
+    title: "How it works",
+    promise: "Follow how a token is signed, what each claim means, and the order in which a careful server checks it.",
+    minutes: 14,
+    learned: [
+      "The HS256 signature is the HMAC-SHA-256 of the first two parts, joined by a dot, written as base64url.",
+      "Base64url turns every 3 bytes into 4 characters from 64 safe ones, with no = padding.",
+      "The claims say who (iss, sub), for whom (aud) and when (iat, nbf, exp). A little leeway forgives clock differences.",
+      "The order is shape, algorithm, signature, then claims. The server picks the algorithm, never the token.",
+      "HS256 shares one secret between maker and checker. Public-key algorithms let many services check without being able to sign.",
+    ],
+    review: [
+      {
+        id: "covers",
+        question: "What does an HS256 signature cover?",
+        options: ["Only the payload", "The first two parts as base64url text, joined by a dot", "The decoded JSON, re-written neatly", "The header only"],
+        answer: 1,
+        why: "The signing input is the exact text of the header part, a dot, and the payload part. Re-formatting the JSON would change it.",
+      },
+      {
+        id: "leeway",
+        question: "A token has exp 1700000900. The server allows 30 seconds of leeway, and its clock says 1700000925. Is the token accepted?",
+        options: ["Yes: the token is expired but within the leeway", "No: it expired at 1700000900", "No: leeway applies only to nbf", "It depends on iat"],
+        answer: 0,
+        why: "The token is rejected when now >= exp + leeway, that is from 1700000930. At 1700000925 it is still inside the forgiven 30 seconds.",
+      },
+      {
+        id: "aud",
+        question: "A token for the shop service, validly signed, reaches the admin service, which shares the issuer and the key. Which check refuses it?",
+        options: ["exp", "aud", "alg", "iat"],
+        answer: 1,
+        why: "The audience names the service a token is for. A valid signature only says the issuer made it, not that it was made for this service.",
+      },
+      {
+        id: "hs-limit",
+        question: "Why is HS256 a poor fit when many separate services must check the same tokens?",
+        options: ["It is too slow", "Every service that can check a token holds the secret, so every one could also make tokens", "It cannot sign long payloads", "Its signatures are not base64url"],
+        answer: 1,
+        why: "HS256 uses one shared secret for both jobs. With a public-key algorithm the checkers hold only a public key, which cannot sign.",
+      },
+    ],
+  },
+  {
+    id: "build",
+    title: "Build it",
+    promise: "Write base64url, signing and a strict verifier yourself, and match the RFC 7515 example.",
+    minutes: 14,
+    learned: [
+      "You wrote base64url encoding, a safe way to read a payload, the signing input and signature, the algorithm check, the time checks and the full verifier.",
+      "Your signature code matches the example in RFC 7515 Appendix A.1.",
+      "A decoder that skips unknown characters, a compare that throws on unequal lengths and a number check that lets true through are the usual language traps.",
+      "A hand-made verifier is for learning. In real code, use a maintained library and give it a fixed algorithm.",
+    ],
+    review: [
+      {
+        id: "order",
+        question: "Which order is right for a verifier?",
+        options: ["Read the claims, then check the signature", "Check the shape and algorithm, then the signature, then the claims", "Check exp, then the shape, then the signature", "Check only the signature"],
+        answer: 1,
+        why: "Nothing inside the payload can be believed until the signature fits, and the signature cannot be checked until the token is known to be well formed.",
+      },
+      {
+        id: "junk",
+        question: "A decoder skips characters outside the base64url alphabet. What can go wrong?",
+        options: ["Nothing: the bytes are the same", "Different texts decode to the same bytes, so what you checked is not the text you stored or logged", "The signature becomes longer", "The token becomes encrypted"],
+        answer: 1,
+        why: "Python's urlsafe_b64decode turns Zm9v!YmFy and Zm9vYmFy into the same bytes. Check the alphabet first, so a token is accepted only in the one form its maker wrote.",
+      },
+      {
+        id: "unequal",
+        question: "Node's timingSafeEqual is given two byte strings of different lengths. What happens?",
+        options: ["It returns false", "It throws an error, so check the length first", "It returns true", "It compares only the shorter length"],
+        answer: 1,
+        why: "It throws ERR_CRYPTO_TIMING_SAFE_EQUAL_LENGTH. A forged signature of the wrong length would turn into a crash unless the length is checked first.",
+      },
+      {
+        id: "exp-type",
+        question: "In Python, exp is true in the payload. Why does isinstance(exp, int) not catch it?",
+        options: ["JSON cannot hold true", "In Python, True is an int (it counts as 1)", "isinstance never works on JSON", "true is a string"],
+        answer: 1,
+        why: "bool is a subclass of int. Use type(exp) is int, or check for a bool first.",
+      },
+    ],
+  },
+  {
+    id: "expert",
+    title: "Use it and break it",
+    promise: "Know the classic mistakes from the defender's side, the repaired verifier, and when a plain session is the better answer.",
+    minutes: 14,
+    learned: [
+      "Every classic JWT failure is a server believing something the token said: its algorithm, its key, its audience, its type.",
+      "The repaired verifier fixes the algorithm to the key set, looks the kid up in a list it already holds, and checks typ, iss, aud and exp.",
+      "A stateless token stays good until exp. Short lives, refresh token rotation with reuse detection, or a denylist are the ways around that.",
+      "For one website with one backend, a random session id in an HttpOnly, Secure, SameSite cookie is often the simpler and better answer.",
+      "Never keep tokens in URLs or localStorage.",
+    ],
+    review: [
+      {
+        id: "confusion",
+        question: "Why is it dangerous to let the token's alg header decide how it is verified?",
+        options: [
+          "It makes verification slower",
+          "A server that holds a public key can be told to treat that public key as an HMAC secret, and anyone knows the public key",
+          "It breaks base64url",
+          "It only matters for expired tokens",
+        ],
+        answer: 1,
+        why: "The attacker picks HS256 and signs with the published public key as the secret. A verifier that obeys the header accepts it. Bind each key to one algorithm.",
+      },
+      {
+        id: "logout",
+        question: "A user logs out. Their access token, a JWT with 10 minutes left, is not stored anywhere on the server. What happens to it?",
+        options: ["It stops working at once", "It keeps working until it expires, unless the server also keeps a denylist", "The browser deletes it", "The signature is revoked"],
+        answer: 1,
+        why: "Nothing in the token changes when the user logs out, and a stateless server asks nobody. That is why access tokens are short-lived.",
+      },
+      {
+        id: "reuse",
+        question: "A refresh token that was already swapped for a new one arrives again. What should the server do?",
+        options: ["Accept it, it is a real token", "Reject it and revoke the whole family of refresh tokens", "Ignore it", "Issue a third token"],
+        answer: 1,
+        why: "The honest client holds the newer token, so someone else has a copy. The server cannot tell which one is the thief, so it cancels the family and the user signs in again (RFC 9700).",
+      },
+      {
+        id: "kid",
+        question: "A token's header says kid is ../../etc/passwd. What should a verifier do?",
+        options: ["Open that file as the key", "Look the kid up in its own fixed key set, find nothing, and reject", "Fetch it from the internet", "Ignore the kid and use any key"],
+        answer: 1,
+        why: "The kid is only a hint for choosing among keys you already trust. It must never be a file name, a URL or part of a database query.",
+      },
+      {
+        id: "storage",
+        question: "Where should a browser app keep a session token?",
+        options: ["In localStorage", "In the page URL", "In an HttpOnly, Secure, SameSite cookie", "In a global JavaScript variable"],
+        answer: 2,
+        why: "Scripts can read localStorage, so one injected script steals every token. HttpOnly keeps scripts away from the cookie. URLs end up in logs and referrer headers.",
+      },
+    ],
+  },
+]
+
+export const meta: LessonMeta = {
+  langs,
+  code: ["jwt", "session"],
+  exercises: ["b64url", "payload", "sign", "alg", "times", "verify"],
+  levels,
+  glossary,
+  references,
+}

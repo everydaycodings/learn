@@ -1,0 +1,85 @@
+{
+  "title": "CA flag: may this certificate issue others?",
+  "entry": {
+    "ts": "mayIssue",
+    "python": "may_issue"
+  },
+  "hints": [
+    "A certificate may issue other certificates only when its CA flag is true. A leaf certificate has ca = false.",
+    "The path length is the most CA certificates allowed below it. null (None in Python) means no limit. The number below is given as `below`.",
+    "Return ca and (pathLen is null or below <= pathLen). A limit of 0 allows zero CAs below, so below = 0 is fine."
+  ],
+  "tests": [
+    {
+      "name": "a root, no limit",
+      "args": [
+        true,
+        null,
+        2
+      ],
+      "expected": true
+    },
+    {
+      "name": "the issuing CA, nothing below it but the leaf",
+      "args": [
+        true,
+        0,
+        0
+      ],
+      "expected": true
+    },
+    {
+      "name": "the issuing CA with one more CA below it",
+      "args": [
+        true,
+        0,
+        1
+      ],
+      "expected": false
+    },
+    {
+      "name": "a leaf certificate",
+      "args": [
+        false,
+        null,
+        0
+      ],
+      "expected": false
+    },
+    {
+      "name": "limit 1, one CA below",
+      "args": [
+        true,
+        1,
+        1
+      ],
+      "expected": true
+    },
+    {
+      "name": "limit 1, two CAs below",
+      "args": [
+        true,
+        1,
+        2
+      ],
+      "expected": false
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 3,
+      "output": true,
+      "why": "You never looked at the CA flag. A leaf has ca = false and must not issue anything, whatever its path length says."
+    },
+    {
+      "test": 2,
+      "output": true,
+      "why": "You checked the CA flag but not the path length. The limit 0 means no CA may sit below this one."
+    },
+    {
+      "test": 1,
+      "output": false,
+      "why": "You used < for the limit. A limit of 0 allows 0 CAs below, so equal is allowed: use <=."
+    }
+  ]
+}

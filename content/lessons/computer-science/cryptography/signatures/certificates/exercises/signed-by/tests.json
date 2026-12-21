@@ -1,0 +1,297 @@
+{
+  "title": "Signature: was this certificate issued by that one?",
+  "entry": {
+    "ts": "signedBy",
+    "python": "signed_by"
+  },
+  "hints": [
+    "Two things must both be true. The first is about names: the issuer field of the certificate is the subject of the issuer's certificate.",
+    "The second is the signature: verifySignature(key, text, R, s) with the issuer's public key (issuer.key), the certificate's text tbs(cert), and the certificate's own R and s.",
+    "Return the first test and the second test joined with and. A certificate whose text was edited fails the second test, and one signed by another key fails it too."
+  ],
+  "tests": [
+    {
+      "name": "the bank certificate and its issuing CA",
+      "args": [
+        {
+          "subject": "bank.example",
+          "names": [
+            "bank.example",
+            "www.bank.example"
+          ],
+          "key": [
+            16,
+            4
+          ],
+          "issuer": "Example Issuing CA",
+          "from": "2026-12-10",
+          "to": "2027-03-10",
+          "ca": false,
+          "pathLen": null,
+          "R": [
+            13,
+            10
+          ],
+          "s": 18
+        },
+        {
+          "subject": "Example Issuing CA",
+          "names": [],
+          "key": [
+            0,
+            6
+          ],
+          "issuer": "Example Root CA",
+          "from": "2025-06-01",
+          "to": "2035-06-01",
+          "ca": true,
+          "pathLen": 0,
+          "R": [
+            3,
+            1
+          ],
+          "s": 15
+        }
+      ],
+      "expected": true
+    },
+    {
+      "name": "the issuing CA and the root",
+      "args": [
+        {
+          "subject": "Example Issuing CA",
+          "names": [],
+          "key": [
+            0,
+            6
+          ],
+          "issuer": "Example Root CA",
+          "from": "2025-06-01",
+          "to": "2035-06-01",
+          "ca": true,
+          "pathLen": 0,
+          "R": [
+            3,
+            1
+          ],
+          "s": 15
+        },
+        {
+          "subject": "Example Root CA",
+          "names": [],
+          "key": [
+            13,
+            10
+          ],
+          "issuer": "Example Root CA",
+          "from": "2025-01-01",
+          "to": "2045-01-01",
+          "ca": true,
+          "pathLen": null,
+          "R": [
+            16,
+            13
+          ],
+          "s": 6
+        }
+      ],
+      "expected": true
+    },
+    {
+      "name": "the bank certificate and the root (not its issuer)",
+      "args": [
+        {
+          "subject": "bank.example",
+          "names": [
+            "bank.example",
+            "www.bank.example"
+          ],
+          "key": [
+            16,
+            4
+          ],
+          "issuer": "Example Issuing CA",
+          "from": "2026-12-10",
+          "to": "2027-03-10",
+          "ca": false,
+          "pathLen": null,
+          "R": [
+            13,
+            10
+          ],
+          "s": 18
+        },
+        {
+          "subject": "Example Root CA",
+          "names": [],
+          "key": [
+            13,
+            10
+          ],
+          "issuer": "Example Root CA",
+          "from": "2025-01-01",
+          "to": "2045-01-01",
+          "ca": true,
+          "pathLen": null,
+          "R": [
+            16,
+            13
+          ],
+          "s": 6
+        }
+      ],
+      "expected": false
+    },
+    {
+      "name": "a bank certificate whose end date was edited",
+      "args": [
+        {
+          "subject": "bank.example",
+          "names": [
+            "bank.example",
+            "www.bank.example"
+          ],
+          "key": [
+            16,
+            4
+          ],
+          "issuer": "Example Issuing CA",
+          "from": "2026-12-10",
+          "to": "2040-01-01",
+          "ca": false,
+          "pathLen": null,
+          "R": [
+            13,
+            10
+          ],
+          "s": 18
+        },
+        {
+          "subject": "Example Issuing CA",
+          "names": [],
+          "key": [
+            0,
+            6
+          ],
+          "issuer": "Example Root CA",
+          "from": "2025-06-01",
+          "to": "2035-06-01",
+          "ca": true,
+          "pathLen": 0,
+          "R": [
+            3,
+            1
+          ],
+          "s": 15
+        }
+      ],
+      "expected": false
+    },
+    {
+      "name": "shop.example, signed by the bank's leaf key",
+      "args": [
+        {
+          "subject": "shop.example",
+          "names": [
+            "shop.example"
+          ],
+          "key": [
+            3,
+            1
+          ],
+          "issuer": "bank.example",
+          "from": "2026-12-10",
+          "to": "2027-03-10",
+          "ca": false,
+          "pathLen": null,
+          "R": [
+            9,
+            1
+          ],
+          "s": 3
+        },
+        {
+          "subject": "bank.example",
+          "names": [
+            "bank.example",
+            "www.bank.example"
+          ],
+          "key": [
+            16,
+            4
+          ],
+          "issuer": "Example Issuing CA",
+          "from": "2026-12-10",
+          "to": "2027-03-10",
+          "ca": false,
+          "pathLen": null,
+          "R": [
+            13,
+            10
+          ],
+          "s": 18
+        }
+      ],
+      "expected": true
+    },
+    {
+      "name": "right key, but the issuer's name does not match",
+      "args": [
+        {
+          "subject": "shop.example",
+          "names": [
+            "shop.example"
+          ],
+          "key": [
+            3,
+            1
+          ],
+          "issuer": "bank.example",
+          "from": "2026-12-10",
+          "to": "2027-03-10",
+          "ca": false,
+          "pathLen": null,
+          "R": [
+            9,
+            1
+          ],
+          "s": 3
+        },
+        {
+          "subject": "Other CA",
+          "names": [
+            "bank.example",
+            "www.bank.example"
+          ],
+          "key": [
+            16,
+            4
+          ],
+          "issuer": "Example Issuing CA",
+          "from": "2026-12-10",
+          "to": "2027-03-10",
+          "ca": false,
+          "pathLen": null,
+          "R": [
+            13,
+            10
+          ],
+          "s": 18
+        }
+      ],
+      "expected": false
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 3,
+      "output": true,
+      "why": "You checked only the names. Anyone can write an issuer name into a certificate, so the signature has to be checked too."
+    },
+    {
+      "test": 5,
+      "output": true,
+      "why": "You checked only the signature. The key matches, but the certificate says it was issued by a different name, so this is not the issuer it names. Check the names as well."
+    }
+  ]
+}

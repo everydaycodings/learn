@@ -1,0 +1,128 @@
+{
+  "title": "Which messages can a thief read?",
+  "entry": {
+    "ts": "exposed",
+    "python": "exposed"
+  },
+  "hints": [
+    "A chain is a run of messages from one sender. Number the chains 1, 2, 3 in order.",
+    "Call the chain that the stolen phone is sending on, or has just prepared to send on, c. The thief reads the rest of chain c - 1 (messages the phone has not yet received), all of chain c, and all of chain c + 1.",
+    "Which chain is c? If the phone's owner sent message t, it is that message's chain. If the owner received it, the phone has already made a new key for its own reply, so c is the next chain. Before any message, Alice is on chain 1 and Bob on chain 0."
+  ],
+  "tests": [
+    {
+      "name": "Alice robbed at the start",
+      "args": [
+        "AABBAABA",
+        0,
+        "A"
+      ],
+      "expected": [
+        1,
+        2,
+        3,
+        4
+      ]
+    },
+    {
+      "name": "Bob robbed at the start",
+      "args": [
+        "AABBAABA",
+        0,
+        "B"
+      ],
+      "expected": [
+        1,
+        2
+      ]
+    },
+    {
+      "name": "Alice robbed after her two messages",
+      "args": [
+        "AABBAABA",
+        2,
+        "A"
+      ],
+      "expected": [
+        3,
+        4
+      ]
+    },
+    {
+      "name": "Bob robbed after receiving message 1",
+      "args": [
+        "AABBAABA",
+        1,
+        "B"
+      ],
+      "expected": [
+        2,
+        3,
+        4,
+        5,
+        6
+      ]
+    },
+    {
+      "name": "Alice robbed after message 5, her own",
+      "args": [
+        "AABBAABA",
+        5,
+        "A"
+      ],
+      "expected": [
+        6,
+        7
+      ]
+    },
+    {
+      "name": "after the last message",
+      "args": [
+        "AABBAABA",
+        8,
+        "A"
+      ],
+      "expected": []
+    },
+    {
+      "name": "a longer back and forth",
+      "args": [
+        "ABABABAB",
+        3,
+        "B"
+      ],
+      "expected": [
+        4,
+        5
+      ]
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 2,
+      "output": [
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ],
+      "why": "That is every later message. It is what a thief gets from the symmetric chains alone, with no Diffie-Hellman ratchet: nothing ever heals. The double ratchet shuts the thief out once both sides have made a new key."
+    },
+    {
+      "test": 3,
+      "output": [
+        2,
+        3,
+        4
+      ],
+      "why": "The phone's own chain was taken to be the chain of message t even when the owner only received it. A phone that has received a message has already made its next key and sending chain, so its own chain is the one after. Add one when the owner was the receiver."
+    },
+    {
+      "test": 2,
+      "output": [],
+      "why": "Only the stolen chain was counted. The thief also holds the phone's private ratchet key, and the first key the other side makes in reply is combined with it. So the next chain, the reply, is readable as well, and the one after that is the first that is safe."
+    }
+  ]
+}

@@ -1,0 +1,65 @@
+/* Double ratchet lesson parts. Blue = data (readable text, public values), amber = keys and secrets, red = locked data.
+   Nothing relies on colour alone: every item has a word, and open or closed messages also have an icon. */
+.rt-fig { display: grid; gap: 1rem; min-width: 0; }
+.rt-cols { display: grid; gap: 1rem; grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 40rem) { .rt-cols { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.rt-card { display: grid; gap: 0.6rem; align-content: start; min-width: 0; padding: 0.85rem 1rem; border: 1px solid var(--line); border-radius: var(--radius); background: var(--bg); }
+.rt-card > h4 { margin: 0; font-size: var(--t-md); font-weight: 650; }
+.rt-card > p { margin: 0; }
+.rt-card.is-quiet { border-style: dashed; }
+
+.rt-num { --c: var(--blue); display: inline-flex; align-items: baseline; gap: 0.4rem; padding: 0.2rem 0.6rem; border: 1px solid color-mix(in oklab, var(--c) 38%, transparent); border-radius: var(--r-xs); background: color-mix(in oklab, var(--c) 9%, transparent); font-size: var(--t-md); font-variant-numeric: tabular-nums; min-width: 0; }
+.rt-num b { font-weight: 650; }
+.rt-num small { font-size: var(--t-xs); color: var(--ink-2); }
+.rt-t-key { --c: var(--amber); }
+.rt-t-lock { --c: var(--red); }
+.rt-t-data { --c: var(--blue); }
+.rt-t-faint { --c: var(--ink-2); }
+.rt-nums { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+
+.rt-run { display: inline-flex; flex-wrap: wrap; gap: 2px; font-family: var(--font-mono), ui-monospace, monospace; font-size: var(--t-xs); line-height: 1; min-width: 0; }
+.rt-run i { font-style: normal; padding: 0.2rem 0.25rem; border-radius: var(--r-xs); border: 1px solid color-mix(in oklab, var(--c) 38%, var(--line)); background: color-mix(in oklab, var(--c) 9%, var(--surface)); color: var(--ink); font-variant-numeric: tabular-nums; }
+.rt-run em { align-self: center; padding-left: 0.3rem; font-style: normal; color: var(--ink-2); }
+.rt-line { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.25rem 0.6rem; margin: 0; font-size: var(--t-sm); color: var(--ink-2); }
+.rt-line > b { font-weight: 550; color: var(--ink); min-width: 9rem; }
+.rt-text { margin: 0; font-family: var(--font-mono), ui-monospace, monospace; font-size: var(--t-sm); overflow-wrap: anywhere; color: var(--ink); }
+
+/* message tiles: the chat as a row of locked or open messages */
+.rt-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.4rem; margin: 0; padding: 0; list-style: none; }
+@media (min-width: 40rem) { .rt-tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.rt-tile { --c: var(--red); display: grid; gap: 0.15rem; align-content: start; min-width: 0; padding: 0.4rem 0.55rem; border: 1px solid color-mix(in oklab, var(--c) 45%, var(--line)); border-radius: var(--r-sm); background: color-mix(in oklab, var(--c) 8%, var(--surface)); font-size: var(--t-xs); line-height: 1.3; }
+.rt-tile[data-open] { --c: var(--blue); }
+.rt-tile[data-past] { border-style: dashed; }
+.rt-tile .rt-tn { font-weight: 650; color: var(--ink); }
+.rt-tile .rt-ts { display: inline-flex; align-items: center; gap: 0.25rem; font-weight: 600; color: var(--ink); }
+.rt-tile .rt-ts svg { flex: none; width: 0.9rem; height: 0.9rem; max-width: none; }
+.rt-tile .rt-tt { color: var(--ink-2); overflow-wrap: anywhere; font-family: var(--font-mono), ui-monospace, monospace; }
+.rt-tile .rt-tw { color: var(--ink-2); }
+.rt-tiles-head { margin: 0; font-size: var(--t-sm); font-weight: 600; color: var(--ink); }
+.rt-mode { display: grid; gap: 0.5rem; min-width: 0; }
+
+.rt-seg { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0; padding: 0; border: 0; min-width: 0; }
+.rt-seg legend { padding: 0; margin-bottom: 0.4rem; font-size: var(--t-sm); font-weight: 550; color: var(--ink-2); }
+.rt-seg label { position: relative; display: inline-flex; align-items: center; min-height: 2.75rem; padding: 0.4rem 0.9rem; border: 1px solid var(--line-strong); border-radius: var(--r-sm); font-size: var(--t-md); line-height: 1.3; cursor: pointer; transition: background-color 0.2s, border-color 0.2s; }
+.rt-seg label:hover { border-color: var(--ink-2); }
+.rt-seg label:has(input:checked) { border-color: var(--blue); background: var(--blue-soft); font-weight: 600; }
+.rt-seg label:has(input:focus-visible) { outline: 2px solid var(--blue); outline-offset: 2px; }
+.rt-seg input { position: absolute; opacity: 0; inset: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; }
+.rt-controls { display: grid; gap: 1rem; grid-template-columns: minmax(0, 1fr); align-items: end; }
+@media (min-width: 40rem) { .rt-controls { grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); } }
+.rt-slider { display: grid; gap: 0.3rem; min-width: 0; }
+.rt-slider > label { font-size: var(--t-sm); font-weight: 550; color: var(--ink-2); }
+.rt-btns { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.rt-verdict { display: flex; align-items: flex-start; gap: 0.4rem; margin: 0; font-size: var(--t-md); font-weight: 600; line-height: 1.45; }
+.rt-verdict svg { flex: none; width: 1.25rem; height: 1.25rem; margin-top: 0.1rem; max-width: none; }
+.rt-verdict.is-ok { color: var(--blue); }
+.rt-table { width: 100%; border-collapse: collapse; font-size: var(--t-sm); font-variant-numeric: tabular-nums; }
+.rt-table th, .rt-table td { padding: 0.4rem 0.6rem; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+.rt-table th { font-size: var(--t-sm); font-weight: 550; color: var(--ink-2); }
+.rt-scroll { overflow-x: auto; }
+.rt-hero { margin: 0; }
+.rt-hero .rt-tile { transition: background-color 0.4s, border-color 0.4s; }
+.rt-chainrow { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem; }
+.rt-arrow { color: var(--ink-2); font-size: var(--t-sm); }
+.rt-struck { text-decoration: line-through; text-decoration-color: var(--ink-2); opacity: 0.7; }
+@media (prefers-reduced-motion: reduce) { .rt-hero .rt-tile { transition: none; } }

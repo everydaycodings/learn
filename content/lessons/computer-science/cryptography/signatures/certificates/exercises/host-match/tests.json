@@ -1,0 +1,95 @@
+{
+  "title": "Names: does the certificate cover this site?",
+  "entry": {
+    "ts": "hostMatches",
+    "python": "host_matches"
+  },
+  "hints": [
+    "Split both names at the dots into labels. A pattern can only match when the number of labels is the same.",
+    "Compare label by label, ignoring capital letters. A label may be equal, or it may be a star in the first position only.",
+    "The star stands for one whole label, never for a part of a label and never for two labels. Refuse an empty label too."
+  ],
+  "tests": [
+    {
+      "name": "the same name",
+      "args": [
+        "bank.example",
+        "bank.example"
+      ],
+      "expected": true
+    },
+    {
+      "name": "capital letters do not matter",
+      "args": [
+        "Bank.Example",
+        "bank.example"
+      ],
+      "expected": true
+    },
+    {
+      "name": "a star covers one label",
+      "args": [
+        "*.bank.example",
+        "www.bank.example"
+      ],
+      "expected": true
+    },
+    {
+      "name": "a star does not cover the bare domain",
+      "args": [
+        "*.bank.example",
+        "bank.example"
+      ],
+      "expected": false
+    },
+    {
+      "name": "a star does not cover two labels",
+      "args": [
+        "*.bank.example",
+        "a.b.bank.example"
+      ],
+      "expected": false
+    },
+    {
+      "name": "a star is not allowed inside a label",
+      "args": [
+        "w*.bank.example",
+        "www.bank.example"
+      ],
+      "expected": false
+    },
+    {
+      "name": "a star only in the first label",
+      "args": [
+        "www.*.example",
+        "www.bank.example"
+      ],
+      "expected": false
+    },
+    {
+      "name": "a star does not cover an empty label",
+      "args": [
+        "*.bank.example",
+        ".bank.example"
+      ],
+      "expected": false
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 4,
+      "output": true,
+      "why": "You treated the star as \"anything\", so it also covers a.b and a deeper name. A star is exactly one label: compare the number of labels first."
+    },
+    {
+      "test": 1,
+      "output": false,
+      "why": "You compared the text exactly. Names are not case sensitive, so lowercase both sides first."
+    },
+    {
+      "test": 5,
+      "output": true,
+      "why": "You let a star stand for part of a label. Only a star that is the whole first label counts."
+    }
+  ]
+}

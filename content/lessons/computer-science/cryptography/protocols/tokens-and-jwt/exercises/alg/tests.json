@@ -1,0 +1,106 @@
+{
+  "title": "Check the header's algorithm",
+  "entry": {
+    "ts": "checkHeader",
+    "python": "check_header"
+  },
+  "hints": [
+    "Decode the part with decodeText. If it gives null (None in Python), the answer is \"malformed\".",
+    "Parse the text as JSON. If that fails, or the result is not an object (a list, null, a number), the answer is \"malformed\".",
+    "Compare the header's alg with allowed using an exact comparison. No lower-casing, no list of friendly names. Missing, a different text and a non-text value are all \"algorithm\"."
+  ],
+  "tests": [
+    {
+      "name": "our header, HS256",
+      "args": [
+        "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9",
+        "HS256"
+      ],
+      "expected": "ok"
+    },
+    {
+      "name": "alg \"none\"",
+      "args": [
+        "eyJhbGciOiJub25lIiwidHlwIjoiSldUIn0",
+        "HS256"
+      ],
+      "expected": "algorithm"
+    },
+    {
+      "name": "alg \"hs256\" in lower case",
+      "args": [
+        "eyJhbGciOiJoczI1NiIsInR5cCI6IkpXVCJ9",
+        "HS256"
+      ],
+      "expected": "algorithm"
+    },
+    {
+      "name": "another real algorithm, HS384",
+      "args": [
+        "eyJhbGciOiJIUzM4NCIsInR5cCI6IkpXVCJ9",
+        "HS256"
+      ],
+      "expected": "algorithm"
+    },
+    {
+      "name": "no alg at all",
+      "args": [
+        "eyJ0eXAiOiJKV1QifQ",
+        "HS256"
+      ],
+      "expected": "algorithm"
+    },
+    {
+      "name": "alg is a number",
+      "args": [
+        "eyJhbGciOjI1Nn0",
+        "HS256"
+      ],
+      "expected": "algorithm"
+    },
+    {
+      "name": "text that is not JSON",
+      "args": [
+        "bm9wZQ",
+        "HS256"
+      ],
+      "expected": "malformed"
+    },
+    {
+      "name": "not base64url at all",
+      "args": [
+        "!!!",
+        "HS256"
+      ],
+      "expected": "malformed"
+    },
+    {
+      "name": "a JSON list",
+      "args": [
+        "WzFd",
+        "HS256"
+      ],
+      "expected": "malformed"
+    },
+    {
+      "name": "the JSON word null",
+      "args": [
+        "bnVsbA",
+        "HS256"
+      ],
+      "expected": "malformed"
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 2,
+      "output": "ok",
+      "why": "Algorithm names are case-sensitive. A lenient comparison means two servers can disagree about the same token, and every leniency is one more way in."
+    },
+    {
+      "test": 1,
+      "output": "ok",
+      "why": "The server decides which algorithm it accepts. Letting the token name \"none\" lets anyone make a token that needs no signature."
+    }
+  ]
+}
