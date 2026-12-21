@@ -1,0 +1,53 @@
+{
+  "title": "Count the values",
+  "entry": {
+    "ts": "histogram",
+    "python": "histogram"
+  },
+  "hints": [
+    "Make a list of `size` zeros. Place v of that list will hold how many times the value v occurs.",
+    "Go through the values. For each v, add 1 to place v.",
+    "Add, do not set: `counts[v] += 1`. Setting it to 1 forgets every earlier time v occurred."
+  ],
+  "tests": [
+    {
+      "name": "three values",
+      "args": [
+        [3, 3, 5],
+        8
+      ],
+      "expected": [0, 0, 0, 2, 0, 1, 0, 0]
+    },
+    {
+      "name": "no values",
+      "args": [
+        [],
+        4
+      ],
+      "expected": [0, 0, 0, 0]
+    },
+    {
+      "name": "one value many times",
+      "args": [
+        [1, 1, 1, 1],
+        2
+      ],
+      "expected": [0, 4]
+    },
+    {
+      "name": "a pair of neighbours",
+      "args": [
+        [6, 7, 6, 6, 7],
+        8
+      ],
+      "expected": [0, 0, 0, 0, 0, 0, 3, 2]
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 0,
+      "output": [0, 0, 0, 1, 0, 1, 0, 0],
+      "why": "That sets the place to 1 each time instead of adding 1, so a value that occurs twice still shows 1."
+    }
+  ]
+}

@@ -1,0 +1,97 @@
+{
+  "title": "Make a pattern from a key",
+  "entry": {
+    "ts": "keyedPattern",
+    "python": "keyed_pattern"
+  },
+  "hints": [
+    "The pattern has one entry for every place 0, 1, 2 and so on up to n - 1. Each entry depends on the key and on its place number i.",
+    "For place i, scramble the number key + i * 2654435769 with mix32 (written above). Look at the top bit of what comes back: 1 means +1 and 0 means -1.",
+    "The top bit of a 32-bit number is the number shifted right by 31. In TypeScript: mix32(key + i * 0x9e3779b9) >>> 31 ? 1 : -1. In Python: 1 if mix32(key + i * 0x9E3779B9) >> 31 else -1."
+  ],
+  "tests": [
+    {
+      "name": "key 1, six places",
+      "args": [
+        1,
+        6
+      ],
+      "expected": [
+        -1,
+        1,
+        -1,
+        1,
+        -1,
+        -1
+      ]
+    },
+    {
+      "name": "the lesson's key, eight places",
+      "args": [
+        20261221,
+        8
+      ],
+      "expected": [
+        1,
+        1,
+        -1,
+        1,
+        -1,
+        -1,
+        1,
+        1
+      ]
+    },
+    {
+      "name": "another key, same places",
+      "args": [
+        20261222,
+        8
+      ],
+      "expected": [
+        -1,
+        -1,
+        1,
+        -1,
+        1,
+        -1,
+        -1,
+        -1
+      ]
+    },
+    {
+      "name": "no places",
+      "args": [
+        5,
+        0
+      ],
+      "expected": []
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 0,
+      "output": [
+        0,
+        1,
+        0,
+        1,
+        0,
+        0
+      ],
+      "why": "That returned the bit itself, 0 or 1. A pattern needs +1 and -1: a 0 would leave a place with no mark at all, and the sums later would lose half their terms."
+    },
+    {
+      "test": 0,
+      "output": [
+        -1,
+        -1,
+        -1,
+        -1,
+        -1,
+        -1
+      ],
+      "why": "Every place got the same sign, because the scrambled number does not depend on i. Mix key + i, so each place gets its own number."
+    }
+  ]
+}

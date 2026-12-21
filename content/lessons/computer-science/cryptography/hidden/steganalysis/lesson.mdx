@@ -1,1 +1,576 @@
-Being written.
+import { LookLab } from "@/components/lesson/detect/look-lab"
+import { DetectScrolly } from "@/components/lesson/detect/figure"
+import { DetectStepper } from "@/components/lesson/detect/stepper"
+import { PairsLab } from "@/components/lesson/detect/pairs-lab"
+import { ScrollyStep } from "@/components/lesson/scrolly"
+import { Predict } from "@/components/lesson/predict"
+import { CodeBlock } from "@/components/lesson/code-block"
+import { Callout } from "@/components/lesson/callout"
+import { Term } from "@/components/lesson/term"
+import { Check } from "@/components/lesson/check"
+import { Deeper } from "@/components/lesson/deeper"
+import { PullQuote } from "@/components/lesson/pull-quote"
+import { Level } from "@/components/lesson/level"
+import { Primer } from "@/components/lesson/primer"
+import { Exercise } from "@/components/lesson/exercise"
+import { ExplainBack } from "@/components/lesson/explain-back"
+import { Recap } from "@/components/lesson/recap"
+
+<Level id="idea">
+
+### The guard at the gate
+
+The last lesson hid the message `MEET AT 6` in a picture. Nobody can see it. Now sit on the other side of the table. You are a guard, and a stream of pictures goes past you. Some carry a hidden message and most do not. Your job is to say which.
+
+That job is <Term id="steganalysis">steganalysis</Term>, and the program that does it is a <Term id="detector">detector</Term>. A detector looks at a picture and gives back a score, and it raises an alarm when the score passes a line that someone chose in advance.
+
+To say what the last lesson built, in one sentence: a message goes into the last bit of the colour values of a picture, so that each value moves by at most 1 and nobody can see it. If you skipped it, that is all you need.
+
+### Two ways to be wrong
+
+A detector can be wrong in two different ways.
+
+- A <Term id="falsepositive">false positive</Term>: the alarm sounds on a picture with nothing hidden. A clean picture gets flagged.
+- A <Term id="falsenegative">false negative</Term>: the alarm stays quiet on a picture that does carry a message. A message gets through.
+
+A smoke alarm is a good picture. Set it very sensitive and it goes off when you make toast: many false positives, no misses. Set it dull and toast is fine, but a slow fire gets through. The same device does both, and the setting decides the mix. A detector's line works the same way. Lower it and you catch more messages and flag more clean pictures. Raise it and you do the opposite. No line is right for every case, because the scores of clean pictures and of pictures with messages overlap.
+
+Where the smoke alarm picture stops being true: a smoke alarm checks one thing, and a detector can use any number of things at once. We will build three.
+
+### Looking at the picture the right way
+
+Our picture holds 4608 colour values. The message `MEET AT 6` uses the last bits of the first 88 of them, which is under 2%. The eye cannot find it. Neither can the lowest bit of red on its own: drawn as black and white, it looks like noise whether a message is in it or not.
+
+Here is a way that does work. First, a basic: XOR.
+
+<Primer id="xor" />
+
+Now the idea. Every pixel has a red, a green and a blue value. Take the last bit of red and the last bit of green and <Term id="xor">XOR</Term> them: 1 when the two last bits differ, 0 when they are the same. Do it for every pixel and draw the result, with 0 black and 1 white. That is the red-against-green picture.
+
+In our generated picture this view is tidy. The camera noise that the generator adds to a pixel is the same number for red, green and blue. Adding the same number to two values does not change whether their last bits agree, so the picture's noise cancels out and the red-against-green picture shows only the scene: stripes in the sky, a shape for the sun, a pattern in the hills. A message breaks it. Hiding writes a random bit into red and another into green, separately, and the two no longer follow the scene.
+
+### Try it
+
+Pick what is hidden and how to look. Start with **Colours** and **Lowest bit of red**: the two pictures look alike. Then switch to **Red against green**. New isolated bits are ringed: an isolated bit is one that differs from its left and its right neighbour, which a stripe never produces.
+
+<div className="l-wide">
+  <LookLab />
+</div>
+
+Three things to notice. With `MEET AT 6` the clean picture has 7 isolated bits, from the edge of the sun and the hills, and the picture with the message has 11. Four new ones is a small signal, and it is the whole of what 88 hidden bits leave in this view. And the more you hide, the more there are: 50 random bytes make 32 new ones.
+
+<PullQuote>A detector finds what hiding changed. It cannot find what it was never told to expect.</PullQuote>
+
+Be careful about what you just did. This worked because we built the picture, and we know its rule exactly. A photograph has no such tidy rule. Real detectors learn weaker versions of the same kind of rule from a lot of clean pictures, which is the theme of this lesson. The next level builds the best known classical one.
+
+<Check
+  question="A detector flags a picture. You check it and nothing is hidden. What kind of mistake was that?"
+  options={["A false negative", "A false positive", "A payload", "A correct alarm"]}
+  whys={[
+    "A false negative is the other way round: something is hidden and nothing sounds.",
+    null,
+    "The payload is the secret itself. Here there is none.",
+    "An alarm on a clean picture is not correct.",
+  ]}
+  hints={["Positive means the alarm sounded. Was the alarm right?"]}
+  answer={1}
+>
+An alarm on a clean picture is a false positive. A miss on a picture with a message is a false negative.
+</Check>
+
+<Check
+  question="You move a detector's line so that it needs a higher score before the alarm sounds. What changes?"
+  options={[
+    "More clean pictures are flagged, and fewer messages are missed",
+    "Fewer clean pictures are flagged, and more messages are missed",
+    "Both kinds of mistake go down",
+    "Nothing",
+  ]}
+  whys={[
+    "That is what a lower line does.",
+    null,
+    "If the scores of clean pictures and of pictures with messages overlap, moving the line only trades one mistake for the other.",
+    "The line decides which pictures count as flagged.",
+  ]}
+  hints={["A higher line is harder to pass."]}
+  answer={1}
+>
+A higher line is harder to pass, so fewer clean pictures cross it, and fewer pictures with a message do too.
+</Check>
+
+<ExplainBack
+  prompt="In your own words: what is a detector, how can it be wrong, and why did red against green show the message?"
+  points={[
+    "A detector turns a picture into a score and raises an alarm above a line.",
+    "A false positive is an alarm on a clean picture, a false negative is a miss, and moving the line trades one for the other.",
+    "In our picture the last bits of red and green follow a rule from the scene, because all three colours get the same noise.",
+    "Hiding writes random bits and breaks the rule, so isolated bits appear.",
+  ]}
+>
+A detector looks at a picture and gives a score, and the alarm sounds above a line someone picked. It can sound on a clean picture, which is a false positive, or stay quiet on a hidden message, which is a false negative. Moving the line swaps one for the other. In our picture the noise is the same for red, green and blue, so XOR of the last bits of red and green follows the scene and draws neat stripes. Hiding puts random bits into red and green separately, which breaks the stripes with isolated bits.
+</ExplainBack>
+
+</Level>
+
+<Level id="how">
+
+Level 1 introduced the detector, its two mistakes, and a view that shows our message because we know how the picture was made. If you jumped here: a picture is a list of colour values from 0 to 255, hiding replaces the last bit of some of them, and a detector gives a score and an alarm.
+
+This level builds the classic test that needs to know almost nothing about the picture. Westfeld and Pfitzmann published it in 1999. It looks at counts.
+
+### Counting values
+
+A <Term id="histogram">histogram</Term> counts how many times each value occurs. For colour values it is a list of 256 counts: how many values are 0, how many are 1, and so on up to 255.
+
+Now a fact about hiding by replacement. It changes a value only in its last bit. So 80 can become 81, and 81 can become 80, and nothing else can happen: 80 never becomes 82. The values come in <Term id="pair">pairs</Term> that differ only in the last bit: 0 and 1, 2 and 3, 80 and 81. Hiding moves values *within* a pair and never between pairs.
+
+### Hiding levels the pairs
+
+Take a pair. Say 28 values in the picture are 80 and none is 81. If those 28 values each get a message bit that looks random, each ends up 80 or 81 by something like a coin flip. About half go each way. The pair of counts goes from 28 and 0 to about 14 and 14, and the total stays 28.
+
+That is the whole attack. A picture with hidden random bits in every value has pairs with nearly equal counts. A clean picture often does not.
+
+We use two versions of our picture here. One is **the lesson's picture**, with noise of 0 to 3 on every value. The other is **the same scene as a quieter sensor would record it**, with noise of 0 or 1. The quiet one makes the idea easy to see, and the lesson's picture shows what goes wrong, as you will see in the last step.
+
+### One step at a time
+
+<div className="l-wide">
+<DetectScrolly>
+
+<ScrollyStep show="counts">
+
+Here are the counts of the values 80 to 95 in the quiet picture, grouped in pairs. The solid bar is the first value of a pair and the lighter outlined bar the second. Look at any pair: the two counts are different, and some pairs have a value that never occurs. Values 80 and 81 are 28 and 0.
+
+</ScrollyStep>
+
+<ScrollyStep show="pair">
+
+Zoom into one pair. There are 28 values that are 80 or 81. Hiding gives each a random last bit.
+
+<Predict
+  answer="b"
+  hint="Each of the 28 gets a coin flip: 80 or 81. What does a coin flip do to 28 values?"
+  why={<>About half go each way. With the real random bits we used, the counts became 15 and 13. They are not exactly 14, because coins are not exact, but they are close, and they add up to 28 still.</>}
+  choices={[
+    { value: "a", label: "28 and 0, nothing changes" },
+    { value: "b", label: "About 14 and 14" },
+    { value: "c", label: "0 and 28" },
+  ]}
+>
+After random bits are hidden in all 28 values of this pair, what are the two counts about?
+</Predict>
+
+</ScrollyStep>
+
+<ScrollyStep show="after">
+
+The same 16 values after hiding random bits in every value. All eight pairs are level, within chance. The pairs that had a value that never occurred now have two values that occur about equally.
+
+</ScrollyStep>
+
+<ScrollyStep show="number">
+
+To turn "level" into a number, take each pair, find its mean, and measure how far the first count is from it, squared, divided by the mean. Add these up over the pairs. That is the <Term id="chisquare">chi-square statistic</Term>. Zero would be perfectly level.
+
+Over the whole quiet picture the statistic is 206.8 clean and 29.0 after hiding. To judge a number like that you need to know what to expect, and that is what p is for: <Term id="pvalue">p</Term> is a chance between 0 and 1, computed from the statistic and the <Term id="df">degrees of freedom</Term>, which here is the number of pairs used minus one. A p near 1 means the pairs are as level as random hidden bits would make them, and a p near 0 means they are not. Clean gives p of 0.000, hidden gives 1.000.
+
+</ScrollyStep>
+
+<ScrollyStep show="window">
+
+Now the part that makes the test useful. A short message changes only the first part of the picture. Test the whole picture and the untouched part dilutes it. So test the first n values, for growing n. Here 1152 bits are hidden from the top of the quiet picture. While n is inside the message, p is high. When n passes the end, p falls to near 0. The window where it falls is the end of the message, and in this picture the scan names it as 1152 exactly.
+
+<Predict
+  answer="c"
+  hint="Where does p fall: at the start of the message, in the middle, or at its end?"
+  why={<>The first n values are all message while n is below 1152, so they are level. After 1152 the extra values are clean and unequal again, so p falls. The fall sits at the end of the message.</>}
+  choices={[
+    { value: "a", label: "At n = 0" },
+    { value: "b", label: "At the middle of the picture" },
+    { value: "c", label: "Where n passes the end of the message" },
+  ]}
+>
+Where on the scan does p fall?
+</Predict>
+
+</ScrollyStep>
+
+<ScrollyStep show="noisy">
+
+Now the lesson's own picture, with noise of 0 to 3 on every value. Its pairs are already almost level before anything is hidden, because noise over four values spreads each value's count onto its neighbours. The test's p on the clean picture is 0.516, in the middle of the range. A test that gives 0.5 on a clean picture cannot tell much.
+
+</ScrollyStep>
+
+</DetectScrolly>
+</div>
+
+### What the test needs
+
+The pairs test has a precondition, and it is easy to miss: it needs a clean picture whose pairs are unequal. Level pairs after hiding are only a sign of hiding if they were not level before. On the quiet picture they were far from level: 16 of the 128 pairs have exactly one member that never occurs. On the lesson's picture they were already close.
+
+Measure it. We made 200 pictures of each kind by changing the seed of the noise generator, hid random bits from the top of each, and counted how often the scan raised its alarm: any window with p above 0.5. For each row the first column is the share of clean pictures flagged (false positives), and the rest are the share of pictures with hidden bits flagged, at each payload. The payload is a share of the picture's values, so 2% is about the size of `MEET AT 6`.
+
+<div className="l-wide">
+<div className="dt-tablewrap">
+<table className="dt-table">
+<caption>Alarms of the pairs scan, 200 pictures per row, bits hidden from the top by replacement</caption>
+<thead>
+<tr><th scope="col">Picture</th><th scope="col" className="num">Clean flagged</th><th scope="col" className="num">2%</th><th scope="col" className="num">6.25%</th><th scope="col" className="num">12.5%</th><th scope="col" className="num">25%</th><th scope="col" className="num">50%</th><th scope="col" className="num">100%</th></tr>
+</thead>
+<tbody>
+<tr><th scope="row">Quiet sensor</th><td className="num">0%</td><td className="num">0%</td><td className="num">82%</td><td className="num">96%</td><td className="num">100%</td><td className="num">100%</td><td className="num">100%</td></tr>
+<tr><th scope="row">The lesson's picture</th><td className="num">66%</td><td className="num">66%</td><td className="num">97%</td><td className="num">100%</td><td className="num">100%</td><td className="num">100%</td><td className="num">100%</td></tr>
+</tbody>
+</table>
+</div>
+</div>
+
+Read it row by row. On the quiet picture the scan flags nothing clean and nothing at 2%, which is 92 bits, about our message. At 6.25% it flags 82 pictures in 100, and from 25% it never misses. So there is a cliff: nothing below a few percent, almost everything above. On the lesson's picture the scan flags 66 clean pictures in 100, so its alarm means nothing. The 97% at 6.25% is not a catch, since the same detector flags two clean pictures in three anyway.
+
+### How much is hidden?
+
+The scan says where a message from the top ends. When bits are spread over the whole picture, there is no edge to find. A different detector estimates how much is hidden, wherever it is. It is called <Term id="rs">RS analysis</Term>, from Fridrich, Goljan and Du.
+
+Cut the picture into groups of four neighbouring values. Measure how rough a group is: add up the jumps between neighbours. Now flip the last bit of the two middle values, in one of two ways, and see whether the group got rougher (R, for regular) or smoother (S, for singular). In a natural picture, neighbours are close, and flipping a last bit more often makes a group rougher than smoother, and it does it the same way for both kinds of flip. Hiding random bits disturbs that balance in a known way. Four counts on the picture (R and S for each kind of flip), and the same four on the picture with every last bit flipped, give a quadratic equation whose solution is the share of values that carry a hidden bit.
+
+It needs a picture whose neighbours are close. We use a smooth grey picture of 64 by 64 values, which is how a photograph behaves. Over 30 such pictures, with random bits spread over the places by a key, RS estimates the share like this (true share, then the average estimate, then the spread of single estimates):
+
+<div className="l-wide">
+<div className="dt-tablewrap">
+<table className="dt-table">
+<caption>RS estimate against the true share, 30 smooth grey pictures</caption>
+<thead><tr><th scope="col">True share hidden</th><th scope="col" className="num">Average estimate</th><th scope="col" className="num">Spread of one estimate</th></tr></thead>
+<tbody>
+<tr><th scope="row">0%</th><td className="num">0.017</td><td className="num">0.068</td></tr>
+<tr><th scope="row">10%</th><td className="num">0.127</td><td className="num">0.073</td></tr>
+<tr><th scope="row">25%</th><td className="num">0.298</td><td className="num">0.082</td></tr>
+<tr><th scope="row">50%</th><td className="num">0.535</td><td className="num">0.100</td></tr>
+</tbody>
+</table>
+</div>
+</div>
+
+The average is close. One picture can be off by about 0.1 either way, which is large on a picture this small. A picture of a few million values gives far tighter estimates, because there are far more groups to count. The spread column is the standard deviation of single estimates.
+
+On the lesson's colour picture RS fails. Its noise is as big as the thing RS measures, and a clean picture already reads far from 0. We will see the number in the lab.
+
+<Check
+  question="After random bits are hidden in every value, why do the two counts of a pair become about equal?"
+  options={[
+    "The picture gets brighter",
+    "Each value that was in the pair becomes either member of the pair with equal chance, because the last bit is the only thing that separates them",
+    "Values move to the next pair",
+    "The counts are copied",
+  ]}
+  whys={[
+    "Brightness is not involved. Only last bits change.",
+    null,
+    "Replacement cannot move a value to another pair: it only changes the last bit.",
+    "Nothing is copied. Each value is rewritten by a coin flip.",
+  ]}
+  hints={["Which bit decides whether a value is the even or the odd member of its pair?"]}
+  answer={1}
+>
+The last bit alone separates 80 from 81, and a random bit chooses it. So the pair's total is shared out by chance, about half each.
+</Check>
+
+<Check
+  question="A detector gives p of 0.516 on a clean picture. What does that tell you about using it on that kind of picture?"
+  options={[
+    "It is very accurate",
+    "Its alarm cannot be trusted there: clean pictures already read in the middle of the range",
+    "The picture has a message",
+    "p must be above 0.9 to mean anything",
+  ]}
+  whys={[
+    "Accuracy would need clean pictures to read near 0.",
+    null,
+    "The picture is clean here.",
+    "The line is a choice. The problem is that clean pictures and pictures with a message overlap.",
+  ]}
+  hints={["Compare with the quiet picture, where clean gives 0.000."]}
+  answer={1}
+>
+On the lesson's picture clean readings are scattered up to near 1 anyway, so a high p says little. We measured 66 clean pictures in 100 flagged.
+</Check>
+
+<ExplainBack
+  prompt="Explain the pairs-of-values attack in your own words, and say when it does not work."
+  points={[
+    "Values 2k and 2k+1 are a pair, and replacing last bits moves values only within their pair.",
+    "Random bits make the two counts of each pair about equal.",
+    "A chi-square statistic and p measure how level the pairs are, and a scan over growing windows finds where a message from the top ends.",
+    "It only helps if clean pairs are unequal. In a noisy picture they are already level and the test says little.",
+  ]}
+>
+Colour values come in pairs that differ only in the last bit, like 80 and 81. Hiding random bits replaces last bits, so it only moves values within a pair, and it shares each pair's total out equally. In a clean picture the two counts of a pair are usually unequal. A chi-square statistic measures how far the counts are from equal, and p turns that into a chance. Testing growing windows from the top shows where a message ends. If the clean picture is noisy, its pairs are level already and the test cannot tell.
+</ExplainBack>
+
+</Level>
+
+<Level id="build">
+
+You have the idea of the pairs test. If you jumped here: values 2k and 2k+1 form a pair, hiding by replacement makes the two counts of each pair equal, a chi-square statistic measures how far counts are from equal, and a picture is a list of colour values from 0 to 255, three per pixel. Six small exercises build the detectors in order. They run in this page, in TypeScript or Python.
+
+### Step by step
+
+First the relation picture of level 1. One pixel is three values in a row. Take the last bit of red XOR the last bit of green with `(red ^ green) & 1`.
+
+<Exercise data={props.exercises["relation-plane"]}>Give one 0 or 1 per pixel: the last bit of red XOR the last bit of green.</Exercise>
+
+Next, find the bits that stand alone in a row.
+
+<Exercise data={props.exercises["isolated-bits"]}>Count the bits that differ from both their left and right neighbour in the same row.</Exercise>
+
+Now the pairs test. First the histogram.
+
+<Exercise data={props.exercises["histogram"]}>Count how many times each value occurs.</Exercise>
+
+Then the mean of each pair of counts.
+
+<Exercise data={props.exercises["pair-means"]}>Return the mean of counts 2k and 2k+1 for each pair.</Exercise>
+
+Then the statistic itself. The pair means function is supplied, so you can use it. The function returns the statistic times 1000, rounded down, so that the answer is a whole number that both languages agree on.
+
+<Exercise data={props.exercises["pairs-statistic"]}>Add (count of 2k minus mean) squared over the mean for every pair with a mean of at least 4, and count the pairs.</Exercise>
+
+Last, the other way of hiding, which level 4 uses against the test you just built.
+
+<Exercise data={props.exercises["match-value"]}>Make a value's last bit right by adding or subtracting 1, staying inside 0 to 255.</Exercise>
+
+### See it run
+
+The full program, in five languages. It builds the picture, hides random bits by replacement, counts, and runs the pairs test, with p from the chi-square tail. Choose the picture and how much is hidden, then step through.
+
+<div className="l-wide">
+  <DetectStepper listings={props.code.chisquare} />
+</div>
+
+### The full listing
+
+<div className="l-wide">
+  <CodeBlock listings={props.code.chisquare} checkedLabel="Run in five languages: same output on every run" />
+</div>
+
+The program tests the lesson's picture and the quiet one, both clean, with `MEET AT 6`, with 1152 random bits (whole picture, then only the first 1152 values) and with every value hidden. Read the output as the lesson told it. On the quiet picture, p is 0.000 clean and 0.000 with `MEET AT 6`: 88 bits are invisible to this test. With 1152 bits it is 0.000 over the whole picture and 0.999 over the first 1152 values. With every value hidden it is 1.000. On the lesson's picture, p is 0.516 clean and 0.539 with `MEET AT 6`: the message moved it by 0.023, which is nothing.
+
+The p-value needs the chi-square distribution. The code computes it with a standard approximation of the incomplete gamma function. The lesson's own check compares it with the published values at 0.05 and 0.01 for 1, 10, 30 and 100 degrees of freedom, and with the exact formulas for 2 and 4.
+
+### The second listing
+
+The second listing runs RS analysis and hides in the other way, by adding or subtracting 1.
+
+<div className="l-wide">
+  <CodeBlock listings={props.code.rsdetect} checkedLabel="Run in five languages: same output on every run" />
+</div>
+
+It prints RS estimates for replacement and for matching on a smooth grey picture, and the pairs statistic divided by its degrees of freedom, on the quiet picture, for replacement and for matching. We read it in the next level.
+
+<Callout kind="pitfall" title="Where first versions go wrong">
+  The statistic needs the mean of the pair, and the first count compared to it, not the two counts compared to each other. Leave out pairs that hardly occur or the sum jumps about. Test a window of the picture and compare it with what a clean picture of the same kind gives, not with a rule you remember. Watch the edges when you add or subtract 1: 0 and 255 have only one way to go. And do not read p near 1 as "message": it says only that the pairs are level.
+</Callout>
+
+<Check
+  question="Your pairs test gives p of 0.000 on a picture. What can you say?"
+  options={[
+    "A message is hidden",
+    "The part you tested has clearly unequal pairs, so it was not filled with random bits by replacement",
+    "The picture is encrypted",
+    "The test failed",
+  ]}
+  whys={[
+    "Level pairs would point to hiding. Unequal pairs point away.",
+    null,
+    "Nothing here is about encryption.",
+    "A p near 0 is a normal, valid answer.",
+  ]}
+  hints={["What does p near 0 mean in this lesson?"]}
+  answer={1}
+>
+p near 0 means the pairs are clearly unequal. Replacement of every value would have levelled them. It does not rule out a small message, as the 88-bit result shows.
+</Check>
+
+</Level>
+
+<Level id="expert">
+
+This level stands alone. A short refresher if you came straight here. Hiding by replacement writes message bits into the last bits of a picture's colour values. A detector turns a picture into a score and raises an alarm above a line. The pairs test counts values: values 2k and 2k+1 form a pair, replacement makes the two counts of each pair equal, and a chi-square statistic with its p measures how level they are. RS analysis estimates how much is hidden from how flipping last bits changes the roughness of groups of four neighbours.
+
+### What can be seen at what payload
+
+Use the lab. Choose a picture, how the bits go in, where they go and how many. Three detectors read the clean picture and the one with bits hidden: the pairs scan (the highest p over 16 windows), the RS estimate, and the count of isolated bits in the red-against-green picture, for colour pictures only. The lab says for each one whether it caught the picture, missed it, or cannot tell because it also flags the clean picture.
+
+<div className="l-wide">
+  <PairsLab />
+</div>
+
+We repeated the same experiment on 200 pictures per row and counted alarms. The rules are fixed: the pairs scan alarms above p of 0.5, RS above an estimate of 0.15, and isolated bits above 7, which is the count in the clean picture. The columns are payloads as a share of the picture's values.
+
+<div className="l-wide">
+<div className="dt-tablewrap">
+<table className="dt-table">
+<caption>Share of pictures that raise the alarm, 200 pictures per row</caption>
+<thead>
+<tr><th scope="col">Detector, picture, hiding</th><th scope="col" className="num">Clean</th><th scope="col" className="num">2%</th><th scope="col" className="num">6.25%</th><th scope="col" className="num">12.5%</th><th scope="col" className="num">25%</th><th scope="col" className="num">50%</th><th scope="col" className="num">100%</th></tr>
+</thead>
+<tbody>
+<tr><th scope="row">Pairs scan, quiet sensor, replace, from the top</th><td className="num">0%</td><td className="num">0%</td><td className="num">82%</td><td className="num">96%</td><td className="num">100%</td><td className="num">100%</td><td className="num">100%</td></tr>
+<tr><th scope="row">Pairs scan, quiet sensor, add or subtract 1</th><td className="num">0%</td><td className="num">0%</td><td className="num">1%</td><td className="num">2%</td><td className="num">8%</td><td className="num">14%</td><td className="num">16%</td></tr>
+<tr><th scope="row">RS, smooth grey, replace, spread by a key</th><td className="num">4%</td><td className="num">8%</td><td className="num">17%</td><td className="num">43%</td><td className="num">97%</td><td className="num">100%</td><td className="num">100%</td></tr>
+<tr><th scope="row">RS, smooth grey, add or subtract 1</th><td className="num">4%</td><td className="num">6%</td><td className="num">3%</td><td className="num">4%</td><td className="num">3%</td><td className="num">2%</td><td className="num">3%</td></tr>
+<tr><th scope="row">Isolated bits, lesson's picture, replace, from the top</th><td className="num">0%</td><td className="num">100%</td><td className="num">100%</td><td className="num">100%</td><td className="num">100%</td><td className="num">100%</td><td className="num">100%</td></tr>
+<tr><th scope="row">Isolated bits, lesson's picture, add or subtract 1</th><td className="num">0%</td><td className="num">100%</td><td className="num">100%</td><td className="num">100%</td><td className="num">100%</td><td className="num">100%</td><td className="num">100%</td></tr>
+</tbody>
+</table>
+</div>
+</div>
+
+Four readings.
+
+- **The classic tests need a lot.** The pairs scan on the quiet picture sees nothing at 2% and nearly everything from 12.5%. RS on the smooth picture sees under half at 12.5% and almost all from 25%. A message of 88 bits in a 4608-value picture, 1.9%, is below what either can see.
+- **The best detector is the one that knows the cover.** The isolated-bit count catches 92 random bits every time with no false alarms, and it catches adding and subtracting 1 as well. It works because our picture is built from a formula, so the clean count is 7 on every one of the 200 pictures. It is not a fair model of a photograph.
+- **Detectors fail on the wrong picture.** On the lesson's own picture, RS flags 100 clean pictures in 100, and the pairs scan 66. They are not wrong in general. They were designed for pictures with different statistics.
+- **Adding or subtracting 1 slips past the first two.** More on that next.
+
+### Adding or subtracting 1
+
+Instead of replacing the last bit, **LSB matching**, also called <Term id="matching">±1 embedding</Term>, adds 1 or subtracts 1 when the last bit is wrong, choosing the direction by a coin. The last bit is right afterwards, and the reader reads it just the same. But the value may leave its pair: 80 that needs to become odd can go to 81, which is in its pair, or to 79, which is not. Half the changes leave the pair. So the counts of a pair are not forced to become equal, and the pairs test loses its signal.
+
+The second listing prints it on the quiet picture, with every value hidden: the pairs statistic divided by its degrees of freedom is 2.997 clean, 0.420 with replacement and 1.658 with matching. Replacement lands far below the clean value, and the test fires. Matching moves the number from 2.997 to 1.658, and not to 0.420. At the fixed rule the scan flags 16 pictures in 100 even with every value hidden, against 100 for replacement. RS is blind in the same way: on the smooth picture it reads 0.021, 0.096 and 0.041 for 10%, 25% and 50% matched, against 0.064, 0.251 and 0.396 for the same shares by replacement (a single run each), and the 200-picture table shows its alarm rate staying at the clean level.
+
+The cost is a change in the picture: matching moves a value by up to 1 in either direction, and the same number of values change as for replacement, 2279 of 4608 when every value is hidden, none by more than 1. It is not invisible to every detector. Other detectors, built for matching, exist, and the isolated-bit count above catches it, because it sees the cover's structure and not pairs. Do not read "slips past pairs and RS" as "undetectable".
+
+### Adaptive hiding, and detectors that learn
+
+Both ways above change values wherever the message bits fall. **Adaptive** schemes first give every place in the picture a cost, and put the changes where they cost least. HUGO weights changes by how they disturb a measure of the picture's higher-order statistics of pixel differences. WOW, and the simpler S-UNIWARD, give a high cost in smooth areas and clean edges and a low cost in textures, where a change looks like the noise already there. The S-UNIWARD paper reports that it resists detection with rich models better than HUGO. These make hiding in a noisy cover safer than hiding in a smooth one, which matches what you saw: the lesson's noisy picture hid replacement from the pairs test.
+
+Detectors answered by growing up. A single test measures one thing. Rich-model detectors compute a very large number of measures of neighbouring pixels, and a classifier trained on many clean pictures and many pictures with messages decides. Newer detectors are neural networks trained the same way, such as SRNet. They are learned programs, so they need many examples of the kind of pictures and hiding they will meet, and they can be fooled by pictures unlike their training. We name them and cite no numbers, because the numbers depend entirely on the picture source and the payload.
+
+### The square root law
+
+Hide in a larger cover and you can hide more. How much more? Ker, Pevný, Kodovský and Fridrich showed that, under the right conditions, the amount that can be hidden at a fixed level of risk grows as the **square root** of the cover size: the <Term id="sqrtlaw">square root law</Term>. A cover 100 times larger holds about 10 times more, not 100 times. Their experiments with four detectors agree with it closely.
+
+What this means for a sender: hiding a fixed share of the values is riskier in a bigger picture, because the detector has more to measure. For a defender: payloads that are a tiny share of a large picture are the hard case, and nothing in a statistical test will find them reliably.
+
+### What the defender should conclude
+
+- **An alarm is a reason to look.** Suppose 1 picture in 10,000 carries a hidden message, and a detector catches 95% of them and flags 1% of clean pictures. Of all alarms, only about 0.94% are real. This is the <Term id="baserate">base rate</Term> at work: when the thing you look for is rare, even a small false-alarm rate buries it.
+- **Know the picture source.** Every number in the tables above depends on the kind of picture. Test your detector on clean pictures like the ones you will see, and measure its false alarms before you trust its alarms.
+- **Combine with other steps.** Re-encode what comes in, which destroys fragile last-bit messages, strip extra data, and watch behaviour, as the last lesson said. Statistics find some of the rest.
+- **Do not claim a picture is clean.** Silence means the detector saw nothing, and the tables show how much can sit under that.
+
+<Callout kind="security" title="For the sender">
+  Everything in this lesson was easy because the payload was random-looking bits and the picture was small. A sender who encrypts first, hides a small share of a large noisy picture, uses an adaptive scheme and never reuses a cover is much harder to find. A sender who hides a lot, in a smooth picture, by replacement, from the top, is found. Nothing here proves hidden data safe, and nothing proves it found.
+</Callout>
+
+<Check
+  question="The pairs scan gives p of 0.9 on a picture. What is the right next step?"
+  options={[
+    "Announce a hidden message",
+    "Check what the scan gives on clean pictures of the same kind, because on a noisy picture a clean one can read high too",
+    "Delete the picture",
+    "Run it again, the answer will change",
+  ]}
+  whys={[
+    "On the lesson's picture 66 clean pictures in 100 are flagged. An alarm alone proves little.",
+    null,
+    "Nothing in a reading justifies it.",
+    "The test is deterministic: the same picture gives the same answer.",
+  ]}
+  hints={["What did the table say about the lesson's picture?"]}
+  answer={1}
+>
+The detector's alarm is only worth what its false-alarm rate on similar clean pictures allows.
+</Check>
+
+### Interview questions
+
+Questions people really get asked, each with a short answer to compare yours against. Try answering out loud first, then open it.
+
+<Deeper title="What is steganalysis, and what are false positives and false negatives?">
+
+Steganalysis is deciding whether a carrier, such as a picture, has something hidden in it. A detector gives a score and an alarm above a line. A false positive is an alarm on a clean picture, and a false negative is a miss. Moving the line trades one for the other, so the line is set from what each mistake costs.
+
+</Deeper>
+
+<Deeper title="Explain the chi-square attack on LSB replacement.">
+
+Values 2k and 2k+1 form a pair that differ only in the last bit. Replacing last bits moves values within a pair only, and random message bits make the two counts of each pair about equal. A chi-square statistic measures how far the counts are from equal, and p turns it into a chance. Running it on growing windows from the top shows where a message ends.
+
+</Deeper>
+
+<Deeper title="When does the chi-square attack fail?">
+
+When the clean picture already has level pairs, as in a noisy picture. Then clean and hidden pictures read alike. It also fails on messages spread over the picture if tested as one block, on small payloads, and against hiding that does not keep values inside their pair, such as adding or subtracting 1.
+
+</Deeper>
+
+<Deeper title="How does RS analysis work, in a few sentences?">
+
+Cut the picture into groups of neighbouring values. Flip the last bit of some of them, in two ways, and count the groups that get rougher and the groups that get smoother. In a clean picture the counts follow a known balance, and hiding random bits bends it. Doing the same on the picture with all last bits flipped gives four numbers whose equation has the hidden share as its solution.
+
+</Deeper>
+
+<Deeper title="Why is LSB matching harder to detect than LSB replacement?">
+
+Replacement keeps each value in its pair and so levels the pair's counts, which the pairs test sees. Matching adds or subtracts 1, so half the changed values leave their pair and the counts are not forced to be equal. Other detectors, based on the histogram's smoothness or on the structure of neighbours, can still find it.
+
+</Deeper>
+
+<Deeper title="What is the square root law?">
+
+For a detector to stay equally uncertain, the amount hidden can only grow as the square root of the cover size, not in proportion to it. A cover 100 times larger holds about 10 times more. It means hiding a fixed share of a larger cover becomes more detectable.
+
+</Deeper>
+
+<Deeper title="Why are adaptive schemes such as HUGO, WOW and S-UNIWARD harder to detect?">
+
+They give each place a cost and put the changes where they cost least, mostly in busy or noisy parts, where a change looks like the noise already there. A detector that measures statistics of the whole picture sees much less. They are still found by detectors that learn the finer statistics from many examples.
+
+</Deeper>
+
+<Deeper title="A detector with a 1% false-alarm rate flags a picture. How sure are you?">
+
+It depends on how common hidden messages are. If one picture in 10,000 has one and the detector catches 95%, about 0.94% of its alarms are real. An alarm is a reason to look further, not proof.
+
+</Deeper>
+
+<Recap title="Steganalysis on one page">
+
+#### The idea
+
+- A detector turns a picture into a score and an alarm above a line.
+- A false positive is an alarm on a clean picture, a false negative is a miss, and the line trades one for the other.
+- Detection depends on knowing what a clean picture looks like.
+
+#### The pairs attack
+
+1. Values 2k and 2k+1 are a pair. Replacement only moves values within a pair.
+2. Random bits level the two counts of every pair.
+3. A chi-square statistic and p measure how level the pairs are. Skip pairs with a mean below 4.
+4. Test growing windows from the top to find where a message ends.
+
+#### The numbers to remember
+
+- Our picture: 4608 values. `MEET AT 6` is 88 bits, under 2%.
+- Pairs test on the lesson's picture: p of 0.516 clean and 0.539 with `MEET AT 6`. It flags 66 clean pictures in 100.
+- Pairs scan on the quiet picture: nothing at 2%, 82% caught at 6.25%, all at 25% and up.
+- RS on smooth grey: 97% caught at 25%, 43% at 12.5%.
+- Adding or subtracting 1: the pairs scan catches 16% even with every value hidden.
+- One picture in 10,000 carries a message, and a detector with 1% false alarms: about 0.94% of alarms are real.
+
+#### In real life
+
+- Adaptive schemes put changes where they cost least, and modern detectors are learned programs trained on many pictures.
+- The square root law: 100 times the cover holds about 10 times the payload.
+- Measure false alarms on pictures like yours before you trust an alarm. Silence is not proof.
+
+</Recap>
+
+</Level>
+
+## What's next
+
+Steganalysis tried to find a message that wants to stay hidden. The next lesson, [watermarks](/learn/computer-science/cryptography/hidden/watermarks), turns it around: a mark that has to survive resizing and JPEG, and that is put into a picture to show where it came from.
+
+One challenge before you go. In the lab, pick the quiet picture with replacement from the top and find the smallest payload where the pairs scan catches it. Then switch to adding or subtracting 1 and spread the bits by a key. Predict first which detectors still work.

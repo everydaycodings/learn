@@ -1,0 +1,157 @@
+{
+  "title": "Keep only the grain",
+  "entry": {
+    "ts": "highPass",
+    "python": "high_pass"
+  },
+  "hints": [
+    "Skip the pixels on the outer edge, because they do not have four neighbours. Go through the inner rows and, in each, the inner places, left to right.",
+    "For the pixel at place i, the neighbours are left i - 1, right i + 1, above i - w and below i + w. The result is 4 times the pixel, minus those four.",
+    "for y from 1 to h - 2, for x from 1 to w - 2: let i = y * w + x, then push 4 * px[i] - px[i - 1] - px[i + 1] - px[i - w] - px[i + w]. Rows go in the outer loop."
+  ],
+  "tests": [
+    {
+      "name": "one bright dot in the middle",
+      "args": [
+        [
+          0,
+          0,
+          0,
+          0,
+          8,
+          0,
+          0,
+          0,
+          0
+        ],
+        3,
+        3
+      ],
+      "expected": [
+        32
+      ]
+    },
+    {
+      "name": "a flat picture has no grain",
+      "args": [
+        [
+          7,
+          7,
+          7,
+          7,
+          7,
+          7,
+          7,
+          7,
+          7
+        ],
+        3,
+        3
+      ],
+      "expected": [
+        0
+      ]
+    },
+    {
+      "name": "a grid of four inner pixels",
+      "args": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          8,
+          4,
+          0,
+          0,
+          2,
+          6,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        4,
+        4
+      ],
+      "expected": [
+        26,
+        2,
+        -6,
+        18
+      ]
+    },
+    {
+      "name": "a corner of the lesson's picture",
+      "args": [
+        [
+          159,
+          157,
+          159,
+          158,
+          92,
+          160,
+          161,
+          159,
+          97,
+          92,
+          164,
+          165,
+          105,
+          100,
+          95,
+          164,
+          111,
+          106,
+          101,
+          93
+        ],
+        5,
+        4
+      ],
+      "expected": [
+        3,
+        114,
+        -121,
+        119,
+        -110,
+        2
+      ]
+    },
+    {
+      "name": "too small to have an inner pixel",
+      "args": [
+        [
+          1,
+          2,
+          3,
+          4
+        ],
+        2,
+        2
+      ],
+      "expected": []
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 0,
+      "output": [
+        8
+      ],
+      "why": "That took the pixel once, not four times, so brightness no longer cancels: a flat area of grey 7 would give 7 - 28 instead of 0. Use 4 * pixel, then subtract the four neighbours."
+    },
+    {
+      "test": 2,
+      "output": [
+        26,
+        -6,
+        2,
+        18
+      ],
+      "why": "The values are right but in the wrong order: this went down each column, not along each row. The pattern is matched to pixels in row order, so the order matters. Put the row loop on the outside."
+    }
+  ]
+}

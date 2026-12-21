@@ -1,0 +1,61 @@
+{
+  "title": "Relate the last bits of two colours",
+  "entry": {
+    "ts": "relationPlane",
+    "python": "relation_plane"
+  },
+  "hints": [
+    "Every pixel is three values in a row. Pixel number p starts at value 3p. Red is that value, green is the next one.",
+    "The last bit of a number is number & 1. XOR is the ^ sign in both languages: it gives 1 when its two bits differ and 0 when they are the same.",
+    "For each pixel, push (red ^ green) & 1. The & 1 matters: red ^ green alone still has all the other bits of the two numbers in it."
+  ],
+  "tests": [
+    {
+      "name": "one pixel, both even",
+      "args": [
+        [72, 122, 202]
+      ],
+      "expected": [0]
+    },
+    {
+      "name": "one pixel, both odd",
+      "args": [
+        [3, 5, 9]
+      ],
+      "expected": [0]
+    },
+    {
+      "name": "two pixels, last bits differ",
+      "args": [
+        [71, 120, 200, 70, 121, 201]
+      ],
+      "expected": [1, 1]
+    },
+    {
+      "name": "the first four pixels of the lesson picture",
+      "args": [
+        [71, 121, 201, 70, 120, 200, 73, 123, 203, 72, 122, 202]
+      ],
+      "expected": [0, 0, 0, 0]
+    },
+    {
+      "name": "no pixels",
+      "args": [
+        []
+      ],
+      "expected": []
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 1,
+      "output": [2],
+      "why": "That adds the two last bits. 1 and 1 give 2, but a bit is only 0 or 1. XOR (^) gives 0 when the bits are the same."
+    },
+    {
+      "test": 2,
+      "output": [63, 63],
+      "why": "XOR of the whole numbers has all eight bits in it, not only the last. Keep just the last bit with & 1."
+    }
+  ]
+}

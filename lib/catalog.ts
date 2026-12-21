@@ -138,7 +138,7 @@ export const subjects: Subject[] = [
             blurb: "What a quantum computer would break, and what replaces it.",
             lessons: [
               L("lattice-keys", "Post-quantum keys from noisy equations", "Why a quantum computer breaks RSA and elliptic curves, and how small random errors make the replacement, ML-KEM (a lattice-based way to share a key).", 53, "2026-12-19", ["python", "c", "rust", "go", "ts"]),
-              L("hash-signatures", "Signatures made only of hashes", "Lamport's one-time signature and the trees that grew from it into SLH-DSA, a standard built to survive quantum computers.", 50, "2026-12-19", ["python", "c", "rust", "go", "ts"]),
+              L("hash-signatures", "Signatures made only of hashes", "Lamport's one-time signature and the trees that grew from it into SLH-DSA, a standard built to survive quantum computers.", 53, "2026-12-19", ["python", "c", "rust", "go", "ts"]),
             ],
           },
           {
@@ -147,8 +147,8 @@ export const subjects: Subject[] = [
             blurb: "A different goal: hiding that there is a message at all, and finding the ones that are hidden.",
             lessons: [
               L("steganography", "Steganography: hiding that there is a message", "Encryption hides what you say. Steganography hides that you said anything: tuck a secret into the pixels of a photo and get it back.", 54, "2026-12-20", ["python", "c", "rust", "go", "ts"]),
-              L("steganalysis", "Finding hidden messages", "Steganalysis: how statistics betray a secret that the eye cannot see, and why almost nothing is hidden perfectly.", 50, "2026-12-20", ["python", "c", "rust", "go", "ts"]),
-              L("watermarks", "Digital watermarks and fingerprints", "Marks meant to survive copying: how a photo, a film or AI-made content can carry proof of where it came from, and how marks get removed.", 50, "2026-12-20", ["python", "c", "rust", "go", "ts"]),
+              L("steganalysis", "Finding hidden messages", "Steganalysis: how statistics betray a secret that the eye cannot see, and why almost nothing is hidden perfectly.", 54, "2026-12-20", ["python", "c", "rust", "go", "ts"]),
+              L("watermarks", "Digital watermarks and fingerprints", "Marks meant to survive copying: how a photo, a film or AI-made content can carry proof of where it came from, and how marks get removed.", 55, "2026-12-20", ["python", "c", "rust", "go", "ts"]),
             ],
           },
           {
@@ -156,7 +156,7 @@ export const subjects: Subject[] = [
             title: "Advanced ideas",
             blurb: "Things that sound impossible: splitting a secret, proving without showing, computing on locked data.",
             lessons: [
-              L("secret-sharing", "Secret sharing: any three of five", "Split a secret into pieces so that any few rebuild it and fewer learn nothing, with Shamir's method.", 50, "2026-12-19", ["python", "c", "rust", "go", "ts"]),
+              L("secret-sharing", "Secret sharing: any three of five", "Split a secret into pieces so that any few rebuild it and fewer learn nothing, with Shamir's method.", 55, "2026-12-19", ["python", "c", "rust", "go", "ts"]),
               L("zero-knowledge", "Zero-knowledge proofs: prove it without showing it", "Convince someone you know a secret while telling them nothing about it, from a cave story to a real proof.", 50, "2026-12-19", ["python", "c", "rust", "go", "ts"]),
               L("homomorphic-encryption", "Computing on locked data", "Homomorphic encryption: add numbers you cannot see, and get an answer only the owner can open.", 50, "2026-12-19", ["python", "c", "rust", "go", "ts"]),
             ],

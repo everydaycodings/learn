@@ -1,0 +1,198 @@
+{
+  "title": "Check a Lamport signature",
+  "entry": {
+    "ts": "verify",
+    "python": "verify"
+  },
+  "hints": [
+    "For each position i, hash the revealed secret sig[i] and compare it with the public hash for that bit: pk[i][bits[i]].",
+    "Hash the bytes of the secret, not its hex text: fromHex first, then sha256, then toHex to compare.",
+    "A signature with the wrong number of secrets must be refused before the loop. An empty list is not a valid signature.",
+    "TypeScript: sig.length === bits.length && bits.every((b, i) => toHex(sha256(fromHex(sig[i]))) === pk[i][b]). Python: len(sig) == len(bits) and all(to_hex(sha256(from_hex(s))) == pk[i][b] for i, (b, s) in enumerate(zip(bits, sig)))."
+  ],
+  "tests": [
+    {
+      "name": "the lesson's signature on PAY BOB 5",
+      "args": [
+        [
+          [
+            "43ffff91296ed7421b7291373df5e7e3f7279d383b4607d3cf016bf8478893e0",
+            "03cca5d1d38dd655055410d717b9bf379a27f4ab9bcc408d4e7a1a261e60158d"
+          ],
+          [
+            "41dd911ed20e691ba6b054a6082a3ff22f06404aae8de2818c376c832047c13e",
+            "c8c81caad55d46d6a7cc1fc2f135d69e996e6dc6220ef3c84df9255f5fee95b0"
+          ],
+          [
+            "ccb987b2b08c1d7b006ebf1fc9f52ffc422ea4da1ca52009b956d95e559f925f",
+            "e1dfc2bcac75353a67314b2d5c7be8e122c391fd9d5cb4e54fc512852877a8ab"
+          ],
+          [
+            "a1af822493295f99b687589a978f7a3592ad41f31ae52ab797b4dda01124a4c6",
+            "a97fb132d4c0112f58c07f0049c6bce3cb7b79f8fbc7d34d53f3d284fdcdd218"
+          ],
+          [
+            "00bfb062c9c8c0db8a4e3f8ce5debebe08f09194b75f1057254a74b7126dff8d",
+            "806011494ef9657050adc666310ef39c569976c8a1c619c248200a508883efe2"
+          ],
+          [
+            "2d1f08979cb7f669c3edc62a888befb6ca7e69c39b0c24f2acfeda006849fbdd",
+            "7b725e19372cbf86924645406abb49e03fccfa55e4d18efd0bc76f7722f18f6a"
+          ],
+          [
+            "1d88a9cafa09b55892a4b9f3e788e51fed66d89ea20500f72e3aa47ead4b4191",
+            "cd0249f81c99322e3fd4998fd9fc4ea56d701f241841690ddf2f4e1ca5cfb6c6"
+          ],
+          [
+            "733d760fb39abaee29e026b741f40f01827b0563c547bf2d186552448fd6c386",
+            "71c934b687e5a651c0f8c13809176f9ce07fab93053c110cc459036080e1b6ce"
+          ]
+        ],
+        [
+          0,
+          1,
+          1,
+          0,
+          0,
+          1,
+          0,
+          1
+        ],
+        [
+          "b8f733a86924f0cfe1321bcdd1e12c5dce7ce27ad6df48ba020f5f1e6e23eb0a",
+          "7e8469483c25778e61a47ad12ff60fc7824c5ec406611d6e31092c96ef777018",
+          "fc15e00617d1e4bcb88dfa25aea58893a31a8cf5a8a15a940c99bcf03c326301",
+          "de91225fdd5865e7f02b86cf76df6e3dc0c9483e95e08ea76c0ed21fb5bb8471",
+          "b9e8a5ab876b7f52117ada153086c9598a8013b9ecee9adb2f5081cb62e18c9e",
+          "5279bab4aa6e20edd06e127026e8dffe0a8523637b4455494e01294b4793aa93",
+          "3afffc992f1dc22f8a88b08e8d09c89671c3e19e485944a259724f6cc36a4891",
+          "13b5cb73ebc5f00342d6ca09d897ca24a44d4649b4e9dd52230d5d38056f68b6"
+        ]
+      ],
+      "expected": true
+    },
+    {
+      "name": "the same signature on PAY BOB 6",
+      "args": [
+        [
+          [
+            "43ffff91296ed7421b7291373df5e7e3f7279d383b4607d3cf016bf8478893e0",
+            "03cca5d1d38dd655055410d717b9bf379a27f4ab9bcc408d4e7a1a261e60158d"
+          ],
+          [
+            "41dd911ed20e691ba6b054a6082a3ff22f06404aae8de2818c376c832047c13e",
+            "c8c81caad55d46d6a7cc1fc2f135d69e996e6dc6220ef3c84df9255f5fee95b0"
+          ],
+          [
+            "ccb987b2b08c1d7b006ebf1fc9f52ffc422ea4da1ca52009b956d95e559f925f",
+            "e1dfc2bcac75353a67314b2d5c7be8e122c391fd9d5cb4e54fc512852877a8ab"
+          ],
+          [
+            "a1af822493295f99b687589a978f7a3592ad41f31ae52ab797b4dda01124a4c6",
+            "a97fb132d4c0112f58c07f0049c6bce3cb7b79f8fbc7d34d53f3d284fdcdd218"
+          ],
+          [
+            "00bfb062c9c8c0db8a4e3f8ce5debebe08f09194b75f1057254a74b7126dff8d",
+            "806011494ef9657050adc666310ef39c569976c8a1c619c248200a508883efe2"
+          ],
+          [
+            "2d1f08979cb7f669c3edc62a888befb6ca7e69c39b0c24f2acfeda006849fbdd",
+            "7b725e19372cbf86924645406abb49e03fccfa55e4d18efd0bc76f7722f18f6a"
+          ],
+          [
+            "1d88a9cafa09b55892a4b9f3e788e51fed66d89ea20500f72e3aa47ead4b4191",
+            "cd0249f81c99322e3fd4998fd9fc4ea56d701f241841690ddf2f4e1ca5cfb6c6"
+          ],
+          [
+            "733d760fb39abaee29e026b741f40f01827b0563c547bf2d186552448fd6c386",
+            "71c934b687e5a651c0f8c13809176f9ce07fab93053c110cc459036080e1b6ce"
+          ]
+        ],
+        [
+          0,
+          1,
+          0,
+          1,
+          0,
+          1,
+          0,
+          1
+        ],
+        [
+          "b8f733a86924f0cfe1321bcdd1e12c5dce7ce27ad6df48ba020f5f1e6e23eb0a",
+          "7e8469483c25778e61a47ad12ff60fc7824c5ec406611d6e31092c96ef777018",
+          "fc15e00617d1e4bcb88dfa25aea58893a31a8cf5a8a15a940c99bcf03c326301",
+          "de91225fdd5865e7f02b86cf76df6e3dc0c9483e95e08ea76c0ed21fb5bb8471",
+          "b9e8a5ab876b7f52117ada153086c9598a8013b9ecee9adb2f5081cb62e18c9e",
+          "5279bab4aa6e20edd06e127026e8dffe0a8523637b4455494e01294b4793aa93",
+          "3afffc992f1dc22f8a88b08e8d09c89671c3e19e485944a259724f6cc36a4891",
+          "13b5cb73ebc5f00342d6ca09d897ca24a44d4649b4e9dd52230d5d38056f68b6"
+        ]
+      ],
+      "expected": false
+    },
+    {
+      "name": "an empty signature",
+      "args": [
+        [
+          [
+            "43ffff91296ed7421b7291373df5e7e3f7279d383b4607d3cf016bf8478893e0",
+            "03cca5d1d38dd655055410d717b9bf379a27f4ab9bcc408d4e7a1a261e60158d"
+          ],
+          [
+            "41dd911ed20e691ba6b054a6082a3ff22f06404aae8de2818c376c832047c13e",
+            "c8c81caad55d46d6a7cc1fc2f135d69e996e6dc6220ef3c84df9255f5fee95b0"
+          ],
+          [
+            "ccb987b2b08c1d7b006ebf1fc9f52ffc422ea4da1ca52009b956d95e559f925f",
+            "e1dfc2bcac75353a67314b2d5c7be8e122c391fd9d5cb4e54fc512852877a8ab"
+          ],
+          [
+            "a1af822493295f99b687589a978f7a3592ad41f31ae52ab797b4dda01124a4c6",
+            "a97fb132d4c0112f58c07f0049c6bce3cb7b79f8fbc7d34d53f3d284fdcdd218"
+          ],
+          [
+            "00bfb062c9c8c0db8a4e3f8ce5debebe08f09194b75f1057254a74b7126dff8d",
+            "806011494ef9657050adc666310ef39c569976c8a1c619c248200a508883efe2"
+          ],
+          [
+            "2d1f08979cb7f669c3edc62a888befb6ca7e69c39b0c24f2acfeda006849fbdd",
+            "7b725e19372cbf86924645406abb49e03fccfa55e4d18efd0bc76f7722f18f6a"
+          ],
+          [
+            "1d88a9cafa09b55892a4b9f3e788e51fed66d89ea20500f72e3aa47ead4b4191",
+            "cd0249f81c99322e3fd4998fd9fc4ea56d701f241841690ddf2f4e1ca5cfb6c6"
+          ],
+          [
+            "733d760fb39abaee29e026b741f40f01827b0563c547bf2d186552448fd6c386",
+            "71c934b687e5a651c0f8c13809176f9ce07fab93053c110cc459036080e1b6ce"
+          ]
+        ],
+        [
+          0,
+          1,
+          1,
+          0,
+          0,
+          1,
+          0,
+          1
+        ],
+        []
+      ],
+      "expected": false
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 0,
+      "output": false,
+      "why": "Every secret was compared with the first public hash of its pair, whatever the bit says. A 1 is checked against pk[i][1]."
+    },
+    {
+      "test": 2,
+      "output": true,
+      "why": "An empty list of secrets passed because nothing in it was wrong. Check that there is one secret for every bit before comparing."
+    }
+  ]
+}

@@ -1,0 +1,74 @@
+{
+  "title": "Find the isolated bits",
+  "entry": {
+    "ts": "isolatedBits",
+    "python": "isolated_bits"
+  },
+  "hints": [
+    "A bit is isolated when it differs from the bit on its left and from the bit on its right. The first and last bit of a row have only one neighbour, so they never count.",
+    "The list holds many rows one after another, each `width` long. A bit's place in its row is i % width.",
+    "Only look at i when x = i % width is more than 0 and less than width - 1. Then count it if bits[i] differs from bits[i - 1] and from bits[i + 1]."
+  ],
+  "tests": [
+    {
+      "name": "one lone 1 in a row of zeros",
+      "args": [
+        [0, 1, 0, 0, 0, 1, 1, 0],
+        8
+      ],
+      "expected": 1
+    },
+    {
+      "name": "two rows, one lone bit in each",
+      "args": [
+        [1, 0, 1, 0, 1, 0],
+        3
+      ],
+      "expected": 2
+    },
+    {
+      "name": "nothing isolated",
+      "args": [
+        [0, 0, 0, 0],
+        4
+      ],
+      "expected": 0
+    },
+    {
+      "name": "no bits",
+      "args": [
+        [],
+        5
+      ],
+      "expected": 0
+    },
+    {
+      "name": "first row of the red-green picture, clean",
+      "args": [
+        [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        48
+      ],
+      "expected": 0
+    },
+    {
+      "name": "first row of the red-green picture, with MEET AT 6 hidden",
+      "args": [
+        [0, 0, 0, 0, 1, 1, 0, 1, 1, 0, 1, 1, 1, 1, 1, 1, 0, 0, 0, 1, 0, 1, 1, 1, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        48
+      ],
+      "expected": 4
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 1,
+      "output": 4,
+      "why": "That treats the list as one long row. The last bit of a row and the first of the next are not neighbours. Skip the bits where i % width is 0 or width - 1."
+    },
+    {
+      "test": 0,
+      "output": 4,
+      "why": "That only compares with the left neighbour. An isolated bit differs from both sides."
+    }
+  ]
+}

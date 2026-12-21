@@ -1,0 +1,84 @@
+{
+  "title": "Multiply and add",
+  "entry": {
+    "ts": "correlate",
+    "python": "correlate"
+  },
+  "hints": [
+    "Pair up the two lists by place: first with first, second with second. Multiply each pair, then add the products together.",
+    "Start a total at 0. For each place i, add a[i] * b[i] to it.",
+    "In TypeScript: let total = 0, then for (let i = 0; i < a.length; i++) total += a[i] * b[i]. In Python: total = 0, then for x, y in zip(a, b): total += x * y."
+  ],
+  "tests": [
+    {
+      "name": "matching signs add up",
+      "args": [
+        [
+          3,
+          5,
+          4
+        ],
+        [
+          1,
+          1,
+          1
+        ]
+      ],
+      "expected": 12
+    },
+    {
+      "name": "opposite signs cancel",
+      "args": [
+        [
+          3,
+          5,
+          4
+        ],
+        [
+          1,
+          -1,
+          1
+        ]
+      ],
+      "expected": 2
+    },
+    {
+      "name": "empty lists",
+      "args": [
+        [],
+        []
+      ],
+      "expected": 0
+    },
+    {
+      "name": "a grain and a pattern",
+      "args": [
+        [
+          12,
+          -8,
+          4,
+          16
+        ],
+        [
+          1,
+          -1,
+          -1,
+          1
+        ]
+      ],
+      "expected": 32
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 1,
+      "output": 13,
+      "why": "That added the numbers of each pair instead of multiplying them. Multiplying is what makes matching signs count together and opposite signs cancel."
+    },
+    {
+      "test": 3,
+      "output": 0,
+      "why": "That multiplied the two totals. The sum has to be taken after multiplying place by place: a[0] * b[0] + a[1] * b[1] + ..."
+    }
+  ]
+}

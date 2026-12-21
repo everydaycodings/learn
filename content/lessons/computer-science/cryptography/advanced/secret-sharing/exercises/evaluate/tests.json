@@ -1,0 +1,102 @@
+{
+  "title": "Evaluate the polynomial",
+  "entry": {
+    "ts": "evaluate",
+    "python": "evaluate"
+  },
+  "hints": [
+    "The curve is coefs[0] + coefs[1]·x + coefs[2]·x² and so on. For coefs 1234, 90, 55 at x = 1 that is 1234 + 90 + 55 = 1379.",
+    "Horner's rule avoids powers. Start with y = 0. Go through the coefficients from the last to the first and set y = y·x + c each time.",
+    "Take the remainder % p after every step, so the number stays on the clock. Without it x = 4 gives 2474, not 387."
+  ],
+  "tests": [
+    {
+      "name": "secret at x = 0",
+      "args": [
+        [
+          1234,
+          90,
+          55
+        ],
+        0,
+        2087
+      ],
+      "expected": 1234
+    },
+    {
+      "name": "share 1, no wrap yet",
+      "args": [
+        [
+          1234,
+          90,
+          55
+        ],
+        1,
+        2087
+      ],
+      "expected": 1379
+    },
+    {
+      "name": "share 3, still below 2087",
+      "args": [
+        [
+          1234,
+          90,
+          55
+        ],
+        3,
+        2087
+      ],
+      "expected": 1999
+    },
+    {
+      "name": "share 4 wraps round the clock",
+      "args": [
+        [
+          1234,
+          90,
+          55
+        ],
+        4,
+        2087
+      ],
+      "expected": 387
+    },
+    {
+      "name": "share 5",
+      "args": [
+        [
+          1234,
+          90,
+          55
+        ],
+        5,
+        2087
+      ],
+      "expected": 972
+    },
+    {
+      "name": "a constant has no x in it",
+      "args": [
+        [
+          7
+        ],
+        9,
+        2087
+      ],
+      "expected": 7
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 3,
+      "output": 2474,
+      "why": "These are the ordinary numbers, with no wrap. 1234 + 90·4 + 55·16 is 2474, which is bigger than the clock. Take % p after each step, so the answer is 387."
+    },
+    {
+      "test": 3,
+      "output": 1376,
+      "why": "The coefficients were taken from the first to the last, so 1234 got multiplied by x and the secret was lost from the constant place. Start from the last coefficient (the one with the highest power)."
+    }
+  ]
+}

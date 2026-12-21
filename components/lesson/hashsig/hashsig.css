@@ -1,0 +1,76 @@
+/* Hash signatures lesson (prefix hs-). Colours: blue = data and public hashes, amber = secrets, red = locked. Never colour alone: every state has words. */
+.hs-cols { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 0.25rem; min-width: 0; }
+.hs-col { display: grid; gap: 0.25rem; align-content: start; justify-items: stretch; min-width: 0; text-align: center; }
+.hs-pos { font-size: var(--t-xs); }
+.hs-bit { justify-self: center; display: grid; place-items: center; width: 1.5rem; height: 1.5rem; border-radius: var(--r-full); font-size: var(--t-sm); font-weight: 650; background: var(--blue-soft); border: 1px solid var(--blue); color: var(--ink); font-variant-numeric: tabular-nums; }
+.hs-cell { display: grid; gap: 0; padding: 0.3rem 0.1rem; border-radius: var(--r-xs); border: 1px solid var(--line); font-size: var(--t-xs); line-height: 1.25; overflow-wrap: anywhere; min-width: 0; }
+.hs-cell small { color: var(--ink-2); font-size: var(--t-xs); }
+.hs-cell code { font-size: var(--t-xs); }
+.hs-cell em { font-style: normal; font-size: var(--t-xs); color: var(--ink-2); }
+.hs-cell.is-secret { background: color-mix(in oklab, var(--amber) 9%, transparent); border-color: color-mix(in oklab, var(--amber) 38%, transparent); }
+.hs-cell.is-public { background: color-mix(in oklab, var(--blue) 9%, transparent); border-color: color-mix(in oklab, var(--blue) 38%, transparent); }
+.hs-cell.is-sent, .hs-cell.is-known { border-width: 2px; padding: calc(0.3rem - 1px) calc(0.1rem - 1px); font-weight: 600; }
+.hs-cell.is-secret.is-sent, .hs-cell.is-secret.is-known { background: color-mix(in oklab, var(--amber) 30%, transparent); border-color: var(--amber); }
+.hs-cell.is-public.is-sent { background: color-mix(in oklab, var(--blue) 30%, transparent); border-color: var(--blue); }
+.hs-cell.is-kept, .hs-cell.is-unknown { opacity: 0.55; border-style: dashed; }
+.hs-mark { font-size: var(--t-xs); min-height: 1.1em; color: var(--ink-2); }
+.hs-mark.is-ok { color: var(--blue); font-weight: 600; }
+.hs-mark.is-bad { color: var(--ink); font-weight: 650; text-decoration: line-through; text-decoration-thickness: 1px; }
+@media (max-width: 560px) { .hs-cols { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.4rem 0.25rem; } }
+.hs-line { margin: 0; font-size: var(--t-sm); overflow-wrap: anywhere; }
+.hs-view { display: grid; gap: 0.75rem; width: 100%; min-width: 0; }
+
+/* hero */
+.hs-hero { margin: 0; }
+.hs-hero-panel { display: grid; gap: 1rem; min-width: 0; }
+.hs-hero-msg { margin: 0; display: flex; flex-wrap: wrap; gap: 0.25rem 0.75rem; align-items: baseline; font-size: var(--t-md); }
+.hs-hero-msg b { font-weight: 650; }
+.hs-hero-steps { margin: 0; padding: 0; list-style: none; display: grid; gap: 0.4rem; font-size: var(--t-md); line-height: 1.4; }
+.hs-hero-steps li { color: var(--ink-2); padding-left: 0.75rem; border-left: 2px solid var(--line); transition: color 0.3s, border-color 0.3s; }
+.hs-hero-steps li.is-on { color: var(--ink); border-color: var(--blue); }
+@media (prefers-reduced-motion: reduce) { .hs-hero-steps li { transition: none; } }
+
+/* playground and labs */
+.hs-play, .hs-leak, .hs-chain, .hs-tree, .hs-state { display: grid; gap: 1rem; min-width: 0; }
+.hs-fields { display: grid; gap: 0.75rem; grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 640px) { .hs-fields.is-two { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.hs-seg { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.hs-sub { margin: 0; font-size: var(--t-sm); font-weight: 600; }
+.hs-out { margin: 0; overflow-wrap: anywhere; }
+
+/* chain */
+.hs-chainsvg { display: block; width: 100%; height: auto; }
+.hs-node { fill: var(--surface); stroke: var(--line-strong); stroke-width: 1.5; }
+.hs-node.is-signer { fill: color-mix(in oklab, var(--amber) 30%, var(--surface)); stroke: var(--amber); }
+.hs-node.is-verifier { fill: color-mix(in oklab, var(--blue) 14%, var(--surface)); stroke: var(--blue); }
+.hs-node.is-end { stroke-width: 3; }
+.hs-link { stroke: var(--line-strong); stroke-width: 1.5; }
+.hs-lbl { font-size: 10px; fill: var(--ink-2); font-variant-numeric: tabular-nums; }
+.hs-lbl-strong { font-size: 10px; fill: var(--ink); font-weight: 600; }
+
+/* tree */
+.hs-treesvg { display: block; width: 100%; max-width: 30rem; height: auto; margin-inline: auto; }
+.hs-tn { fill: var(--surface); stroke: var(--line-strong); stroke-width: 1.5; }
+.hs-tn.is-leaf { fill: color-mix(in oklab, var(--blue) 12%, var(--surface)); stroke: var(--blue); }
+.hs-tn.is-path { fill: color-mix(in oklab, var(--blue) 12%, var(--surface)); stroke: var(--blue); stroke-width: 2; stroke-dasharray: 4 2; }
+.hs-tn.is-calc { fill: color-mix(in oklab, var(--blue) 30%, var(--surface)); stroke: var(--blue); stroke-width: 2.5; }
+.hs-tn.is-root { stroke-width: 3; }
+.hs-tt { font-size: 11px; fill: var(--ink); font-variant-numeric: tabular-nums; }
+.hs-tc { font-size: 10px; fill: var(--ink-2); }
+.hs-tl { stroke: var(--line-strong); stroke-width: 1.5; fill: none; }
+.hs-tl.is-on { stroke: var(--blue); stroke-width: 2.5; }
+.hs-steps { margin: 0; padding-left: 1.25rem; display: grid; gap: 0.25rem; font-size: var(--t-sm); overflow-wrap: anywhere; }
+
+/* tables */
+.hs-tablewrap { overflow-x: auto; margin-block: 1.25rem; }
+.hs-table { width: 100%; border-collapse: collapse; font-size: var(--t-sm); font-variant-numeric: tabular-nums; }
+.hs-table caption { caption-side: bottom; text-align: left; padding-top: 0.6rem; }
+.hs-table th, .hs-table td { padding: 0.45rem 0.6rem; border-top: 1px solid var(--line); text-align: right; white-space: nowrap; }
+.hs-table thead th { border-top: 0; font-weight: 550; color: var(--ink-2); }
+.hs-table th[scope="row"], .hs-table thead th:first-child { text-align: left; font-weight: 600; }
+
+/* state lab */
+.hs-log { width: 100%; border-collapse: collapse; font-size: var(--t-sm); font-variant-numeric: tabular-nums; }
+.hs-log th, .hs-log td { padding: 0.35rem 0.5rem; border-top: 1px solid var(--line); text-align: left; overflow-wrap: anywhere; }
+.hs-log thead th { border-top: 0; font-weight: 550; color: var(--ink-2); }
+.hs-log tr.is-twice td { background: color-mix(in oklab, var(--blue) 9%, transparent); font-weight: 600; }

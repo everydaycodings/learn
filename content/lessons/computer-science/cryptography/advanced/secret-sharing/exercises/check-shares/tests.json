@@ -1,0 +1,199 @@
+{
+  "title": "Refuse bad shares",
+  "entry": {
+    "ts": "checkShares",
+    "python": "check_shares"
+  },
+  "hints": [
+    "Go through the problems one at a time and return the first one you find. The words to return are in the tests: \"no shares\", \"too few shares\", \"x is zero\", and so on.",
+    "Order: threshold below 2, no shares, too few shares. Then, for each share: x is zero, x out of range (below 0 or p or more), y out of range, and duplicate x (an x you have already seen).",
+    "Return \"ok\" only at the end. Keep the x values you have seen in a set. Do the zero check before the duplicate check."
+  ],
+  "tests": [
+    {
+      "name": "three good shares",
+      "args": [
+        [
+          [
+            1,
+            1379
+          ],
+          [
+            2,
+            1634
+          ],
+          [
+            3,
+            1999
+          ]
+        ],
+        3,
+        2087
+      ],
+      "expected": "ok"
+    },
+    {
+      "name": "no shares at all",
+      "args": [
+        [],
+        3,
+        2087
+      ],
+      "expected": "no shares"
+    },
+    {
+      "name": "two shares for a threshold of 3",
+      "args": [
+        [
+          [
+            1,
+            1379
+          ],
+          [
+            2,
+            1634
+          ]
+        ],
+        3,
+        2087
+      ],
+      "expected": "too few shares"
+    },
+    {
+      "name": "a threshold of 1 would hand out the secret",
+      "args": [
+        [
+          [
+            1,
+            1379
+          ]
+        ],
+        1,
+        2087
+      ],
+      "expected": "threshold below 2"
+    },
+    {
+      "name": "a share at x = 0 is the secret itself",
+      "args": [
+        [
+          [
+            1,
+            1379
+          ],
+          [
+            2,
+            1634
+          ],
+          [
+            0,
+            1234
+          ]
+        ],
+        3,
+        2087
+      ],
+      "expected": "x is zero"
+    },
+    {
+      "name": "two shares with the same x",
+      "args": [
+        [
+          [
+            1,
+            1379
+          ],
+          [
+            2,
+            1634
+          ],
+          [
+            2,
+            1634
+          ]
+        ],
+        3,
+        2087
+      ],
+      "expected": "duplicate x"
+    },
+    {
+      "name": "x as big as the clock",
+      "args": [
+        [
+          [
+            1,
+            1379
+          ],
+          [
+            2,
+            1634
+          ],
+          [
+            2087,
+            5
+          ]
+        ],
+        3,
+        2087
+      ],
+      "expected": "x out of range"
+    },
+    {
+      "name": "y as big as the clock",
+      "args": [
+        [
+          [
+            1,
+            1379
+          ],
+          [
+            2,
+            1634
+          ],
+          [
+            3,
+            2087
+          ]
+        ],
+        3,
+        2087
+      ],
+      "expected": "y out of range"
+    },
+    {
+      "name": "negative y",
+      "args": [
+        [
+          [
+            1,
+            1379
+          ],
+          [
+            2,
+            1634
+          ],
+          [
+            3,
+            -1
+          ]
+        ],
+        3,
+        2087
+      ],
+      "expected": "y out of range"
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 4,
+      "output": "ok",
+      "why": "It said ok. A share at x = 0 is the secret itself: the height of the curve at x = 0. Refuse it."
+    },
+    {
+      "test": 5,
+      "output": "ok",
+      "why": "It said ok. Two shares with the same x are one point counted twice, and the weights would divide by zero. Remember the x values you have seen."
+    }
+  ]
+}

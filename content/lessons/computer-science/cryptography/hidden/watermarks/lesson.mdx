@@ -1,1 +1,505 @@
-Being written.
+import { SpreadLab } from "@/components/lesson/watermark/spread-lab"
+import { WmScrolly } from "@/components/lesson/watermark/figure"
+import { WmStepper } from "@/components/lesson/watermark/stepper"
+import { AttackLab } from "@/components/lesson/watermark/attack-lab"
+import { TraceLab } from "@/components/lesson/watermark/trace-lab"
+import { LabelLab } from "@/components/lesson/watermark/label-lab"
+import { ScrollyStep } from "@/components/lesson/scrolly"
+import { Predict } from "@/components/lesson/predict"
+import { CodeBlock } from "@/components/lesson/code-block"
+import { Callout } from "@/components/lesson/callout"
+import { Term } from "@/components/lesson/term"
+import { Check } from "@/components/lesson/check"
+import { Deeper } from "@/components/lesson/deeper"
+import { PullQuote } from "@/components/lesson/pull-quote"
+import { Level } from "@/components/lesson/level"
+import { Exercise } from "@/components/lesson/exercise"
+import { ExplainBack } from "@/components/lesson/explain-back"
+import { Recap } from "@/components/lesson/recap"
+
+<Level id="idea">
+
+### Which copy leaked?
+
+A company sends a confidential report to eight people. A week later it appears on a public website. Everyone swears they did not share it. Which of the eight did?
+
+If all eight copies are identical, nobody can say. If each copy carries a tiny difference that only the company knows how to read, the leaked copy points at one person. That tiny difference is a <Term id="watermark">watermark</Term>, and a watermark that is different in every copy is a <Term id="fingerprint">fingerprint</Term>.
+
+Banknotes work the same way. Hold one up to the light and a faint picture shows in the paper. It is part of the note, a copier does not copy it, and it tells you the note is real. This lesson does the same for a digital picture.
+
+### Three tools that look alike
+
+You may have met two neighbours of the watermark in earlier lessons. [Steganography](/learn/computer-science/cryptography/hidden/steganography) hides a message inside a picture, for example in the lowest bit of its numbers. A [digital signature](/learn/computer-science/cryptography/signatures/digital-signatures) is a short value made with a private key that proves who vouches for a file. A watermark is a third thing. Compare them.
+
+<table className="wm-table">
+  <thead>
+    <tr><th scope="col">Tool</th><th scope="col">What it is for</th><th scope="col">One small edit to the picture</th></tr>
+  </thead>
+  <tbody>
+    <tr><th scope="row">Steganography</th><td>Hide that a message exists</td><td>Often destroys it. Brighten the picture by 1 and every lowest bit flips.</td></tr>
+    <tr><th scope="row">Signature or label</th><td>Prove who vouches for exact bytes</td><td>Always breaks it. That is its job: it shows any change.</td></tr>
+    <tr><th scope="row">Watermark</th><td>Say something about the file after it is copied and edited</td><td>Survives light edits. Heavy edits can still remove it.</td></tr>
+  </tbody>
+</table>
+
+So a watermark is **robust**, a signature is **fragile on purpose**, and a hidden message is fragile by accident. The word *metadata* is also worth knowing: it means data stored next to the picture, such as a label or a camera name. It can simply be deleted, which a mark inside the picture cannot.
+
+A mark can also be **visible**, like a logo across a stock photo. A visible mark deters people and is easy to understand, but it spoils the picture and can be cropped or painted out. This lesson is about **invisible** marks.
+
+### A picture is a list of numbers
+
+A grey picture is a grid of <Term id="pixel">pixels</Term>. Each pixel is one number from 0 (black) to 255 (white). Ours is 48 pixels wide and 32 high, so 48 × 32 = 1536 numbers. It is the same sun and hills as in the steganography lessons, turned grey. Its numbers run from 92 to 200.
+
+### Adding a mark
+
+The mark needs a secret **key**: any whole number. From the key, a fixed recipe makes a <Term id="pattern">pattern</Term>: one entry per pixel, each +1 or -1, in an order that looks random. The same key always gives the same pattern, and a different key gives an unrelated one.
+
+To mark the picture, add the pattern times a <Term id="strength">strength</Term> to every pixel. With strength 4, every pixel moves by 4: up where the pattern says +1, down where it says -1. Out of 255 steps, that is too little to see.
+
+### Finding it again
+
+How does the detector find a pattern it cannot see? By multiplying and adding, which is called <Term id="correlation">correlation</Term>. Take the picture's small wobbles, multiply each by the pattern's entry at the same place, and add up the products.
+
+Here is the idea on five pixels. After taking away everything smooth, the unmarked wobbles are -1, 2, 0, 1, -2. The pattern is +1, -1, +1, +1, -1. A mark of strength 4 adds +4, -4, +4, +4, -4, so the marked wobbles are 3, -2, 4, 5, -6.
+
+- Unmarked wobbles times the pattern: -1 - 2 + 0 + 1 + 2 = **0**.
+- Marked wobbles times the right pattern: 3 + 2 + 4 + 5 + 6 = **20**.
+- Marked wobbles times a different pattern, -1, +1, +1, -1, +1: -3 - 2 + 4 - 5 - 6 = **-12**.
+
+With the right pattern every product is positive, because the mark and the pattern always agree in sign. With an unrelated pattern the products have mixed signs and cancel. On 1536 pixels the gap is huge. Level 2 shows how to take away "everything smooth", and how big a total has to be before we believe it.
+
+### Try it
+
+Move the strength. The three pictures are the original, the marked picture, and the mark alone made stronger so that you can see it. Under them, the detector runs three times: on the marked picture with the right key, on it with a wrong key, and on the original with the right key. A longer bar is a stronger match, and the tick is the limit above which the detector says found.
+
+<SpreadLab />
+
+At strength 4 the marked picture scores 13.66 with the right key, 0.40 with a wrong key, and the original scores 0.28. At strength 1 the mark is still there but too faint: it scores 3.94, under the limit. At strength 2 it scores 7.45.
+
+<PullQuote>Without the key, the mark looks like noise. With it, the mark is a shout.</PullQuote>
+
+<Check
+  question="Someone brightens a marked picture by 1, then you check three things. Which one still works?"
+  options={[
+    "A signature over the picture's bytes",
+    "A message hidden in the lowest bit of every pixel",
+    "The watermark detector",
+    "None of them",
+  ]}
+  whys={[
+    "A signature covers exact bytes. Every value changed, so it fails. That is what a signature is for.",
+    "Adding 1 to every value flips every lowest bit, so the hidden message is garbled.",
+    null,
+    "The watermark moves every value up or down by 4. Adding 1 to everything on top is a smooth change, and the detector's first step removes smooth changes.",
+  ]}
+  hints={["Which of the three was built to survive edits?", "Which of the three only looks at the fine wobble between neighbouring pixels?"]}
+  answer={2}
+>
+  Brightness is a smooth change, so the detector ignores it. You will see in level 2 that its score does not move at all.
+</Check>
+
+<ExplainBack
+  prompt="In your own words: how can a picture carry a mark that nobody sees, and how does a detector find it?"
+  points={[
+    "A key makes a pattern of +1 and -1, one per pixel, and the mark adds the pattern times a small strength.",
+    "The change is tiny compared with 255 steps, so the picture looks the same.",
+    "The detector multiplies the picture's wobbles by the pattern and adds up: large with the right key, near zero with another.",
+    "A watermark survives light edits, unlike a hidden message or a signature.",
+  ]}
+>
+  A watermark adds a pattern of +1 and -1, made from a secret key, to every pixel, scaled by a small strength. The picture looks unchanged. To look for it, the detector multiplies each wobble in the picture by the pattern's entry at the same place and adds up. With the right key every product is positive and the total is large. With any other key the products cancel and the total is near zero. Because the mark is spread over the whole picture it survives brightening, light noise and light compression, which would break a signature or a hidden message.
+</ExplainBack>
+
+</Level>
+
+<Level id="how">
+
+Level 1 gave you the idea: a keyed pattern is added to a picture, and a detector multiplies and adds. (If you skipped it: a picture here is 1536 grey numbers, 48 by 32, each from 0 to 255, and the mark adds or takes away a small strength at every pixel.) Now we use the real numbers, find out what "everything smooth" means, and compute the line that separates found from not found.
+
+### One step at a time
+
+Scroll. The figure on the right is the real picture and the real mark, with strength 4 and the key 20261221.
+
+<div className="l-wide">
+<WmScrolly>
+
+<ScrollyStep show="picture">
+
+Start with the picture: 1536 grey values. The first six are 115, 114, 117, 116, 114 and 114: neighbours are almost equal, with only a little grain. Most of what the picture contains is smooth, and the whole thing is bright or dark as a whole. The mark is tiny next to this. Remember that.
+
+</ScrollyStep>
+
+<ScrollyStep show="pattern">
+
+The key makes the pattern. For place i the recipe scrambles the number key + i × 2654435769 (all numbers kept to 32 bits, so they wrap around) and looks at the top bit of the result: 1 gives +1, 0 gives -1. The scrambler is the *finalizer* of a hash function called MurmurHash3, which mixes the bits of a number. It is a toy here. A real mark takes its pattern from a keyed cryptographic generator, because anyone who could predict the pattern could forge or remove the mark.
+
+<Predict
+  answer="c"
+  hint="The pattern comes from the key and the place number, and nothing else."
+  why={<>Nothing in the recipe is random at run time. The key and the place number go in, and the same sign comes out every time. That is why the owner can look for the mark later, and why anyone without the key sees only noise.</>}
+  choices={[
+    { value: "a", label: "A new pattern each time the detector runs" },
+    { value: "b", label: "A pattern that depends on the picture" },
+    { value: "c", label: "The same pattern, every time, for the same key" },
+  ]}
+>
+You make the pattern from key 20261221 today, and again next year on another computer. What do you get?
+</Predict>
+
+</ScrollyStep>
+
+<ScrollyStep show="add">
+
+Add the pattern times the strength. Place 0 had 115. Its sign is +1, so it becomes 115 + 4 = 119. Place 2 had 117 and its sign is -1, so it becomes 113. Every one of the 1536 values changes by exactly 4. None is near 0 or 255, so none is clipped.
+
+The marked picture looks like the original, because a step of 4 in 255 is about the size of the grain a camera adds on its own. This picture already has noise of 0 to 3 in every value.
+
+</ScrollyStep>
+
+<ScrollyStep show="grain">
+
+Now the detector. If we multiplied the marked picture by the pattern straight away, the picture itself would drown the mark: its values are around 130 and the mark is 4. The total would be a large number that says nothing. (We tried it: without this step the marked picture scores only 3.15, and the unmarked one 1.98.)
+
+The cure is the <Term id="highpass">high-pass step</Term>. For each pixel take 4 times its value and subtract its left, right, upper and lower neighbours. In a smooth area the neighbours are about equal to the pixel, so the result is about 0, and a uniform brightening cancels exactly. What remains is the fine wobble between neighbours: camera grain, sharp edges and, in the marked picture, the mark. Edge pixels have no four neighbours, so we skip them: 46 × 30 = 1380 pixels are used.
+
+<Predict
+  answer="b"
+  hint="Add the same number to the pixel and to every neighbour. Count how many of each are in 4 × pixel minus four neighbours."
+  why={<>Brightening adds the same amount d to the pixel and to each of its four neighbours. The step then adds 4d and takes away 4d, so d cancels. A uniform change cannot move the score. The mark changes neighbours in different directions, so it stays.</>}
+  choices={[
+    { value: "a", label: "It rises, because the mark is brighter" },
+    { value: "b", label: "It does not change at all" },
+    { value: "c", label: "It falls a little" },
+  ]}
+>
+You brighten the whole marked picture by 40, then run the detector. What happens to the score?
+</Predict>
+
+</ScrollyStep>
+
+<ScrollyStep show="score">
+
+Two sums over the 1380 inner pixels. S multiplies each high-passed value by the pattern's entry at the same pixel and adds them up. Q adds up the squares of the high-passed values, which measures how big the wobbles are. Then <Term id="zscore">z</Term> = S ÷ √Q.
+
+For the marked picture S = 21722, Q = 2530376 and z = 13.66. With the key plus one, S is only 634 and z is 0.40. For the unmarked picture z is 0.28.
+
+There is a second, friendlier number: S ÷ (4 × 1380) = 3.94. At each pixel the high-pass step multiplies the mark by 4, and the neighbours' marks have unrelated signs that cancel on average. So each pixel adds about 4 × 4 to S, and this number estimates the strength used. It says "about 4", close to the 4 we added.
+
+Why divide by √Q? With an unrelated pattern, S is a sum of 1380 terms with random signs. Its typical size is √Q, so S ÷ √Q measures the match in units of "typical chance". A score of 13.66 means the match is 13.66 such units above zero.
+
+</ScrollyStep>
+
+<ScrollyStep show="limit">
+
+How big must z be before we believe it? Try many wrong keys and look at the scores. They fall into a bell curve around 0 with a spread of about 1. The curve has a tail on the right, and the area of the tail beyond a number is the chance that chance alone gives a score that high. That chance is the <Term id="falsealarm">false-alarm</Term> rate. The <Term id="limit">limit</Term> is the number where the tail is the rate we accept.
+
+For 1 false alarm in a million, the limit is **4.75**. It is computed, not guessed: the listing halves a gap 60 times until the tail beyond it is 1 in 1,000,000. We checked the bell curve against 20,000 wrong keys on the marked picture. 418 scored above 2, and the curve predicts 455. 21 scored above 3, and it predicts 27. The highest score of all 20,000 was 4.01, under the limit.
+
+At this limit, strength 1 (z = 3.94) is too faint to count, and strength 2 (z = 7.45) is enough.
+
+<Predict
+  answer="b"
+  hint="Every extra test is another chance for a false alarm."
+  why={<>If you test 25 offsets, each is a chance for chance to beat the limit, so the chance of at least one false alarm is about 25 times larger. To keep 1 in a million overall, each test gets 1 / 25 of the budget, which moves the limit to 5.37. For 8 tests it is 5.16.</>}
+  choices={[
+    { value: "a", label: "It stays at 4.75" },
+    { value: "b", label: "It goes up, to 5.37" },
+    { value: "c", label: "It goes down, to 4.1" },
+  ]}
+>
+A detector will try 25 different ways of lining up the pattern, and take the best score. To keep 1 chance in a million of a false alarm overall, what happens to the limit?
+</Predict>
+
+</ScrollyStep>
+
+<ScrollyStep show="attacks">
+
+Now hurt the picture and run the detector again. Each result below comes from the code in this lesson, at strength 4.
+
+- **Brightened by 40:** 13.66, exactly unchanged.
+- **Noise** of up to 16 added to every value: 9.07. Up to 32: 4.99, barely above the limit. Up to 48: 3.84, lost. Noise this strong is easy to see.
+- **Rounding** every value to a multiple of 16: 13.09. To 32: 9.04. This is the lossy heart of compression.
+- **JPEG** (the real recipe of the steganography lessons): quality 90 gives 9.84, quality 75 gives 5.32, quality 50 gives 4.69, just under the limit.
+- **Painting over** the right half in grey: 11.24. The mark is still in the left half.
+- **Cutting** a 40 by 24 piece that starts at (3, 2): a score of -0.27 if the detector does not know about the cut, because every pixel moved and the pattern no longer lines up. If it knows the offset, 9.43. If it tries all 25 offsets from 0 to 4 in each direction, it finds 9.43 at (3, 2), with the higher limit 5.37.
+- **Half size, then back** (average each 2 by 2 block): 3.46. Four independent signs added together mostly cancel. This mark is made of single pixels and does not survive resizing.
+- **Blurred** (each pixel replaced by the mean of itself and its eight neighbours): 0.24. A blur is the opposite of the high-pass step: it removes the fine grain the mark lives in.
+- **Taken out by someone with the key:** subtract the pattern times the strength. The picture is exactly the original again, and the score is 0.28.
+
+A stronger mark buys back some of this, at the cost of a visible change. At strength 8 the resized picture scores 6.22, and JPEG quality 50 scores 9.34. Real systems also put the mark at a coarser scale than single pixels, so a resize does not average it away.
+
+</ScrollyStep>
+
+</WmScrolly>
+</div>
+
+### What the numbers add up to
+
+The mark is **robust** against changes that are smooth (brightness), or random and unrelated to the pattern (noise), or mild (rounding, good JPEG). It is **not robust** against anything that moves the pixels (a cut, a resize) unless the detector can undo the move, or that averages neighbours (a blur). Whoever holds the key can remove it exactly.
+
+<Deeper title="Why is S ÷ √Q a bell curve?">
+
+With a wrong key, the pattern entries are +1 and -1 with no link to the picture, and S is the sum of 1380 terms, each the high-passed value times a random sign. A sum of many small independent random terms is close to a bell curve, by the central limit theorem. Its centre is 0 and its spread is √Q, because the variance of each term is the square of its high-passed value. Dividing by √Q gives spread 1. The check for this lesson measured the mean and the spread on 20,000 wrong keys and found 0 and 1 to within 0.05.
+
+The same argument needs the high-passed values to be treated as fixed numbers and only the signs as random. That is why Q is computed from the picture being tested, including any mark in it: it is the picture's own grain that sets the size of a chance match.
+
+</Deeper>
+
+<Deeper title="Why not look at the raw picture?">
+
+Without the high-pass step, S is the picture's values times the pattern. The picture's mean is about 131, so S is dominated by terms near 131 with random signs, and its spread is around 131 × √1536, about 5200. A mark of strength 4 adds only 4 × 1536 = 6144 to S, little more than one spread, so the score is 3.15 rather than 13.66. The high-pass step cuts the typical value from 131 to the grain, about 39, while the mark's contribution (4 times 4) is kept.
+
+</Deeper>
+
+<ExplainBack
+  prompt="Explain to a friend how the detector decides, with numbers, that a picture carries your mark."
+  points={[
+    "High-pass: 4 times each pixel minus its four neighbours, so smooth areas and brightness cancel.",
+    "S adds up (grain times pattern) and Q adds up grain squared; z = S divided by the square root of Q.",
+    "Wrong keys give scores in a bell curve around 0, so the limit is the point where the tail is the false-alarm rate: 4.75 for 1 in a million.",
+    "Marked picture, right key: z = 13.66, far above 4.75. Wrong key: 0.40.",
+  ]}
+>
+  The detector first removes everything smooth: for each pixel it takes 4 times the value minus the four neighbours, so brightness cancels and only grain and the mark remain. Then it multiplies by the key's pattern and adds up, giving S, and adds up the squares, giving Q. The score z = S ÷ √Q counts how many chance wobbles the match is above zero. For wrong keys z follows a bell curve around 0, so the limit is where its tail is 1 in a million: 4.75. Our marked picture scores 13.66 with the right key and 0.40 with a wrong one, so it is found.
+</ExplainBack>
+
+</Level>
+
+<Level id="build">
+
+You know the pieces. (If you skipped ahead: a key makes a pattern of +1 and -1, one per pixel. The mark adds the pattern times a strength to every grey value. The detector high-passes the picture, multiplies by the pattern, adds up to S, adds up squares to Q, and scores z = S ÷ √Q.) Now write them. Six small exercises, in TypeScript or Python, each using the ones before. Hints go from small to large and the solution is always there.
+
+### Step by step
+
+First the pattern. Place i of the pattern for a key comes from a scrambler that is written for you.
+
+<Exercise data={props.exercises["keyed-pattern"]}>Return n numbers, +1 or -1, from the key: place i is +1 when the top bit of mix32(key + i × 0x9e3779b9) is 1.</Exercise>
+
+Then the mark itself: add the pattern times the strength, and keep every value a valid grey.
+
+<Exercise data={props.exercises["add-mark"]}>Add strength × pattern[i] to every grey value and keep the result between 0 and 255.</Exercise>
+
+Detection starts with a total of products.
+
+<Exercise data={props.exercises["correlate"]}>Multiply two lists place by place and add up the products.</Exercise>
+
+Next, the step that removes everything smooth.
+
+<Exercise data={props.exercises["high-pass"]}>For each inner pixel return 4 times its value minus its four neighbours, row by row.</Exercise>
+
+Now put them together into the score.
+
+<Exercise data={props.exercises["detect"]}>Return z = S ÷ √Q, rounded to 2 decimals, where S correlates the grain with the pattern at the same pixels and Q correlates the grain with itself.</Exercise>
+
+And last, turn the detector on several recipients at once.
+
+<Exercise data={props.exercises["trace"]}>Return the numbers of every recipient whose pattern scores above the limit.</Exercise>
+
+### See it run
+
+The full program is below, in five languages. It builds the picture, makes the pattern, marks, detects, computes the limit and tries the attacks of level 2. Pick a language and step through it. You can change the strength and the key and watch the pictures and the numbers move.
+
+<div className="l-wide">
+  <WmStepper listings={props.code.spread} />
+</div>
+
+### The full listing
+
+<div className="l-wide">
+  <CodeBlock listings={props.code.spread} checkedLabel="Run in five languages: same scores, limit 4.75, 1000 wrong keys give no false alarm" />
+</div>
+
+The program prints that the mark changes all 1536 values, each by 4. It prints z = 0.28 for the unmarked picture, 13.66 for the marked one with the right key and 0.40 with a wrong key. The limit comes out as 4.75. Of 1000 wrong keys the highest score is 2.88 and none is above the limit. Then each attack: for example 9.07 with noise, 0.24 blurred, and 9.43 for the cut once the offset is known or searched for.
+
+The scrambler and the generator of the picture are small on purpose, so that all five languages give the same numbers. The 32-bit arithmetic wraps around on purpose, and that is why each language has its own way of saying so: `& 0xFFFFFFFF` in Python, `Math.imul` in TypeScript, `wrapping_mul` in Rust, and plain `uint32` in C and Go. The C listing does not link the maths library, so it brings its own square root and exponential.
+
+<Callout kind="pitfall" title="Where first versions go wrong">
+  Most bugs are an alignment error. The high-passed list has no edge pixels, so its first entry belongs to pixel (1, 1), and the pattern must be read at the same pixels. Next, divide by the square root of Q, not by Q. Use the picture's width for the pattern's index (not the cut piece's width), or a cut picture will never match. And when the detector tries several offsets or recipients, raise the limit: using 4.75 for 25 tries is a false-alarm rate 25 times too high.
+</Callout>
+
+<Check
+  question="Your detector gives z near 0 on a picture you marked with the same key. Which is the most likely cause?"
+  options={[
+    "The pattern is taken at place 0 for the first high-passed value instead of at pixel (1, 1)",
+    "The strength is too high",
+    "The picture is too bright",
+    "The key is too long",
+  ]}
+  whys={[
+    null,
+    "A high strength makes the score larger, not smaller.",
+    "Brightness cancels in the high-pass step, so it cannot cause this.",
+    "The key is a 32-bit number. Its length does not matter for the alignment.",
+  ]}
+  hints={["What does the high-passed list start with?", "How many pixels does the pattern have, and how many does the high-passed list have?"]}
+  answer={0}
+>
+  The high-passed list has (w - 2) × (h - 2) entries and starts at pixel (1, 1). The pattern has w × h entries. A pattern that starts at place 0 is shifted against the grain, and a shifted pattern behaves exactly like a wrong key.
+</Check>
+
+<Callout kind="security" title="This is a lesson, not a product">
+  The pattern comes from a toy scrambler, so someone who learns a few pattern entries could work out the rest. The mark is made of single pixels, so a blur or a resize removes it. Nothing here knows about real image files, colour or video. For real work use a tested system, and treat its mark as one clue, never as proof.
+</Callout>
+
+</Level>
+
+<Level id="expert">
+
+This level stands alone. A quick refresher if you came straight here. A <Term id="watermark">watermark</Term> is a faint pattern added to every pixel of a picture, made from a secret key. The detector multiplies the picture's fine wobble by the pattern and adds up. The score z measures how far the total is above chance, and the limit (4.75 for a false alarm of 1 in a million) says when to believe it. A <Term id="fingerprint">fingerprint</Term> is a watermark with a different key for every recipient.
+
+### Tracing a leak
+
+The company gives each of 8 recipients a copy marked with its own pattern. The key of recipient number r comes from a master secret and r, so the company can recompute all eight keys. When a copy leaks, the tracer runs the detector eight times, once with each recipient's key, and accuses everyone whose score is above the limit.
+
+Two details matter.
+
+- **The limit counts all the tries.** Eight tries are eight chances for chance to beat the limit. To keep the overall chance of accusing an innocent person at 1 in a million, each try gets an eighth of the budget, and the limit rises from 4.75 to 5.16.
+- **Never accuse the top score.** Someone always has the top score. If it is below the limit it is only the best of the chance wobbles.
+
+Try it. Tick one recipient to see a clean trace. Then tick two and let them average their copies, and watch what that does.
+
+<TraceLab />
+
+With recipient 5 leaking, even after the leaker brightens the copy by 20 and adds noise of up to 8, recipient 5 scores 11.45 and the other seven score between -1.04 and 1.44. Nobody else is close to 5.16.
+
+### Collusion
+
+Now suppose recipients 2 and 6 put their copies side by side and average every pixel, so each keeps about half of its own mark. This is <Term id="collusion">collusion</Term>. At strength 4 the scores are 8.71 for recipient 2 and 6.19 for recipient 6, both above 5.16, so both are accused. With three colluders (2, 5 and 6) the scores are 6.10, 4.55 and 3.48: only recipient 2 is above the limit, and two of the three get away. Nobody innocent is accused in either case. The same recipient's score is 14.72 alone, 8.47 averaged with one other copy, 6.12 with two, and 5.20 with three, barely above 5.16.
+
+Picking each pixel from one copy instead of averaging gives similar results here: 7.96 and 6.22 for the pair, and both are accused.
+
+**Traitor tracing in one careful paragraph.** Tracing a coalition of leakers is a research field of its own. Boneh and Shaw, in a 1998 paper in IEEE Transactions on Information Theory, studied codes for exactly this case: each copy gets a codeword, a coalition compares its copies and changes the places where they differ, and the tracer must name at least one member without accusing an innocent person. Their scheme rests on a *marking assumption*: the coalition cannot change a mark in a place where all of its copies are the same, because it cannot see that the mark is there. Marks made of independent random patterns, like ours, are not designed for this and, as the numbers above show, they simply fade as coalitions grow. A real system has to choose its coalition size and error rate first and build the code around them.
+
+### Fingerprints in five languages
+
+Here is the fingerprint program: eight copies, a traced leak, two colluding groups, and a signed label (the next section). It prints the same lines in all five languages.
+
+<div className="l-wide">
+  <CodeBlock listings={props.code.fingerprint} checkedLabel="Run in five languages: the leaker is named, a pair of colluders is caught, a label is accepted and then rejected after a one-step change" />
+</div>
+
+### A robust mark and a fragile label
+
+Marks are not the only way to say where a picture came from. The other is a <Term id="manifest">label</Term>: a small record that says who made the picture and holds a <Term id="hash">hash</Term> of every grey value, followed by a [digital signature](/learn/computer-science/cryptography/signatures/digital-signatures) over the record. Here the signature is Ed25519 (RFC 8032). Anyone with the public key can check the signature, and checking the hash proves the picture is the one the label was written for.
+
+The label breaks easily, and it should. Change one grey value and the hash is different, so the check fails. That is the opposite of a watermark. Try each change below on the picture. The label and the mark disagree in a way that is worth seeing.
+
+<LabelLab />
+
+Brightening by 1 rejects the label and leaves the mark at 13.64. Cutting the label off leaves the mark and removes any trace of who made the picture. A label gives proof for exact bytes and a mark gives a clue that survives. Real systems use both.
+
+### C2PA and SynthID
+
+Two real systems sit on either side of this line.
+
+**C2PA** (Coalition for Content Provenance and Authenticity) publishes a standard for *Content Credentials*: a signed record, a manifest, that travels with a file and says who made it and how it was changed. Version 2.3 of the specification is dated 5 January 2026. It defines a **hard binding** as "one or more cryptographic hashes that uniquely identifies either the entire asset or a portion thereof", which is the hash in our label. It defines a **soft binding** as a content identifier that is not statistically unique, such as a fingerprint, and the definition also covers an invisible watermark embedded in the content. The specification says that, because they serve different purposes, a soft binding shall not be used as a hard binding. The claim is signed with the signer's private key, and the specification states that only X.509 certificates may be used for signing. It also says an asset can become separated from its manifest by removal or corruption of its metadata, and describes using a soft binding to match such an asset to a copy of the manifest kept in a provenance store. So the design has our two halves: the signed label as proof, the mark as a way back to the label after the label is lost.
+
+**SynthID** is Google's watermarking tool for content made by its own AI models. Google's page says it adds an invisible watermark to images and video when they are created, marks audio from its Lyria music model and from NotebookLM's podcast feature, and marks text from the Gemini app by adjusting word-probability scores while the text is written. It says the image and video watermarks are "designed to stand up to modifications like cropping, adding filters, changing frame rates, or lossy compression". That is a design goal, not a measured guarantee. Google's SynthID Detector portal and checks inside Gemini, Search and Chrome look for the watermark, and the page lists OpenAI, NVIDIA and Kakao as partners whose content the portal can recognise.
+
+<Callout kind="note" title="They answer different questions">
+  A signed Content Credential says *who vouches for these exact bytes*. A SynthID mark says *a Google AI model probably made this*. Neither says the content is true.
+</Callout>
+
+### What marks cannot do
+
+- **They can be removed.** Whoever has the key subtracts the mark exactly. Whoever has no key can blur, resize, re-compress or add noise, and in the lab below you will see each fail or succeed at a price in picture quality.
+- **They can be forged.** Whoever has the key can add the mark to a picture it was never on. The same mark added to an upside-down copy of our picture scores 13.81.
+- **Absence proves nothing.** Not finding a mark can mean there never was one, or it was removed, or the detector or key is not the right one. It is not evidence that a picture is real, or that it is not AI-made.
+- **A found mark is a clue, not a verdict.** At a limit of 1 in a million, a high score is strong evidence that the pattern is present. It does not say who put it there or why.
+
+<PullQuote>A mark that is found is a clue. A mark that is not found is nothing.</PullQuote>
+
+### Try to break it
+
+Pick an attack. Each bar is the score the detector gives afterwards, and the tick is the limit. Move the strength to see how much picture damage each attack needs at each strength.
+
+<AttackLab />
+
+Try these in order. Set the strength to 4 and pick **Noise up to 32**: the mark survives, barely, at 4.99, and the picture is already grainy. Go to **48** and it is lost. Raise the strength to 8 and the same attack scores 7.98: a stronger mark needs a worse picture to remove, but also changes the original more. Then pick **Blurred** and **Half size and back**: neither adds visible noise, and both beat a mark of single pixels at strength 4. Last, pick **Cut, offset unknown** and then **Cut, 25 offsets tried**: the mark returns, but the limit moves from 4.75 to 5.37.
+
+### Interview questions
+
+Questions people really get asked, each with a short answer to compare yours against. Try answering out loud first, then open it.
+
+<Deeper title="What is the difference between a watermark, steganography and a signature?">
+
+A watermark is a mark meant to survive copying and light editing, to say something about the file or the copy. Steganography hides that a message exists, usually in a fragile way. A signature proves who vouches for exact bytes and breaks at any change. Robust, fragile by accident, fragile on purpose.
+
+</Deeper>
+
+<Deeper title="How does a spread-spectrum watermark work?">
+
+A key makes a pseudo-random pattern of +1 and -1, one entry per pixel. The mark adds the pattern times a small strength to the picture. The detector removes smooth content with a high-pass filter, multiplies the result by the pattern and adds up. That sum S is large with the right key and near zero otherwise. Because the mark is spread over every pixel, no single pixel matters much, which is why it survives noise and mild compression.
+
+</Deeper>
+
+<Deeper title="How do you choose the detection threshold?">
+
+From the false-alarm rate you accept. For wrong keys the normalised score z = S ÷ √Q follows a bell curve around 0 with spread 1, so the limit is the point where the tail equals the rate. For 1 in a million it is 4.75. If you test n keys, offsets or recipients, divide the rate by n first: 8 tests give 5.16 and 25 give 5.37.
+
+</Deeper>
+
+<Deeper title="How would you find out who leaked a document?">
+
+Give each recipient a copy marked with a key derived from a master secret and the recipient's number. When a copy leaks, score it against every recipient's pattern. Accuse only those above a limit that counts all the tries, never just the highest score. Be aware of collusion: recipients who average copies cut each other's scores, so a trace can miss colluders, which is why it is a clue and not a verdict.
+
+</Deeper>
+
+<Deeper title="What happens when recipients collude?">
+
+Averaging two copies leaves each pattern at about half its strength, and each score falls: here from 14.72 to 8.47. With more colluders it falls below the limit and they escape. Collusion-resistant codes, as studied by Boneh and Shaw, assign codewords so that a coalition below a chosen size can be traced with a bounded error, but only under assumptions such as that the coalition cannot see where the marks are.
+
+</Deeper>
+
+<Deeper title="Why can a watermark not prove that a picture is real?">
+
+Marks can be removed, so a missing mark means nothing. They can be forged by anyone with the key, so a present mark shows only that someone with the key used it. Proof of origin needs a signature from a party you trust, and even that proves only who vouches for the bytes.
+
+</Deeper>
+
+<Deeper title="What are C2PA Content Credentials, and how do they relate to watermarks?">
+
+A signed manifest that travels with a file, holding who made it, how it was edited, and a hash of the content, signed with the signer's X.509 credentials. It is fragile by design: any change to the bytes breaks the hash. If the manifest is removed, a soft binding such as a watermark or fingerprint can be used to find a copy of it in a provenance store. A hard binding is a hash, a soft binding is not statistically unique, and a soft binding must not be used as a hard binding.
+
+</Deeper>
+
+<Deeper title="Which attacks remove a mark of single pixels, and why?">
+
+A blur and a resize both average neighbouring pixels, and the mark flips sign from pixel to pixel, so averaging cancels it. A cut moves every pixel, so the pattern no longer lines up unless the detector searches or knows the offset. Brightness cancels in the high-pass step, and noise unrelated to the pattern only raises Q. Real systems put the mark at coarser scales or in a transform of the image so that it survives a resize.
+
+</Deeper>
+
+<Recap title="Watermarks and fingerprints on one page">
+
+#### The idea
+
+- A watermark is a faint mark spread over a file to say something after copying and editing. A fingerprint is a watermark that differs per recipient.
+- Steganography is fragile and hides a message. A signature or label is fragile on purpose and proves exact bytes. A watermark is robust.
+
+#### How it works
+
+1. A key makes a pattern of +1 and -1, one per pixel. Mark = picture + strength × pattern.
+2. Detect: high-pass (4 × pixel minus four neighbours), then S = sum of grain × pattern, Q = sum of grain squared, z = S ÷ √Q.
+3. The limit is the point where the bell curve's tail is the false-alarm rate: 4.75 for 1 in a million. Test n things and divide the rate by n.
+
+#### The numbers to remember
+
+- 48 × 32 picture, strength 4, key 20261221: marked z = 13.66, wrong key 0.40, unmarked 0.28.
+- Survives: brightness (13.66), noise up to 16 (9.07), rounding to 16 (13.09), JPEG 90 (9.84), half painted over (11.24).
+- Loses it: blur (0.24), half size and back (3.46), a cut with unknown offset (-0.27), noise up to 48 (3.84).
+- Tracing 8 recipients: limit 5.16. Two colluders are both caught, three are only partly.
+
+#### In real life
+
+- A found mark is a clue. A missing mark proves nothing. Anyone with the key can remove or forge it.
+- A signed label (C2PA Content Credentials) proves exact bytes and breaks at one change. A watermark (such as SynthID) survives edits and can be removed. Use both and trust neither alone.
+
+</Recap>
+
+</Level>
+
+## What's next
+
+Next in the learning path is [secret sharing](/learn/computer-science/cryptography/advanced/secret-sharing): how to split one secret, such as a key, into several shares so that any chosen number of them can rebuild it and fewer learn nothing. Where a watermark spreads a mark over a whole picture, secret sharing spreads a secret over several people.
+
+One challenge before you go. In the lab at strength 4, noise of up to 48 removes the mark. Before you test it, predict the strength at which noise of up to 48 stops removing it, then use your own `add_mark` and `detect` on the lesson's picture to find it. Write down what you expect first.

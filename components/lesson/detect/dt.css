@@ -1,0 +1,55 @@
+/* Steganalysis lesson parts. Blue = data (pictures, counts). Amber = the key that spreads the bits. Red = locked (random-looking, hidden) data.
+   Nothing relies on colour alone: every mark has a ring or a label, and every chart has its numbers in text. */
+.dt-pic { position: relative; margin: 0; line-height: 0; border: 1px solid var(--line-strong); border-radius: var(--r-sm); overflow: hidden; background: var(--bg); }
+.dt-pic canvas { display: block; width: 100%; height: auto; image-rendering: pixelated; }
+.dt-pic > i { position: absolute; box-sizing: border-box; border: 2px solid var(--blue); background: color-mix(in oklab, var(--blue) 25%, transparent); pointer-events: none; }
+.dt-pic.is-key > i { border-color: var(--amber); background: color-mix(in oklab, var(--amber) 30%, transparent); }
+
+.dt-two { display: grid; gap: 1rem; grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 40rem) { .dt-two { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.dt-fig { display: grid; gap: 0.4rem; margin: 0; min-width: 0; align-content: start; }
+.dt-fig figcaption { font-size: var(--t-sm); line-height: 1.4; color: var(--ink-2); }
+.dt-fig figcaption b { color: var(--ink); font-weight: 600; }
+
+.dt-lab { display: grid; gap: 1.1rem; }
+.dt-ctl { display: grid; gap: 0.75rem 1rem; grid-template-columns: minmax(0, 1fr); margin: 0; padding: 0; border: 0; min-width: 0; }
+@media (min-width: 48rem) { .dt-ctl.is-two { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.dt-ctl legend { padding: 0; margin-bottom: 0.25rem; font-size: var(--t-sm); font-weight: 550; color: var(--ink-2); }
+.dt-btns { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.dt-note { margin: 0; font-size: var(--t-md); line-height: 1.5; color: var(--ink-2); text-wrap: pretty; }
+.dt-read { margin: 0; padding: 0.6rem 0.8rem; border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--bg); font-size: var(--t-md); overflow-wrap: anywhere; }
+.dt-read b { font-weight: 600; }
+
+.dt-table { width: 100%; border-collapse: collapse; font-size: var(--t-sm); font-variant-numeric: tabular-nums; }
+.dt-table th, .dt-table td { padding: 0.35rem 0.5rem; text-align: left; border-bottom: 1px solid var(--line); font-weight: 400; vertical-align: top; }
+.dt-table thead th { font-weight: 550; color: var(--ink-2); }
+.dt-table tbody th { font-weight: 550; color: var(--ink); }
+.dt-table td.num, .dt-table th.num { text-align: right; }
+.dt-tablewrap { width: 100%; overflow-x: auto; }
+.dt-table tr.is-here td, .dt-table tr.is-here th { background: var(--blue-soft); }
+
+/* bar chart of value counts, drawn in SVG; the numbers sit in text below it */
+.dt-chart { display: block; width: 100%; height: auto; max-height: 15rem; }
+.dt-chart text { font-family: inherit; font-size: 10px; fill: var(--ink-2); }
+.dt-chart .dt-bar { fill: color-mix(in oklab, var(--blue) 70%, transparent); }
+.dt-chart .dt-bar.is-odd { fill: color-mix(in oklab, var(--blue) 38%, transparent); stroke: var(--blue); stroke-width: 1; }
+.dt-chart .dt-mean { stroke: var(--ink); stroke-width: 1; stroke-dasharray: 3 2; }
+.dt-chart .dt-axis { stroke: var(--line-strong); stroke-width: 1; }
+.dt-chart .dt-gap { stroke: var(--line); stroke-width: 1; }
+.dt-chart .dt-curve { fill: none; stroke: var(--blue); stroke-width: 2; }
+.dt-chart .dt-dot { fill: var(--blue); }
+.dt-chart .dt-line { stroke: var(--ink-2); stroke-width: 1; stroke-dasharray: 4 3; }
+.dt-chart .dt-edge { stroke: var(--lock); stroke-width: 2; }
+.dt-legend { display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; margin: 0; padding: 0; list-style: none; font-size: var(--t-xs); color: var(--ink-2); }
+.dt-legend i { display: inline-block; width: 0.8rem; height: 0.8rem; margin-right: 0.35rem; vertical-align: -1px; border-radius: 2px; background: color-mix(in oklab, var(--blue) 70%, transparent); }
+.dt-legend i.is-odd { background: color-mix(in oklab, var(--blue) 38%, transparent); border: 1px solid var(--blue); }
+
+/* hero */
+.dt-hero { margin: 0; }
+.dt-hero-panel { display: grid; gap: 1rem; }
+.dt-hero-panel [data-on="false"] { opacity: 0.18; }
+.dt-hero-panel [data-on] { transition: opacity 0.5s cubic-bezier(0.16, 1, 0.3, 1); }
+.dt-hero-row { display: grid; gap: 0.75rem; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.dt-hero .dt-verdict { display: flex; align-items: center; gap: 0.4rem; margin: 0; font-size: var(--t-md); font-weight: 600; }
+.dt-hero .dt-verdict svg { flex: none; width: 1.25rem; height: 1.25rem; color: var(--blue); }
+@media (prefers-reduced-motion: reduce) { .dt-hero-panel [data-on] { transition: none; } }

@@ -1,0 +1,82 @@
+{
+  "title": "Multiply two bytes",
+  "entry": {
+    "ts": "gfMul",
+    "python": "gf_mul"
+  },
+  "hints": [
+    "Think of each byte as a polynomial whose coefficients are its bits. Multiplying is shift and add, and adding is XOR. This is the same field as AES, and the same xtime step.",
+    "Loop 8 times. If the lowest bit of b is 1, XOR a into the result. Then double a (shift left by one) and move to the next bit of b (shift right by one).",
+    "When you double a, look at its top bit first. If it was set, the doubled number has fallen out of 8 bits: keep only the low 8 bits (& 0xff) and XOR in 0x1b."
+  ],
+  "tests": [
+    {
+      "name": "FIPS 197: 57 times 83",
+      "args": [
+        87,
+        131
+      ],
+      "expected": 193
+    },
+    {
+      "name": "FIPS 197: 57 times 13",
+      "args": [
+        87,
+        19
+      ],
+      "expected": 254
+    },
+    {
+      "name": "2 times 80 spills past the top and reduces",
+      "args": [
+        2,
+        128
+      ],
+      "expected": 27
+    },
+    {
+      "name": "3 times 7",
+      "args": [
+        3,
+        7
+      ],
+      "expected": 9
+    },
+    {
+      "name": "zero times anything",
+      "args": [
+        0,
+        200
+      ],
+      "expected": 0
+    },
+    {
+      "name": "one is the unit",
+      "args": [
+        1,
+        200
+      ],
+      "expected": 200
+    },
+    {
+      "name": "53 and ca are inverses",
+      "args": [
+        83,
+        202
+      ],
+      "expected": 1
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 0,
+      "output": 121,
+      "why": "Doubling cut the byte back to 8 bits, but when the top bit fell off nothing was XORed back in. Whenever the top bit was set before doubling, XOR with 0x1b after you cut back to 8 bits."
+    },
+    {
+      "test": 3,
+      "output": 21,
+      "why": "Adding with + gives carries. In this field adding is XOR, which has no carries: 1 + 1 is 0."
+    }
+  ]
+}

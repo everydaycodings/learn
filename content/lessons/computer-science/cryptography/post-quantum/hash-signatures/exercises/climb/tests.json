@@ -1,0 +1,51 @@
+{
+  "title": "Climb from a leaf to the root",
+  "entry": {
+    "ts": "climb",
+    "python": "climb"
+  },
+  "hints": [
+    "At each level, hash the running value together with the sibling from the path. Start with the leaf hash.",
+    "Whether the sibling goes on the left or the right depends on the leaf's position at that level: look at bit h of the index (index >> h) & 1. 0 means the running value is the left child.",
+    "A pair is the hash of the byte 1, then the left hash's bytes, then the right hash's bytes. The first lines of the prelude show how.",
+    "TypeScript: for (let h = 0; h < path.length; h++) cur = ((index >> h) & 1) === 0 ? nodeHash(cur, path[h]) : nodeHash(path[h], cur). Python is the same with a loop and a conditional expression."
+  ],
+  "tests": [
+    {
+      "name": "leaf 1 of 4 (a right child first)",
+      "args": [
+        "ff1b3e45c89cbabcfab113790cc816297ecd37eee5b6a8cbe22ec6bb1dff80d3",
+        [
+          "bfc15d89caa499d0352e772f24df147f34e761812d1a6d8e5b8e7a4398e78886",
+          "c3e0ff9aaba834ab7bce5e5f196862538ea83707e8e0a5345f82d2653be03ab7"
+        ],
+        1
+      ],
+      "expected": "56308edf5dbc2949a3d51de365d166171c18bcd9bcaeb11c9017f7cabf209565"
+    },
+    {
+      "name": "leaf 2 of 4",
+      "args": [
+        "d9ebdd1b5e96bcb5afcedc942b44ff972fa45876cc2530a9b9c04f780f88942a",
+        [
+          "a2fb46509cfa5a5cedf06bdb0bb4d6abada9d4673b19133a66c87d7f02fbadd7",
+          "bc55136d72309d57b097044d5048236e9dab10f9cea8bca490d9282981e21011"
+        ],
+        2
+      ],
+      "expected": "56308edf5dbc2949a3d51de365d166171c18bcd9bcaeb11c9017f7cabf209565"
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 0,
+      "output": "f7c2c9f26a54e02b3f297265135f325c3bcbbbd58d88146772c58abe54bb9d1c",
+      "why": "The running value was always put on the left. For leaf 1 the first sibling belongs on the left, because leaf 1 is a right child. Use the index bit to choose the order."
+    },
+    {
+      "test": 1,
+      "output": "daeb7a8a6fe2ebb37f4a52a64aae0ecd06876714582bf08149526e69189d6721",
+      "why": "The 1 in front of each pair was left out. Every parent is the hash of the byte 1 followed by the two children, so a leaf and a pair can never be confused."
+    }
+  ]
+}

@@ -1,0 +1,105 @@
+{
+  "title": "Add the mark",
+  "entry": {
+    "ts": "addMark",
+    "python": "add_mark"
+  },
+  "hints": [
+    "Each grey value moves by the strength, up where the pattern says +1 and down where it says -1.",
+    "For place i the new value is value + strength * pattern[i]. Grey values must stay between 0 and 255, so squeeze the result into that range.",
+    "Math.max(0, Math.min(255, v + strength * pattern[i])) in TypeScript, max(0, min(255, ...)) in Python."
+  ],
+  "tests": [
+    {
+      "name": "up and down, with clipping at both ends",
+      "args": [
+        [
+          100,
+          200,
+          254,
+          1
+        ],
+        [
+          1,
+          -1,
+          1,
+          -1
+        ],
+        4
+      ],
+      "expected": [
+        104,
+        196,
+        255,
+        0
+      ]
+    },
+    {
+      "name": "strength 0 changes nothing",
+      "args": [
+        [
+          10,
+          20,
+          30
+        ],
+        [
+          1,
+          1,
+          -1
+        ],
+        0
+      ],
+      "expected": [
+        10,
+        20,
+        30
+      ]
+    },
+    {
+      "name": "a stronger mark",
+      "args": [
+        [
+          50,
+          60,
+          70,
+          80
+        ],
+        [
+          -1,
+          1,
+          1,
+          -1
+        ],
+        10
+      ],
+      "expected": [
+        40,
+        70,
+        80,
+        70
+      ]
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 0,
+      "output": [
+        104,
+        196,
+        258,
+        -3
+      ],
+      "why": "A value went past 255 or below 0. A grey value is one of 256 steps from 0 to 255, so clip it at both ends."
+    },
+    {
+      "test": 2,
+      "output": [
+        49,
+        61,
+        71,
+        79
+      ],
+      "why": "That moved every value by 1 whatever the strength. Multiply the pattern entry by the strength first."
+    }
+  ]
+}

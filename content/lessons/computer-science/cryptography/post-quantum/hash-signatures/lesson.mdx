@@ -1,1 +1,549 @@
-Being written.
+import { LamportPlayground } from "@/components/lesson/hashsig/playground"
+import { HashsigScrolly } from "@/components/lesson/hashsig/scrolly"
+import { LeakLab, LeakTable } from "@/components/lesson/hashsig/leak"
+import { ChainFigure, WotsTable } from "@/components/lesson/hashsig/chains"
+import { TreeFigure } from "@/components/lesson/hashsig/tree"
+import { HashsigStepper } from "@/components/lesson/hashsig/stepper"
+import { StateLab } from "@/components/lesson/hashsig/state-lab"
+import { SlhSizes } from "@/components/lesson/hashsig/sizes"
+import { Predict } from "@/components/lesson/predict"
+import { ScrollyStep } from "@/components/lesson/scrolly"
+import { CodeBlock } from "@/components/lesson/code-block"
+import { Callout } from "@/components/lesson/callout"
+import { Term } from "@/components/lesson/term"
+import { Check } from "@/components/lesson/check"
+import { Deeper } from "@/components/lesson/deeper"
+import { PullQuote } from "@/components/lesson/pull-quote"
+import { Level } from "@/components/lesson/level"
+import { Primer } from "@/components/lesson/primer"
+import { Exercise } from "@/components/lesson/exercise"
+import { ExplainBack } from "@/components/lesson/explain-back"
+import { Recap } from "@/components/lesson/recap"
+
+<Level id="idea">
+
+### A signature without any maths puzzle
+
+A <Term id="signature">digital signature</Term> is a value that only the owner of a private key can make for a given message, and that anyone holding the matching public key can check. If the check passes, the message came from the key's owner and was not changed on the way. We met the idea in [digital signatures](/learn/computer-science/cryptography/signatures/digital-signatures), where RSA, ECDSA and Ed25519 did the work.
+
+All three are built on a hard maths puzzle: splitting a huge number into primes, or finding a discrete logarithm, which means working out how many times a number was multiplied by itself when you only see the result. They are safe only as long as nobody has a fast method. A quantum computer is a different kind of machine, very good at a few special problems. In 1994 Peter Shor found that two of them are exactly these. <Term id="shor">Shor's algorithm</Term> would let a large enough quantum machine compute the private key from the public key. Whoever has the private key can sign anything. (The [previous lesson](/learn/computer-science/cryptography/post-quantum/lattice-keys) covers the same threat for key exchange, and how a different puzzle replaces it.)
+
+This lesson takes another road: a signature that uses no puzzle at all, only a <Term id="hash">hash function</Term>.
+
+### What a quantum computer does to a hash
+
+A hash function turns any message into a fixed-size fingerprint. [SHA-256](/learn/computer-science/cryptography/hashing/sha256-steps) gives 32 bytes. Two things matter here. The same message always gives the same fingerprint. And nobody knows a way to go backwards: given a fingerprint, the only method to find an input that makes it is to try inputs.
+
+On an ordinary computer, finding an input for a given 256-bit fingerprint takes about 2<sup>256</sup> tries. Here 2<sup>256</sup> means 2 multiplied by itself 256 times, a number with 78 digits. A quantum computer has <Term id="grover">Grover's algorithm</Term>, which searches in about the square root of that, so about 2<sup>128</sup> steps. That is a number with 39 digits, and still far out of reach. So Shor breaks the puzzle outright, and Grover only halves the length of the hash in the exponent. Make the hash long enough and it keeps working.
+
+<PullQuote>Shor breaks the puzzle. Grover only shortens the hash.</PullQuote>
+
+A signature scheme whose only ingredient is a hash function therefore needs no new maths to survive. Its safety rests on the same thing the hash already offers.
+
+### Reading the numbers
+
+Two basics before the first figure. A **bit** is a 0 or a 1, and a **byte** is 8 bits. A hash is shown as a string of **hexadecimal** (base 16) digits, such as `43ff`, because that is shorter than writing bits.
+
+<Primer id="bits-and-bytes" />
+
+<Primer id="hex" />
+
+### Two sealed notes for every bit
+
+Here is the whole idea as a story. The signer wants to sign a short pattern of 8 bits. For each of the 8 positions they write two secret numbers on two notes: one for the case where that bit is 0, and one for the case where it is 1. That makes 16 secrets. They publish a fingerprint of each secret, 16 hashes in all, and keep the notes. That is the key pair.
+
+To sign, they read the pattern bit by bit. For each position they hand over the note that matches the bit's value, and keep the other one. Anyone can hash a note they are given and look for the fingerprint among the published ones. Finding it proves the note is real, because nobody can make a note from a fingerprint. And the note that was handed over matches the bit.
+
+This is a <Term id="lamport">Lamport signature</Term>. One thing holds the story together: the kept notes stay secret even though their fingerprints are public, and only because a hash cannot be reversed.
+
+What is the pattern of 8 bits? The signer does not sign the message itself. They hash it with SHA-256 and sign the beginning of the fingerprint, the <Term id="digest">digest</Term>. For the message `PAY BOB 5` the first 8 bits of the SHA-256 are `01100101`. The lesson uses 8 bits only so that the whole key fits on a page. A real key uses all 256 bits.
+
+### Try it
+
+The signer has signed `PAY BOB 5`. Each column is one bit position. The amber cells are the signer's secrets. The ones marked "sent" are the signature. Then change the message the verifier receives and watch which positions stop matching.
+
+<div className="l-wide">
+  <LamportPlayground />
+</div>
+
+Change one letter of the message. A different digest means different bits, and for each bit that changed the verifier is given the wrong note: the one for the old value. Its hash is not the public hash for the new value. The check marks the position as not matching.
+
+Try typing messages until the verdict says accepted for a message other than `PAY BOB 5`. It happens about once in 256 tries, because the digest of the toy is only 8 bits. That is a weakness of the toy size and the reason a real key signs all 256 bits.
+
+<Callout kind="note" title="Where the toy stops being true">
+  An 8-bit digest, 16 secrets and a fixed starting value (a seed) written in the code, from which the secrets are made, protect nothing. They show the shape. A real Lamport key signs the full 256-bit digest, with 512 secrets of 32 bytes. Its signature is 8,192 bytes and its public key is 16,384 bytes, both computed in the code of level 3. That is a lot, and level 2 shows how chains and trees cut it.
+</Callout>
+
+<Check
+  question="Which part of today's signatures does a large quantum computer break, and why does a hash-only signature escape?"
+  options={[
+    "Shor's algorithm breaks the factoring and discrete logarithm puzzles behind RSA, ECDSA and Ed25519. A hash has no such puzzle, and Grover only cuts its search from about 2^256 to 2^128 steps",
+    "A quantum computer breaks every hash function, so nothing escapes",
+    "A quantum computer breaks only the longest keys",
+    "A hash-only signature is broken faster, because hashes are easy to reverse",
+  ]}
+  whys={[
+    null,
+    "Grover's algorithm gives a square-root speed-up on searching, not a way to run a hash backwards. 2^128 steps is still out of reach.",
+    "The attack does not depend on length in that way. A longer RSA key only delays Shor's algorithm.",
+    "No one knows how to reverse SHA-256 on any computer. The whole scheme depends on that.",
+  ]}
+  hints={["Which two puzzles did Shor find a fast method for?", "What does Grover give for a search of 2^256 possibilities?"]}
+  answer={0}
+>
+  Shor's algorithm solves factoring and discrete logarithms, so it breaks RSA, ECDSA and Ed25519. A hash is not one of those puzzles. Grover turns about 2<sup>256</sup> steps into about 2<sup>128</sup>, which is still far too many.
+</Check>
+
+<Check
+  question="The signature of PAY BOB 5 is shown to a verifier together with a different message. Why does the verifier reject it?"
+  options={[
+    "For each bit where the new digest differs, it would need the other secret of the pair, which was never shown",
+    "The public hashes change when the message changes",
+    "The verifier looks at the length of the message",
+    "The signature expires",
+  ]}
+  whys={[
+    null,
+    "The public hashes never change. They are made once from the secrets.",
+    "The length does not matter. The verifier works on the digest of the message it received.",
+    "There is no clock in this scheme.",
+  ]}
+  hints={["What does the signature contain for each position?", "What would the verifier need for a bit that flipped?"]}
+  answer={0}
+>
+  The signature holds one secret per position, the one for the old bit. A flipped bit asks for the other secret of the pair, and nobody can make it from its public hash.
+</Check>
+
+<ExplainBack
+  prompt="In your own words: what is a Lamport key, how do you sign with it, and why does it survive a quantum computer?"
+  points={[
+    "Two secrets per bit of the digest. The public key is the hash of every secret.",
+    "Signing shows one secret per bit, the one that matches the bit's value. The other of the pair stays hidden.",
+    "Verifying hashes each shown secret and looks for it among the public hashes.",
+    "It uses only a hash. Shor's algorithm has nothing to attack, and Grover only cuts 2^256 to about 2^128.",
+  ]}
+>
+  A Lamport key has two secrets for each bit of the message's digest, and the public key is the hash of each. To sign, you show the secret for each bit's value and keep the other. The verifier hashes what it was shown and finds it in the public key. Changing the message flips some bits, and for those the verifier needs secrets that were never shown. It uses nothing but a hash function, so Shor's algorithm has no puzzle to solve, and Grover's algorithm only takes the square root of the search, 2<sup>256</sup> down to about 2<sup>128</sup>.
+</ExplainBack>
+
+</Level>
+
+<Level id="how">
+
+Level 1 gave the idea. Now we use real numbers. (If you came straight here: a hash turns a message into a short fingerprint and cannot be reversed. A Lamport key has two secrets for each bit of a message's digest, and its public key is the hash of each. Signing shows the secret for each bit's value.) The message in every figure is `PAY BOB 5`, whose digest starts `01100101`.
+
+### The key and its signature, step by step
+
+Scroll through the steps. The panel shows the real values. Each cell shows the first 4 hex digits of a 32-byte value.
+
+<div className="l-wide">
+<HashsigScrolly>
+
+<ScrollyStep show="secrets">
+
+The signer has 16 secrets, two for each of 8 positions. Each is the SHA-256 of a seed and its own place, so every figure in this lesson shows the same key. A real signer would use random bytes from a [secure source](/learn/computer-science/cryptography/keys/secure-random) and keep them.
+
+</ScrollyStep>
+
+<ScrollyStep show="public">
+
+The public key is the hash of each secret: 16 hashes. Anyone may have them. Because a hash cannot be reversed, they do not let anyone find the secrets.
+
+</ScrollyStep>
+
+<ScrollyStep show="sign">
+
+The digest of `PAY BOB 5` has the bits `01100101`. For each bit the signer shows the secret for that value and keeps the other. The signature is 8 secrets of 32 bytes: 256 bytes.
+
+</ScrollyStep>
+
+<ScrollyStep show="verify">
+
+The verifier computes the same digest from the message it received. It hashes each shown secret and compares the result with the public hash for that bit. Eight matches, so accepted.
+
+<Predict
+  answer="2"
+  hint="Write the two digests under each other: 01100101 for PAY BOB 5 and 01010101 for PAY BOB 6. Count the places where they differ."
+  why="The digests differ at bit 2 (1 against 0) and at bit 3 (0 against 1). At those two places the verifier would need the other secret of the pair. The other six match."
+  choices={[
+    { value: "2", label: "2", mono: true },
+    { value: "0", label: "0", mono: true },
+    { value: "4", label: "4", mono: true },
+    { value: "8", label: "8", mono: true },
+  ]}
+>
+  This signature is shown with the message `PAY BOB 6`, whose digest starts `01010101`. At how many of the 8 positions will the check fail?
+</Predict>
+
+</ScrollyStep>
+
+</HashsigScrolly>
+</div>
+
+### Why it is one-time: counting exactly
+
+The signature showed 8 of the 16 secrets. The other 8 are what keep a forger out. Now suppose the same key signs a second message, `PAY EVE 500`, whose digest is `10101111`. At each position where the two digests have the same bit, the second signature shows the same secret as the first. At each position where they differ, it shows the other secret of the pair. Now both are public.
+
+The two digests `01100101` and `10101111` differ at 4 positions. So 8 secrets were shown the first time and 4 new ones the second time: 12 of the 16 are known. At the 4 positions with both secrets, the attacker can sign either bit. At the other 4 they have one choice. That is 2 × 2 × 2 × 2 = 16 digests of the 256 they can sign without the private key, and any message with one of those digests has a signature they can assemble from public parts.
+
+Try a second message of your own. The attacker's search is real: it hashes `PAY MALLORY 500 #1`, `#2`, and so on until the digest fits the secrets they hold.
+
+<div className="l-wide">
+  <LeakLab />
+</div>
+
+With the first signature alone, the attacker needs a message whose digest is exactly the same as the signed one. For the toy key that is about 256 tries (99 in this search). With two signatures it takes 11. Now what about a real key with a 256-bit digest? Each position is covered with probability 1 − 2<sup>−k</sup> after k signatures, so a random digest can be signed with probability (1 − 2<sup>−k</sup>)<sup>256</sup>.
+
+<LeakTable />
+
+Read down the right column. One signature: nothing short of finding the same digest again, 2<sup>256</sup> hashes. Two signatures: 2<sup>106</sup>, already far below the 128 bits of strength the key was meant to have. Four: about 15 million hashes, a small job for a laptop. Eight: about 3. So "one-time" is a hard rule, and it fails gradually and then all at once.
+
+<Deeper title="Where does (1 − 2^−k)^n come from, and did anyone check it?">
+
+After k signatures on random digests, a position has shown only one of its two secrets exactly when all k digests had the same bit there, which has probability 2 × 2<sup>−k</sup>. A new random bit at that position is then missing from the attacker's secrets when it differs from the shown one, which has probability 1/2. So the position is uncovered with probability 2<sup>−k</sup>, and covered with probability 1 − 2<sup>−k</sup>. The n positions are independent, so a random digest is signable with probability (1 − 2<sup>−k</sup>)<sup>n</sup>.
+
+For k = 1 that is (1/2)<sup>n</sup>: only the same digest. For k = 2 and n = 8 it is (3/4)<sup>8</sup>, about 0.100. The check file averages the exact count of signable digests over every pair of 8-bit digests (65,536 pairs) and gets exactly (3/4)<sup>8</sup>. A hit rate of p means about 1/p tries, which is the table.
+
+</Deeper>
+
+### Shrinking the signature: Winternitz chains
+
+A Lamport signature for a 256-bit digest is 8,192 bytes, because it shows one 32-byte secret for every bit. A Winternitz chain signs a whole digit with one secret.
+
+Take one secret and hash it, then hash the result, and so on. The chain has w values, numbered 0 to w − 1. The first is the secret and the last is the public key. To sign a digit d from 0 to w − 1, show value number d. The verifier hashes it w − 1 − d more times and checks that it arrives at the public value. Move the slider to see it.
+
+<div className="l-wide">
+  <ChainFigure />
+</div>
+
+With w = 16 one chain signs 4 bits. The 8-bit digest `01100101` is the two digits 6 and 5 in base 16. But there is a catch, shown by the last sentence of the figure. Anyone can hash forward from a shown value. So from a signature of digit 6, an attacker gets a valid value for the digit 7, or 8, or any digit up to 15. They cannot go to a smaller digit, which would need an earlier point on the chain.
+
+The fix is a <Term id="checksum">checksum</Term>. Add the distances of each digit from the top: (15 − 6) + (15 − 5) = 9 + 10 = 19. In base 16 that is the digits 1 and 3, and they are signed with two more chains. A forger who raises a message digit lowers the checksum, and lowering the checksum is the thing they cannot do.
+
+<Predict
+  answer="19"
+  hint="Distances from the top of a chain of 16 values, whose top digit is 15: 15 − 6 and 15 − 5."
+  why="(15 − 6) + (15 − 5) = 9 + 10 = 19, which is 0x13: the checksum digits 1 and 3. The digits to sign are 6, 5, 1 and 3, in 4 chains."
+  choices={[
+    { value: "19", label: "19", mono: true },
+    { value: "11", label: "11", mono: true },
+    { value: "30", label: "30", mono: true },
+    { value: "21", label: "21", mono: true },
+  ]}
+>
+  The digits of `PAY BOB 5` in base 16 are 6 and 5. What is the sum of their distances from the top digit, 15?
+</Predict>
+
+The trade-off is size against hashing. Longer chains need fewer secrets and a shorter signature, but the signer and verifier hash more. For a full 256-bit digest, from the code:
+
+<WotsTable />
+
+With w = 16 the signature is 2,144 bytes instead of 8,192, and making the key takes 1,005 hashes instead of 512. This is the choice used by the stateful standards: RFC 8554 (LMS) lists 67 chains for chains of 16 values, and RFC 8391 (XMSS) has len = 67 for w = 16. A chain of 256 values makes the signature only 1,088 bytes but takes 8,670 hashes to make a key.
+
+### One public key for many one-time keys: a tree
+
+A one-time key is a poor deal if every signature needs a new public key that the verifier must already trust. The fix uses a <Term id="merkle">Merkle tree</Term>. As we saw in the [Merkle trees lesson](/learn/computer-science/cryptography/hashing/merkle-trees), a tree hashes neighbours in pairs, level by level, until one hash, the root, is left. A root stands for everything below it, and a short path of sibling hashes proves that one leaf belongs to it.
+
+Here the leaves are the hashes of 4 one-time public keys. The one public key of the whole scheme is the root, 32 bytes. To sign with key number i, the signer makes a one-time signature, and sends it with three things: the index i, the one-time public key, and the sibling hashes along the path from leaf i to the root. The verifier checks the one-time signature, hashes the one-time public key into a leaf, and climbs. If the result is the root it already trusts, the signature is good.
+
+<div className="l-wide">
+  <TreeFigure />
+</div>
+
+The toy signature is 832 bytes: 8 secrets, 16 hashes of the one-time public key and 2 path hashes, 32 bytes each. A tree of 1,024 Lamport keys on a 256-bit digest would be 24,896 bytes per signature. Real schemes use Winternitz chains at the leaves, which is why XMSS-SHA2_10_256, a tree of 1,024 one-time keys, is 2,500 bytes (RFC 8391).
+
+Notice what the tree adds: a count. The tree has 4 keys, so it can sign 4 messages, and the signer has to know which keys are used. That memory is the subject of level 4.
+
+<Check
+  question="A signer signs a message with key 0 of a tree of 4 one-time keys. What must the signature carry besides the one-time signature?"
+  options={[
+    "The index, the one-time public key and the sibling hashes along the path to the root",
+    "The whole tree",
+    "The root only",
+    "The secret key of leaf 0",
+  ]}
+  whys={[
+    null,
+    "The verifier does not need the other leaves. The sibling hashes along the path are enough.",
+    "The root is already known to the verifier. The signature must carry what links the one-time key to it.",
+    "A signature never carries a secret key. It would break the key.",
+  ]}
+  hints={["What does the verifier need to check the one-time signature?", "What does it need to climb from the leaf?"]}
+  answer={0}
+>
+  The one-time public key lets the verifier check the one-time signature and make the leaf. The index says on which side each sibling goes, and the path hashes carry the climb up to the root.
+</Check>
+
+<ExplainBack
+  prompt="Walk through it: why is a Lamport key one-time, how do chains make it smaller, and how does a tree turn many one-time keys into one public key?"
+  points={[
+    "A second message shows the other secret at every position where the digests differ, so the attacker can sign 2^d digests for d differing positions.",
+    "A chain signs a digit by showing a point on it. The checksum goes down when a digit goes up, so nobody can raise a digit.",
+    "A tree of one-time public keys has one root. A signature carries the one-time signature, its public key and the sibling hashes.",
+    "The signer must remember which keys are used.",
+  ]}
+>
+  Signing a second message with one Lamport key shows the other secret at each position where the two digests differ, and then the attacker can sign any digest that uses only the secrets they hold: 2<sup>d</sup> of them for d differing positions. The cost to forge falls from 2<sup>256</sup> for one signature to 2<sup>106</sup> for two and about 2<sup>24</sup> for four. A Winternitz chain signs a digit by showing a point on a chain of hashes, with a checksum so that nobody can raise a digit, and 67 chains replace 512 secrets. A Merkle tree hashes many one-time public keys into one root, and each signature carries the one-time signature, the one-time public key and the path of sibling hashes. The signer has to keep a counter of used keys.
+</ExplainBack>
+
+</Level>
+
+<Level id="build">
+
+You know the steps. (If you skipped ahead: a Lamport key has two secrets per bit of the digest, the public key is their hashes, a signature shows one secret per bit, and a tree of such keys has one root as its public key.) Six small exercises build the parts, in order. They run in this page, in TypeScript or Python. Where an exercise needs SHA-256 it is given to you.
+
+### Step by step
+
+First the thing every signature signs: the leading bits of a digest.
+
+<Exercise data={props.exercises["digest-bits"]}>Return the first n bits of a digest, leftmost bit first. For the digest of `PAY BOB 5` and n = 8 the answer is 0 1 1 0 0 1 0 1.</Exercise>
+
+Signing is only a choice, one secret per position.
+
+<Exercise data={props.exercises["reveal"]}>For each position, return the secret that belongs to the bit's value.</Exercise>
+
+Now check a signature against the public key. This is where the missing check hides: a verifier that only looks at what was shown cannot see what is absent.
+
+<Exercise data={props.exercises["lamport-verify"]}>Hash each shown secret and compare it with the public hash for its bit. These are the real values from level 2. A signature of the wrong length must be refused.</Exercise>
+
+Next, the count that makes the key one-time: from what the attacker holds, how many digests can they sign?
+
+<Exercise data={props.exercises["signable"]}>Given which secrets are known at each position, count the digests that can be signed. After the two signatures of level 2 the answer is 16.</Exercise>
+
+Then the tree: from a leaf and its path, compute the root.
+
+<Exercise data={props.exercises["climb"]}>Climb from a leaf to the root. The bit of the index at each level says whether the sibling goes on the left or the right. For the lesson's tree the answer starts 56308e.</Exercise>
+
+Finally the checksum of a Winternitz signature.
+
+<Exercise data={props.exercises["wots-digits"]}>Write the digest as base-w digits and add the checksum digits. For `PAY BOB 5` in base 16 the answer is 6 5 1 3.</Exercise>
+
+### See it run
+
+Two complete programs follow. The first is one Lamport key: generate, sign, verify, and what a second signature leaks. The stepper runs it with the running example. Pick a language, press play or use the arrow keys, and each step highlights its lines beside the values they produce.
+
+<div className="l-wide">
+  <HashsigStepper listings={props.code.lamport} />
+</div>
+
+### The full Lamport listing
+
+<div className="l-wide">
+  <CodeBlock listings={props.code.lamport} checkedLabel="Run here in five languages: all print the same output" />
+</div>
+
+All five were compiled or run and print the same thirteen lines, including the forged message `PAY MALLORY 500 #11` and the rejection of an empty signature. The seed is fixed so that every language gets the same key. That is for teaching and not for real keys.
+
+### A tree of keys and a counter
+
+The second program puts four of these keys under one root and adds the signer's counter. It also tries to break its own verifier: a message that was changed, an index of −1 and of 4, an index that is not the signature's own, an empty path and a short one, and a path with one bit changed. Each of those is refused in every language. Then it restores the counter and signs again, which is the danger of level 4.
+
+<div className="l-wide">
+  <CodeBlock listings={props.code.slhdsa} checkedLabel="Run here in five languages: all print the same output" />
+</div>
+
+The file is called `slhdsa` because this shape, many one-time keys under one root, is what LMS, XMSS and SLH-DSA are built on. It is not SLH-DSA. SLH-DSA has no counter at all; level 4 explains how.
+
+<Callout kind="pitfall" title="Where first implementations go wrong">
+  Four mistakes appear again and again. First, reading the digest bits from the wrong end of a byte: bit 0 is the top bit of byte 0. Second, a verifier that loops over what it was given and never checks how much it was given: an empty signature passes. Third, accepting an index without a range check: `index >= size` alone lets −1 through. Fourth, signing first and saving the counter after: a crash in between reuses a key. Save the counter before the signature leaves.
+</Callout>
+
+<Check
+  question="Why does the tree verifier compute the left or right order from the index, not from a flag in the signature?"
+  options={[
+    "A sender-chosen order lets an attacker build paths that reach the root without belonging to the leaf the index names",
+    "It is faster",
+    "The flag would need extra bytes",
+    "Hashes are not order-sensitive",
+  ]}
+  whys={[
+    null,
+    "Speed is not the reason. Both versions hash the same number of times.",
+    "A flag takes only a few bits. The reason is trust, not size.",
+    "They are order-sensitive: the hash of left then right differs from right then left.",
+  ]}
+  hints={["Who wrote the path, and who do we trust?", "What does the verifier already know that the sender cannot change?"]}
+  answer={0}
+>
+  The index is part of what is signed and checked, and it fixes the order at each level. If the order came from the sender, the sender could pick the one that makes the climb land on the root.
+</Check>
+
+<Callout kind="security" title="Do not ship your own hash signatures">
+  This code has 8-bit digests, a seed in the source, a counter that lives in memory and no domain separation between its hashes. The standards add what it lacks: domain separation for every hash with the key's identity and the position, careful state storage, and tested parameters. Use LMS or XMSS from a validated hardware module, or SLH-DSA from a maintained library, as level 4 explains.
+</Callout>
+
+</Level>
+
+<Level id="expert">
+
+This level stands alone. A short refresher if you came straight here: a Lamport key has two secrets per bit of a message's digest, and its public key is their hashes. A signature shows one secret per bit. A key may sign one message. Winternitz chains shrink the signature, and a Merkle tree turns many one-time keys into one public key, the root. A hash needs only to be hard to reverse, and Grover's algorithm takes a 256-bit search from about 2<sup>256</sup> to about 2<sup>128</sup> steps.
+
+### Stateful: LMS and XMSS
+
+LMS (Leighton-Micali Signatures, RFC 8554) and XMSS (RFC 8391) are exactly the tree of level 2, with Winternitz chains at the leaves and extra care in every hash. Each hash is prefixed with the key's identity and the position, so a hash computed for one place cannot be used in another. NIST approves both, with their multi-tree forms HSS and XMSS<sup>MT</sup>, in SP 800-208, and lists them with SLH-DSA among the post-quantum signatures in IR 8547.
+
+They are <Term id="stateful">stateful</Term>. The private key includes a counter, and the one rule that cannot be broken is in RFC 8554 itself: once a one-time key has signed one message it must not sign another, because if a key's state is used twice, no security guarantee remains. You saw why in level 2. The practical danger is not the maths. It is every way a counter can go backwards or be copied: a restored backup, a virtual machine snapshot, two signers sharing a key, and a crash after the signature is sent but before the counter is saved. Try it.
+
+<div className="l-wide">
+  <StateLab />
+</div>
+
+Sign twice, restore the old counter with the button, then sign a different message. Every signature in the table is still valid, which is exactly why nothing warns the owner. The danger shows only in the verdict: an attacker who has seen the two signatures holds enough secrets to sign messages the owner never signed.
+
+SP 800-208 answers this with rules. It requires key and signature generation to happen in a hardware cryptographic module that does not let secret keying material out, even encrypted, and it says the state must be written to non-volatile memory before the signature is exported. It also notes that simply writing to a file is not enough, because an operating system may cache the write. It describes stateful schemes as not suitable for general use, and gives firmware updates for constrained devices as a good fit: such devices stay in the field for decades and the code that checks signatures cannot be changed later.
+
+### Stateless: SLH-DSA
+
+<Term id="slhdsa">SLH-DSA</Term> (Stateless Hash-Based Digital Signature Algorithm) is the standard in FIPS 205, from August 2024, and grew out of SPHINCS+. It is the same family but removes the counter. The idea is to use a tree so large that a signer can pick a leaf at random for each message and never meet the same leaf twice.
+
+A tree that large cannot be built, so it is built in layers, a <Term id="hypertree">hypertree</Term>. For SLH-DSA-128s the numbers from FIPS 205 are: 7 layers (d), each a tree of height 9, which has 2<sup>9</sup> = 512 leaves. A leaf in a lower layer is a one-time key that signs the root of the tree below it, and so on, and the top tree's root is part of the public key. All together 2<sup>63</sup> bottom keys hang under one root, and nothing has to be stored: every secret is derived from a seed when needed.
+
+The bottom keys are not one-time. They are <Term id="fors">FORS</Term> keys, which can sign a few messages. A FORS key is a set of k trees (14 for 128s), each of height a = 12, so 4,096 leaves. The message hash is cut into 14 pieces of 12 bits. Each piece names one leaf of one tree, and the signature shows those 14 leaves and their paths. A second message from the same FORS key shows 14 more leaves, and then an attacker can sign only if the third message's 14 pieces all fall among the leaves already shown. From the code: after one signature a random message is signable with probability 2<sup>−168</sup>, after two 2<sup>−154</sup>, after four 2<sup>−140</sup>, and after eight 2<sup>−126</sup>. Each doubling of the number of signatures costs 14 bits, so FORS tolerates a few repeats and no more. The leaves come from a hash of the message with a value only the signer knows, so an attacker cannot choose which leaves are used.
+
+FIPS 205 designs every parameter set for at most 2<sup>64</sup> signatures per key pair, with 2<sup>63</sup> bottom keys in 128s, so in 128s about two messages per FORS key on average, and a few more by chance. At 10 billion signatures per second it would take over 58 years to reach 2<sup>64</sup>. (A NIST draft from April 2026, SP 800-230, proposes extra parameter sets limited to 2<sup>24</sup> signatures per key, in exchange for smaller signatures.)
+
+### Real sizes
+
+FIPS 205 lists twelve parameter sets: six shapes, each with a SHA-2 and a SHAKE version of equal size. The letter s means small signatures and f means fast signing.
+
+<SlhSizes />
+
+The price is the signature. SLH-DSA-128s signs in 7,856 bytes, about 123 times the 64 bytes of Ed25519. Where does it go? From the formulas: 16 bytes of random value, 14 × 13 × 16 = 2,912 for the FORS part, and (63 + 7 × 35) × 16 = 4,928 for the hypertree: 63 hashes along the tree paths and 7 one-time signatures of 35 hashes each. The public key stays at 32 bytes: a 16-byte root and a 16-byte seed. The fast sets, such as 128f with 22 layers of height 3, sign faster but need 17,088 bytes.
+
+NIST says its parameter sets are each at least as hard to break as an AES key search of 128, 192 or 256 bits (categories 1, 3 and 5). It also warns that SLH-DSA signatures are not "message-bound": the key owner could make two messages with the same signature by finding a collision in the message hash, which costs fewer hashes than the category claims for all sets except 128f.
+
+### Where each is used
+
+Stateful LMS and XMSS fit one situation: signing firmware and software, where a hardware module can hold the state and the devices live for decades (SP 800-208, section 1.1). SLH-DSA, being stateless, can be used wherever a normal signature is used and can live with large signatures. OpenSSL 3.5 (April 2025) added it next to ML-KEM and ML-DSA. Python's `cryptography` 43 and the OpenSSL 3.0 in this lesson's C listings have no SLH-DSA, and Go's standard library (1.27) has ML-DSA and ML-KEM but no SLH-DSA. Node 24 has it. This ran on Node 24.14, not as part of the automatic listing checks:
+
+```ts
+import { generateKeyPairSync, sign, verify } from "node:crypto"
+
+const { publicKey, privateKey } = generateKeyPairSync("slh-dsa-sha2-128s")
+const message = Buffer.from("PAY BOB 5")
+const signature = sign(null, message, privateKey)
+console.log("signature:", signature.length, "bytes")
+console.log("genuine  :", verify(null, message, publicKey, signature))
+console.log("changed  :", verify(null, Buffer.from("PAY BOB 6"), publicKey, signature))
+```
+
+```
+signature: 7856 bytes
+genuine  : true
+changed  : false
+```
+
+The 7,856 matches the table. Never write your own: the real scheme has details that the toy skipped, such as a separate address for every hash, and a mistake in them is a break.
+
+### The timeline
+
+NIST IR 8547 (final, October 2026) deprecates RSA, ECDSA and EdDSA signatures after 2030 and disallows them under NIST standards after 2035. Its table of post-quantum signatures lists ML-DSA, SLH-DSA, LMS and HSS, and XMSS and XMSS<sup>MT</sup>. For US federal high-value and high-impact systems under OMB M-26-15 signatures are to move to post-quantum algorithms earlier, in a phase set for 2031. Those dates are US federal policy. Your risk may be earlier, and firmware signatures are the first place to look because devices last longest.
+
+<Check
+  question="A signer's machine is restored from last night's backup, and then it signs a new message. In a stateful scheme such as XMSS, what has happened?"
+  options={[
+    "It may reuse a one-time key that already signed a message, which shows more secrets and can let an attacker forge",
+    "Nothing: the backup holds the same secrets as before",
+    "The public key changes",
+    "The signatures become invalid",
+  ]}
+  whys={[
+    null,
+    "The backup also holds an old counter. Keys used since then look unused, and each reuse leaks more of that key.",
+    "The public key is the root and never changes.",
+    "They stay valid. That is the danger: nothing shows that the key was reused.",
+  ]}
+  hints={["What does the backup say about which keys are used?", "What does a second signature with one key show?"]}
+  answer={0}
+>
+  The restored counter is out of date, so the signer picks a key that has already signed. Both signatures verify, and an attacker who saw both can build forgeries.
+</Check>
+
+### Try to break it
+
+The lab above was the break-it of this lesson. Try these in order. First sign `PAY BOB 5`, `PAY BOB 6`, `PAY BOB 7` and `PAY BOB 8` and after four signatures the sign button is disabled: a real signer then needs a new public key. Then start over and sign once, restore the counter and sign the same message again: nothing leaks, because the digest is the same. Last, restore and sign `PAY EVE 500`. The verdict gives the numbers from level 2: 12 of 16 secrets known, 16 of 256 digests signable, and a forged message that the real public key accepts.
+
+### Interview questions
+
+Questions people really get asked, each with a short answer to compare yours against. Try answering out loud first, then open it.
+
+<Deeper title="Why do quantum computers break RSA and ECDSA signatures but not hash-based ones?">
+
+Shor's algorithm solves factoring and discrete logarithms in a short time on a large quantum computer, which gives the private key from the public key. A hash-based signature has no such puzzle. Its security rests on the hash being hard to reverse, and Grover's algorithm only cuts a search of 2<sup>256</sup> steps to about 2<sup>128</sup>.
+
+</Deeper>
+
+<Deeper title="How does a Lamport signature work?">
+
+For each bit of the message digest the key has two secrets, one for 0 and one for 1, and the public key is the hash of each. To sign, show the secret for each bit's value. To verify, hash each shown secret and compare it with the public hash for that bit.
+
+</Deeper>
+
+<Deeper title="Why can a Lamport key sign only once?">
+
+A second message shows the other secret at every position where the two digests differ. With d such positions the attacker can sign 2<sup>d</sup> digests, and the search for a message that fits gets shorter with every signature: for a 256-bit key about 2<sup>106</sup> hashes after two signatures and about 2<sup>24</sup> after four.
+
+</Deeper>
+
+<Deeper title="What does Winternitz do, and what is the trade-off?">
+
+A chain of w hashes signs a digit of lg w bits instead of one bit, so the signature has fewer values. With w = 16 a 256-bit digest takes 67 chains and 2,144 bytes instead of 8,192, but making a key takes about 1,005 hashes instead of 512. A checksum signed with extra chains stops anyone from hashing forward to raise a digit.
+
+</Deeper>
+
+<Deeper title="How does a Merkle tree make a one-time scheme practical?">
+
+The public keys of many one-time keys are hashed into leaves and then up to one root, which is the only public key. A signature carries the one-time signature, the one-time public key and the sibling hashes from that leaf to the root. The verifier climbs and compares with the root it knows.
+
+</Deeper>
+
+<Deeper title="What is the difference between stateful and stateless hash-based signatures?">
+
+Stateful schemes (LMS, XMSS) use each one-time key once in order, so the signer must store a counter and never reuse a state, and NIST requires hardware modules for them. Stateless SLH-DSA uses a huge hypertree (2<sup>63</sup> or more keys), picks a leaf from the message and a random value, and signs with FORS, which tolerates a few repeats. It needs no counter and pays with larger signatures: 7,856 bytes at the smallest.
+
+</Deeper>
+
+<Deeper title="How big is an SLH-DSA signature, and why?">
+
+7,856 bytes for SLH-DSA-128s up to 49,856 for 256f, against 64 for Ed25519. A signature holds a random value, a FORS signature of k trees and a hypertree part of d one-time signatures with their paths, all as hashes.
+
+</Deeper>
+
+<Deeper title="What should a team do about signatures in 2026?">
+
+List where RSA, ECDSA and EdDSA signatures are used and which last longest, firmware and long-lived certificates first. Plan for NIST IR 8547: deprecated after 2030, disallowed after 2035, earlier for some federal systems. For firmware, consider LMS or XMSS in a hardware module with protected state. For general use, ML-DSA or SLH-DSA from a maintained library. Keep algorithms swappable.
+
+</Deeper>
+
+<Recap title="Hash signatures on one page">
+
+#### Why hashes
+
+- Shor's algorithm breaks RSA, ECDSA and Ed25519 signatures. Grover only cuts a 256-bit hash search from about 2^256 to about 2^128.
+
+#### Lamport
+
+- Two secrets per bit of the digest. Public key: their hashes. Signature: one secret per bit, 8 for the toy, 8,192 bytes for a full key.
+- `PAY BOB 5` has digest 01100101. `PAY EVE 500` has 10101111, which differs in 4 places: 12 of 16 secrets known, 16 of 256 digests signable.
+- Forgery cost after k signatures on 256 bits: 2^256, 2^106, 2^49, about 15 million.
+
+#### Smaller and many
+
+- Winternitz chains of 16 values: 67 chains, 2,144 bytes, 1,005 hashes. Checksum: 19 for the digits 6 and 5.
+- Merkle tree of one-time keys: one 32-byte root. Signature: one-time signature, its public key and the sibling hashes.
+
+#### In real use
+
+- LMS and XMSS are stateful: reuse a key and security is gone. Keep the state in a hardware module.
+- SLH-DSA (FIPS 205) is stateless: 128s signs in 7,856 bytes with a 32-byte public key, up to 2^64 signatures per key pair.
+- IR 8547: RSA, ECDSA and EdDSA deprecated after 2030, disallowed after 2035.
+
+</Recap>
+
+</Level>
+
+## What's next
+
+Every lesson so far kept a message secret or proved who sent it. The next lesson, [steganography](/learn/computer-science/cryptography/hidden/steganography), asks a different question: can you hide that a message exists at all, inside a picture?
+
+One challenge before you go. In the second-message lab, find a message whose digest equals the first one, so that nothing leaks. Work out how many tries you expect from the 8 bits of the toy, and count how many it takes you.

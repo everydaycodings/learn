@@ -1,0 +1,74 @@
+{
+  "title": "The inverse on a clock",
+  "entry": {
+    "ts": "inverse",
+    "python": "inverse"
+  },
+  "hints": [
+    "The inverse of a is the number that gives 1 when multiplied by a, on the clock. For the clock of 7, the inverse of 3 is 5, because 3 × 5 = 15 and 15 % 7 = 1.",
+    "On a clock of prime size p, a to the power p - 2 is the inverse. Multiply a by itself p - 2 times, taking % p after each step.",
+    "Start with r = 1 and repeat p - 2 times: r = r·a % p. The loop is short for the small clocks here. Real code uses square and multiply, or the built-in pow(a, p-2, p)."
+  ],
+  "tests": [
+    {
+      "name": "3 on the clock of 7",
+      "args": [
+        3,
+        7
+      ],
+      "expected": 5
+    },
+    {
+      "name": "2 on the clock of 2087",
+      "args": [
+        2,
+        2087
+      ],
+      "expected": 1044
+    },
+    {
+      "name": "3 on the clock of 2087",
+      "args": [
+        3,
+        2087
+      ],
+      "expected": 696
+    },
+    {
+      "name": "6 on the clock of 2087",
+      "args": [
+        6,
+        2087
+      ],
+      "expected": 348
+    },
+    {
+      "name": "1 is its own inverse",
+      "args": [
+        1,
+        2087
+      ],
+      "expected": 1
+    },
+    {
+      "name": "2086 is minus 1, and its own inverse",
+      "args": [
+        2086,
+        2087
+      ],
+      "expected": 2086
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 1,
+      "output": 1,
+      "why": "That is always 1. By Fermat's little theorem a^(p-1) is 1 for every a, so it is the power one short of the right one. Stop at p - 2."
+    },
+    {
+      "test": 1,
+      "output": 2085,
+      "why": "That is p - a, the opposite on the clock, which adds to a to make 0. The inverse is the number that multiplies with a to make 1."
+    }
+  ]
+}

@@ -1,0 +1,54 @@
+{
+  "title": "The mean of each pair",
+  "entry": {
+    "ts": "pairMeans",
+    "python": "pair_means"
+  },
+  "hints": [
+    "Values 0 and 1 are a pair, then 2 and 3, then 4 and 5. In counts, the pair k is counts[2k] and counts[2k + 1].",
+    "Step through the list two places at a time. For each step, push the mean of the two counts: their sum divided by 2.",
+    "Use / 2 and keep the half: the mean of 3 and 2 is 2.5, not 2. In Python 3, / already gives a decimal; in TypeScript it does too."
+  ],
+  "tests": [
+    {
+      "name": "three pairs",
+      "args": [
+        [6, 2, 5, 5, 3, 5]
+      ],
+      "expected": [4, 5, 4]
+    },
+    {
+      "name": "a half",
+      "args": [
+        [3, 2]
+      ],
+      "expected": [2.5]
+    },
+    {
+      "name": "empty pairs and a half",
+      "args": [
+        [0, 0, 7, 8]
+      ],
+      "expected": [0, 7.5]
+    },
+    {
+      "name": "no counts",
+      "args": [
+        []
+      ],
+      "expected": []
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 1,
+      "output": [2],
+      "why": "That rounds the mean down, so 2.5 becomes 2. The statistic needs the exact mean."
+    },
+    {
+      "test": 0,
+      "output": [4, 3.5, 5, 4, 4],
+      "why": "That steps one place at a time, so it also pairs 2 with 3 from the next pair across. Step by 2."
+    }
+  ]
+}

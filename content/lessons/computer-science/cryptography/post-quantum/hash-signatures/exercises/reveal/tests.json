@@ -1,0 +1,106 @@
+{
+  "title": "Reveal one secret per bit",
+  "entry": {
+    "ts": "reveal",
+    "python": "reveal"
+  },
+  "hints": [
+    "There is one pair of secrets for each bit. Which member of pair i belongs to bit i?",
+    "The bit is 0 or 1, so it can be used as the index into the pair: sk[i][bit].",
+    "TypeScript: bits.map((b, i) => sk[i][b]). Python: [sk[i][b] for i, b in enumerate(bits)]."
+  ],
+  "tests": [
+    {
+      "name": "four pairs, bits 0 1 1 0",
+      "args": [
+        [
+          [
+            "a0",
+            "a1"
+          ],
+          [
+            "b0",
+            "b1"
+          ],
+          [
+            "c0",
+            "c1"
+          ],
+          [
+            "d0",
+            "d1"
+          ]
+        ],
+        [
+          0,
+          1,
+          1,
+          0
+        ]
+      ],
+      "expected": [
+        "a0",
+        "b1",
+        "c1",
+        "d0"
+      ]
+    },
+    {
+      "name": "every bit 1",
+      "args": [
+        [
+          [
+            "a0",
+            "a1"
+          ],
+          [
+            "b0",
+            "b1"
+          ],
+          [
+            "c0",
+            "c1"
+          ],
+          [
+            "d0",
+            "d1"
+          ]
+        ],
+        [
+          1,
+          1,
+          1,
+          1
+        ]
+      ],
+      "expected": [
+        "a1",
+        "b1",
+        "c1",
+        "d1"
+      ]
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 0,
+      "output": [
+        "a1",
+        "b0",
+        "c0",
+        "d1"
+      ],
+      "why": "These are the other secrets of each pair, the ones that must stay hidden. A 0 reveals the first secret of its pair and a 1 reveals the second."
+    },
+    {
+      "test": 1,
+      "output": [
+        "a0",
+        "b0",
+        "c0",
+        "d0"
+      ],
+      "why": "The first secret of every pair was revealed, whatever the bit says. Use the bit to choose: sk[i][bit]."
+    }
+  ]
+}

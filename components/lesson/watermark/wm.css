@@ -1,0 +1,90 @@
+/* Watermark lesson parts. Blue = data (the picture, scores). Amber = the key and what is made from it (the pattern). Red = not used.
+   Nothing relies on colour alone: every bar has its number and a word, every picture a caption. */
+.wm-pic { position: relative; margin: 0; line-height: 0; border: 1px solid var(--line-strong); border-radius: var(--r-sm); overflow: hidden; background: var(--bg); }
+.wm-pic canvas { display: block; width: 100%; height: auto; image-rendering: pixelated; }
+
+.wm-two, .wm-three { display: grid; gap: 1rem; grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 40rem) { .wm-two { grid-template-columns: repeat(2, minmax(0, 1fr)); } .wm-three { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.wm-fig { display: grid; gap: 0.4rem; margin: 0; min-width: 0; align-content: start; }
+.wm-fig figcaption { font-size: var(--t-sm); line-height: 1.4; color: var(--ink-2); }
+.wm-fig figcaption b { color: var(--ink); font-weight: 600; }
+
+.wm-lab { display: grid; gap: 1.1rem; min-width: 0; }
+.wm-ctl { display: grid; gap: 0.75rem 1rem; grid-template-columns: minmax(0, 1fr); margin: 0; padding: 0; border: 0; min-width: 0; }
+@media (min-width: 40rem) { .wm-ctl.is-two { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.wm-ctl legend { padding: 0; margin-bottom: 0.25rem; font-size: var(--t-sm); font-weight: 550; color: var(--ink-2); }
+.wm-btns { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.wm-note { margin: 0; font-size: var(--t-md); line-height: 1.5; color: var(--ink-2); text-wrap: pretty; }
+.wm-read { margin: 0; padding: 0.6rem 0.8rem; border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--bg); font-size: var(--t-md); line-height: 1.5; overflow-wrap: anywhere; }
+.wm-read b { font-weight: 600; }
+
+/* a score: name, bar with the limit as a tick, number, word */
+.wm-scores { display: grid; gap: 0.5rem; min-width: 0; }
+.wm-score { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.15rem 0.75rem; align-items: center; font-size: var(--t-sm); min-width: 0; }
+.wm-score-name { grid-column: 1 / -1; color: var(--ink); font-weight: 550; overflow-wrap: anywhere; }
+.wm-bar { position: relative; height: 0.9rem; border: 1px solid var(--line-strong); border-radius: var(--r-xs); background: var(--bg); }
+.wm-bar > i { position: absolute; inset: 0 auto 0 0; background: color-mix(in oklab, var(--ink-2) 45%, transparent); border-radius: calc(var(--r-xs) - 1px); }
+.wm-bar > i.is-found { background: var(--blue); }
+.wm-bar > u { position: absolute; top: -0.2rem; bottom: -0.2rem; width: 0; border-left: 2px solid var(--ink); text-decoration: none; }
+.wm-score-z { font-variant-numeric: tabular-nums; font-weight: 650; font-size: var(--t-md); text-align: right; min-width: 3.5rem; }
+.wm-score-v { grid-column: 1 / -1; color: var(--ink-2); }
+@media (min-width: 40rem) {
+  .wm-score { grid-template-columns: 11rem minmax(0, 1fr) 3.5rem 7.5rem; }
+  .wm-score-name, .wm-score-v { grid-column: auto; }
+}
+.wm-legend { margin: 0; font-size: var(--t-xs); color: var(--ink-2); }
+
+/* numbers in a row: small chips with a label above */
+.wm-chips { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0; padding: 0; list-style: none; }
+.wm-chip { display: grid; gap: 0.1rem; justify-items: center; min-width: 2.6rem; padding: 0.3rem 0.4rem; border: 1px solid color-mix(in oklab, var(--wm) 38%, var(--line)); border-radius: var(--r-xs); background: color-mix(in oklab, var(--wm) 9%, var(--surface)); font-variant-numeric: tabular-nums; --wm: var(--blue); }
+.wm-chip.is-key { --wm: var(--amber); }
+.wm-chip > span { font-size: var(--t-sm); font-weight: 600; color: var(--ink); }
+.wm-chip > small { font-size: var(--t-xs); color: var(--ink-2); }
+.wm-rowlabel { margin: 0 0 0.25rem; font-size: var(--t-xs); color: var(--ink-2); }
+
+.wm-table { width: 100%; border-collapse: collapse; font-size: var(--t-sm); font-variant-numeric: tabular-nums; }
+.wm-table th, .wm-table td { padding: 0.35rem 0.5rem; text-align: left; border-bottom: 1px solid var(--line); font-weight: 400; vertical-align: top; }
+.wm-table thead th { font-weight: 550; color: var(--ink-2); }
+.wm-table td.n, .wm-table th.n { text-align: right; }
+.wm-tablewrap { overflow-x: auto; min-width: 0; }
+
+/* attack lab: one button per attack */
+.wm-attacks { display: grid; gap: 0.5rem; grid-template-columns: minmax(0, 1fr); margin: 0; padding: 0; list-style: none; }
+@media (min-width: 44rem) { .wm-attacks { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.wm-attack { width: 100%; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.1rem 0.5rem; align-items: center; padding: 0.4rem 0.7rem; min-height: 2.75rem; border: 1px solid var(--line-strong); border-radius: var(--r-sm); text-align: left; font-size: var(--t-sm); color: var(--ink); background: transparent; transition: background-color 0.2s, border-color 0.2s; }
+.wm-attack:hover { border-color: var(--blue); background: var(--blue-soft); }
+.wm-attack[aria-pressed="true"] { border-color: var(--blue); background: var(--blue-soft); }
+.wm-attack:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+.wm-attack > b { font-variant-numeric: tabular-nums; font-size: var(--t-md); }
+.wm-attack > small { grid-column: 1 / -1; color: var(--ink-2); font-size: var(--t-xs); }
+.wm-attack > .wm-bar { grid-column: 1 / -1; height: 0.5rem; }
+
+/* recipients: toggles */
+.wm-pick { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.wm-pick .u-toggle { padding: 0 0.7rem; border: 1px solid var(--line-strong); border-radius: var(--r-sm); font-weight: 500; }
+.wm-pick .u-toggle:has(input:checked) { border-color: var(--blue); background: var(--blue-soft); }
+
+/* histogram */
+.wm-hist { width: 100%; height: auto; max-height: 16rem; display: block; }
+.wm-hist text { fill: var(--ink-2); font-size: var(--t-xs); }
+.wm-hist .bar { fill: color-mix(in oklab, var(--blue) 45%, transparent); }
+.wm-hist .curve { fill: none; stroke: var(--ink); stroke-width: 1.5; }
+.wm-hist .limit { stroke: var(--ink); stroke-width: 2; stroke-dasharray: 5 3; }
+.wm-hist .axis { stroke: var(--line-strong); stroke-width: 1; }
+
+/* hero */
+.wm-hero { margin: 0; }
+.wm-hero-panel { display: grid; gap: 1rem; min-width: 0; }
+.wm-hero-panel [data-on="false"] { opacity: 0.18; }
+.wm-hero-panel [data-on] { transition: opacity 0.5s cubic-bezier(0.16, 1, 0.3, 1); }
+.wm-hero-row { display: grid; gap: 0.6rem; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.wm-hero-row .wm-fig figcaption { font-size: var(--t-xs); }
+@media (prefers-reduced-motion: reduce) { .wm-hero-panel [data-on] { transition: none; } .wm-attack { transition: none; } }
+
+/* scrolly and stepper figures */
+.wm-fig-title { margin: 0; font-size: var(--t-md); font-weight: 650; }
+.wm-calc { margin: 0; font-family: var(--font-mono), ui-monospace, monospace; font-size: var(--t-sm); line-height: 1.5; overflow-wrap: anywhere; }
+.wm-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.75rem; }
+.wm-stats p { margin: 0; display: grid; gap: 0.1rem; align-content: start; min-width: 0; }
+.wm-stats b { font-size: var(--t-xl); font-weight: 650; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.wm-stats span { font-size: var(--t-xs); color: var(--ink-2); line-height: 1.35; }

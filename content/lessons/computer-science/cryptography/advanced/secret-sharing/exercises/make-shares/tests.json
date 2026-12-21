@@ -1,0 +1,192 @@
+{
+  "title": "Make the shares",
+  "entry": {
+    "ts": "makeShares",
+    "python": "make_shares"
+  },
+  "hints": [
+    "Share number x is the pair [x, height of the curve at x]. The curve is the secret followed by the random numbers.",
+    "Build the list [secret] + coefs first. Then for x from 1 to n, call evaluate on it.",
+    "Start x at 1, not 0. The height at x = 0 is the secret itself, so a share at x = 0 would hand it over."
+  ],
+  "tests": [
+    {
+      "name": "lesson shares, 3 of 5",
+      "args": [
+        1234,
+        [
+          90,
+          55
+        ],
+        5,
+        2087
+      ],
+      "expected": [
+        [
+          1,
+          1379
+        ],
+        [
+          2,
+          1634
+        ],
+        [
+          3,
+          1999
+        ],
+        [
+          4,
+          387
+        ],
+        [
+          5,
+          972
+        ]
+      ]
+    },
+    {
+      "name": "only the first three",
+      "args": [
+        1234,
+        [
+          90,
+          55
+        ],
+        3,
+        2087
+      ],
+      "expected": [
+        [
+          1,
+          1379
+        ],
+        [
+          2,
+          1634
+        ],
+        [
+          3,
+          1999
+        ]
+      ]
+    },
+    {
+      "name": "a secret of zero is allowed",
+      "args": [
+        0,
+        [
+          7,
+          9
+        ],
+        3,
+        2087
+      ],
+      "expected": [
+        [
+          1,
+          16
+        ],
+        [
+          2,
+          50
+        ],
+        [
+          3,
+          102
+        ]
+      ]
+    },
+    {
+      "name": "Wikipedia's example on a clock of 1613",
+      "args": [
+        1234,
+        [
+          166,
+          94
+        ],
+        6,
+        1613
+      ],
+      "expected": [
+        [
+          1,
+          1494
+        ],
+        [
+          2,
+          329
+        ],
+        [
+          3,
+          965
+        ],
+        [
+          4,
+          176
+        ],
+        [
+          5,
+          1188
+        ],
+        [
+          6,
+          775
+        ]
+      ]
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 0,
+      "output": [
+        [
+          0,
+          1234
+        ],
+        [
+          1,
+          1379
+        ],
+        [
+          2,
+          1634
+        ],
+        [
+          3,
+          1999
+        ],
+        [
+          4,
+          387
+        ]
+      ],
+      "why": "The first share is [0, 1234]. That is the secret itself, in plain sight. Shares must start at x = 1."
+    },
+    {
+      "test": 0,
+      "output": [
+        [
+          1,
+          145
+        ],
+        [
+          2,
+          400
+        ],
+        [
+          3,
+          765
+        ],
+        [
+          4,
+          1240
+        ],
+        [
+          5,
+          1825
+        ]
+      ],
+      "why": "The curve was built from the random numbers only, so the secret is not in it. Put the secret first in the list: it is the constant term."
+    }
+  ]
+}

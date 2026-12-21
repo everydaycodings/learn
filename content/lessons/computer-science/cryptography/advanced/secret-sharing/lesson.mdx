@@ -1,1 +1,611 @@
-Being written.
+import { CurveLab } from "@/components/lesson/shamir/curve"
+import { Gather } from "@/components/lesson/shamir/gather"
+import { ShamirScrolly } from "@/components/lesson/shamir/scrolly"
+import { FitLab } from "@/components/lesson/shamir/fit-lab"
+import { ShamirStepper } from "@/components/lesson/shamir/stepper"
+import { ByteSplit } from "@/components/lesson/shamir/bytes"
+import { BreakLab } from "@/components/lesson/shamir/lab"
+import { FeldmanFigure } from "@/components/lesson/shamir/vss"
+import { ScrollyStep } from "@/components/lesson/scrolly"
+import { CodeBlock } from "@/components/lesson/code-block"
+import { Callout } from "@/components/lesson/callout"
+import { Term } from "@/components/lesson/term"
+import { Check } from "@/components/lesson/check"
+import { Predict } from "@/components/lesson/predict"
+import { Deeper } from "@/components/lesson/deeper"
+import { PullQuote } from "@/components/lesson/pull-quote"
+import { Level } from "@/components/lesson/level"
+import { Primer } from "@/components/lesson/primer"
+import { Exercise } from "@/components/lesson/exercise"
+import { ExplainBack } from "@/components/lesson/explain-back"
+import { Recap } from "@/components/lesson/recap"
+
+<Level id="idea">
+
+### One key, five people
+
+A company locks all its backups with one key. Whoever holds that key can open every backup, so the key is the most valuable thing the company owns. Where do you keep it?
+
+Give it to one person, and that person can lose it, leave the company, or be pressured into handing it over. Give a copy to each of five people, and now there are five places it can leak from, and any one of them is enough. Neither is good.
+
+What you want is a rule like this: **any three of the five people together can open the backups, and any two cannot.** Then losing two people does no harm, and one traitor gets nowhere.
+
+Some words, so we use them the same way throughout. The thing being protected is the <Term id="secret">secret</Term>. In this lesson the secret is the number `1234`, a stand-in for a key. (A real key is 32 bytes, and level 3 deals with those.) A piece that one person holds is a <Term id="share">share</Term>. The rule "any three of five" is a <Term id="threshold">threshold</Term>, written *3-of-5*. The person who makes the shares and hands them out is the <Term id="dealer">dealer</Term>.
+
+Our five people are Ana, Ben, Cy, Dee and Eli.
+
+### The first try: cut it up
+
+The obvious idea is to cut the secret into pieces. Cut `1234` into `12` and `34`, and give one half to each of two people.
+
+It leaks. The holder of `12` now knows two of the four digits. Only `00` to `99` are left to guess, which is 100 guesses out of 10,000 possible codes. A piece of the secret carries a piece of the information, so a good share must carry none at all.
+
+### The second try: hide it behind a random number
+
+There is a trick that gives pieces with no information in them. Write `1234` in <Term id="hex">hex</Term>, which is `04d2`.
+
+<Primer id="hex" />
+
+The trick uses <Term id="xor">XOR</Term>, written ⊕.
+
+<Primer id="xor" />
+
+The dealer picks two random numbers, `9f3a` and `62c1`, and works out a third piece so that all three XOR to the secret:
+
+```
+04d2 ⊕ 9f3a ⊕ 62c1 = f929
+
+shares:   9f3a    62c1    f929
+together: 9f3a ⊕ 62c1 ⊕ f929 = 04d2
+```
+
+Now look at what two people see. Say the holders of `9f3a` and `62c1` meet. Their XOR is `fdfb`. If they guess that the secret is `ab12`, the missing share would have to be `56e9`. For any secret they might guess, there is exactly one third share that would make it true, and they cannot tell which one the dealer picked. Two shares tell them nothing. That is the first clear example of a split with no leak.
+
+The price is that it takes *every* share. Lose one, and the secret is gone. To get "any three of five" out of this trick you would run one separate three-way split for each group of three people: 10 groups, so 10 splits, and each person carries the pieces from the 6 groups they are in. That grows fast. For 6 of 11 people Shamir counted 462 groups, and 252 pieces for each person, in the 1979 paper that this lesson is named after (the first reference below). For 10 of 20 it is 184,756 splits.
+
+We need a way to say "any three" without listing every group.
+
+<Callout kind="note" title="Where the XOR trick comes from">
+  XOR with a random number is the one-time pad, which has its own lesson: [the one-time pad](/learn/computer-science/cryptography/foundations/one-time-pad). Here it is only a way to split a secret into pieces that are all needed.
+</Callout>
+
+### A line, and a curve with a bend
+
+Here is the idea that does it, built from nothing.
+
+A point on a page has two numbers: **x**, how far across, and **y**, how far up. Through one point you can draw many straight lines. Through two points you can draw exactly one. Two points *fix* a line.
+
+Now allow one bend. A curve of the form `y = c + b·x + a·x²` has a bend, and it is fixed by three numbers: `c`, `b` and `a`. Such a curve is a <Term id="polynomial">polynomial</Term> of degree 2. (Degree means its highest power: here x², so 2.) It is fixed by **three points**. Through two points you can draw many of them.
+
+The number `c` has a meaning on the page: it is how high the curve is where it crosses the left edge, at x = 0.
+
+So here is the plan.
+
+1. The secret is `c`, the height at the left edge.
+2. The dealer picks `b` and `a` at random. Nobody else knows them.
+3. The dealer hands out five points on the curve, at x = 1, 2, 3, 4 and 5. Each point is one share.
+4. Any three points fix the curve, so any three people can read `c` off it. Two points leave a whole family of curves, one for each possible `c`.
+
+Try it below. With two shares in hand, drag the guess for the secret. Every guess draws a curve that passes through both points. Then switch to three shares and see the guesses collapse into one.
+
+<CurveLab />
+
+Our running example has `c = 1234`, `b = 90` and `a = 55`, so the curve is `1234 + 90x + 55x²`, and Ana, Ben, Cy, Dee and Eli hold the points at x = 1 to 5. Here is the room. Pick who is at the table.
+
+<Gather />
+
+<PullQuote>Three points fix the curve. Two fit every curve.</PullQuote>
+
+The curve drawn above uses ordinary numbers, and that is not quite what real schemes do. Level 2 shows what goes wrong with ordinary numbers, and the fix.
+
+<Check
+  question="Why does a 3-of-5 scheme use a curve with three numbers (c, b and a)?"
+  options={[
+    "Because there are three people at the table",
+    "Because three points fix such a curve exactly, and two do not",
+    "Because five points need five numbers",
+    "Because the secret has three digits",
+  ]}
+  whys={[
+    "That is the effect, not the reason: the threshold sets the number of numbers in the curve, not the other way round.",
+    null,
+    "Five shares are handed out, but the curve has only three numbers. That is why any three shares are enough and the other two are spare.",
+    "Our secret has four digits. The count of numbers in the curve comes from the threshold.",
+  ]}
+  hints={["Look at the figure with two shares, then with three.", "How many curves fit through two points? Through three?"]}
+  answer={1}
+>
+  A curve with a bend has three numbers, so it needs three points. The threshold k gives a curve with k numbers: the secret and k − 1 random ones.
+</Check>
+
+<Check
+  question="Ana and Ben are the only two people at the table. What can they say about the secret?"
+  options={[
+    "It is probably the average of their two values",
+    "It must be below their values",
+    "Nothing: every possible secret fits their two points",
+    "It is 1234, because they hold the first two shares",
+  ]}
+  whys={[
+    "There is no average to find. The curve through their points could cross the left edge at any height.",
+    "Not in a scheme done properly. You will see in level 2 that ordinary numbers do leak this way, and why we avoid them.",
+    null,
+    "They hold points at x = 1 and x = 2, which does not tell them the height at x = 0.",
+  ]}
+  hints={["Drag the guess in the figure with two shares.", "Does any guess fail to find a curve?"]}
+  answer={2}
+>
+  For each guess, exactly one curve passes through both points and the guess. Nothing they hold says which guess is real.
+</Check>
+
+<ExplainBack
+  prompt="In your own words: how can five people hold pieces of a secret so that any three rebuild it and two learn nothing?"
+  points={[
+    "Cutting the number into pieces leaks, because each piece carries part of it.",
+    "XOR shares leak nothing but need every share.",
+    "A curve with three numbers is fixed by three points, and the secret is its height at x = 0.",
+    "Each person holds one point. Two points fit a curve for every possible secret.",
+  ]}
+>
+  The dealer hides the secret as the height of a curve at its left edge and hands out five points on the curve. Any three points fix the curve, so any three people can rebuild the secret. Two points fit a curve for every possible height, so two people learn nothing. Cutting the secret into pieces leaks, and XOR shares need every person, which is why a curve is better.
+</ExplainBack>
+
+</Level>
+
+<Level id="how">
+
+Level 1 gave you the idea: the secret is the height of a curve at x = 0, and each person holds one point of it. Now we do it for real with numbers. (If you came straight here: three points fix a curve with three numbers, two points fit a curve for every possible secret, and our example is the curve `1234 + 90x + 55x²`.)
+
+### The numbers, and a clock
+
+The dealer works out the curve at x = 1 to 5. With ordinary numbers these are the five shares: 1379, 1634, 1999, 2474 and 3059. That works for rebuilding, and it has a problem we will measure in a moment. The fix is to do the arithmetic on a clock.
+
+<Primer id="modulo" />
+
+The <Term id="clock">clock</Term> we use has 2087 positions, and 2087 is a <Term id="prime">prime</Term>: only 1 and itself divide into it. Two things rest on that. Shamir's rule is a prime bigger than both the secret and the number of people, and 2087 is bigger than 1234 and than 5. And a prime-sized clock lets you *divide*, which the rebuild needs: every number except 0 has an <Term id="inverse">inverse</Term>, a partner that multiplies with it to give 1.
+
+<Deeper title="Why must the clock be prime?">
+
+A clock of size 12 shows the problem. Multiply 4 by every number from 0 to 11 and take the remainder after 12: you never get 1. The numbers that have an inverse on that clock are only 1, 5, 7 and 11. Without an inverse you cannot divide, and the rebuild divides.
+
+On a clock with a prime size, every number from 1 up to the size minus 1 has an inverse, because none of them shares a factor with the size. A set of numbers where you can add, subtract, multiply and divide (except by 0) is a <Term id="field">field</Term>. A prime-sized clock is one. In level 3 you will meet one with 256 elements.
+
+</Deeper>
+
+Scroll through the steps. The figure follows the running example.
+
+<div className="l-wide">
+<ShamirScrolly>
+
+<ScrollyStep show="ordinary">
+
+**Ordinary numbers first.** The dealer picks `90` and `55` at random, and the curve is `1234 + 90x + 55x²`. The shares are the values at x = 1 to 5. Row 0 is the secret itself and is never handed out.
+
+Everything works here: three of these points still fix the curve. But watch what the numbers do. Every share is bigger than the secret.
+
+<Predict
+  answer="no"
+  hint="Look at the table. Every random number is at least 0, so f(1) = 1234 + 90 + 55, and the same holds for any other secret and any other random numbers."
+  why={<>With whole numbers from 0 up, <code>f(1) = secret + a1 + a2</code> is never smaller than the secret. Ana&apos;s share is 1379, so the secret cannot be 2000. Any share rules out every secret bigger than it.</>}
+  choices={[{ value: "yes", label: "Yes, it could be" }, { value: "no", label: "No, it cannot" }]}
+>
+  Ana holds 1379, in ordinary numbers. Could the secret be 2000?
+</Predict>
+
+</ScrollyStep>
+
+<ScrollyStep show="leak">
+
+**Ordinary numbers leak.** Ana's share rules out secrets above 1379. Add Ben's and more is ruled out: a secret is only possible if some pair of random numbers from 0 to 2086 gives both shares. We counted by trying every secret. Only 86 of the 2087 survive, from 1124 to 1294.
+
+A scheme that lets two people narrow 2087 secrets down to 86 is not a scheme in which two people learn nothing. The numbers have a size, and the size gives information away.
+
+</ScrollyStep>
+
+<ScrollyStep show="clock">
+
+**Put the numbers on the clock.** Take the remainder after dividing by 2087 at every step. The values at x = 1, 2 and 3 are already below 2087 and do not change. At x = 4 the ordinary value is 2474, which is 387 on the clock. At x = 5, 3059 becomes 972.
+
+The five shares are now **1379, 1634, 1999, 387 and 972**. Nobody can tell from 387 that it came from 2474. The size of a share no longer tracks the secret, and in a moment you will see that two shares fit every secret.
+
+</ScrollyStep>
+
+<ScrollyStep show="lagrange123">
+
+**Rebuilding by hand, the easy case.** Ana, Ben and Cy hold x = 1, 2 and 3. To find the curve's height at x = 0, give each person a **weight** and add up weight × y. This is <Term id="lagrange">Lagrange interpolation</Term>. The weight of a person depends only on who is at the table (their x values), never on the y values.
+
+For x = 1, 2, 3 the weights are 3, −3 and 1. Each is a fraction made of the other two x values: top is the other two x multiplied together, bottom is how far each is from this person. For Ana the top is 2 × 3 = 6 and the bottom is (2 − 1)(3 − 1) = 2, so her weight is 6/2 = 3.
+
+The sum is 3 × 1379 − 3 × 1634 + 1999 = 4137 − 4902 + 1999 = **1234**.
+
+<Predict
+  answer="1237"
+  hint="Ana's weight is 3. A change of 1 in her share changes the sum by weight × change."
+  why={<>The answer is the sum of weight × y, so a change of 1 in Ana&apos;s share moves it by her weight, 3. The rebuilt number is 1237, and it looks as good as any other. Nothing in the arithmetic notices a wrong share.</>}
+  choices={[{ value: "1234", label: "1234" }, { value: "1235", label: "1235" }, { value: "1237", label: "1237" }, { value: "1231", label: "1231" }]}
+>
+  Ana&apos;s share is 1380 instead of 1379, and Ben and Cy are right. What does the rebuild give?
+</Predict>
+
+</ScrollyStep>
+
+<ScrollyStep show="lagrange245">
+
+**Rebuilding, a harder case.** Ben, Dee and Eli hold x = 2, 4 and 5. The weights are fractions that are not whole numbers: 20/6, 10/(−2) and 8/3. On the clock, "divide by 6" means "multiply by the inverse of 6", and the inverse of 6 on a clock of 2087 is the number that gives 1 when multiplied by 6. The weights come out as 699, 2082 (which is −5) and 1394.
+
+Then 699 × 1634 = 577, 2082 × 387 = 152 and 1394 × 972 = 505, each taken on the clock. The sum is 577 + 152 + 505 = **1234** again. Different people, different weights, the same secret. Any group of three works.
+
+</ScrollyStep>
+
+<ScrollyStep show="fewer">
+
+**Two shares.** Ana and Ben hold (1, 1379) and (2, 1634). For any guess for the secret there is exactly one curve through that guess and the two shares. The table shows four guesses and the curve each needs. For the real secret the curve is `1234 + 90x + 55x²`. For the guess 500 it is `500 + 1191x + 1775x²`. Both pass through Ana's and Ben's points, and they give Cy, Dee and Eli completely different shares.
+
+Ana and Ben cannot tell which row is real. Below you can try all 2087 guesses yourself.
+
+</ScrollyStep>
+
+</ShamirScrolly>
+</div>
+
+### Why two shares fit every secret, shown
+
+The claim "two shares learn nothing" is the heart of the scheme, so check it by running it. Pick any two people, then any guess for the secret. The panel works out the one curve through the guess and the two shares, checks it against both, and shows the shares it would give everyone else. Then press the button to try all 2087 secrets.
+
+<FitLab />
+
+Every secret fits, and each fits by exactly one curve. The dealer picked the two random numbers uniformly, so each secret needs one specific pair of random numbers and none is likelier than another. This is <Term id="perfect">perfect secrecy</Term>: it does not depend on the attacker being slow, because the information is simply not in two shares. Even an attacker with all the computing power there is learns nothing.
+
+<Deeper title="Why do three points fix exactly one curve?">
+
+Suppose two curves of degree 2 passed through the same three points. Take one away from the other. What is left is a curve of degree at most 2 that is zero at all three x positions. A curve like `c + b·x + a·x²` that is zero at three positions must be the zero curve, because a non-zero one of degree 2 can be zero at most twice. (On a clock of prime size this still holds, which is another reason to use a prime.) So the two curves were the same one.
+
+The same argument is why two shares do not pin anything down: a curve of degree 2 has three numbers, and two points give two equations.
+
+</Deeper>
+
+<Deeper title="Where do the weights come from?">
+
+For Ana at x = 1 with Ben at x = 2 and Cy at x = 3, build a curve that is 1 at x = 1 and 0 at x = 2 and x = 3: `(x − 2)(x − 3)` is 0 at the last two, and dividing by its value at x = 1, which is (1 − 2)(1 − 3) = 2, makes it 1 there. At x = 0 that curve is (0 − 2)(0 − 3) / 2 = 6/2 = 3. That is Ana's weight. Doing this for each person and adding `y × curve` gives a curve of degree 2 through all three points, which by the argument above is the one curve. Its value at 0 is the sum of weight × y.
+
+</Deeper>
+
+<Check
+  question="Why must the clock be bigger than the number of people?"
+  options={[
+    "So the shares look longer",
+    "Each person needs their own position between 1 and the size minus 1, and position 0 is the secret",
+    "To make the weights negative",
+    "It does not matter",
+  ]}
+  whys={[
+    "Length plays no part. The positions are what matter.",
+    null,
+    "Weights can be negative whatever the size of the clock.",
+    "It does matter: on a clock of 5, the fifth person would sit at position 0 and hold the secret itself.",
+  ]}
+  hints={["What position does the person with x = 5 get on a clock of 5?", "What is the value of the curve at position 0?"]}
+  answer={1}
+>
+  Positions repeat after the size of the clock, and position 0 gives the secret. So the number of people has to be smaller than the clock, which is why Shamir asks for a prime bigger than both the secret and n.
+</Check>
+
+<Check
+  question="Why do shares worked out with ordinary numbers and no clock leak?"
+  options={[
+    "Ordinary numbers cannot be added",
+    "A share is never smaller than the secret and grows with it, so each share rules out secrets",
+    "The curve would have the wrong degree",
+    "They leak only if the secret is even",
+  ]}
+  whys={[
+    "They can be added. That is not the problem.",
+    null,
+    "The degree is the same. What differs is that the numbers are not wrapped.",
+    "Parity has nothing to do with it.",
+  ]}
+  hints={["Remember Ana's 1379 and the guess of 2000.", "How many secrets were left when two shares were known?"]}
+  answer={1}
+>
+  With whole numbers from 0 up, f(1) is at least the secret, and two shares leave 86 of 2087 secrets. On the clock, none is ruled out.
+</Check>
+
+<ExplainBack
+  prompt="Explain how three people rebuild the secret from three shares, and why two people cannot."
+  points={[
+    "Each share is a point (x, y) on the curve, worked out on a clock of 2087.",
+    "Three people give each point a weight that depends only on the x values, then add weight × y.",
+    "The sum is the curve's value at x = 0, which is the secret.",
+    "For two people, every guess for the secret gives one curve through their points, so all 2087 secrets fit.",
+  ]}
+>
+  The curve is 1234 + 90x + 55x² on a clock of 2087, and each person holds the point (x, f(x)). Three people find the curve's value at x = 0 by giving each point a weight based on the x values and adding weight × y. For Ana, Ben and Cy that is 3 × 1379 − 3 × 1634 + 1999, which is 1234. Two people cannot, because for every guess for the secret there is exactly one curve through it and their two points, so every secret is equally possible.
+</ExplainBack>
+
+</Level>
+
+<Level id="build">
+
+You know what the dealer and the rebuilder do. (If you skipped ahead: the secret is the height of a curve at x = 0 on a clock of a prime size p, shares are points at x = 1, 2, 3 and so on, and any k points rebuild the secret by adding weight × y.) Writing it is the surest way to understand it. Below are five small exercises on the prime version, in TypeScript or Python, checked against the numbers in this lesson and against Wikipedia's published example. Then one more for bytes.
+
+### The prime version, step by step
+
+First, the curve. Horner's rule works out a value without powers: start from the last coefficient and fold in the rest.
+
+<Exercise data={props.exercises["evaluate"]}>Work out the height of the curve at x, with the remainder taken at every step. For 1234, 90 and 55 at x = 4 the answer is 387.</Exercise>
+
+Now the dealer: five shares, starting at x = 1.
+
+<Exercise data={props.exercises["make-shares"]}>Make n shares from the secret and the random numbers. The first three for our example are (1, 1379), (2, 1634) and (3, 1999).</Exercise>
+
+The rebuild divides, so it needs the inverse on the clock. On a prime clock the inverse of a is a to the power p − 2.
+
+<Exercise data={props.exercises["inverse"]}>Find the inverse of a on a clock of prime size p. On the clock of 7, the inverse of 3 is 5, because 3 × 5 = 15 and 15 leaves 1.</Exercise>
+
+Now the rebuild: one weight per share, then add weight × y.
+
+<Exercise data={props.exercises["rebuild"]}>Rebuild the secret from the shares. For shares 1, 2 and 3 of our example it must give 1234.</Exercise>
+
+The rebuild above does no checking, and that is dangerous. Two shares go through it and give a wrong answer, with no error, as the last test shows. So the last prime exercise is the one that refuses.
+
+<Exercise data={props.exercises["check-shares"]}>Return "ok", or the first problem found, so the rebuild can refuse bad input.</Exercise>
+
+### Real keys are bytes
+
+A real key is a row of bytes, 32 of them for a modern cipher. The prime clock does not fit bytes well: 256 is not prime, and picking a prime a little above 256 would leave some values unused. So real tools work on **one byte at a time** and need a field with exactly 256 elements, <Term id="gf256">GF(256)</Term>. Each byte of the key gets its own curve, with its own random numbers, and the share for person x holds the value of every byte's curve at x. HashiCorp Vault does this, and so does the SLIP-0039 standard for wallet recovery words (references below).
+
+In GF(256) a byte is a polynomial whose coefficients are its bits. Two rules are all you need.
+
+- **Adding is XOR.** There are no carries, and every byte is its own opposite: `0x57 + 0x57 = 0`. Subtracting is XOR too.
+- **Multiplying is shift and add, with a reduction.** To multiply `a` by `b`, go through the bits of `b`. For each bit that is 1, XOR `a` into the result. After each bit, double `a`, which is a shift left. If the shift pushed a bit off the top of the byte, XOR with `0x1b` to bring it back. This is the same arithmetic AES uses, and the doubling is the step called `xtime` in [the AES lesson](/learn/computer-science/cryptography/symmetric/aes-rounds).
+
+The FIPS 197 standard (the AES document) works one example: `0x57 × 0x83 = 0xc1`. Tracing the eight bits of `0x83`, low bit first, the running result goes `57, f9, f9, f9, f9, f9, f9, c1`. The first bit adds `57`, the second adds the doubled `ae` to give `f9`, and the last bit adds `38`, which is `57` doubled seven times, to give `c1`. Zero bits add nothing, but `a` is still doubled at each one.
+
+<Exercise data={props.exercises["gf-mul"]}>Multiply two bytes in GF(256). 0x57 times 0x83 must give 0xc1, which is 193.</Exercise>
+
+<Deeper title="How can 256 elements make a field?">
+
+Treat each byte as a polynomial with 0 or 1 in front of each power of x, eight places from x⁰ to x⁷. Adding is XOR of the bits. Multiplying two such polynomials gives one of degree up to 14, so reduce it by dividing by a fixed polynomial and keeping the remainder: `x⁸ + x⁴ + x³ + x + 1`, which is `0x11b`. That polynomial cannot be split into two smaller ones, which plays the part of a prime clock size: every non-zero byte has an inverse. The inverse of `0x53` is `0xca`: multiplying them gives 1, and the check in this lesson confirms it for every non-zero byte. Real code finds an inverse as `a` to the power 254, because `a` to the power 255 is 1 for every non-zero byte.
+
+</Deeper>
+
+Here is one byte of the 32-byte key from the listing in the next section. The key bytes are labelled test values, so the page always shows the same ones. Choose a byte and a group, and rebuild it.
+
+<ByteSplit />
+
+### See it run
+
+Here is the whole prime scheme, kept readable instead of fast. The stepper runs on our example. Change the secret or either random number to see your own curve. Pick who rebuilds, and press play or use the arrow keys.
+
+<div className="l-wide">
+  <ShamirStepper listings={props.code.shamir} />
+</div>
+
+### The full listing
+
+<div className="l-wide">
+  <CodeBlock listings={props.code.shamir} checkedLabel="Run here: any 3 of 5 rebuild 1234, 2 shares fit all 2087 secrets, and empty, zero, duplicate and oversized input are refused" />
+</div>
+
+The last lines of the output show the refusals. Each of these is a real check: an empty list, a threshold of 6 for 5 people, a threshold of 1, a secret of 2087 on a clock of 2087, a repeated x, and a share at x = 0 all stop with a clear reason. A secret of 0 is accepted, because 0 is a valid secret.
+
+<Callout kind="pitfall" title="Where first versions go wrong">
+  If the rebuilt number is wrong for some groups only, check the weights: the top is every *other* x, and the bottom is (other x − this x), in that order. If it is wrong for all groups, check that the secret is the constant term and that you start at x = 1. If you rebuild from fewer shares than the threshold and get a number back, your rebuild does not know the threshold, and it needs to.
+</Callout>
+
+<Check
+  question="Your rebuild function is given two shares of a 3-of-5 split and returns a number. What is wrong?"
+  options={[
+    "Nothing, two points are enough for the arithmetic",
+    "It does not know the threshold, so it gave a wrong number without a warning",
+    "The prime is too small",
+    "The shares were in the wrong order",
+  ]}
+  whys={[
+    "The arithmetic runs, but through two points it finds a line, not our curve. The answer, 1124, is wrong.",
+    null,
+    "The prime has no effect on this. The number of points does.",
+    "Order does not matter in Lagrange's sum.",
+  ]}
+  hints={["Which curve goes through two points?", "What do the last tests of the rebuild exercise show?"]}
+  answer={1}
+>
+  Two points fit a line, so the arithmetic works and returns 1124. The function has to know k and refuse. That is what the check exercise and the listing's first refusal are for.
+</Check>
+
+<Callout kind="security" title="Do not protect a real key with your own code">
+  You have built a working scheme. For real keys use a reviewed tool, and read what its checks do and do not cover (next level). Your code has no constant-time arithmetic, no integrity checks on shares and no protection for the secret in memory. The listing in the next level adds the checks that matter most and still says what it cannot do.
+</Callout>
+
+<Deeper title="Why not make the top random number non-zero?">
+
+It sounds tidy to insist that the highest coefficient is never 0, so the curve really has degree k − 1. Do not. For one byte of a 3-of-5 split we tried every candidate secret byte against two shares: each of the 256 candidates fits exactly one curve, and exactly one of those curves has a top coefficient of 0. A dealer who forbids 0 rules out one of the 256 candidates for every byte, which is a small leak, and the rule costs nothing to leave out. Draw each random number uniformly from all 256 values.
+
+</Deeper>
+
+</Level>
+
+<Level id="expert">
+
+This level stands alone. A quick refresher if you came straight here. In Shamir's scheme the <Term id="secret">secret</Term> is the height at x = 0 of a curve with k numbers. Each of n people holds a <Term id="share">share</Term>, which is the pair (x, y) for their x. Any k shares rebuild the curve and so the secret, and fewer than k fit every possible secret. Real tools run it on each byte of a key over the field <Term id="gf256">GF(256)</Term>, where adding is XOR.
+
+### Where it is used
+
+- **HashiCorp Vault** splits its unseal key with Shamir's scheme by default ([Vault documentation](https://developer.hashicorp.com/vault/docs/concepts/seal)). Its source ([shamir.go](https://raw.githubusercontent.com/hashicorp/vault/main/shamir/shamir.go)) works byte by byte in GF(2^8), draws the random coefficients from the operating system, and stores the x value as the last byte of each share. The share does not record the threshold, and `Combine` only insists on two or more parts, so a rebuild with too few shares is not refused.
+- **SLIP-0039** is a standard for splitting the secret behind a cryptocurrency wallet into word lists ([the standard](https://github.com/satoshilabs/slips/blob/master/slip-0039.md)). It works in GF(256) with the AES polynomial. It adds a **digest share**: at x = 254 it stores a four-byte <Term id="hmac">HMAC</Term> of the secret, with a random value, so that a rebuild can check it got the right secret. It also has two levels: groups of shares, and a threshold of groups.
+- **The DNSSEC root.** The root key ceremonies of the internet's naming system hold keys on hardware with seven officers. IANA's published policy (v3.8) requires that the storage master key be exported with a five-of-seven threshold secret sharing scheme (section 5.4), and that the root signing key be activated with three of seven officers' credentials (section 5.10). Those two numbers are separate rules for separate jobs.
+
+### Splitting a real key, with checks
+
+Here is the byte-wise version. It splits a 32-byte key into five shares, any three of which rebuild it. Each share is the threshold, the x value, and 32 bytes, 34 in all. It adds two checks, and the lesson is honest about what they cover.
+
+- **A commitment to each share.** A <Term id="commitment">commitment</Term> is the <Term id="hash">hash</Term> of one share with its threshold and x. The dealer publishes the list. When a share comes back, hash it and compare with the entry for its position. A changed share is named.
+- **A key check.** After rebuilding, hash the key and compare with a published hash of the right key. This catches a wrong rebuild even when you have no commitments.
+
+<div className="l-wide">
+  <CodeBlock listings={props.code.bytesplit} checkedLabel="Run here: any 3 of 5 rebuild the 32-byte key, a changed share is named, and empty, threshold 1, threshold above n, duplicate x, x = 0 and mixed lengths are refused" />
+</div>
+
+The listing's output has the three parts. A random key would give different bytes each run, so the page uses a labelled test key and a labelled test generator, which is not random, so every language prints the same lines. The last line of the output uses the operating system's generator: two splits of the same key come out different, and both rebuild it.
+
+```
+all 10 groups    : 10 of 10 rebuild the key
+two shares       : refused (too few shares)
+share 4 changed  : share 4 does not match its commitment
+  no commitments : key check fails
+empty key        : refused (empty secret)
+threshold 6 of 5 : refused (threshold above shares)
+```
+
+### What these checks do not do
+
+This is the part to read twice.
+
+1. **The commitments need a safe home.** An attacker who can change a share *and* the published list wins. The list must be somewhere they cannot write.
+2. **They end perfect secrecy.** Two shares of a plain split fit every secret. Two shares *plus a published hash of a third* do not: an attacker tries a guess for the secret, works out the share it would give, and compares hashes. For a random 32-byte key that is 2²⁵⁶ guesses, a number with 78 digits, and cannot be done. The lab below shows the same attack on 1234, where it takes 1235 guesses. So publish commitments for random keys, never for a small secret such as a PIN.
+3. **They do not catch a dishonest dealer.** A dealer can hand out shares from *different* curves, each matching its own commitment. Every share passes its check, and different groups rebuild different keys. The only test is to rebuild every group once, which is 10 tries for 3-of-5 and 184,756 for 10-of-20. Verifiable secret sharing, below, is the proper answer.
+4. **They do not make a holder cooperate.** Someone can refuse to show up, or keep a copy.
+
+### Pitfalls
+
+- **A share at x = 0.** That is the secret. Start at x = 1 and refuse x = 0 on the way in.
+- **Reusing the random numbers.** The lab shows it: one share from each of two splits gives away the difference of the secrets.
+- **Accepting too few shares.** The arithmetic works for any number of points, and gives a wrong answer. The rebuild must know the threshold, or use a key check.
+- **Treating "no error" as "correct".** A single wrong share changes the answer by its weight times the error, and nothing in the arithmetic complains.
+- **Trusting the dealer.** The dealer sees the whole secret and every share. Shamir's scheme moves trust, it does not remove it.
+- **Thinking you can recall a share.** Destroying a share you issued does nothing to copies. Dealing again with a new curve protects the new secret, and anyone who kept enough old shares still has the old one.
+
+### Try to break it
+
+Six situations, one correct and five broken. Pick one and read the numbers.
+
+<BreakLab />
+
+Look for what each one gives away. The mistake that matters most outside this page is the last one: a rebuild that cannot tell a wrong share. Choose "A share is wrong" and pick Cy. With five people at the table, the ten groups of three give away the bad share, because only the groups without Cy agree. With exactly three people, nothing gives it away.
+
+### Verifiable secret sharing
+
+So far the dealer has been trusted to hand out shares that all lie on one curve. **Verifiable secret sharing** (<Term id="vss">VSS</Term>) removes the part of that trust that is about *consistency*: it lets each holder check that their share lies on the one curve the dealer committed to, so any three holders will rebuild the same secret.
+
+Feldman's scheme (1987) does this with commitments to the coefficients. Take a group of numbers where raising a base `g` to a power is easy and undoing it is hard. The dealer publishes `C0 = g^secret`, `C1 = g^b` and `C2 = g^a`. Person x checks that `g^y` equals `C0 × C1^x × C2^(x²)`. RFC 9591 (Appendix C.2) gives the same check for the curve groups used in practice, and says each participant must abort if it fails. In RFC 9591 the dealer also has to make sure everyone sees the same commitments.
+
+The figure below is a toy: a group of numbers mod 37567, in which the base has size 2087, so the exponents live on the same clock as the shares. Pick a holder, tick the box to make the dealer cheat by 1, and watch the two sides stop agreeing.
+
+<FeldmanFigure />
+
+Two honest limits. First, `C0 = g^secret` is public, so Feldman's commitments hide the secret only against an attacker who cannot take discrete logarithms, which the last button shows is no help for a toy group. Pedersen's version (published at CRYPTO 1991) adds a second random number to each commitment so that the commitments reveal nothing about the secret, however much computing the attacker has. Second, neither scheme hides the secret from the dealer. A dealer still sees it. If you cannot accept that, the secret has to be made without a dealer, by a *distributed key generation* protocol, which RFC 9591 names as the alternative to a trusted dealer.
+
+### Threshold signatures: the key is never rebuilt
+
+Sharing has one weak moment: when the shares come together, the whole key exists in one place. Whoever runs the rebuild could keep it.
+
+A **threshold signature** avoids that. In FROST (RFC 9591), the participants hold Shamir shares of a signing key, and a signature is made after a threshold of them cooperate. Each participant uses only its own share to produce a piece of the signature, and a coordinator adds the pieces together. Nobody ever puts the key back together to sign. With a trusted dealer, the whole key exists once, at set-up, and the dealer must delete it. Signatures themselves are the subject of [the digital signatures lesson](/learn/computer-science/cryptography/signatures/digital-signatures).
+
+<Callout kind="security" title="What to use, in short">
+  For a key you must recover: use a reviewed Shamir implementation (Vault, a SLIP-0039 wallet), with a key check, and keep the commitment list somewhere an attacker cannot write. Split only random keys, never a PIN. Deal each secret with fresh random numbers from the operating system. For a key that signs often, consider a threshold signature, so nothing is ever rebuilt.
+</Callout>
+
+<Check
+  question="Why is it fine to publish a hash of each share of a random 32-byte key, but not of a 4-digit code?"
+  options={[
+    "Hashes of numbers are never safe",
+    "An attacker holding k − 1 shares can guess a secret, work out the share it gives and compare hashes: easy for 10,000 codes, impossible for 2²⁵⁶ keys",
+    "Four digits do not fit in a hash",
+    "It is fine for both",
+  ]}
+  whys={[
+    "A hash of a random 32-byte share is safe, because nobody can search for it.",
+    null,
+    "A hash takes any input. That is not the problem.",
+    "The lab shows two shares finding 1234 in 1235 guesses once a hash of a third share is public.",
+  ]}
+  hints={["Try the hash scenario in the lab.", "How many guesses are there for a 32-byte key?"]}
+  answer={1}
+>
+  The hash lets an attacker test guesses. With few possible secrets the test finishes in a moment, and with 2²⁵⁶ it never finishes.
+</Check>
+
+### Interview questions
+
+Questions people really get asked, each with a short answer to compare yours against. Try answering out loud first, then open it.
+
+<Deeper title="How does Shamir's secret sharing work?">
+
+Pick a polynomial of degree k − 1 with the secret as the constant term and random numbers as the rest, working modulo a prime bigger than the secret and the number of people (or in GF(256) byte by byte). Give person i the point (i, f(i)). Any k points fix the polynomial, and Lagrange interpolation gives f(0), the secret. Fewer than k points fit a polynomial for every possible secret, so they reveal nothing.
+
+</Deeper>
+
+<Deeper title="Why is Shamir's scheme perfectly secret?">
+
+For fewer than k shares and any candidate secret, there is exactly one choice of random coefficients that matches, so every candidate is equally likely. We counted: two shares of a 3-of-5 split on a clock of 2087 fit all 2087 secrets, each by exactly one curve. The attacker's computing power does not matter, because the information is not in the shares.
+
+</Deeper>
+
+<Deeper title="Why work modulo a prime and not with ordinary numbers?">
+
+Without the wrap, shares are never smaller than the secret and grow with it. In our example two shares leave only 86 of 2087 secrets. The prime clock removes that, and being prime means every non-zero number has an inverse, so Lagrange's divisions work. Real tools use GF(256) instead for bytes.
+
+</Deeper>
+
+<Deeper title="What is the difference between n-of-n XOR splitting and Shamir's scheme?">
+
+XOR splitting needs all n shares and gives nothing when any is lost. Shamir lets any k of n rebuild, and each share is no bigger than the secret. Building k-of-n from XOR would need one split per group of k people, which is 184,756 splits for 10 of 20.
+
+</Deeper>
+
+<Deeper title="What does Shamir's scheme not protect against?">
+
+A dealer who cheats, a holder who submits a wrong share (nothing in the arithmetic notices), a group that is too small being accepted by a careless rebuild, and a leak of the shares through backups or copies. It also gives no integrity on its own, so add a key check or commitments, and know that commitments end perfect secrecy.
+
+</Deeper>
+
+<Deeper title="What does verifiable secret sharing add, and what does it not?">
+
+The dealer publishes commitments to the polynomial's coefficients and each holder checks their share against them, so all holders know they have points on the same polynomial and any k will rebuild the same secret. Feldman's version hides the secret only computationally, and Pedersen's hides it perfectly. The dealer still sees the secret, so a trusted dealer is replaced only by distributed key generation.
+
+</Deeper>
+
+<Deeper title="How is a threshold signature different from sharing a key?">
+
+With sharing, the key is rebuilt in one place to be used, and whoever does that sees it. A threshold signature such as FROST has each signer produce a piece of the signature from its own share and combines the pieces, so the key is never rebuilt at signing time.
+
+</Deeper>
+
+<Deeper title="You are asked to protect a company's backup key with 3 of 5 trustees. What do you do?">
+
+Generate a random 32-byte key, split it with a reviewed implementation with a threshold of 3 and 5 shares, using the operating system's randomness. Publish a hash of the key (a key check) in a place attackers cannot write, and commitments per share if you want to name a bad share. Give each share to a different person, in a different place, on different media. Rehearse a rebuild, and say who holds what, so that a lost share is noticed.
+
+</Deeper>
+
+<Recap title="Secret sharing on one page">
+
+#### The idea
+
+- One key held by one person is a single point of failure. Five copies are five leaks.
+- Cutting a secret leaks. XOR shares leak nothing but need every share.
+- The secret is the height of a curve at x = 0. Each person holds a point. Any k points fix a curve with k numbers.
+
+#### The scheme
+
+- Pick a prime bigger than the secret and n (2087). Curve: 1234 + 90x + 55x² on that clock.
+- Shares: (x, f(x)) for x = 1 to 5. Never x = 0.
+- Rebuild: sum of weight × y. For shares 1, 2, 3 the weights are 3, −3, 1.
+- Two shares fit all 2087 secrets, each by exactly one curve.
+- Real keys: byte by byte over GF(256). Add is XOR, multiply is shift, add and reduce by 0x1b.
+
+#### In real code
+
+- Use a reviewed tool. Use the operating system's randomness, fresh for every split.
+- The rebuild must know k. Refuse empty input, threshold below 2 or above n, duplicate x and x = 0.
+- Add a key check. Per-share hashes name a bad share, but end perfect secrecy, so use them for random keys only.
+- A dealer who cheats needs VSS to catch. A dealer always sees the secret. A threshold signature never rebuilds the key.
+
+</Recap>
+
+</Level>
+
+## What's next
+
+[Zero-knowledge proofs](/learn/computer-science/cryptography/advanced/zero-knowledge) turn the same idea of showing less around: convince someone that you know a secret while telling them nothing about it.
+
+One challenge before you go. Change the polynomial in the stepper so the secret is 0 and both random numbers are 0. Predict what the five shares are, then check. Now ask what an attacker holding one share learns, and why a dealer must never pick the random numbers by hand.

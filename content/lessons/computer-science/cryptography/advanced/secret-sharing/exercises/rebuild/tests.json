@@ -1,0 +1,152 @@
+{
+  "title": "Rebuild the secret",
+  "entry": {
+    "ts": "rebuild",
+    "python": "rebuild"
+  },
+  "hints": [
+    "Each share is a point. The secret is the height of the one curve through all of them at x = 0. Lagrange's method adds up one term per share: weight × y.",
+    "The weight of share i is the product of every other x_j, divided by the product of (x_j - x_i). For shares at x = 1, 2, 3 the weights are 3, -3 and 1.",
+    "Division on a clock is multiplying by the inverse. Keep num and den as running products % p, and use inverse(den, p) from the prelude. Do not let (x_j - x_i) go negative: add p, or let the % in Python do it."
+  ],
+  "tests": [
+    {
+      "name": "shares 1 2 3",
+      "args": [
+        [
+          [
+            1,
+            1379
+          ],
+          [
+            2,
+            1634
+          ],
+          [
+            3,
+            1999
+          ]
+        ],
+        2087
+      ],
+      "expected": 1234
+    },
+    {
+      "name": "shares 2 4 5, weights that need inverses",
+      "args": [
+        [
+          [
+            2,
+            1634
+          ],
+          [
+            4,
+            387
+          ],
+          [
+            5,
+            972
+          ]
+        ],
+        2087
+      ],
+      "expected": 1234
+    },
+    {
+      "name": "shares 1 3 5",
+      "args": [
+        [
+          [
+            1,
+            1379
+          ],
+          [
+            3,
+            1999
+          ],
+          [
+            5,
+            972
+          ]
+        ],
+        2087
+      ],
+      "expected": 1234
+    },
+    {
+      "name": "Wikipedia's example, clock of 1613",
+      "args": [
+        [
+          [
+            2,
+            329
+          ],
+          [
+            4,
+            176
+          ],
+          [
+            5,
+            1188
+          ]
+        ],
+        1613
+      ],
+      "expected": 1234
+    },
+    {
+      "name": "four shares of a curve of degree 2",
+      "args": [
+        [
+          [
+            1,
+            1379
+          ],
+          [
+            2,
+            1634
+          ],
+          [
+            4,
+            387
+          ],
+          [
+            5,
+            972
+          ]
+        ],
+        2087
+      ],
+      "expected": 1234
+    },
+    {
+      "name": "two shares give a wrong answer, and no error",
+      "args": [
+        [
+          [
+            1,
+            1379
+          ],
+          [
+            2,
+            1634
+          ]
+        ],
+        2087
+      ],
+      "expected": 1124
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 4,
+      "output": 853,
+      "why": "The sign of each bottom part is flipped: (x_i - x_j) was used where (x_j - x_i) is needed. Each weight has one factor fewer than the number of shares, so with an odd count of factors the answer comes out as minus the right one (2087 - 1234 = 853). With three shares it hides, because two minus signs cancel."
+    },
+    {
+      "test": 1,
+      "output": 113,
+      "why": "The product also included the share's own x, so every weight is multiplied by that share's own x. Skip j = i in both products."
+    }
+  ]
+}

@@ -1,0 +1,146 @@
+{
+  "title": "How many messages can the attacker sign?",
+  "entry": {
+    "ts": "signable",
+    "python": "signable"
+  },
+  "hints": [
+    "For one position the attacker can sign a 0 if they hold the secret for 0, and a 1 if they hold the secret for 1. A position with both known allows two choices; with one known, one choice.",
+    "The choices at different positions multiply: start from 1 and multiply by 2 for every position where both secrets are known.",
+    "TypeScript: known.reduce((t, [a, b]) => t * (a && b ? 2 : 1), 1). Python: a loop that multiplies, or math.prod(2 if a and b else 1 for a, b in known)."
+  ],
+  "tests": [
+    {
+      "name": "after two signatures",
+      "args": [
+        [
+          [
+            true,
+            true
+          ],
+          [
+            true,
+            true
+          ],
+          [
+            false,
+            true
+          ],
+          [
+            true,
+            false
+          ],
+          [
+            true,
+            true
+          ],
+          [
+            false,
+            true
+          ],
+          [
+            true,
+            true
+          ],
+          [
+            false,
+            true
+          ]
+        ]
+      ],
+      "expected": 16
+    },
+    {
+      "name": "after one signature",
+      "args": [
+        [
+          [
+            true,
+            false
+          ],
+          [
+            false,
+            true
+          ],
+          [
+            false,
+            true
+          ],
+          [
+            true,
+            false
+          ],
+          [
+            true,
+            false
+          ],
+          [
+            false,
+            true
+          ],
+          [
+            true,
+            false
+          ],
+          [
+            false,
+            true
+          ]
+        ]
+      ],
+      "expected": 1
+    },
+    {
+      "name": "every secret known",
+      "args": [
+        [
+          [
+            true,
+            true
+          ],
+          [
+            true,
+            true
+          ],
+          [
+            true,
+            true
+          ],
+          [
+            true,
+            true
+          ],
+          [
+            true,
+            true
+          ],
+          [
+            true,
+            true
+          ],
+          [
+            true,
+            true
+          ],
+          [
+            true,
+            true
+          ]
+        ]
+      ],
+      "expected": 256
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 0,
+      "output": 12,
+      "why": "This counts the secrets the attacker holds (12 of 16), not the messages they can sign. Each position with both secrets doubles the number of digests, so the choices multiply."
+    },
+    {
+      "test": 2,
+      "output": 16,
+      "why": "Adding 2 for each position gives 16. The choices at the 8 positions are independent, so they multiply: 2 x 2 x ... x 2, eight times."
+    }
+  ]
+}

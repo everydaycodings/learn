@@ -1,0 +1,80 @@
+{
+  "title": "Hide by adding or subtracting 1",
+  "entry": {
+    "ts": "matchValue",
+    "python": "match_value"
+  },
+  "hints": [
+    "If the value's last bit (value & 1) already equals the bit, return the value unchanged.",
+    "Otherwise move the value by 1. `up` says which way: add 1 when it is true, subtract 1 when it is false. Either way the last bit flips, so it is now right.",
+    "Two edges: 0 cannot go down (return 1) and 255 cannot go up (return 254)."
+  ],
+  "tests": [
+    {
+      "name": "already right",
+      "args": [
+        200,
+        0,
+        true
+      ],
+      "expected": 200
+    },
+    {
+      "name": "wrong, go up",
+      "args": [
+        10,
+        1,
+        true
+      ],
+      "expected": 11
+    },
+    {
+      "name": "wrong, go down",
+      "args": [
+        10,
+        1,
+        false
+      ],
+      "expected": 9
+    },
+    {
+      "name": "an odd value that must become even, go up",
+      "args": [
+        7,
+        0,
+        true
+      ],
+      "expected": 8
+    },
+    {
+      "name": "at the bottom, asked to go down",
+      "args": [
+        0,
+        1,
+        false
+      ],
+      "expected": 1
+    },
+    {
+      "name": "at the top, asked to go up",
+      "args": [
+        255,
+        0,
+        true
+      ],
+      "expected": 254
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 2,
+      "output": 11,
+      "why": "That is replacement, the method of the last lesson: 10 becomes 11 whichever way up says. Matching moves by 1 in the direction up gives, which is what lets a value leave its pair."
+    },
+    {
+      "test": 4,
+      "output": -1,
+      "why": "0 - 1 is -1, which is not a colour value. At 0 the only way is up, and at 255 the only way is down."
+    }
+  ]
+}
