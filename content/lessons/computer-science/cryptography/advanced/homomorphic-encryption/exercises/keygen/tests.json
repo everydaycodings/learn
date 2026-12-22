@@ -1,0 +1,61 @@
+{
+  "title": "Make the key from two primes",
+  "entry": {
+    "ts": "keygen",
+    "python": "keygen"
+  },
+  "hints": [
+    "The least common multiple of two numbers is their product divided by their gcd. Use it on p - 1 and q - 1. gcd is given.",
+    "mu is the number that, multiplied by lam, leaves remainder 1 when divided by n. Count up from 1 and stop when lam * mu % n is 1.",
+    "lam = (p - 1) * (q - 1) / gcd(p - 1, q - 1); then a loop: mu = 1; while lam * mu % n != 1: mu += 1."
+  ],
+  "tests": [
+    {
+      "name": "p=5, q=7: the lesson's key",
+      "args": [
+        5,
+        7
+      ],
+      "expected": [
+        35,
+        12,
+        3
+      ]
+    },
+    {
+      "name": "p=3, q=5",
+      "args": [
+        3,
+        5
+      ],
+      "expected": [
+        15,
+        4,
+        4
+      ]
+    },
+    {
+      "name": "p=11, q=13",
+      "args": [
+        11,
+        13
+      ],
+      "expected": [
+        143,
+        60,
+        31
+      ]
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 0,
+      "output": [
+        35,
+        12,
+        12
+      ],
+      "why": "mu must be the inverse of lam, the number that multiplies lam to give remainder 1. You returned lam itself: 12 * 12 leaves remainder 4 when divided by 35, not 1."
+    }
+  ]
+}

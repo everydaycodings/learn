@@ -1,1 +1,368 @@
-Being written.
+import { OracleScrolly } from "@/components/lesson/oracle/scrolly"
+import { ScrollyStep } from "@/components/lesson/scrolly"
+import { EndingsTable, PaddingLab, ServerLab } from "@/components/lesson/oracle/tables"
+import { OracleStepper } from "@/components/lesson/oracle/stepper"
+import { Predict } from "@/components/lesson/predict"
+import { CodeBlock } from "@/components/lesson/code-block"
+import { Callout } from "@/components/lesson/callout"
+import { Term } from "@/components/lesson/term"
+import { Check } from "@/components/lesson/check"
+import { Deeper } from "@/components/lesson/deeper"
+import { PullQuote } from "@/components/lesson/pull-quote"
+import { Level } from "@/components/lesson/level"
+import { Primer } from "@/components/lesson/primer"
+import { Exercise } from "@/components/lesson/exercise"
+import { ExplainBack } from "@/components/lesson/explain-back"
+import { Recap } from "@/components/lesson/recap"
+
+<Level id="idea">
+
+### Boxes that must be full
+
+A block cipher such as AES works on 16 bytes at a time. A byte is one number from 0 to 255, and every letter of a message is one byte.
+
+<Primer id="bits-and-bytes" />
+
+Our message is `PAY 100 TO BOB`. Count the letters, spaces included: 14 bytes. That fills one block of 16 bytes except for two spare places. The cipher will not take a short block, so the sender fills the gap. The rule is called <Term id="padding">PKCS#7 padding</Term>: count the spare places, call that number N, and write N in every one of them. Two spare places get `2 2`. One spare place gets `1`. The receiver reads the last byte, sees N, and cuts off the last N bytes.
+
+Type your own message below. The outlined cells are the padding.
+
+<PaddingLab />
+
+Try a message of exactly 16 letters. It gets a whole extra block of sixteen 16s. Padding is never skipped: if a full block got none, a message that happens to end in the byte 1 could not be told from a message that was padded with a 1.
+
+### The clerk who says why
+
+Picture a clerk at a counter who opens your locked parcels out of sight. Each parcel has foam inside, and a note on the foam says how many pieces there should be. If the count on the note is wrong, the clerk shouts &ldquo;foam wrong!&rdquo;. If the seal on the contents is wrong, the clerk shouts &ldquo;seal wrong!&rdquo;. You never see inside. But every shout is a small fact about what is inside, and you can send as many parcels as you like.
+
+The picture stops being true in one place. Real foam is in plain sight, while the padding sits inside the locked block, so the shout is a fact about a secret. Also a real clerk tires, and a server answers thousands of parcels a second without complaint.
+
+Our server is the clerk. It receives a ciphertext (the locked message), decrypts it with <Term id="cbc">CBC</Term> (each block is mixed with the block before it, level 2 shows how), and then checks the padding on the result. The table shows how it judges the end of a decrypted block. The numbers are the last bytes.
+
+<EndingsTable />
+
+If the padding is wrong, a careless server says so. It also has a second check, on the <Term id="mac">tag</Term>, a short value made with a secret key that shows the message was not changed. If that is wrong, it says so as well. Two different replies for two different failures: &ldquo;bad padding&rdquo; and &ldquo;bad mac&rdquo;.
+
+Anything that answers questions about a secret when asked is an <Term id="oracle">oracle</Term>. A server whose reply depends on the padding of a decrypted message is a **padding oracle**. Each reply is one yes or no about bytes the sender is not supposed to see.
+
+<PullQuote>One &ldquo;bad padding&rdquo; is a tiny leak. Thousands of them, from a sender who chooses the questions, are a message.</PullQuote>
+
+Serge Vaudenay described this in 2002 in a paper on CBC padding, and it later turned up in real systems, as level 2 lists. This lesson is about defence: why the reply leaks, how to measure the leak in words, and a receiver that gives nothing away. It does not contain code that asks a server questions.
+
+<Check
+  question="A server replies &quot;bad padding&quot; to one damaged message and &quot;bad mac&quot; to another. What does the sender learn?"
+  options={["Nothing: both are errors", "Which check each message got through, and that depends on the secret plaintext", "The secret key"]}
+  answer={1}
+  whys={["The words differ, and the difference is the leak. The sender can tell the two failures apart.", null, "The key never appears in a reply. What leaks is a fact about the plaintext, one yes or no at a time."]}
+  hints={["Look at what is different between the two replies.", "Which check a message passes depends on the bytes the server decrypted."]}
+>
+Padding is checked on the decrypted bytes, so &ldquo;bad padding&rdquo; versus &ldquo;bad mac&rdquo; is a statement about the plaintext. The defence is to give one reply for every failure.
+</Check>
+
+<ExplainBack
+  prompt="In your own words: what is padding, why does the receiver check it, and why is a reply that names the failed check a problem?"
+  points={[
+    "Padding fills the last block: N bytes that each have the value N. The receiver reads the last byte and cuts that many off.",
+    "The check runs on the decrypted bytes, so its result depends on secret data.",
+    "A reply that says which check failed is a yes or no about the plaintext, and a sender can ask over and over.",
+    "The fix is one reply for every failure.",
+  ]}
+>
+Padding fills the last block with N bytes of value N, and the receiver checks it after decrypting. Because that check runs on secret bytes, a reply such as &ldquo;bad padding&rdquo; answers a yes/no question about them, and a sender who can ask many times can use the answers. The fix is one fixed reply for every failure (a <Term id="uniform">uniform error</Term>), plus checking a tag before anything else.
+</ExplainBack>
+
+</Level>
+
+<Level id="how">
+
+### Inside one decryption
+
+CBC encrypts a message block by block. Before a block is encrypted, it is mixed with the one before it, and the mixing is <Term id="xor">XOR</Term>, which compares two numbers bit by bit. The first block is mixed with a starting value, the <Term id="iv">IV</Term>.
+
+<Primer id="xor" />
+
+<Primer id="hex" />
+
+Scroll through the figure. It shows the last block of our message, sent by a server that puts the tag inside the locked message (<Term id="mte">MAC then encrypt</Term>, the old way). That message is 14 bytes of text plus a 32-byte tag, padded by 2 bytes to 48 bytes: three blocks. Only the last 4 of the 16 bytes in each row are drawn, because the padding is at the end.
+
+<OracleScrolly>
+
+<ScrollyStep show="decrypt">
+
+**Undo, then XOR.** Row 1 is the last block as it arrived. The receiver first undoes the AES encryption with the key (row 2). The result is not yet the message. CBC still has to remove the mixing, so row 3 is the block before it, which travelled in the open, and row 4 is the XOR of the two. That is the plaintext block. Its last two bytes are `02 02`: the padding.
+
+<Predict
+  answer="5"
+  hint="The rows are numbered in the figure. The padding is looked at on a result, not on the input."
+  why={<>Row 5. The check needs the plaintext block, and row 4 only produces it. So the check cannot run before the receiver has used the key.</>}
+  choices={[{ value: "1", label: "Row 1" }, { value: "2", label: "Row 2" }, { value: "4", label: "Row 4" }, { value: "5", label: "Row 5" }]}
+>
+In which row does the padding check happen?
+</Predict>
+
+</ScrollyStep>
+
+<ScrollyStep show="check">
+
+**The check and the reply.** Row 5 reads the last byte, `02`, and checks that the last 2 bytes are both 2. They are, so the padding is valid. Row 6 is what the server tells the sender. The check ran on bytes that only someone holding the key could compute, so the reply is a fact about a secret.
+
+The block before it (row 3) is part of what the sender sent, so a sender can change it. Changing it changes the XOR, so it changes the plaintext the receiver checks. That is why the reply behaves like a question the sender can choose, not just a result. This lesson stops here: the attack itself is in the papers listed at the end.
+
+</ScrollyStep>
+
+<ScrollyStep show="replies">
+
+**Three servers, the same damage.** The table shows what three servers say to the same damaged messages: a bit flipped in the first block, a bit flipped just before the last block, a cut message and so on. The first server gives three different failure replies, so a sender can tell the failures apart. The second gives one. The third gives one and never decrypts a damaged message.
+
+<Predict
+  answer="3"
+  hint="Count the different words in the first server's column that are not &quot;ok&quot;."
+  why={<>Three: &ldquo;bad mac&rdquo;, &ldquo;bad padding&rdquo; and &ldquo;bad length&rdquo;. Each is a different fact about the message.</>}
+  choices={[{ value: "1", label: "1" }, { value: "2", label: "2" }, { value: "3", label: "3" }, { value: "6", label: "6" }]}
+>
+How many different failure replies does the first server give?
+</Predict>
+
+</ScrollyStep>
+
+<ScrollyStep show="cost">
+
+**How much leaks.** One reply is one yes or no. A byte has 256 possible values, so the known worst case is roughly up to 256 guesses for each byte. A block has 16 bytes, so up to 4,096 for one block, and a message of three blocks up to 12,288. These are small numbers for a computer. The guesses are cheap, and so the real defence is not to answer.
+
+The third number is the reason a lone yes means something: a random block looks like valid padding only about 1 time in 255. A yes is rare, so it tells you a lot.
+
+</ScrollyStep>
+
+</OracleScrolly>
+
+### One reply is not enough
+
+Server 2 in the table gives the same words for every failure. Look closer at what it does before it replies. A padding failure stops after the padding check. A bad tag inside the message goes one step further, because the tag is checked after the padding. The work differs, and so does the time, by a very small amount. This is the idea behind Lucky Thirteen, and the next lesson is about timing. For now: the one-reply rule is needed, and it is not enough alone.
+
+<Deeper title="Why would the tag not just stop everything?">
+
+In MAC-then-encrypt the tag sits inside the locked message. To read it the receiver must decrypt first, and to find where the message ends it must remove the padding first. So padding is looked at before the tag, and the tag cannot protect the padding check. <Term id="etm">Encrypt-then-MAC</Term> puts the tag outside, over the IV and the ciphertext, so it can be checked before any decryption.
+
+</Deeper>
+
+<Deeper title="Where does &quot;1 in 255&quot; come from?">
+
+A random last block is valid if it ends in `01` (1 chance in 256), or in `02 02` (1 in 65,536), or in `03 03 03`, and so on up to sixteen 16s. Add them: 1/256 + 1/256² + 1/256³ + … ≈ 1/255. Adding all sixteen terms and rounding 1 divided by the sum gives 255.
+
+</Deeper>
+
+### It happened
+
+- **2002.** Vaudenay's paper (EUROCRYPT 2002) shows that a receiver reacting differently to bad padding is a side channel, and discusses SSL/TLS, IPsec, WTLS and SSH2.
+- **2013, Lucky Thirteen.** AlFardan and Paterson show that tiny timing differences in how TLS and DTLS handle CBC padding and MAC checks work as a padding oracle, even though the error messages are the same.
+- **2014, POODLE.** Möller, Duong and Kotowicz (September 2014, CVE-2014-3566) show that SSL 3.0's CBC padding can be attacked after a forced downgrade from a newer protocol, so that secrets such as cookies can be stolen.
+- **The repair.** RFC 7366 (2014) lets TLS and DTLS peers agree on encrypt-then-MAC. TLS 1.3, now RFC 9846, lists only AEAD algorithms among the ones it keeps. <Term id="aead">AEAD</Term> means authenticated encryption in one step.
+
+<Check
+  question="Why does it not help that the server uses AES, a strong cipher?"
+  options={["It does help, so the attack fails", "The flaw is in how replies depend on the plaintext, not in AES", "AES is broken by this attack"]}
+  answer={1}
+  whys={["The attack works against well-built AES code. The cipher is only the lock.", null, "AES is not weakened. The attack never touches the cipher; it asks the server what the plaintext looks like."]}
+  hints={["Which part of the system is talking too much?"]}
+>
+The cipher is fine. What leaks is the receiver&apos;s behaviour: it answers differently depending on what the plaintext looked like.
+</Check>
+
+<ExplainBack
+  prompt="Describe where the padding check sits in a CBC decryption, and give the cost of reading one byte through such a server in words."
+  points={[
+    "The cipher is undone first, then the result is XORed with the block before it, and only then is the padding checked.",
+    "The block before it travels in the open, so a sender can change what the receiver checks.",
+    "A byte has 256 values, so the known worst case is roughly up to 256 guesses per byte, up to 4,096 per block.",
+    "POODLE (2014) and Lucky Thirteen (2013) are real cases.",
+  ]}
+>
+Decrypt, XOR with the previous block, then check the padding. A sender can change the previous block, so the reply works as a yes/no question the sender chooses. A byte has 256 values, so reading one costs at most about 256 guesses and a block at most 4,096.
+</ExplainBack>
+
+</Level>
+
+<Level id="build">
+
+### Step by step
+
+The repaired receiver has four small parts. You write each one.
+
+First, the padding rule from level 1 as a function.
+
+<Exercise data={props.exercises["pad-length"]}>Return how many padding bytes a message of a given length gets.</Exercise>
+
+Next, the check the server runs on a decrypted last block. This is the standard PKCS#7 check, on plain data you pass in.
+
+<Exercise data={props.exercises["valid-padding"]}>Return true when a 16-byte block ends in valid padding.</Exercise>
+
+Now the defence. A server may know why a message failed. The sender may not.
+
+<Exercise data={props.exercises["public-reply"]}>Return one fixed reply for every failure.</Exercise>
+
+Then the order of work, which is the rule that matters most.
+
+<Exercise data={props.exercises["open-order"]}>List the steps a receiver runs, tag first, and its reply.</Exercise>
+
+Last, the tag comparison. A comparison that stops at the first different byte can be timed, so write a <Term id="constant">constant-time comparison</Term>, one that does not. It is the first taste of the next lesson.
+
+<Exercise data={props.exercises["same-tag"]}>Compare two tags and look at every byte.</Exercise>
+
+### See it run
+
+The listing below is the repaired receiver: AES-128 in CBC mode, a tag made with HMAC-SHA-256 over the IV and the ciphertext, the tag checked first with a constant-time comparison, and one error. Step through it. The values are for our message `PAY 100 TO BOB`.
+
+<div className="l-wide">
+  <OracleStepper listings={props.code["oracle-fix"]} />
+</div>
+
+### The full listing
+
+The program ends by feeding the receiver seven damaged inputs. All seven give the same words.
+
+<div className="l-wide">
+  <CodeBlock listings={props.code["oracle-fix"]} checkedLabel="Compiled and run in all five languages: the output is identical. AES-CBC and HMAC-SHA-256 come from OpenSSL, the Python cryptography package, node:crypto, the Go standard library and RustCrypto crates." />
+</div>
+
+<Callout kind="pitfall" title="Where first repairs go wrong">
+
+- Rewording the two errors to the same text while leaving the order alone. The server still decrypts and checks padding before the tag, so the work differs.
+- Adding a random wait. It averages out over many replies.
+- Giving the same text but a different HTTP status code, a different page length or a different log level that the sender can see.
+- Leaving the IV out of the tag. A damaged IV then passes the tag and changes the first block.
+- Comparing tags with a plain equals, which stops at the first different byte.
+
+</Callout>
+
+<Callout kind="security" title="Do not write this yourself">
+
+The listing exists so you can see the order of work. In a real system use an AEAD cipher from a library (AES-GCM or ChaCha20-Poly1305): there is no padding to check and a damaged message is refused before any plaintext appears. Reach for CBC with a tag only when a format forces it.
+
+</Callout>
+
+### Review the handler
+
+Here is the shape of a receiver that leaks. It is written in plain words, not as a program.
+
+```
+plain = decrypt(key, iv, ciphertext)
+if the padding of plain is wrong:  reply "bad padding"
+if the tag inside plain is wrong:  reply "bad mac"
+reply "ok"
+```
+
+<Check
+  question="What is wrong with this handler?"
+  options={["It uses AES", "Two different failure replies, and it decrypts and checks padding before any tag", "It replies ok"]}
+  answer={1}
+  whys={["AES is fine. The problem is what the handler says and when.", null, "Replying ok to a good message is correct."]}
+  hints={["Read the two lines that start with if. What does the sender see?", "Look at the order too: is anything checked before decrypt?"]}
+>
+The two replies tell the sender which check failed, and the whole thing runs on decrypted bytes: nothing protects the decryption itself. Both are fixed by checking a tag over the IV and ciphertext first and replying with one fixed text.
+</Check>
+
+<Check
+  question="Which change fixes it?"
+  options={["Reply \"error\" in both places", "Add a random wait before replying", "Check a tag over the IV and ciphertext first, and use one reply for every failure"]}
+  answer={2}
+  whys={["Same words, but the handler still decrypts and checks padding first, so the work differs and can be timed.", "A random wait averages out over many replies.", null]}
+  hints={["Which change removes the secret-dependent work, and not just the words?"]}
+>
+A damaged message then stops at the tag. It is never decrypted, so no secret-dependent work happens, and every failure reads the same.
+</Check>
+
+</Level>
+
+<Level id="expert">
+
+### Use it in real code
+
+- **First choice: an AEAD cipher.** AES-GCM or ChaCha20-Poly1305 from a vetted library. They need no padding, and a failed tag releases no plaintext. They need a nonce that is never reused with one key: see the [block modes lesson](/learn/computer-science/cryptography/symmetric/block-modes) and the [authenticated encryption lesson](/learn/computer-science/cryptography/message-auth/authenticated-encryption).
+- **If CBC is forced on you:** encrypt-then-MAC with two separate keys, the tag over the IV and the ciphertext, a constant-time comparison, one error for everything, and the reason in a private log.
+- **In TLS:** RFC 7366 lets two peers use encrypt-then-MAC with CBC. TLS 1.3 keeps only AEAD algorithms.
+- **Beyond TLS:** the same flaw can sit in any code that decrypts something an attacker supplies and then reacts differently to bad padding. Encrypted cookies and tokens are the usual places to look.
+
+### Compare the servers
+
+Pick a server and a damaged message. Read the reply, then the work done before it. Look at what differs for the server that gives one reply.
+
+<div className="l-wide">
+  <ServerLab />
+</div>
+
+The second server gives the same words, but a padding failure stops one step before a tag failure. That difference in work is small, and it is the whole subject of [the next lesson](/learn/computer-science/cryptography/attacks/timing-attacks). The third server never gets that far: every damaged message stops at the tag.
+
+### Interview questions
+
+<Deeper title="What is a padding oracle?">
+
+A receiver that decrypts a message and then reveals, by its reply or its timing, whether the padding was valid. That yes/no about secret bytes can be used by a sender who chooses the messages, to read the plaintext. Vaudenay described it for CBC in 2002.
+
+</Deeper>
+
+<Deeper title="Why does MAC-then-encrypt allow it and encrypt-then-MAC not?">
+
+With MAC-then-encrypt the tag is inside the locked message, so the receiver must decrypt and remove padding before it can check anything. A forged message gets as far as the padding check. With encrypt-then-MAC the tag covers the ciphertext, so a forged message fails before any decryption.
+
+</Deeper>
+
+<Deeper title="Why is returning the same error for every failure not enough?">
+
+The work done before the reply can still differ. A padding failure and a tag failure stop at different steps, so their timing differs. Lucky Thirteen used exactly this. Check the tag first, so no secret-dependent work happens, or make the work identical.
+
+</Deeper>
+
+<Deeper title="Why prefer AES-GCM to CBC with HMAC?">
+
+GCM has no padding step and gives one operation that encrypts and checks. A damaged message returns nothing. With CBC and HMAC you assemble the order, the comparison and the error handling yourself, and each can go wrong.
+
+</Deeper>
+
+<Deeper title="Is a padding oracle a flaw in AES?">
+
+No. The cipher is untouched. The flaw is the receiver&apos;s behaviour, which reveals something about the plaintext. Fixing it means changing the protocol around the cipher.
+
+</Deeper>
+
+<Deeper title="Does a random delay hide a timing difference?">
+
+No. The Lucky Thirteen page says random delays can be averaged out. A sender sends many messages and the noise cancels. Make the work the same, or avoid the secret-dependent work.
+
+</Deeper>
+
+<Deeper title="You review a decryption handler. What do you look for?">
+
+Different replies, status codes, page sizes or log levels for different failures. Padding checked before a tag. A tag compared with plain equals. A tag that leaves out the IV. A padding error that is shown to the sender. Then the fix: AEAD, or encrypt-then-MAC with tag first and one error.
+
+</Deeper>
+
+<Recap title="The padding oracle on one page">
+
+#### The idea
+
+- PKCS#7 padding fills the last block with N bytes of value N, always 1 to 16.
+- The receiver checks it after decrypting, so the check is about secret bytes.
+- A reply that names the failed check is a yes/no about the plaintext. That is an oracle.
+
+#### The facts
+
+- Our message `PAY 100 TO BOB` is 14 bytes plus 2 padding bytes: one block.
+- Known worst case: roughly up to 256 guesses per byte, up to 4,096 per block.
+- A random block looks like valid padding about 1 time in 255.
+- Real cases: Vaudenay 2002, Lucky Thirteen 2013, POODLE 2014.
+
+#### The repair
+
+- Prefer AEAD: no padding, no plaintext from a damaged message.
+- Otherwise encrypt-then-MAC: tag over the IV and ciphertext, checked first with a constant-time comparison.
+- One reply for every failure, and the same work. Log the reason privately.
+
+</Recap>
+
+</Level>
+
+## What's next
+
+The padding oracle leaked through what the server said. [Timing attacks](/learn/computer-science/cryptography/attacks/timing-attacks) is about what the server did and how long it took: even a silent server can give things away by how long it takes to refuse, which is why the tag comparison in the exercise had to look at every byte.
+
+One challenge before you go. In the listing, move the tag check after the decryption and keep the one error message. Work out which of the seven damaged inputs now do extra work before the reply, and what that would let a patient sender measure.

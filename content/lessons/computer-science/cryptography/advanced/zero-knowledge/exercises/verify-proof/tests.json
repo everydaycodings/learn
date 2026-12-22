@@ -1,0 +1,86 @@
+{
+  "title": "The verifier's check",
+  "entry": {
+    "ts": "verifyProof",
+    "python": "verify_proof"
+  },
+  "hints": [
+    "The check is g^s = t * y^c, all on the 23-hour clock. Compute each side with modpow.",
+    "Before the equation, refuse bad input: c and s must be from 0 to q - 1, t must be from 1 to p - 1 with modpow(t, q, p) = 1, and y must not be 1.",
+    "return modpow(G, s, P) === (t * modpow(y, c, P)) % P in TypeScript, once the guard clauses are in."
+  ],
+  "tests": [
+    {
+      "name": "The lesson's round: y=8, t=12, c=3, s=4 is accepted",
+      "args": [
+        8,
+        12,
+        3,
+        4
+      ],
+      "expected": true
+    },
+    {
+      "name": "A wrong response is refused",
+      "args": [
+        8,
+        12,
+        3,
+        5
+      ],
+      "expected": false
+    },
+    {
+      "name": "Another honest round: t=6, c=3, s=9",
+      "args": [
+        8,
+        6,
+        3,
+        9
+      ],
+      "expected": true
+    },
+    {
+      "name": "The same t with the wrong challenge is refused",
+      "args": [
+        8,
+        6,
+        4,
+        9
+      ],
+      "expected": false
+    },
+    {
+      "name": "s + q is the same number on the clock, but is not a response anyone made",
+      "args": [
+        8,
+        12,
+        3,
+        15
+      ],
+      "expected": false
+    },
+    {
+      "name": "A public key of 1 would let anyone prove anything",
+      "args": [
+        1,
+        1,
+        0,
+        0
+      ],
+      "expected": false
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 4,
+      "output": true,
+      "why": "The range check is missing. s = 15 gives the same power as s = 4, so the equation holds, but a response must be below q. Refuse it first."
+    },
+    {
+      "test": 5,
+      "output": true,
+      "why": "With y = 1 the equation g^s = t * y^c holds for t = 1 and s = 0 whatever the secret. Refuse y = 1 before the equation."
+    }
+  ]
+}

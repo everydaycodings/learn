@@ -1,0 +1,34 @@
+/* Timing lesson. Blue = data (the tag and guesses), amber = the secret tag, in diagrams only. Each state is told by outline and words, never colour alone. */
+.tm-row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.5rem; margin: 0; padding: 0; list-style: none; }
+.tm-cell { display: grid; gap: 0.15rem; justify-items: center; padding: 0.55rem 0.25rem; border: 1.5px solid var(--line-strong); border-radius: var(--r-xs); background: color-mix(in oklab, var(--blue) 9%, var(--surface)); min-width: 0; }
+.tm-cell .tm-ch { font-size: var(--t-xl); font-weight: 650; }
+.tm-cell .tm-st { font-size: var(--t-xs); color: var(--ink-2); text-align: center; }
+.tm-cell--same { border-color: var(--blue); border-width: 2px; }
+.tm-cell--diff { border-color: var(--ink); border-width: 3px; background: color-mix(in oklab, var(--ink) 8%, var(--surface)); }
+.tm-cell--skip { border-style: dashed; background: transparent; opacity: 0.6; }
+.tm-secret .tm-cell { background: color-mix(in oklab, var(--key) 14%, var(--surface)); border-color: var(--key); }
+.tm-fig { margin: 0; display: grid; gap: 0.75rem; min-width: 0; }
+.tm-pair { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.35rem; }
+.tm-pair h4, .tm-lab-h { margin: 0; font-size: var(--t-md); font-weight: 650; }
+.tm-total { margin: 0; font-size: var(--t-md); }
+.tm-total strong { font-variant-numeric: tabular-nums; }
+.tm-two { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; }
+@media (min-width: 40rem) { .tm-two { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.lesson .tm-lab { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; }
+.tm-hero { margin: 0; }
+.lesson .tm-hero-panel { padding: clamp(0.75rem, 2vw, 1.1rem); display: grid; gap: 1rem; }
+fieldset.tm-ctl { margin: 0; padding: 0; border: 0; min-width: 0; display: flex; flex-wrap: wrap; gap: 0.5rem; }
+fieldset.tm-ctl legend { padding: 0; margin-bottom: 0.4rem; font-size: var(--t-sm); font-weight: 550; color: var(--ink-2); float: left; width: 100%; }
+fieldset.tm-ctl legend + * { clear: both; }
+.tm-ctl .u-btn-quiet[aria-pressed="true"] { border-color: var(--blue); border-width: 2px; font-weight: 650; }
+.tm-scroll { overflow-x: auto; min-width: 0; }
+.tm-tbl { width: 100%; border-collapse: collapse; font-size: var(--t-sm); }
+.tm-tbl caption { text-align: left; padding-bottom: 0.5rem; font-size: var(--t-sm); font-weight: 550; color: var(--ink-2); }
+.tm-tbl :is(th, td) { padding: 0.45rem 0.8rem 0.45rem 0; text-align: left; vertical-align: baseline; border-bottom: 1px solid var(--line); }
+.tm-tbl th { font-weight: 550; color: var(--ink-2); }
+.tm-tbl td.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.tm-tbl td.tm-name { font-weight: 600; }
+.tm-bars { display: grid; gap: 0.3rem; margin: 0; padding: 0; list-style: none; font-size: var(--t-sm); }
+.tm-bars li { display: grid; grid-template-columns: 4.5rem minmax(0, 1fr) 4.5rem; align-items: center; gap: 0.6rem; }
+.tm-bar { display: block; height: 0.9rem; border: 1.5px solid var(--blue); border-radius: var(--r-xs); background: color-mix(in oklab, var(--blue) 30%, var(--surface)); }
+.tm-slide { display: grid; gap: 0.35rem; }

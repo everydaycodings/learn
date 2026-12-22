@@ -1,0 +1,71 @@
+{
+  "title": "Power on a clock",
+  "entry": {
+    "ts": "modpow",
+    "python": "modpow"
+  },
+  "hints": [
+    "g to the power x means g multiplied by itself x times. Reduce with % m after each multiplication so the numbers stay small.",
+    "Start a running answer at 1, then repeat x times: answer = answer * base % m.",
+    "let result = 1; for (let i = 0; i < exp; i++) result = (result * base) % m. The listing later uses a faster way, but this one is correct."
+  ],
+  "tests": [
+    {
+      "name": "The public key: 4 to the power 7 on a 23-hour clock is 8",
+      "args": [
+        4,
+        7,
+        23
+      ],
+      "expected": 8
+    },
+    {
+      "name": "4 has 11 steps before it comes back: 4^11 is 1",
+      "args": [
+        4,
+        11,
+        23
+      ],
+      "expected": 1
+    },
+    {
+      "name": "Any number to the power 0 is 1",
+      "args": [
+        4,
+        0,
+        23
+      ],
+      "expected": 1
+    },
+    {
+      "name": "8 cubed is 512, which is 6 on the 23-hour clock",
+      "args": [
+        8,
+        3,
+        23
+      ],
+      "expected": 6
+    },
+    {
+      "name": "A clock where the answer is reduced at every step",
+      "args": [
+        3,
+        5,
+        7
+      ],
+      "expected": 5
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 0,
+      "output": 0,
+      "why": "The running answer started at 0, and 0 times anything is 0. It has to start at 1, the number that changes nothing when multiplied."
+    },
+    {
+      "test": 0,
+      "output": 9,
+      "why": "The loop ran one time too many. For exponent 7 multiply 7 times, not 8."
+    }
+  ]
+}

@@ -1,1 +1,540 @@
-Being written.
+import { ZkScrolly } from "@/components/lesson/zk/scrolly"
+import { ScrollyStep } from "@/components/lesson/scrolly"
+import { CaveGame, PowerClock } from "@/components/lesson/zk/cave"
+import { Handshake } from "@/components/lesson/zk/handshake"
+import { FiatLab } from "@/components/lesson/zk/fiat"
+import { NonceLab } from "@/components/lesson/zk/nonce"
+import { BreakLab } from "@/components/lesson/zk/breaklab"
+import { ZkStepper } from "@/components/lesson/zk/stepper"
+import { Predict } from "@/components/lesson/predict"
+import { CodeBlock } from "@/components/lesson/code-block"
+import { Callout } from "@/components/lesson/callout"
+import { Term } from "@/components/lesson/term"
+import { Check } from "@/components/lesson/check"
+import { Deeper } from "@/components/lesson/deeper"
+import { PullQuote } from "@/components/lesson/pull-quote"
+import { Level } from "@/components/lesson/level"
+import { Primer } from "@/components/lesson/primer"
+import { Exercise } from "@/components/lesson/exercise"
+import { ExplainBack } from "@/components/lesson/explain-back"
+import { Recap } from "@/components/lesson/recap"
+
+<Level id="idea">
+
+### A cave with a magic door
+
+Pia says she knows a secret word. Vic will pay for the word, but only if Pia can show it is real. Pia will not say the word before she is paid. Vic will not pay before he is sure. How can she convince him without telling him?
+
+A story from 1989 about Ali Baba's cave gives the classic answer. In the usual retelling, a cave is shaped like a ring. It has one entrance. A little way in, the tunnel splits into a left path and a right path, and the two paths meet again at the back. Where they meet there is a door. The door opens only for someone who says the secret word.
+
+Here is one round.
+
+1. Vic waits outside, where he cannot see inside.
+2. Pia walks into the cave and takes the left path or the right path. She picks one.
+3. Vic walks to the fork. He shouts "come out on the left" or "come out on the right". He picks at random, after Pia is already inside.
+4. Pia comes out on the side he called.
+
+If Pia knows the word, this is easy. She opens the door if she has to and walks out on the called side. If she does not know the word, she can come out on the called side only if she happened to go in on that side. That is a coin flip: one round in two. One round proves little. Twenty rounds in a row, with a new coin flip each time, are different. A bluffer has 1 chance in 2 multiplied by itself 20 times, which is 1,048,576. After twenty passed rounds Vic is as sure as he needs to be.
+
+The story was told in [Quisquater and others, "How to explain zero-knowledge protocols to your children"](https://link.springer.com/chapter/10.1007/0-387-34805-0_60), at the CRYPTO conference of 1989. Try it. You are Vic. Call a side, round after round, and watch the odds fall for a bluffer.
+
+<CaveGame />
+
+<Check
+  question="A bluffer gets through 3 rounds in a row by luck. How likely was that?"
+  options={["1 chance in 3", "1 chance in 6", "1 chance in 8", "1 chance in 100"]}
+  answer={2}
+  whys={[
+    "Each round is a coin flip, and the flips multiply. They do not add. Three rounds is 2 × 2 × 2, not 3.",
+    "Two to the power 3 is 8. Doubling the number of rounds does not give 6.",
+    null,
+    "That would be about 7 rounds: 2 multiplied by itself 7 times is 128. Three rounds is far fewer.",
+  ]}
+  hints={["Each round has 2 possible outcomes for the bluffer. How many combinations do 3 rounds have?", "2 × 2 × 2"]}
+>
+  Each passed round halves the bluffer's chances. Three rounds: 2 × 2 × 2 = 8, so 1 in 8. Twenty rounds: 1 in 1,048,576.
+</Check>
+
+### What a good proof must do
+
+Pia and Vic are called the <Term id="prover">prover</Term> and the <Term id="verifier">verifier</Term>, and the names are used for every proof of this kind. A proof like this needs three properties, and the cave shows all three.
+
+- **<Term id="completeness">Completeness</Term>.** If Pia knows the word, Vic always accepts. She cannot be unlucky.
+- **<Term id="soundness">Soundness</Term>.** If Pia does not know the word, Vic accepts only with a tiny chance. A bluffer is caught.
+- **<Term id="zeroknowledge">Zero knowledge</Term>.** Vic learns nothing about the word. He sees Pia go in and come out. He never hears the word and never sees the door open.
+
+The third one is the surprise, so look at it closely. Suppose Vic films all twenty rounds. The film shows Vic calling a side and Pia coming out on it. Now suppose Vic and a friend, who does not know the word, agree in advance which side Vic will shout in each round, and the friend goes in on exactly that side. They can film twenty rounds that look the same. So the film proves nothing to anyone else, and it gives Vic no help in finding the word. What Vic gains is certainty, in the moment, because he chose the sides after Pia was inside. He cannot pass that certainty on.
+
+The cave is a story, so it is wrong in places. A real proof has no cave and no door. It also needs Vic's choice to be unpredictable, which a computer must get from random numbers. The next section swaps the cave for a lock made of numbers.
+
+<PullQuote>Vic becomes sure that Pia knows the word, and he learns nothing he could not have made up himself.</PullQuote>
+
+### A door made of maths
+
+A computer proof needs a secret that is easy to use and hard to find. Here is one, built from clock arithmetic.
+
+<Primer id="modulo" />
+
+Take a clock with 23 hours, numbered 0 to 22. When a count goes past 22, it starts again at 0. We will multiply the number 4 by itself and keep only where the count lands on that clock. Write 4 multiplied by itself 3 times as 4³. That is 64, and 64 on the 23-hour clock is 18, because 64 = 2 × 23 + 18. Only 11 numbers ever show up as powers of 4, and the figure below lists all of them. After 11 steps the powers start again from 1.
+
+Pia's secret is a whole number, 7. Her public number is what 4 multiplied by itself 7 times gives on this clock. Everyone may know the public number. Move the slider and read it off.
+
+<PowerClock />
+
+The public number for the secret 7 is 8. Going forward is easy: multiply. Going backward, from 8 to 7, means scanning the row until you hit 8. That takes 8 looks. For a clock this small it is nothing. The real version in level 4 uses a clock with a number of hours that has 617 digits. A row that long cannot be scanned, and nobody has published a fast way to go backward on such a clock with an ordinary computer. Finding the secret from the public number is called the <Term id="dlog">discrete logarithm problem</Term>.
+
+Pia will prove that she knows the 7 behind the public 8, and she will do it without saying 7.
+
+### The proof in one picture
+
+The proof has three messages and one check, and the figure shows one round with real numbers. Pia keeps two secrets: her permanent secret 7 and a fresh <Term id="nonce">one-time number</Term>, 5, which she makes up for this round only. She sends a <Term id="commitment">commitment</Term> made from the one-time number. Vic answers with a <Term id="challenge">challenge</Term>, a random number. Pia replies with a <Term id="response">response</Term> that mixes her one-time number, his challenge and her secret. Vic then runs a check on the three numbers. Level 2 shows what the check computes.
+
+<div className="l-wide">
+  <Handshake upto={4} label="One round of the proof with the lesson's numbers" />
+</div>
+
+Nothing Pia sends contains the 7 in a form Vic can read. The response mixes the 7 with her one-time number, and the one-time number is different every round, so the 7 does not show. That is the whole trick, and the rest of the lesson makes it exact.
+
+<Check
+  question="Why does Vic pick his challenge after Pia sends her commitment?"
+  options={[
+    "To make the proof shorter",
+    "So Pia cannot shape her commitment to fit the challenge",
+    "Because Vic does not know the public number",
+    "So Vic can learn Pia's one-time number",
+  ]}
+  answer={1}
+  whys={[
+    "The order does not change the length of the proof.",
+    null,
+    "Vic knows the public number from the start. It is public.",
+    "Vic must never learn the one-time number. Learning it, with the response, would give him the secret.",
+  ]}
+  hints={["In the cave, what happens if Pia hears the side before she walks in?"]}
+>
+  In the cave, if Pia knew in advance which side Vic would call, she could walk in on exactly that side every time, and the bluffer always passes. The same holds here: the challenge has to come after the commitment, or the proof is worth nothing.
+</Check>
+
+<ExplainBack
+  prompt="In your own words: how can Pia convince Vic she knows a secret without telling him? Name the three properties a proof like this needs."
+  points={[
+    "Pia does something that only a person who knows the secret can do every time, and Vic picks what she must do after she has committed. In the cave, that is coming out on the side he calls.",
+    "Completeness: an honest prover is always accepted. Soundness: a bluffer is caught, and each round halves her chances. Zero knowledge: Vic learns nothing he could not have made up himself, which is why a film of the rounds proves nothing.",
+    "In the number version the secret is the 7 behind a public number, and a fresh one-time number in each round hides it.",
+  ]}
+>
+  Pia makes Vic do the checking: he picks a random call after she has committed, and only someone who knows the secret can answer every call. Twenty rounds give a bluffer 1 chance in 1,048,576. Vic never hears the secret, and anything he sees he could have faked with a friend, so he learns nothing and cannot convince anyone else.
+</ExplainBack>
+
+</Level>
+
+<Level id="how">
+
+### One round, number by number
+
+Level 1 showed the three messages. This level does the sums. Everything runs on the 23-hour clock, with 4 as the number we multiply, so it stays small enough to follow with a pencil. The pieces have a name that will matter later: the clock has p = 23 hours, the multiplied number is g = 4, and the count of different powers of g is q = 11.
+
+<ZkScrolly>
+
+<ScrollyStep show="lock">
+
+**The lock.** The secret is x = 7. The public number is y = g<sup>x</sup> = 4<sup>7</sup> = 8 on the 23-hour clock. Anyone can read 8. Nobody can read 7 from it without scanning the whole row.
+
+<Deeper title="Why does everything about the exponent use a clock of 11, when the main clock has 23 hours?">
+
+Because 4 multiplied by itself 11 times gives 1, and then everything repeats. So 4<sup>11</sup> = 4<sup>0</sup>, 4<sup>12</sup> = 4<sup>1</sup>, and so on. An exponent is only ever needed up to 11, and larger ones are replaced by the remainder after dividing by 11. That second clock, with q = 11 hours, is the clock for the secret, the one-time number, the challenge and the response. The 23-hour clock is for the numbers that are sent as commitments and public keys. In real use q is a prime number, which makes division on its clock work. 11 is prime, and 23 = 2 × 11 + 1.
+
+</Deeper>
+
+</ScrollyStep>
+
+<ScrollyStep show="commit">
+
+**Message 1, the commitment.** Pia picks a fresh one-time number r = 5. She sends t = g<sup>r</sup> = 4<sup>5</sup> = 12. This hides r in the same way the public number hides x. It <em>commits</em> her to r: later she cannot claim she had used another.
+
+</ScrollyStep>
+
+<ScrollyStep show="challenge">
+
+**Message 2, the challenge.** Vic picks a random number c from 0 to 10. This time c = 3. He picks it after t has arrived, and that order is what makes the proof sound.
+
+</ScrollyStep>
+
+<ScrollyStep show="response">
+
+**Message 3, the response.** Pia computes s = r + c × x on the 11-hour clock: 5 + 3 × 7 = 26, and 26 is 4 on a clock with 11 hours. She sends s = 4. Without the one-time number, s would be c × x, and Vic could divide to get x. With it, s is mixed with something he never sees.
+
+<Predict
+  answer="3"
+  hint="Multiply 4 by itself 4 times: 4, 16, 64, 256. Then take 256 on the 23-hour clock."
+  why={<>4 × 4 × 4 × 4 = 256, and 256 = 11 × 23 + 3, so it is 3. This is the left side of Vic&apos;s check. The next step finds the right side.</>}
+  choices={[
+    { value: "3", label: "3" },
+    { value: "4", label: "4" },
+    { value: "12", label: "12" },
+    { value: "16", label: "16" },
+  ]}
+>
+  Vic is about to check g<sup>s</sup>, which is 4 multiplied by itself s = 4 times. What is that on the 23-hour clock?
+</Predict>
+
+</ScrollyStep>
+
+<ScrollyStep show="check">
+
+**The check.** Vic computes two things from what he holds. The left side is g<sup>s</sup> = 3. The right side is t × y<sup>c</sup> = 12 × 8<sup>3</sup>. He gets 8<sup>3</sup> = 512, which is 6 on the clock, and 12 × 6 = 72, which is 3. Both sides are 3, so he accepts.
+
+Why must they match for an honest Pia? Because g<sup>s</sup> = g<sup>r + c×x</sup> = g<sup>r</sup> × (g<sup>x</sup>)<sup>c</sup> = t × y<sup>c</sup>. It is the rule that powers add when you multiply, used in reverse. Vic never needs x for this. He needs only y, which is public.
+
+</ScrollyStep>
+
+<ScrollyStep show="cheat">
+
+**A bluffer.** Suppose a bluffer, with no x, wants to pass. She can try to prepare a commitment and a response in advance, hoping that Vic's challenge will be the one they fit. The figure shows a bluffer who prepared for c = 3: she passes that challenge and is caught by the other ten. In this toy there are only 11 challenges, so she survives 1 in 11 times. In the real protocol of level 4 the challenge comes from a number space of 2²⁵⁶ values, which is the number 2 multiplied by itself 256 times.
+
+<Predict
+  answer="1"
+  hint="She fixed t and s before she heard any challenge. The check g^s = t × y^c is an equation in c. How many values of c can solve it?"
+  why={<>Exactly one. The right side t × y<sup>c</sup> takes a different value for each c, because y<sup>c</sup> walks through all 11 powers. Only one of them matches the fixed g<sup>s</sup>. The figure shows it: c = 3.</>}
+  choices={[
+    { value: "1", label: "1 of the 11" },
+    { value: "3", label: "3 of the 11" },
+    { value: "6", label: "6 of the 11" },
+    { value: "11", label: "All 11" },
+  ]}
+>
+  A bluffer fixed t and s before hearing c. Vic picks c at random from 0 to 10. For how many values of c does her fixed pair pass?
+</Predict>
+
+</ScrollyStep>
+
+<ScrollyStep show="simulate">
+
+**Zero knowledge, as a test.** To show that Vic learns nothing, we build a machine that makes transcripts without the secret, and show that its transcripts are the same as real ones. The machine picks c and s first, in the wrong order, and works out t = g<sup>s</sup> ÷ y<sup>c</sup>. Dividing by y<sup>c</sup> means multiplying by y to the power q − c. This is the <Term id="simulator">simulator</Term>. It passes every check. The figure shows that its 121 transcripts are the very same 121 that an honest Pia makes, one for each choice of her one-time number r and Vic's challenge c. So a transcript tells Vic nothing, since a machine with no secret could have produced it.
+
+</ScrollyStep>
+
+</ZkScrolly>
+
+### The three properties, exactly
+
+Now the properties of level 1 can be stated with the numbers.
+
+**Completeness.** For every r and every c, an honest Pia passes. There are 11 × 11 = 121 pairs, and the lesson's code runs all 121 and finds 121 accepted.
+
+**Soundness.** Suppose someone answers two different challenges for the same commitment t. Call the answers s₁ for c₁ and s₂ for c₂. Both pass, so g<sup>s₁</sup> = t × y<sup>c₁</sup> and g<sup>s₂</sup> = t × y<sup>c₂</sup>. Divide one by the other: g<sup>s₁ − s₂</sup> = y<sup>c₁ − c₂</sup>, so s₁ − s₂ = (c₁ − c₂) × x on the 11-hour clock. Dividing by c₁ − c₂ gives x. So anyone who can answer two challenges for one commitment <em>knows x</em>: the secret is extractable. A bluffer can answer at most one challenge, so she is caught with chance 1 minus 1/q each round. With the lesson's numbers, c₁ = 3, s₁ = 4, c₂ = 8, s₂ = 6, and (4 − 6) ÷ (3 − 8) = 7.
+
+**Zero knowledge.** The simulator above. The honest prover makes 121 equally likely transcripts, the simulator makes the same 121 equally likely transcripts, so no one can tell them apart. This holds if Vic picks c honestly at random. [RFC 8235](https://www.rfc-editor.org/rfc/rfc8235.txt) states the same condition: the properties are shown assuming the verifier is honest. The version in the next section, where a hash picks c, removes the question, because no verifier is picking.
+
+<Callout kind="note" title="Proof of knowledge, not only a proof of truth">
+Soundness here is stronger than "the statement is true". Anyone who passes reliably must hold x, as the extraction shows. That is why Schnorr's proof is a proof of <em>knowledge</em>.
+</Callout>
+
+<Check
+  question="A bluffer answers one challenge for a commitment and cannot answer any other. Which property says she is caught?"
+  options={["Completeness", "Soundness", "Zero knowledge", "None: she is only caught by luck"]}
+  answer={1}
+  whys={[
+    "Completeness is about honest provers always passing.",
+    null,
+    "Zero knowledge is about what Vic learns, not about catching bluffers.",
+    "It is not luck. Every other challenge fails, so the chance of passing is 1 in the number of challenges.",
+  ]}
+  hints={["Which property talks about a prover who does not know the secret?"]}
+>
+  Soundness: a prover who can answer two challenges for one commitment knows x, so one who can answer only one does not, and she passes with chance 1 in q.
+</Check>
+
+### Taking Vic out: the Fiat-Shamir trick
+
+The interactive proof needs Vic online with a source of random numbers. Often there is nobody to ask. A signature on a document has to be checkable years later. The trick of Fiat and Shamir replaces Vic with a <Term id="hash">hash</Term>, a recipe that turns any input into a fixed-size scramble that nobody can steer. This lesson uses SHA-256, which gives a 256-bit scramble. Pia computes t, then hashes t together with the public information and the message she wants the proof tied to, and reads the result as the challenge. Nobody can predict the hash before t exists, so it plays the part of Vic's random choice. This is the <Term id="fiatshamir">Fiat-Shamir transform</Term>.
+
+[RFC 8235](https://www.rfc-editor.org/rfc/rfc8235.txt), section 2.3, says what to hash: g, t, the public number y and any extra context. It says to put the length of each item, as 4 bytes, in front of it, so that where one item ends and the next begins is never in doubt. The lesson's code does exactly this. In the toy group the hash is reduced to a number from 0 to 10 by taking the remainder on dividing by 11, and the result is a proof of just two numbers, (t, s). Try it. Change the message and watch the challenge change. Then tell the verifier a different message.
+
+<FiatLab />
+
+For the message "hello" and one-time number 5, the hash gives challenge 8, and the proof is (12, 6). Anyone can check it later, with Pia nowhere in sight. Two things follow. The proof is now tied to the message: change a letter and the challenge changes and the check fails (apart from the 1-in-11 luck of the toy). And a proof can be copied and shown to a third person, which the cave film could not.
+
+<Callout kind="pitfall" title="The hash must include t and y">
+If the hash leaves out t, a forger can pick s first, work out the t that fits, and the challenge does not change, because the challenge never depended on t. The forger needs no secret. Level 4 runs this attack. Trail of Bits found real code whose challenge did not cover everything it should, and named the class [Frozen Heart](https://blog.trailofbits.com/2022/04/13/part-1-coordinated-disclosure-of-vulnerabilities-affecting-girault-bulletproofs-and-plonk/).
+</Callout>
+
+### Why the one-time number must be fresh
+
+Look at the algebra of soundness again. It says that two responses to the same commitment give away x. In the interactive protocol that is a thought experiment: Vic would have to ask twice for the same commitment, and he cannot rewind Pia. But Pia can break her own protocol. If she uses the same one-time number r twice, her two commitments are the same t, and an eavesdropper who sees both proofs has exactly the two answers that the soundness argument needs. They divide, and x falls out. No searching, no guessing.
+
+Here is the case with the lesson's numbers. Pia uses r = 5 twice, with challenges 3 and 8. The responses are 4 and 6. The eavesdropper computes (4 − 6) ÷ (3 − 8) on the 11-hour clock, which is 7. The secret. Try it in the lab. Turn the sharing off and see what the same division gives.
+
+<NonceLab />
+
+Three habits prevent this.
+
+- **Fresh random numbers.** Draw r from the operating system's secure random generator, from a range wide enough for the group, every time. Never from a clock, a counter, a general-purpose random function or a number built from the message alone.
+- **Never repeat after a copy.** A virtual machine restored from a snapshot, a program restarted from the same seed, a backup restored, or two servers sharing one key can replay the same random numbers. Nonce reuse has to be impossible by design, not unlikely.
+- **Derive r from a hash of the secret and the message.** Some standards do this so that no random generator is needed. EdDSA, in [RFC 8032](https://www.rfc-editor.org/rfc/rfc8032.txt), makes r from a hash of a secret half of the key and the message, so the same message always gives the same r, and different messages give unrelated ones. Section 8.2 explains the reason: it "protects against attacks arising from signing with bad randomness".
+
+A <em>guessable</em> one-time number fails too, with no second proof needed. If an attacker can guess r, then s = r + c × x gives x = (s − r) ÷ c at once.
+
+<Check
+  question="Pia makes two Fiat-Shamir proofs, for two different messages, with the same r. What does an eavesdropper who sees both learn?"
+  options={[
+    "Nothing: the messages differ, so the proofs are unrelated",
+    "The two messages",
+    "The secret x, by dividing the difference of the responses by the difference of the challenges",
+    "Only that both proofs came from the same person",
+  ]}
+  answer={2}
+  whys={[
+    "Different messages give different challenges, and that is exactly what the division needs. The proofs share t, and t is what ties them together.",
+    "The messages were never secret. The eavesdropper already has them.",
+    null,
+    "Far worse than that. Two answers to one commitment is the soundness extraction, and it gives out x itself.",
+  ]}
+  hints={["What did the soundness argument do with two answers to one commitment?", "Same r means same t."]}
+>
+  The two proofs share t, so they are two answers to one commitment. Dividing (s₁ − s₂) by (c₁ − c₂) gives x. This is the reason signature schemes of this kind need fresh or derived nonces.
+</Check>
+
+<ExplainBack
+  prompt="In your own words: why do soundness and zero knowledge both hold, and what do you give up by using the hash instead of Vic?"
+  points={[
+    "Soundness: two answers to one commitment give x, so a bluffer who knows no x can answer at most one challenge.",
+    "Zero knowledge: a simulator with no secret picks c and s first, then makes t, and gets exactly the same transcripts as an honest prover.",
+    "Fiat-Shamir: the hash of t, y and the message plays Vic. The proof becomes one object anyone can check later, and it is tied to the message.",
+    "The one-time number must be fresh every time, or two proofs give away the secret.",
+  ]}
+>
+  Two answers to one commitment let you compute the secret, and so a bluffer who cannot compute it can answer only one. Anything Vic sees could have been produced by a machine that picks the answer first, so he learns nothing. With the hash in place of Vic you get a proof that stands alone and is tied to a message, and you pay for it with a duty: never use the same one-time number twice.
+</ExplainBack>
+
+</Level>
+
+<Level id="build">
+
+### Step by step
+
+You will write five small functions. Each is a line or two, and together they are the whole protocol. They use the toy group of the lesson: p = 23, q = 11, g = 4. The first and second exercises can be done without any maths beyond the clock.
+
+Message 3 is the response, s = r + c × x on the clock with q hours.
+
+<Exercise data={props.exercises["respond"]}>
+  Return the response s for a one-time number r, a challenge c and a secret x, on a clock with q hours.
+</Exercise>
+
+Next, the power on a clock. This version multiplies exp times, which is slow for big exponents but is correct. The listing further down uses the faster way.
+
+<Exercise data={props.exercises["modpow"]}>
+  Return base to the power exp on a clock with m hours.
+</Exercise>
+
+Now the verifier. The check is g<sup>s</sup> = t × y<sup>c</sup>, but an honest verifier also turns away numbers that make no sense. Two rules matter. A response is a number from 0 to q − 1, because s + q would give the same power and so a second valid-looking proof that nobody made. And the public number y must not be 1, because with y = 1 the check is true for t = 1 and s = 0 whatever anyone knows.
+
+<Exercise data={props.exercises["verify-proof"]}>
+  Return true when (t, c, s) is an accepted proof for the public number y, and false for out-of-range input.
+</Exercise>
+
+Then the simulator, which shows that a transcript proves nothing by itself.
+
+<Exercise data={props.exercises["simulate"]}>
+  Given y, a challenge c and a response s, return the t that makes the check pass. You may not use x.
+</Exercise>
+
+Last, the attack, written so you can see how little it takes.
+
+<Exercise data={props.exercises["recover-secret"]}>
+  Two responses were made with the same one-time number. Return the secret x.
+</Exercise>
+
+### See it run
+
+The player runs one round with your choice of one-time number and challenge, and each step of the code lights up beside its numbers. Change r and c, step through, and check that the last row never leaves 7.
+
+<div className="l-wide">
+  <ZkStepper listings={props.code["zk-schnorr"]} />
+</div>
+
+### The full listing
+
+All five languages print the same output. Two lines are worth reading closely: the line that the bluffer survives 1 of 11 challenges, and the line that the 121 simulated transcripts are the same set as the 121 honest ones. The last two lines print the nonce attack and the refused s + q.
+
+<div className="l-wide">
+  <CodeBlock listings={props.code["zk-schnorr"]} checkedLabel="Run for real in Python, C, Rust, Go and TypeScript: the output is the same in all five. The numbers match the check of RFC 8235 section 2.2 (written there with a minus sign)." />
+</div>
+
+<Callout kind="pitfall" title="Where first implementations go wrong">
+**Reducing by p instead of q.** The exponents, s included, live on the clock of q hours. Reducing s by 23 gives a number that is not even in the right range.
+
+**No range check on s.** Without it, s and s + q are both accepted. A proof can then be changed without invalidating it, which matters when a proof is used as a signature or as a one-time token.
+
+**No group check on t and y.** In this toy the check "t is a power of g" is one line. In bigger groups it costs an exponentiation, and skipping it opens attacks that use numbers from a different, smaller group.
+
+**Choosing c before t.** Any code that lets Pia see or influence c before she commits turns soundness off. In the Fiat-Shamir version, make sure t goes into the hash.
+
+**Reusing r.** One repeated r gives away the secret. See level 2.
+</Callout>
+
+<Callout kind="security" title="This group is for learning only">
+A clock with 11 powers is searched in at most 11 tries. Anyone who sees y = 8 finds x = 7 at once. The group of level 4 has a prime that is 2048 bits long. Do not take the toy numbers anywhere near real data, and do not generate one-time numbers with the language's ordinary random function: use the operating system's secure source.
+</Callout>
+
+<Check
+  question="A verifier receives s = 15 with q = 11 and everything else valid. What should it do?"
+  options={[
+    "Accept: 15 on the 11-hour clock is 4, which is the right response",
+    "Refuse: a response must be below q, and 15 is a second form of the same answer",
+    "Reduce it to 4 and accept",
+    "Accept only if the secret is known",
+  ]}
+  answer={1}
+  whys={[
+    "The equation does hold, and that is the trap. If both 4 and 15 are accepted, one proof has two forms, and anyone can make the second from the first.",
+    null,
+    "Silently repairing the input hides the problem: the verifier now accepts a proof the prover never sent. Refuse the odd form and keep one valid shape.",
+    "The verifier never knows the secret. It checks the equation and the ranges only.",
+  ]}
+  hints={["What does the range check protect when the equation already holds?"]}
+>
+  Refuse. The equation cannot tell s from s + q, so the range check is what keeps each proof in one form.
+</Check>
+
+<Check
+  question="Why is a random one-time number from the operating system better than the number of seconds since midnight?"
+  options={[
+    "The clock is slower",
+    "An attacker who can guess r gets x = (s − r) ÷ c at once, and the time of day can be guessed",
+    "The operating system's numbers are always odd",
+    "A clock number is never below q",
+  ]}
+  answer={1}
+  whys={[
+    "Speed has nothing to do with it.",
+    null,
+    "They are not always odd, and parity has no role here.",
+    "That is not the issue. What matters is whether the number can be guessed.",
+  ]}
+  hints={["What does the attacker do if they know r?"]}
+>
+  If r is known or guessable, one division gives the secret. Random numbers from the operating system are built to be unpredictable.
+</Check>
+
+</Level>
+
+<Level id="expert">
+
+### The real group
+
+The toy has 11 powers. A real proof uses a group where the secret cannot be found by trying them all. This lesson uses the 2048-bit group that [RFC 3526](https://www.rfc-editor.org/rfc/rfc3526.txt) calls group 14. Its clock has a prime number of hours, p, with 2048 binary digits: a number with 617 digits in ordinary writing. The RFC writes it as 2²⁰⁴⁸ − 2¹⁹⁸⁴ − 1 + 2⁶⁴ × (⌊2¹⁹¹⁸ π⌋ + 124476). The lesson's check computes that sum itself and finds the same number as the RFC's table of hexadecimal digits. The generator is g = 2.
+
+The prime is a <em>safe prime</em>: (p − 1) ÷ 2 is also prime, and this half is q, the number of powers of g. It has 2047 binary digits and 617 decimal digits. The lesson's check tests that p and q are both prime and that 2 multiplied by itself q times gives 1. A trade-off sits here, and real standards decide it differently. [RFC 8235](https://www.rfc-editor.org/rfc/rfc8235.txt) describes Schnorr proofs in groups of the style used by DSA, a signature scheme that pairs a 2048-bit prime with a much smaller q, so that exponentiations are cheaper. [Elliptic curves](/learn/computer-science/cryptography/public-key/elliptic-curves), from earlier in the path, carry the same three messages with numbers of 256 bits. We use the RFC 3526 prime because it is a published number that needs no extra parameters, and the price is speed.
+
+The challenge is the full 256-bit output of SHA-256, which is far less than q, so no reduction happens. A bluffer has 1 chance in 2²⁵⁶. A proof is two numbers of 256 bytes each, 512 bytes in all.
+
+The listing checks what a careful verifier checks. It refuses t or y if they are 0, 1, or outside the group of q powers. It refuses s that is not from 0 to q − 1. It prints the failed attacks: a proof checked against another message, a tampered s, s + q, t = 0 and y = 1. It also runs the nonce attack on purpose: with one r used twice the secret is recovered, and with fresh numbers it is not.
+
+<div className="l-wide">
+  <CodeBlock listings={props.code["zk-fiat-shamir"]} checkedLabel="Run for real in Python, C, Rust (openssl crate 0.10.83), Go and TypeScript: the output is the same in all five. The group is RFC 3526 group 14, checked against the formula in that RFC." />
+</div>
+
+The random numbers come from the operating system in every language: Python's `secrets`, Node's `randomBytes`, Go's `crypto/rand`, and OpenSSL's generator in C and Rust. The code draws a number from 1 to q − 1. The libraries of Python, Go, C and Rust draw it in range directly. The TypeScript version draws 64 extra bits before reducing, so the bias is below 2⁻⁶⁴.
+
+### Break it
+
+Four runs in the real group, each with a new secret drawn from your browser's secure random numbers. One is correct. Three are not.
+
+<BreakLab />
+
+The second run is the nonce attack of level 2, and it works the same at 2048 bits: one division. The third is the Fiat-Shamir hole. The fourth shows why the range check exists.
+
+### Where zero-knowledge proofs are used
+
+Schnorr's proof shows one fact: "I know x for this public number." Real systems need to show larger facts, such as "these 1,000 transactions are valid" or "this person is over 18" without showing the transactions or the birthday. The tools for that are called <Term id="snark">zk-SNARKs</Term> and <Term id="stark">zk-STARKs</Term>. They write the fact as a large calculation of additions and multiplications, and prove that the calculation was done right, with the same three properties: completeness, soundness and zero knowledge.
+
+- **zk-SNARK.** The name stands for zero-knowledge succinct non-interactive argument of knowledge. <em>Succinct</em> means the proof is short and quick to check, however large the calculation is. In [Groth's 2016 construction](https://eprint.iacr.org/2016/260) a proof is only 3 group elements and the check uses 3 pairings. Many SNARKs need a one-time setup that produces public parameters. [ethereum.org](https://ethereum.org/en/developers/docs/scaling/zk-rollups/) explains that if what was used to make those parameters falls into the wrong hands, false proofs can be generated.
+- **zk-STARK.** The name stands for zero-knowledge scalable transparent argument of knowledge. <em>Transparent</em> means no trusted setup. [Ben-Sasson and others](https://eprint.iacr.org/2018/046) report the first transparent system in which, in their words, verification scales exponentially faster than the size of the data. Their title calls it "post-quantum secure".
+- **In use.** The STARK paper names Zcash, a cryptocurrency, as a system that uses zero-knowledge proofs. Ethereum's ZK-rollups bundle many transactions and publish a proof that the new state is right, so the base chain checks a short proof instead of every transaction. The same page makes an important point: using validity proofs for scaling does not, by itself, make a rollup's transactions confidential.
+
+The proof of this lesson is not post-quantum. A large quantum computer running Shor's algorithm could find discrete logarithms, which would let a bluffer compute x from y and pass. The STARK paper's title calls that system post-quantum secure.
+
+### Interview questions
+
+<Deeper title="Explain zero-knowledge to someone who does not code.">
+
+Pia wants to show she knows the word that opens a magic door inside a ring-shaped cave. She goes in, Vic calls which side she must come out on, and she does. Repeated twenty times, a bluffer would be caught with probability 1 − 1/1,048,576. Vic never learns the word. A film of the rounds could be faked by two friends who agreed on the calls in advance, so it proves nothing to anyone else.
+
+</Deeper>
+
+<Deeper title="Name and define the three properties.">
+
+Completeness: an honest prover with a true statement is accepted. Soundness: a cheating prover is accepted only with tiny probability. For Schnorr it is stronger: a prover who passes reliably can be run twice to extract the secret, so it is a proof of knowledge. Zero knowledge: the verifier learns nothing beyond the truth of the statement, which is shown by a simulator that produces transcripts with the same distribution without the secret.
+
+</Deeper>
+
+<Deeper title="Why does the verifier's challenge come after the prover's commitment?">
+
+If the prover knew c first, she could pick s at random and compute t = g<sup>s</sup> ÷ y<sup>c</sup>, which passes without x. That is exactly the simulator. Zero knowledge needs this to be possible, and soundness needs it to be impossible for the prover, and the order of the messages is what separates the two.
+
+</Deeper>
+
+<Deeper title="What happens if the one-time number is reused, and how do you stop it?">
+
+Two proofs with the same r have the same t. From (c₁, s₁) and (c₂, s₂), s₁ − s₂ = (c₁ − c₂) × x on the clock with q hours, so x = (s₁ − s₂) ÷ (c₁ − c₂). A predictable r fails the same way: x = (s − r) ÷ c. Defences: draw r from the operating system's secure generator every time and protect against replays after snapshots and restarts, or derive r from a hash of the secret and the message so the same message gives the same r and different ones give unrelated values, as EdDSA does.
+
+</Deeper>
+
+<Deeper title="What does Fiat-Shamir give you, and what must the hash include?">
+
+It turns the interactive proof into one object, (t, s), that anyone can check later and that is tied to a message. The hash must cover every public input of the statement: the group, the commitment t, the public key y and the message, each with a length so boundaries are clear. Leaving out t or y lets a forger pick s first and compute a matching t. A proof of this kind is transferable: unlike the cave film, it convinces everyone.
+
+</Deeper>
+
+<Deeper title="How does a zk-SNARK differ from Schnorr's proof?">
+
+Schnorr proves one fixed fact about one number. A SNARK proves that a computation of any size, written as an arithmetic circuit, was done correctly on hidden inputs. Its proof is succinct: a few group elements, checked quickly whatever the size of the computation. Many SNARKs need a trusted setup, which a transparent STARK avoids.
+
+</Deeper>
+
+<Deeper title="How would you choose the group in a real design?">
+
+Use a standard one, never one you made. For finite-field groups, an RFC 3526 or RFC 7919 group, with a check that every received number is in the subgroup. For speed and short proofs, an elliptic curve. Check that points are on the curve and in the right subgroup, and that the secret and one-time number are in range. Keep the secret and the one-time number out of logs.
+
+</Deeper>
+
+<Deeper title="Is a Schnorr proof safe against quantum computers?">
+
+No. Shor's algorithm finds discrete logarithms in finite-field and elliptic-curve groups, which would let anyone compute x from y. Some other proof systems, such as the STARKs named in level 4, are described as post-quantum secure.
+
+</Deeper>
+
+<Recap title="Zero-knowledge proofs on one page">
+
+#### The idea
+
+- Prove that you know a secret without showing it. The cave: Vic calls a side after Pia is inside, and twenty rounds leave a bluffer 1 chance in 1,048,576.
+- Three properties: completeness (honest always passes), soundness (a bluffer is caught), zero knowledge (the verifier learns nothing he could not make up).
+
+#### Schnorr's proof
+
+- Public y = g<sup>x</sup>. Pia sends t = g<sup>r</sup>, Vic sends c, Pia sends s = r + c × x on the clock with q hours. Vic checks g<sup>s</sup> = t × y<sup>c</sup>.
+- Soundness: two answers to one t give x = (s₁ − s₂) ÷ (c₁ − c₂). Zero knowledge: a simulator picks c and s, then t = g<sup>s</sup> ÷ y<sup>c</sup>.
+- The lesson's example: p = 23, q = 11, g = 4, x = 7, y = 8, r = 5, c = 3, s = 4.
+
+#### Making it work
+
+- Fiat-Shamir: c is a hash of g, t, y and the message, each with a 4-byte length (RFC 8235). Leave out t or y and anyone can forge.
+- The one-time number must be fresh and secret. Reuse or a guessable r gives away x. Use the operating system's random numbers, or derive r from a hash of the secret and the message.
+- A verifier refuses s outside 0 to q − 1, t and y outside the group, and y = 1.
+
+#### In real systems
+
+- Real size: RFC 3526 group 14 (2048 bits), or elliptic curves with 256-bit numbers. Not post-quantum.
+- zk-SNARKs and zk-STARKs prove whole computations. Used in Zcash and in Ethereum ZK-rollups.
+
+</Recap>
+
+</Level>
+
+## What's next
+
+A zero-knowledge proof lets someone show a fact about a secret without revealing it. The next lesson, [homomorphic encryption](/learn/computer-science/cryptography/advanced/homomorphic-encryption), goes a step further. It lets a server add and multiply numbers that stay encrypted the whole time, so the server never sees what it works on. The previous lesson, [secret sharing](/learn/computer-science/cryptography/advanced/secret-sharing), split a secret between people. Here nobody splits the secret: one person keeps it whole and proves it.
+
+One challenge before you go. Change the secret to x = 3, so the public number is y = 18. With r = 2 and c = 5, work out t, s and both sides of the check by hand on the two clocks, then change X to 3 and the pair r, c to 2, 5 in one listing, run it, and see whether you agree. The answers are t = 16 and s = 6, and both sides come to 2.

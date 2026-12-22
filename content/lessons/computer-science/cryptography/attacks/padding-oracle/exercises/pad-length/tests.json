@@ -1,0 +1,56 @@
+{
+  "title": "How many padding bytes?",
+  "entry": {
+    "ts": "padLength",
+    "python": "pad_length"
+  },
+  "hints": [
+    "A message of 14 bytes needs 2 more bytes to fill a block of 16. A message of 16 bytes is already full, but padding is still added.",
+    "length % 16 is the part of the last block that is used. Subtract it from 16.",
+    "16 - length % 16 in Python, 16 - (length % 16) in TypeScript. Check 16: it gives 16, a whole block of padding."
+  ],
+  "tests": [
+    {
+      "name": "our message, 14 bytes",
+      "args": [
+        14
+      ],
+      "expected": 2
+    },
+    {
+      "name": "one byte short of a block",
+      "args": [
+        15
+      ],
+      "expected": 1
+    },
+    {
+      "name": "exactly one block still gets a whole block of padding",
+      "args": [
+        16
+      ],
+      "expected": 16
+    },
+    {
+      "name": "an empty message",
+      "args": [
+        0
+      ],
+      "expected": 16
+    },
+    {
+      "name": "33 bytes, a little into the third block",
+      "args": [
+        33
+      ],
+      "expected": 15
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 2,
+      "output": 0,
+      "why": "A full block still gets padding. If the message is already a whole number of blocks, the receiver could not tell where the message ends without a whole extra block of 16s. Look at what 16 % 16 is."
+    }
+  ]
+}

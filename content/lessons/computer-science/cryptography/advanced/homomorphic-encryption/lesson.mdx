@@ -1,1 +1,436 @@
-Being written.
+import { HomoScrolly } from "@/components/lesson/homo/scrolly"
+import { ScrollyStep } from "@/components/lesson/scrolly"
+import { AddLab, RsaLab, NoiseLab, BudgetLab, TamperLab } from "@/components/lesson/homo/labs"
+import { HomoStepper } from "@/components/lesson/homo/stepper"
+import { Predict } from "@/components/lesson/predict"
+import { CodeBlock } from "@/components/lesson/code-block"
+import { Callout } from "@/components/lesson/callout"
+import { Term } from "@/components/lesson/term"
+import { Check } from "@/components/lesson/check"
+import { Deeper } from "@/components/lesson/deeper"
+import { PullQuote } from "@/components/lesson/pull-quote"
+import { Level } from "@/components/lesson/level"
+import { Primer } from "@/components/lesson/primer"
+import { Exercise } from "@/components/lesson/exercise"
+import { ExplainBack } from "@/components/lesson/explain-back"
+import { Recap } from "@/components/lesson/recap"
+
+<Level id="idea">
+
+### A workshop behind a locked glass wall
+
+Picture a jeweller who wants gold rings made but does not trust the workers. She puts the gold in a locked glovebox. The workers reach in through gloves, shape and join the gold, and never touch it. When they finish, she opens the box with her own key. The workers did real work on something they could not take out.
+
+That is the idea of <Term id="homomorphic">homomorphic encryption</Term>: do arithmetic on numbers that stay locked. The analogy stops being true in one place. A worker at the glovebox can see the gold. A computer holding a locked number sees only a long number that looks random, and it cannot see inside however closely it looks.
+
+Here is a job it fits. Two departments each know their payroll total, say 12 and 9 (in thousands). A cloud server should add them up. Neither department wants the server to read its own number. The server only has to hand back the total, 21, to the one person with the key.
+
+This lesson uses a lock called <Term id="paillier">Paillier</Term>, which does exactly one thing: multiplying two locked numbers gives a locked sum. To keep every number small enough to check by hand, the key holds numbers from 0 to 34. A real key holds numbers with hundreds of digits. The lock uses two secret <Term id="prime">primes</Term>, 5 and 7, and their product, 35, is the one public number.
+
+You also need one idea from clock arithmetic, because the numbers wrap around at 35.
+
+<Primer id="modulo" />
+
+### Try it
+
+Move the sliders. The owner locks both numbers. The server sees only the locked ones, multiplies them, and the owner opens the answer. Try 20 and 20 to see the wrap at 35.
+
+<AddLab />
+
+The server did one thing, a multiplication of two numbers it cannot read. Multiplying the locked 12 and the locked 9 gave a locked number that opens to 21. The locked numbers here come from a fixed random choice so the page looks the same each time. A real lock picks a new random number every time.
+
+### What the server learns, and what it does not
+
+It learns that two locked numbers were added, and how big the locked numbers are. It does not learn 12, 9 or 21. And locking the same number twice gives two different <Term id="ciphertext">ciphertexts</Term>, because a fresh random number goes into each lock. If it did not, the server could notice that two locked numbers are equal, which would already be a leak.
+
+Paillier can also multiply a locked number by a plain number: locked 12 times 2 gives a locked 24. It cannot multiply two locked numbers together. That limit is why the lesson later moves to heavier schemes.
+
+<PullQuote>Locked numbers can be added by someone who cannot read them. Only the key owner reads the sum.</PullQuote>
+
+<Check
+  question="A server holds a locked 12 and a locked 9, and nothing else. What is true?"
+  options={[
+    "It can read the numbers if it tries hard enough",
+    "It can produce a locked 21 without ever learning 12 or 9",
+    "It can only store them",
+    "It can multiply the two locked numbers to get a locked 108",
+  ]}
+  whys={[
+    "The lock hides the numbers from anyone without the key, however hard they try.",
+    null,
+    "Storing is not all: that is the surprise. It can add them while they stay locked.",
+    "Paillier adds two locked numbers. It cannot multiply two locked numbers together.",
+  ]}
+  hints={["Which operation does this lock allow on two locked numbers?", "It is addition, and the server does it by multiplying the ciphertexts."]}
+  answer={1}
+>
+  Multiplying the two ciphertexts gives a ciphertext of the sum. The server never needs the key.
+</Check>
+
+<ExplainBack
+  prompt="In your own words: what can a server do with locked numbers it cannot read, who reads the result, and what can it not do?"
+  points={[
+    "It can add locked numbers by multiplying their ciphertexts, and multiply a locked number by a plain one.",
+    "Only the owner of the key opens the result.",
+    "Locking the same number twice gives different ciphertexts, so the server cannot even tell two numbers are equal.",
+    "With this lock, the server cannot multiply two locked numbers together.",
+  ]}
+>
+  A server can add locked numbers without the key: it multiplies their ciphertexts, and the product is a ciphertext of the sum. It cannot read any of them, and a fresh random number in each lock means equal numbers look different. Only the key owner opens the result. This lock cannot multiply two locked numbers together.
+</ExplainBack>
+
+</Level>
+
+<Level id="how">
+
+### The key and the lock
+
+Paillier needs two secret primes. We use 5 and 7. Their product is the public <Term id="modulus">modulus</Term> n = 35. Two more numbers stay secret. The first, <span className="mono">lam</span>, is the <Term id="lcm">least common multiple</Term> of 5 − 1 and 7 − 1, which is the least common multiple of 4 and 6, so 12. The second, <span className="mono">mu</span>, is the number that multiplied by 12 leaves remainder 1 when divided by 35. That is 3, since 12 × 3 = 36.
+
+To lock a number m, pick a random r with no factor in common with 35. Work out (1 + m × 35), then multiply by r to the power 35 (r multiplied by itself 35 times), and keep the remainder modulo 35 × 35 = 1225. The figure goes through each move on the running example, 12 and 9.
+
+<HomoScrolly>
+<ScrollyStep show="key">
+
+**1. The key.** Two secret primes give the public n = 35. The owner keeps lam = 12 and mu = 3. Everything below is worked out modulo n squared, which is 1225 here, or modulo n.
+
+</ScrollyStep>
+<ScrollyStep show="lock">
+
+**2. Lock 12.** The number 12 goes in as a multiple of 35: 1 + 12 × 35 = 421. That alone would be easy to read, so it is multiplied by a random mask, r to the n. With r = 4 the result is 429.
+
+<Predict
+  answer="no"
+  hint="Look at what the server sees: 429 and 712. Is 12 or 9 visible in either?"
+  why={<>No. 429 is 421 times a mask, and the mask is a power of a random number. Without the key there is no way to take it off. The server cannot tell 429 from a lock of any other number.</>}
+  choices={[{ value: "yes", label: "Yes, 12 can be read from 429" }, { value: "no", label: "No, nothing can be read" }]}
+>
+Can the server read 12 from the locked number 429?
+</Predict>
+
+</ScrollyStep>
+<ScrollyStep show="add">
+
+**3. Add without the key.** The server multiplies the two ciphertexts, 429 and 712, modulo 1225, and gets 423. Why does that add? The hidden parts are 1 + 12 × 35 and 1 + 9 × 35. Multiplying them gives 1 + (12 + 9) × 35 plus a piece with 35 × 35 in it, and that piece vanishes modulo 1225. The masks multiply into one new mask.
+
+</ScrollyStep>
+<ScrollyStep show="open">
+
+**4. Open it.** The owner raises 423 to the power lam. That removes the mask completely and leaves 1 + (21 × 12) × 35. The function L takes off the 1 and divides by 35, leaving 21 × 12. Multiplying by mu, the inverse of 12, leaves 21.
+
+</ScrollyStep>
+<ScrollyStep show="scale">
+
+**5. Multiply by a plain number.** Adding a number to itself twice is multiplying by 2, and adding is multiplying ciphertexts. So squaring the locked 12 gives a locked 24: 429 × 429 modulo 1225 is 291, and 291 opens to 24.
+
+<Predict
+  answer="2"
+  hint="Multiplying a locked number by a plain number k means raising the ciphertext to the power k. A locked 9 to the power 3 opens to 9 × 3 = 27."
+  why={<>Squaring is raising to the power 2, which doubles what is inside. A locked 12 squared opens to 24, as in the figure.</>}
+  choices={[{ value: "2", label: "Double: 24" }, { value: "12", label: "Still 12" }, { value: "144", label: "12 times 12: 144" }]}
+>
+A locked 12 is squared (multiplied by itself). What does it open to?
+</Predict>
+
+</ScrollyStep>
+</HomoScrolly>
+
+<Deeper title="Why does the mask disappear when the owner raises to lam?">
+
+The numbers that have no factor in common with n squared form a set with n × (5 − 1) × (7 − 1) = 35 × 24 members, and raising any of them to a power that is a multiple of n × lam gives 1 (a standard result about this set, due to Carmichael). The mask r to the n, raised to lam, is r to the power n × lam, and that is exactly such a power, so it becomes 1. The part 1 + m n is different: raised to the power lam, the binomial rule leaves 1 + (m × lam) × n, because every other piece contains n squared. The check file `homo.check.ts` runs the opening step on all 35 numbers with all 24 usable r values and compares it with the general formula in Paillier's paper.
+
+</Deeper>
+
+### The trap next door: textbook RSA
+
+Paillier is not the first lock you might think of for this. RSA, from [RSA by hand](/learn/computer-science/cryptography/public-key/rsa-by-hand), has a similar property by accident. That lesson locks a number by raising it to a public power, modulo n. In its plain form, with no padding, a number m is locked as m to the power e modulo n. Take n = 55 and e = 3. Then 3 locks to 27, and 4 locks to 9. Multiply the locks: 27 × 9 = 243, which leaves 23 modulo 55, and 23 is the lock of 12. So RSA multiplies locked numbers.
+
+It sounds useful, and it is also a hole. Anyone who can touch a locked number can change what is inside it, without the key. Drag the third slider.
+
+<RsaLab />
+
+Real RSA adds padding that breaks this on purpose, so nobody can do this. The word for the flaw is <Term id="malleable">malleable</Term>: a ciphertext someone can change into a related one without the key. A homomorphic lock is malleable by design, because that is the whole point. We come back to this in level 4.
+
+### Three kinds of homomorphic
+
+<div className="homo-scroll"><table className="homo-tbl">
+<caption>What each kind can do on locked numbers</caption>
+<thead><tr><th scope="col">Kind</th><th scope="col">What it allows</th><th scope="col">Examples</th></tr></thead>
+<tbody>
+<tr><td>Partially homomorphic</td><td>One operation, as many times as you like.</td><td>Paillier adds. Textbook RSA multiplies.</td></tr>
+<tr><td>Somewhat, or leveled</td><td>Adding and multiplying, up to a set depth that you choose when you set up.</td><td>BFV, BGV, CKKS</td></tr>
+<tr><td>Fully homomorphic</td><td>Adding and multiplying with no limit, which reaches any computation.</td><td>First built by Gentry in 2009, using bootstrapping.</td></tr>
+</tbody></table></div>
+
+Why do somewhat schemes have a depth limit? The next figures show it.
+
+### Noise: the reason there is a limit
+
+Most modern homomorphic schemes, including BFV, CKKS and TFHE, hide a number differently from Paillier. They hide it in a number that is slightly wrong on purpose, with a small random error called <Term id="noise">noise</Term>. The problem of undoing that error is called <Term id="lwe">learning with errors</Term>, and it is believed hard even for quantum computers. The owner reads the number by checking the leftover: near 0 means the bit 0, near half of the modulus means the bit 1.
+
+The catch is that the noise is in the ciphertext, so every operation on it changes it. Adding two ciphertexts adds their noise. The figure is a real, tiny scheme: the numbers wrap at 4096, each fresh lock has noise between −200 and 200, and a bit is read correctly while the noise stays under 1024 either way. Here "adding" bits means 1 + 1 = 0, as in XOR. It adds up locked 1s, one at a time. The numbers are far too small to be secure.
+
+<NoiseLab />
+
+In this run, the noise passes the limit at the 70th addition, and from then on the sum opens wrongly. Multiplication is worse: a multiplication multiplies the noise by a big factor, so the number of multiplications in a row, the depth, is the budget you plan for. The next figure lets you spend a budget. The numbers are illustrative.
+
+<BudgetLab />
+
+<Callout kind="note" title="What bootstrapping is">
+When the noise gets too large, you cannot open the ciphertext to refresh it, because that needs the key. Gentry&apos;s idea, shown in his 2009 talk, is to run the opening step itself on the locked ciphertext, using an encrypted copy of the key. The result is a new locked number, the same one, with small noise again. It works without ever showing the number or the key. It is also the expensive part of a fully homomorphic scheme.
+</Callout>
+
+<Check
+  question="A somewhat homomorphic scheme refuses to add or multiply any further after 12 operations on one ciphertext. What most likely happened?"
+  options={[
+    "The key ran out",
+    "Noise passed the limit, and more operations would open to the wrong number",
+    "The server was attacked",
+    "The numbers got too long",
+  ]}
+  whys={[
+    "Keys do not wear out. The limit is in the ciphertext.",
+    null,
+    "An attack is not needed. The scheme limits itself to protect the result.",
+    "Length does not grow the same way. Noise does.",
+  ]}
+  hints={["What does each operation do to the error hidden in the ciphertext?"]}
+  answer={1}
+>
+  Every operation raises the noise, and multiplications raise it most. Past the limit, opening gives the wrong number, so the scheme stops there unless it bootstraps.
+</Check>
+
+<ExplainBack
+  prompt="In your own words: why does multiplying Paillier ciphertexts add numbers, why is that not a flaw of RSA that you want, and what does noise limit?"
+  points={[
+    "The hidden number sits in 1 + m n, and (1 + a n)(1 + b n) leaves 1 + (a + b) n modulo n squared.",
+    "Textbook RSA multiplies locked numbers too, so anyone can change a message in transit without the key. It is malleable.",
+    "Lattice schemes hide a number with noise that grows with every operation; past a limit, opening fails.",
+    "Bootstrapping opens the ciphertext while it is still locked, which gives it fresh noise.",
+  ]}
+>
+  Paillier hides a number in a part that is a multiple of n, so multiplying two ciphertexts adds the hidden numbers. Textbook RSA multiplies locked numbers too, which means anyone can change a message in transit, so real RSA is padded to prevent it. Lattice schemes hide numbers with noise; every operation grows it, and past a limit the answer is wrong. Bootstrapping resets it by decrypting under encryption.
+</ExplainBack>
+
+</Level>
+
+<Level id="build">
+
+### Step by step
+
+Each exercise is one function. The key is n = 35, lam = 12 and mu = 3, so you can check against the figures above.
+
+First the helper L. After the opening step, the owner has a number of the form 1 + m × n and needs m.
+
+<Exercise data={props.exercises["l-function"]}>Write L: take 1 off x and divide by n.</Exercise>
+
+Then the key, from two primes.
+
+<Exercise data={props.exercises["keygen"]}>Return [n, lam, mu] for the two primes p and q.</Exercise>
+
+Now lock a number.
+
+<Exercise data={props.exercises["encrypt"]}>Lock m with the random number r: (1 + m n) times r to the n, modulo n squared.</Exercise>
+
+And open it.
+
+<Exercise data={props.exercises["decrypt"]}>Open c with the key: raise it to lam, apply L, multiply by mu, and keep the remainder modulo n.</Exercise>
+
+The two operations a server does, with no key.
+
+<Exercise data={props.exercises["add"]}>Add two locked numbers.</Exercise>
+
+<Exercise data={props.exercises["scale"]}>Multiply a locked number by a plain number k.</Exercise>
+
+### See it run
+
+The same code, one move at a time. Change the two numbers and watch the locked values change. The listing below always uses 12 and 9.
+
+<div className="l-wide">
+  <HomoStepper listings={props.code["homo-paillier"]} />
+</div>
+
+### The full listing
+
+<div className="l-wide">
+  <CodeBlock listings={props.code["homo-paillier"]} checkedLabel="Run here in all five languages: key n = 35, locked 12 and 9, their locked sum 423 opening to 21, a doubled number, and a refused r" />
+</div>
+
+<Callout kind="pitfall" title="Where first implementations go wrong">
+
+**Reusing r.** Lock 12 and 9 with the same r = 4 and you get 429 and 709. Divide one by the other, modulo 1225, and you get 106. That is 1 + 3 × 35, and 3 is 12 − 9. The mask cancels, so anyone can read the difference between two numbers without a key. Draw a fresh r for every lock.
+
+**An r that shares a factor with n.** Lock 12 with r = 5 and the ciphertext shares the factor 5 with 35. The greatest common divisor of the ciphertext and n is then 5, which is p. Anyone finds both secret primes in one step. That is why the listing refuses it.
+
+**Counting past n.** The sum 20 + 20 opens to 5, not 40, because everything wraps at 35. For negative numbers, store them as n minus the number: −5 is stored as 30, and 10 + 30 opens to 5. Keep every sum below n.
+
+**Mixing up the two moduli.** Locks and ciphertexts live modulo n squared (1225). The opened number lives modulo n (35).
+</Callout>
+
+<Callout kind="security" title="These keys are toys">
+A modulus of 35 is factored by anyone in one second: 35 = 5 × 7. The primes in the listing are small so you can follow every digit. Level 4 builds the same scheme with a modulus of 2048 bits.
+</Callout>
+
+<Check
+  question="Locking 12 and 9 with the same r = 4 gives 429 and 709. What can anyone work out from just these two numbers?"
+  options={[
+    "Nothing, they are locked",
+    "The difference between the two numbers, 3",
+    "The secret primes",
+    "The key mu",
+  ]}
+  whys={[
+    "Having the same random mask is exactly what breaks the lock for this pair.",
+    null,
+    "The primes come out only with an r that shares a factor with n.",
+    "mu stays secret. The difference leaks, not the key.",
+  ]}
+  hints={["Divide one ciphertext by the other, modulo 1225."]}
+  answer={1}
+>
+  The masks cancel when you divide. What is left is 1 + 3 × 35, and L gives 3, which is 12 − 9.
+</Check>
+
+</Level>
+
+<Level id="expert">
+
+### Real-size Paillier
+
+Everything above works at any size, and the listing below is the same scheme with real numbers. It makes a 2048-bit modulus: a number with 617 digits (below 3.2 × 10⁶¹⁶), made by multiplying two random primes of 1024 bits each. What each constant is for:
+
+- **n of 2048 bits.** Factoring n breaks the lock, so n is sized like an RSA modulus. NIST SP 800-57 Part 1 Revision 5 (Table 2) gives 112 bits of security for 2048 and 128 bits for 3072. The same document allows protection at 112 bits through 2030 and disallows it from 2031. 2048 is the least to use. For data that must stay secret past 2030, use 3072: change the key size in `keygen` from 2048 to 3072 (and each prime from 1024 to 1536 where the listing sets it).
+- **The primes come from the library** (a function that generates and tests random primes). Writing your own prime search is a common source of weak keys.
+- **g = n + 1.** The scheme in the paper has a free choice of g. Choosing n + 1 turns locking into one multiplication, (1 + m n), and that is the choice used here. The key is then lam and mu, as before.
+- **r comes from a secure random source, is fresh every time,** and must share no factor with n. The listing keeps drawing until it has one below n with gcd 1.
+- **m must be below n.** The listing refuses a bigger one: it would wrap and open as something else.
+- **A ciphertext is below n squared,** so it is at most 4096 bits, which is 512 bytes. A plain 4-byte number grows to 128 times its size.
+
+<div className="l-wide">
+  <CodeBlock listings={props.code["homo-real"]} checkedLabel="Run here in all five languages with a fresh 2048-bit key each run: the sum of two numbers, two different locks of 5, a changed result opening to the wrong number, the same change refused with a tag, and two invalid inputs refused" />
+</div>
+
+How much does it cost? On the machine that wrote this lesson, one lock or one opening in Python took about 70 milliseconds, using the built-in <span className="mono">pow</span> (one run of 20, so a rough number). Adding two ciphertexts, one multiplication, took about 0.03 milliseconds. A plain addition of two small Python numbers took about 7 nanoseconds in the same test, so the locked add is a few thousand times slower, and a lock or an opening is about ten million times slower. That cost is why Paillier suits sums of a few thousand numbers, not heavy computing.
+
+### BFV, CKKS and TFHE in one page
+
+Paillier adds. For more, you need a lattice scheme. Three families cover most real uses. OpenFHE, an open library, implements all of them.
+
+<div className="homo-scroll"><table className="homo-tbl">
+<caption>Three families of lattice-based schemes</caption>
+<thead><tr><th scope="col">Scheme</th><th scope="col">Works on</th><th scope="col">Good for</th></tr></thead>
+<tbody>
+<tr><td>BFV (and BGV)</td><td>Exact whole numbers.</td><td>Counting, equality tests, lookups where a wrong low digit is not allowed.</td></tr>
+<tr><td>CKKS</td><td>Approximate real numbers, with a small error in the answer.</td><td>Averages, statistics and machine-learning style sums, where 3.14159 and 3.14160 are both fine.</td></tr>
+<tr><td>TFHE (CGGI) and FHEW</td><td>Single bits and small numbers, as Boolean circuits and lookup tables.</td><td>Any logic, such as comparisons, at a high cost.</td></tr>
+</tbody></table></div>
+
+These are far heavier than Paillier for a plain sum: the ciphertexts are larger and every operation costs more. Check the library&apos;s own benchmark for your parameters before you promise anyone a speed. Use one of the audited libraries (OpenFHE, or Apple&apos;s swift-homomorphic-encryption for BFV). Choosing the parameters, the ring size and the modulus, is the hard part, and the community standard tables exist for that. Do not make them up.
+
+One real use is public. Apple&apos;s swift-homomorphic-encryption library implements BFV and lists Live Caller ID Lookup and Network Extension URL Filter as its applications.
+
+### The danger: a ciphertext nobody can protect
+
+Look back at the RSA lab. A homomorphic ciphertext can be changed without the key, because that is its whole use. There is no way around it: if a ciphertext cannot be changed, it cannot be computed on. So **a homomorphic ciphertext has no integrity.** The same library notes that BFV is not secure against chosen ciphertexts, and advises clients to validate the decrypted output and to never share noise budgets with others, because that can help recover the key.
+
+Try the next figure. Someone slips a number into the server&apos;s answer. Then switch on a tag and see what it stops and what it does not.
+
+<TamperLab />
+
+<Callout kind="security" title="What you would add">
+**On the way:** send everything over an authenticated, encrypted channel, and put a <Term id="mac">MAC</Term> over the ciphertext in each direction, as the listing does. A tag shows that nobody changed the bytes on the way.
+
+**For a lying server:** the tag does nothing, because the server makes it. To catch a server that adds the wrong numbers you need a proof of correct computation, which is the idea of a <Term id="zk">zero-knowledge proof</Term> (see [Zero-knowledge proofs](/learn/computer-science/cryptography/advanced/zero-knowledge): convincing someone that a statement is true without showing why), or two servers whose answers you compare.
+
+**For lying clients:** the server cannot see what a client locked. An encrypted vote count is open to a voter who sends a locked 1000. Each client should also send a proof that the locked number is 0 or 1.
+
+**For decrypting:** never give anyone a service that opens arbitrary ciphertexts you were handed. Changing a ciphertext and asking for the result is how a malleable lock is broken.
+
+**Replays:** include a counter or a fresh identifier in what the tag covers, or an old answer can be sent again.
+</Callout>
+
+### Where it breaks next
+
+Paillier rests on the difficulty of factoring, so a large quantum computer running Shor&apos;s algorithm would break it. In NIST IR 8547, public-key algorithms of that kind are deprecated after 2030 and disallowed after 2035. The lattice schemes (BFV, CKKS, TFHE) rest on problems that are believed to hold up against quantum computers, and Apple&apos;s library says its BFV can be configured for post-quantum 128-bit security. For a new design that must last, choose a lattice scheme unless you only need sums and can accept the risk.
+
+### Interview questions
+
+<Deeper title="What is homomorphic encryption, in one minute?">
+
+Encryption where a server can compute on ciphertexts and produce a ciphertext of the result, without the key. Only the key owner reads the answer. Partially homomorphic schemes do one operation (Paillier adds), somewhat or leveled ones do both up to a depth, fully homomorphic ones do both without limit, by bootstrapping.
+
+</Deeper>
+
+<Deeper title="Why does multiplying Paillier ciphertexts add the numbers?">
+
+The number is hidden as 1 + m n, and (1 + a n)(1 + b n) is 1 + (a + b) n plus a piece with n squared, which vanishes modulo n squared. The random masks multiply into one new mask, which the key owner removes.
+
+</Deeper>
+
+<Deeper title="Why is textbook RSA a bad homomorphic scheme?">
+
+It is multiplicatively homomorphic by accident, with no randomness, so equal numbers give equal ciphertexts, and anyone can multiply a ciphertext by a known factor and change the message. Real RSA uses padding such as OAEP to stop that.
+
+</Deeper>
+
+<Deeper title="What is noise, and why does it limit the scheme?">
+
+A lattice ciphertext hides the number with a small random error. Each operation grows the error: additions add it, multiplications multiply it by a large factor. Past a threshold the number is read wrong. That sets the number of multiplications in a row, the depth.
+
+</Deeper>
+
+<Deeper title="What is bootstrapping?">
+
+Running the scheme&apos;s own opening step on a ciphertext while it is still locked, using an encrypted copy of the secret key. The result is a new ciphertext of the same number with small noise, which allows unlimited depth. It is the costliest operation, and the reason fully homomorphic schemes are slow.
+
+</Deeper>
+
+<Deeper title="A server returns a homomorphic result. How do you know it is right?">
+
+You do not, from the ciphertext alone. A MAC shows that nobody changed it after the server made it, but the server can lie. For a server you do not trust you need a proof of correct computation, a second independent server, or a result you can check cheaply.
+
+</Deeper>
+
+<Deeper title="When would you choose Paillier over BFV, CKKS or TFHE?">
+
+When all you need is sums or averages, and ciphertext size and speed matter. It is simple, fast for a homomorphic scheme, and small. Do not choose it for anything that must resist a quantum computer, or needs multiplication of two locked values.
+
+</Deeper>
+
+<Deeper title="Which parameters do you check in a Paillier library?">
+
+That n is at least 2048 bits (3072 for data that must last past 2030), that the primes come from a proper generator and are different, that r is fresh, secure and coprime to n, that messages are below n with sums that cannot wrap, and that decryption refuses ciphertexts that are zero or share a factor with n.
+
+</Deeper>
+
+<Recap title="Computing on locked data on one page">
+
+#### The idea
+
+- A homomorphic lock lets a server compute on locked numbers. Only the key owner reads the result.
+- Paillier: multiplying two ciphertexts adds the numbers. A ciphertext to the power k multiplies by k. It cannot multiply two locked numbers.
+- Locking the same number twice gives different ciphertexts.
+
+#### The mechanics
+
+- Key: n = p q, lam = lcm(p − 1, q − 1), mu = lam inverse mod n.
+- Lock: (1 + m n) r^n mod n². Open: L(c^lam mod n²) × mu mod n, with L(x) = (x − 1)/n.
+- r must be fresh and share no factor with n. Reusing r leaks the difference between two numbers.
+- Partially, somewhat and fully homomorphic differ in which operations and how many. Noise limits depth. Bootstrapping resets it.
+
+#### In practice
+
+- Use 2048 bits at least, 3072 for data that must last past 2030. Take primes from a library. A ciphertext is twice the size of n.
+- BFV for exact integers, CKKS for approximate reals, TFHE for bits and lookups. Use an audited library and its standard parameters.
+- A homomorphic ciphertext has no integrity. Add a MAC in transit, proofs for lying clients and servers, and never an open decryption service.
+- Paillier falls to a large quantum computer. Lattice schemes are built to resist.
+
+</Recap>
+
+</Level>
+
+## What's next
+
+This is the last lesson of the cryptography path. [Zero-knowledge proofs](/learn/computer-science/cryptography/advanced/zero-knowledge), the lesson before this one, is the natural partner: a homomorphic result tells you nothing about whether the server computed it honestly, and a proof can. The [cryptography page](/learn/computer-science/cryptography) lists every lesson, so you can go back to any step. Public-key basics from [RSA by hand](/learn/computer-science/cryptography/public-key/rsa-by-hand) and the lattice ideas from [lattice keys](/learn/computer-science/cryptography/post-quantum/lattice-keys) are good ones to reread with this lesson in mind.
+
+One challenge before you go. In the listing, lock 12 and 9 with the same r and divide the ciphertexts. Write down what you expect to see before you run it, then check whether the difference came out.

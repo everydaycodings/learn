@@ -1,0 +1,61 @@
+{
+  "title": "Reuse one nonce, lose the secret",
+  "entry": {
+    "ts": "recoverSecret",
+    "python": "recover_secret"
+  },
+  "hints": [
+    "Same r, two challenges: s1 - s2 = (c1 - c2) * x on the clock with q hours. The secret x is what multiplies (c1 - c2).",
+    "To undo a multiplication, divide. On a clock with a prime number of hours, dividing by d means multiplying by d to the power q - 2. modpow is given.",
+    "x = (s1 - s2) * modpow(c1 - c2, q - 2, q) % q, with both differences first brought into 0 to q - 1. In TypeScript a negative % result stays negative, so add q before taking % q."
+  ],
+  "tests": [
+    {
+      "name": "The lesson's reuse: c=3 gives s=4 and c=8 gives s=6, so x=7",
+      "args": [
+        3,
+        4,
+        8,
+        6
+      ],
+      "expected": 7
+    },
+    {
+      "name": "The same two answers in the other order",
+      "args": [
+        8,
+        6,
+        3,
+        4
+      ],
+      "expected": 7
+    },
+    {
+      "name": "r=2, x=5: c=1 gives s=7 and c=4 gives s=0",
+      "args": [
+        1,
+        7,
+        4,
+        0
+      ],
+      "expected": 5
+    },
+    {
+      "name": "r=0, x=1: c=1 gives s=1 and c=2 gives s=2",
+      "args": [
+        1,
+        1,
+        2,
+        2
+      ],
+      "expected": 1
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 0,
+      "output": 10,
+      "why": "The difference of the responses was multiplied by the difference of the challenges. It has to be divided, and on a prime clock dividing by d means multiplying by d to the power q - 2."
+    }
+  ]
+}

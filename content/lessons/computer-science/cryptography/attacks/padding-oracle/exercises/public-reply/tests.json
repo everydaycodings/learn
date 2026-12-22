@@ -1,0 +1,19 @@
+{
+  "title": "One reply for every failure",
+  "entry": { "ts": "publicReply", "python": "public_reply" },
+  "hints": [
+    "The server may know why a message failed. The sender may only learn that it did.",
+    "Only the reason \"ok\" passes through. Every other reason, whatever it says, gets the same text.",
+    "return \"ok\" if reason == \"ok\" else \"invalid message\" in Python, the same with ? : in TypeScript."
+  ],
+  "tests": [
+    { "name": "success stays ok", "args": ["ok"], "expected": "ok" },
+    { "name": "bad padding is hidden", "args": ["bad padding"], "expected": "invalid message" },
+    { "name": "bad mac is hidden", "args": ["bad mac"], "expected": "invalid message" },
+    { "name": "bad length is hidden", "args": ["bad length"], "expected": "invalid message" },
+    { "name": "an unknown reason is hidden too", "args": ["disk full"], "expected": "invalid message" }
+  ],
+  "mistakes": [
+    { "test": 1, "output": "bad padding", "why": "The reason went straight back to the sender. That is the leak: a reply that names the check that failed is an oracle. Return one fixed text for every failure." }
+  ]
+}

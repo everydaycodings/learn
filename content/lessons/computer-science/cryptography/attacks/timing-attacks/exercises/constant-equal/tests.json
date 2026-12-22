@@ -1,0 +1,100 @@
+{
+  "title": "Constant-time equality of two byte lists",
+  "entry": {
+    "ts": "constantEqual",
+    "python": "constant_equal"
+  },
+  "hints": [
+    "Keep one running value, diff. XOR each pair of bytes and OR it into diff.",
+    "Equal lists leave diff at 0. Start diff from the difference in lengths so a shorter list cannot pass.",
+    "diff starts as len(a) XOR len(b); the loop runs to the shorter length; return diff is 0."
+  ],
+  "tests": [
+    {
+      "name": "same bytes",
+      "args": [
+        [
+          75,
+          55,
+          81,
+          90
+        ],
+        [
+          75,
+          55,
+          81,
+          90
+        ]
+      ],
+      "expected": true
+    },
+    {
+      "name": "last byte differs",
+      "args": [
+        [
+          75,
+          55,
+          81,
+          90
+        ],
+        [
+          75,
+          55,
+          81,
+          88
+        ]
+      ],
+      "expected": false
+    },
+    {
+      "name": "first byte differs",
+      "args": [
+        [
+          75,
+          55,
+          81,
+          90
+        ],
+        [
+          65,
+          55,
+          81,
+          90
+        ]
+      ],
+      "expected": false
+    },
+    {
+      "name": "a prefix is not equal",
+      "args": [
+        [
+          75,
+          55,
+          81
+        ],
+        [
+          75,
+          55,
+          81,
+          90
+        ]
+      ],
+      "expected": false
+    },
+    {
+      "name": "two empty lists",
+      "args": [
+        [],
+        []
+      ],
+      "expected": true
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 3,
+      "output": true,
+      "why": "The pairs that exist all matched, and diff started at 0, so the missing byte was never noticed. Start diff from the difference in lengths."
+    }
+  ]
+}

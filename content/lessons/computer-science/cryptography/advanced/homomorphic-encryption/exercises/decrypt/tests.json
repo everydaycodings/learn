@@ -1,0 +1,51 @@
+{
+  "title": "Unlock with the key",
+  "entry": {
+    "ts": "decrypt",
+    "python": "decrypt"
+  },
+  "hints": [
+    "x = c to the power lam, mod n * n, is 1 plus a multiple of n. The multiple is m * lam.",
+    "L(x) = (x - 1) / n gives m * lam. Multiplying by mu undoes lam.",
+    "(x - 1) // n * mu % n in Python; Math.floor((x - 1) / n) * mu % n in TypeScript."
+  ],
+  "tests": [
+    {
+      "name": "423 is the sum of 12 and 9",
+      "args": [
+        35,
+        12,
+        3,
+        423
+      ],
+      "expected": 21
+    },
+    {
+      "name": "429 holds 12",
+      "args": [
+        35,
+        12,
+        3,
+        429
+      ],
+      "expected": 12
+    },
+    {
+      "name": "291 holds 24",
+      "args": [
+        35,
+        12,
+        3,
+        291
+      ],
+      "expected": 24
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 0,
+      "output": 7,
+      "why": "You stopped after L, which gives m * lam, not m. Multiply by mu, then take the remainder mod n."
+    }
+  ]
+}

@@ -1,0 +1,53 @@
+{
+  "title": "Steps taken by an early-exit compare",
+  "entry": {
+    "ts": "earlySteps",
+    "python": "early_steps"
+  },
+  "hints": [
+    "Count each pair you look at, including the pair that differs.",
+    "Inside the loop, after counting, return steps as soon as the two characters differ.",
+    "Add: if secret[i] differs from guess[i], return steps. The final return handles a full match."
+  ],
+  "tests": [
+    {
+      "name": "first character wrong: 1 step",
+      "args": [
+        "K7QZ",
+        "A7QZ"
+      ],
+      "expected": 1
+    },
+    {
+      "name": "third character wrong: 3 steps",
+      "args": [
+        "K7QZ",
+        "K7XZ"
+      ],
+      "expected": 3
+    },
+    {
+      "name": "last character wrong: 4 steps",
+      "args": [
+        "K7QZ",
+        "K7QX"
+      ],
+      "expected": 4
+    },
+    {
+      "name": "everything right: 4 steps",
+      "args": [
+        "K7QZ",
+        "K7QZ"
+      ],
+      "expected": 4
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 1,
+      "output": 4,
+      "why": "The loop never stopped early, so it looked at all four pairs. An early-exit compare returns as soon as one pair differs."
+    }
+  ]
+}

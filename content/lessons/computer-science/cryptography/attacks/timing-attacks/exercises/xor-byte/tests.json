@@ -1,0 +1,45 @@
+{
+  "title": "XOR of two bytes",
+  "entry": {
+    "ts": "xorByte",
+    "python": "xor_byte"
+  },
+  "hints": [
+    "XOR is the operator that is 0 exactly when two bits are the same.",
+    "In TypeScript and Python the XOR operator is ^.",
+    "Return a ^ b."
+  ],
+  "tests": [
+    {
+      "name": "equal bytes give 0",
+      "args": [
+        75,
+        75
+      ],
+      "expected": 0
+    },
+    {
+      "name": "K (75) and A (65) differ",
+      "args": [
+        75,
+        65
+      ],
+      "expected": 10
+    },
+    {
+      "name": "0 and 255 differ in every bit",
+      "args": [
+        0,
+        255
+      ],
+      "expected": 255
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 1,
+      "output": 65,
+      "why": "That is a AND b, which keeps the bits both bytes have. XOR keeps the bits where they differ, and is 0 only when the bytes are equal."
+    }
+  ]
+}

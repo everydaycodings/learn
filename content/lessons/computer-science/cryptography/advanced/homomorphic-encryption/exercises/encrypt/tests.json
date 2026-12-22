@@ -1,0 +1,62 @@
+{
+  "title": "Lock a number",
+  "entry": {
+    "ts": "encrypt",
+    "python": "encrypt"
+  },
+  "hints": [
+    "Two parts multiplied together: (1 + m * n) and r to the power n. Both are worked out modulo n * n.",
+    "powmod(r, n, n2) gives r to the n, remainder n2. Multiply it by (1 + m * n).",
+    "Multiply, then take the remainder mod n2 once more: (1 + m * n) * powmod(r, n, n2) % n2."
+  ],
+  "tests": [
+    {
+      "name": "12 with r = 4 gives 429",
+      "args": [
+        35,
+        12,
+        4
+      ],
+      "expected": 429
+    },
+    {
+      "name": "9 with r = 3 gives 712",
+      "args": [
+        35,
+        9,
+        3
+      ],
+      "expected": 712
+    },
+    {
+      "name": "12 with r = 6 gives a different ciphertext, 1196",
+      "args": [
+        35,
+        12,
+        6
+      ],
+      "expected": 1196
+    },
+    {
+      "name": "0 with r = 2",
+      "args": [
+        35,
+        0,
+        2
+      ],
+      "expected": 18
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 0,
+      "output": 136404,
+      "why": "You multiplied but did not take the remainder mod n * n at the end, so the result can be bigger than n * n. A ciphertext is always below n squared (1225 here)."
+    },
+    {
+      "test": 1,
+      "output": 117,
+      "why": "powmod(r, n, n) uses the wrong modulus. The power must be worked out mod n * n, the same modulus as everything else."
+    }
+  ]
+}

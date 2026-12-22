@@ -1,0 +1,98 @@
+{
+  "title": "Compare two tags without stopping early",
+  "entry": {
+    "ts": "sameTag",
+    "python": "same_tag"
+  },
+  "hints": [
+    "Keep one number, diff, that starts at 0. A byte pair that differs makes it non-zero, and it stays non-zero.",
+    "For each position, diff |= a[i] ^ b[i]. XOR is 0 when two bytes are equal. Do not return inside the loop. Start diff with the two lengths XORed, so a shorter tag cannot match.",
+    "Go through the shorter length, then return diff === 0 (diff == 0 in Python)."
+  ],
+  "tests": [
+    {
+      "name": "equal tags",
+      "args": [
+        [
+          1,
+          2,
+          3,
+          4
+        ],
+        [
+          1,
+          2,
+          3,
+          4
+        ]
+      ],
+      "expected": true
+    },
+    {
+      "name": "differ in the first byte",
+      "args": [
+        [
+          9,
+          2,
+          3,
+          4
+        ],
+        [
+          1,
+          2,
+          3,
+          4
+        ]
+      ],
+      "expected": false
+    },
+    {
+      "name": "differ in the last byte only",
+      "args": [
+        [
+          1,
+          2,
+          3,
+          4
+        ],
+        [
+          1,
+          2,
+          3,
+          5
+        ]
+      ],
+      "expected": false
+    },
+    {
+      "name": "one is a prefix of the other",
+      "args": [
+        [
+          1,
+          2
+        ],
+        [
+          1,
+          2,
+          3
+        ]
+      ],
+      "expected": false
+    },
+    {
+      "name": "two empty tags",
+      "args": [
+        [],
+        []
+      ],
+      "expected": true
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 3,
+      "output": true,
+      "why": "The loop only compared as many bytes as the shorter tag has, and the two matched. Lengths have to match too: mix len(a) ^ len(b) into diff."
+    }
+  ]
+}

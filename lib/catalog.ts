@@ -158,7 +158,7 @@ export const subjects: Subject[] = [
             lessons: [
               L("secret-sharing", "Secret sharing: any three of five", "Split a secret into pieces so that any few rebuild it and fewer learn nothing, with Shamir's method.", 55, "2026-12-19", ["python", "c", "rust", "go", "ts"]),
               L("zero-knowledge", "Zero-knowledge proofs: prove it without showing it", "Convince someone you know a secret while telling them nothing about it, from a cave story to a real proof.", 50, "2026-12-19", ["python", "c", "rust", "go", "ts"]),
-              L("homomorphic-encryption", "Computing on locked data", "Homomorphic encryption: add numbers you cannot see, and get an answer only the owner can open.", 50, "2026-12-19", ["python", "c", "rust", "go", "ts"]),
+              L("homomorphic-encryption", "Computing on locked data", "Homomorphic encryption: add numbers you cannot see, and get an answer only the owner can open.", 52, "2026-12-19", ["python", "c", "rust", "go", "ts"]),
             ],
           },
         ],

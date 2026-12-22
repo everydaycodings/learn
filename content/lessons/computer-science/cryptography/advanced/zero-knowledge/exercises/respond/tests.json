@@ -1,0 +1,66 @@
+{
+  "title": "Message 3: the response",
+  "entry": {
+    "ts": "respond",
+    "python": "respond"
+  },
+  "hints": [
+    "Message 3 is s = r + c*x. Do the multiplication first.",
+    "The answer lives on a clock with q hours, so take the remainder after dividing by q: % q.",
+    "return (r + c * x) % q in TypeScript, and the same line in Python."
+  ],
+  "tests": [
+    {
+      "name": "The lesson's round: r=5, c=3, x=7 gives s=4",
+      "args": [
+        5,
+        3,
+        7,
+        11
+      ],
+      "expected": 4
+    },
+    {
+      "name": "c=8 gives s=6",
+      "args": [
+        5,
+        8,
+        7,
+        11
+      ],
+      "expected": 6
+    },
+    {
+      "name": "Everything zero except the clock",
+      "args": [
+        0,
+        0,
+        7,
+        11
+      ],
+      "expected": 0
+    },
+    {
+      "name": "10 + 10*10 = 110 is exactly 10 laps of the clock",
+      "args": [
+        10,
+        10,
+        10,
+        11
+      ],
+      "expected": 0
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 0,
+      "output": 26,
+      "why": "The result was left as 26. The response lives on a clock with q = 11 hours, so divide by q and keep the remainder."
+    },
+    {
+      "test": 0,
+      "output": 1,
+      "why": "r and c were added first, then the sum was multiplied by x. The product c*x comes first, then r is added: r + c*x."
+    }
+  ]
+}

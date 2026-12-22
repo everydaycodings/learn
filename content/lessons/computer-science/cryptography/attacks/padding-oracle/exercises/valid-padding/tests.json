@@ -1,0 +1,189 @@
+{
+  "title": "Is the padding valid?",
+  "entry": {
+    "ts": "validPadding",
+    "python": "valid_padding"
+  },
+  "hints": [
+    "Read the last byte first. It says how many bytes of padding there should be, so it must be from 1 to 16.",
+    "Then look at the last N bytes. In TypeScript block.slice(16 - n) gives them, in Python block[16 - n:].",
+    "Every one of them must equal n: .every((b) => b === n) in TypeScript, all(b == n for b in ...) in Python."
+  ],
+  "tests": [
+    {
+      "name": "our message: two bytes, both 2",
+      "args": [
+        [
+          65,
+          65,
+          65,
+          65,
+          65,
+          65,
+          65,
+          65,
+          65,
+          65,
+          65,
+          65,
+          65,
+          65,
+          2,
+          2
+        ]
+      ],
+      "expected": true
+    },
+    {
+      "name": "a single 1",
+      "args": [
+        [
+          65,
+          65,
+          65,
+          65,
+          65,
+          65,
+          65,
+          65,
+          65,
+          65,
+          65,
+          65,
+          65,
+          65,
+          65,
+          1
+        ]
+      ],
+      "expected": true
+    },
+    {
+      "name": "a whole block of 16s",
+      "args": [
+        [
+          16,
+          16,
+          16,
+          16,
+          16,
+          16,
+          16,
+          16,
+          16,
+          16,
+          16,
+          16,
+          16,
+          16,
+          16,
+          16
+        ]
+      ],
+      "expected": true
+    },
+    {
+      "name": "a 3 with a 2 before it",
+      "args": [
+        [
+          65,
+          65,
+          65,
+          65,
+          65,
+          65,
+          65,
+          65,
+          65,
+          65,
+          65,
+          65,
+          65,
+          65,
+          3,
+          2
+        ]
+      ],
+      "expected": false
+    },
+    {
+      "name": "a 2 with a 1 before it",
+      "args": [
+        [
+          65,
+          65,
+          65,
+          65,
+          65,
+          65,
+          65,
+          65,
+          65,
+          65,
+          65,
+          65,
+          65,
+          65,
+          1,
+          2
+        ]
+      ],
+      "expected": false
+    },
+    {
+      "name": "last byte 0",
+      "args": [
+        [
+          65,
+          65,
+          65,
+          65,
+          65,
+          65,
+          65,
+          65,
+          65,
+          65,
+          65,
+          65,
+          65,
+          65,
+          65,
+          0
+        ]
+      ],
+      "expected": false
+    },
+    {
+      "name": "last byte 17",
+      "args": [
+        [
+          65,
+          65,
+          65,
+          65,
+          65,
+          65,
+          65,
+          65,
+          65,
+          65,
+          65,
+          65,
+          65,
+          65,
+          65,
+          17
+        ]
+      ],
+      "expected": false
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 3,
+      "output": true,
+      "why": "Only the last byte was checked: 2 is in range. The last 2 bytes must both be 2, and here the byte before it is 3. Check every one of the last N bytes."
+    }
+  ]
+}

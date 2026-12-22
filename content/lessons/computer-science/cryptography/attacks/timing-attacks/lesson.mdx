@@ -1,1 +1,312 @@
-Being written.
+import { TimingScrolly } from "@/components/lesson/timing/scrolly"
+import { TimingStepper } from "@/components/lesson/timing/stepper"
+import { GuessPicker } from "@/components/lesson/timing/guess"
+import { VariantLab } from "@/components/lesson/timing/lab"
+import { NoiseLab } from "@/components/lesson/timing/noise"
+import { ScrollyStep } from "@/components/lesson/scrolly"
+import { Level } from "@/components/lesson/level"
+import { Primer } from "@/components/lesson/primer"
+import { Term } from "@/components/lesson/term"
+import { Check } from "@/components/lesson/check"
+import { Predict } from "@/components/lesson/predict"
+import { Deeper } from "@/components/lesson/deeper"
+import { Callout } from "@/components/lesson/callout"
+import { PullQuote } from "@/components/lesson/pull-quote"
+import { CodeBlock } from "@/components/lesson/code-block"
+import { Exercise } from "@/components/lesson/exercise"
+import { ExplainBack } from "@/components/lesson/explain-back"
+import { Recap } from "@/components/lesson/recap"
+
+<Level id="idea">
+
+### A clerk who stops at the first wrong letter
+
+Picture a clerk guarding a safe. You say a four-letter code. The clerk holds the real code on a card and checks your letters against it from left to right. The moment one letter is wrong, the clerk says "no" and stops reading.
+
+You never see the card. But you can see how long the clerk looked at it. A guess that is wrong at the first letter gets an instant "no". A guess whose first three letters are right gets a "no" a little later. The delay tells you how many leading letters you have right, even though the clerk only ever says yes or no.
+
+That is a <Term id="timing">timing attack</Term>: the answer is hidden, but the time it took is not. Where the picture stops being true: a computer is not a clerk. It checks a letter in a few billionths of a second, one small step among billions it does while it also serves other people. The gap is tiny, and the next two levels are about why a tiny gap still counts.
+
+Here is the same idea with real code. A server keeps a secret <Term id="tag">tag</Term>, a short value, and a caller sends a guess. The server compares them one character at a time (each character is stored as one byte, a number from 0 to 255). The secret in this lesson is <span className="mono">K7QZ</span>.
+
+<Primer id="bits-and-bytes" />
+
+Pick a guess below. The left side is the leaky compare: it stops at the first character that differs, a habit called an <Term id="earlyexit">early exit</Term>. The right side looks at all four characters every time. Under each is the number of steps it took. These are counted steps, not times: nothing on this page reads a clock.
+
+<div className="l-wide">
+  <GuessPicker />
+</div>
+
+Try all five. The early-exit compare took 1, 2, 3, 4 and 4 steps. The steps follow the number of leading characters right. The right-hand compare took 4 every time, so its work says nothing about the guess. That second behaviour is called <Term id="constanttime">constant time</Term>: the same steps, whatever the secret is. It does not mean fast. It means the work does not depend on the secret.
+
+<Check
+  question="The secret is K7QZ and the early-exit compare took 3 steps for a guess. What can you say about the guess?"
+  options={["It is K7QZ", "Its first two characters are K7 and its third is wrong", "Its last character is Z"]}
+  answer={1}
+  whys={["K7QZ takes 4 steps: all four pairs are looked at.", null, "The loop stopped before it reached the last character."]}
+  hints={["Steps are the pairs looked at. Which pair made the loop stop?"]}
+>
+The loop looked at three pairs and stopped at the third, because that pair differed. The first two matched.
+</Check>
+
+<PullQuote>A check that answers yes or no can still tell you more, if it takes a different time to say no.</PullQuote>
+
+This lesson is about defence. You will see what leaks, how much, why adding noise is not a fix, and how to write and use a compare that leaks nothing. You will not see a tool that attacks anyone.
+
+<ExplainBack
+  prompt="In your own words: why does an early-exit compare leak, and what does a constant-time compare do instead?"
+  points={["The early-exit compare stops at the first character that differs, so the work done depends on how many leading characters match.", "Anyone who can see the work (the time) learns about the secret even though the answer is only yes or no.", "A constant-time compare does the same steps whatever the secret is.", "Constant time does not mean fast."]}
+>
+An early-exit compare leaves the loop at the first wrong character, so a guess that is closer to the secret makes it do more work. That difference in work, seen as time, tells you how many leading characters are right. A constant-time compare looks at every character every time and decides only at the end, so the work says nothing about the secret.
+</ExplainBack>
+
+</Level>
+
+<Level id="how">
+
+### What the step count gives away, and why noise does not save you
+
+<TimingScrolly>
+<ScrollyStep show="leak">
+
+**The count is a message.** Here are the five guesses against K7QZ. The early-exit compare does 1, 2, 3, 4 and 4 steps. The number of steps minus one is the number of leading characters that matched, except at the end: a guess that is right in the first three places and wrong in the last also takes 4, and its answer is "no", so the final character is revealed by the answer itself.
+
+<Predict
+  answer="3"
+  hint="Count the pairs looked at: the matching ones, then the one that differs."
+  why={<>A guess that gets the first two characters right and the third wrong looks at three pairs and stops, so 3 steps. For K7XZ that is exactly the third row of the table.</>}
+  choices={[
+    { value: "2", label: "2 steps" },
+    { value: "3", label: "3 steps" },
+    { value: "4", label: "4 steps" },
+  ]}
+>
+How many steps does the early-exit compare take for the guess K7XZ against K7QZ?
+</Predict>
+
+</ScrollyStep>
+<ScrollyStep show="search">
+
+**How much leaks.** Without a step count, a guesser who only hears yes or no has to try whole tags. A tag of 4 characters, each one of 36 symbols, has 36 to the fourth power, 1,679,616, possibilities. With the step count, the guesser can work out one position at a time: at most 36 guesses for each of 4 positions, 144 in all. For a tag of 6 bytes the whole search is 2 to the power 48, which is 281,474,976,710,656, and the position-by-position search is 1,536.
+
+A real tag is longer. For a 32-byte tag (256 bits) the whole search is 2 multiplied by itself 256 times, a number with 78 digits. Position by position it is 32 × 256 = 8,192. That is the difference between out of reach and a few thousand guesses, and it comes from a single early exit. Real attacks need many careful readings, which the next step is about.
+
+</ScrollyStep>
+<ScrollyStep show="noise">
+
+**Noise is not a defence.** One reading is smudged by everything else the machine and the network are doing. That smudge is called <Term id="noise">noise</Term>. Suppose one extra matching character adds a tiny amount of work, and a reading wobbles by much more than that. A single reading tells you nothing. But the wobble is random and the extra work is not. Add up many readings and divide, and the wobble shrinks while the extra work stays. The average of n readings has about 1 over the square root of n of the noise.
+
+The table uses made-up units. Tell two averages 2 units apart: with noise of 10 you need 100 readings, with 50 you need 2,500, with 500 you need 250,000. Ten times the noise costs a hundred times the readings. That is a bill, not a wall.
+
+This is not a theory. Kocher published timing attacks on RSA and Diffie-Hellman in 1996. Brumley and Boneh in 2003 showed they work across a network: they extracted the private key of an OpenSSL-based web server from another machine on their campus network. Their paper's title is *Remote Timing Attacks are Practical*.
+
+<Deeper title="Where does the square root come from?">
+The noise in separate readings is independent. When you add n independent wobbles, they partly cancel, and the total grows like the square root of n, not like n. The signal is the same each time, so the total signal grows like n. Divide both by n: the signal stays, and the noise falls by the square root of n. To resolve a gap you need the noise of the average to be well below the gap, here half of it, giving n = (2 × noise ÷ gap) squared. The figures on this page use exactly that: with noise 50 and a gap of 2, 2 × 50 ÷ 2 = 50, and 50 squared is 2,500.
+</Deeper>
+
+</ScrollyStep>
+<ScrollyStep show="accum">
+
+**The fix in one picture.** Instead of leaving at the first difference, look at every pair and collect the differences. <Term id="xor">XOR</Term> of two bytes is 0 when they are equal and not 0 when they differ. OR all the XORs into one running value. After the last pair, the value is 0 only if every pair matched. One decision, at the end. The cells show a guess that is wrong in the last place, K7QX: every pair is looked at, and the total is not 0.
+
+<Primer id="xor" />
+
+</ScrollyStep>
+<ScrollyStep show="other">
+
+**Compares are only one cause.** Kocher's 1996 paper lists why timing varies: performance shortcuts that skip work, branches and conditional statements, cache hits in memory, and processor instructions such as multiply and divide that take different times for different values. Any of them can depend on a secret.
+
+Table lookups are the second famous one. Bernstein in 2005 showed a full AES key recovered from timings of a network server, and wrote that it is extremely difficult to write constant-time high-speed AES in software for common processors, because the lookups depend on the key. Square-and-multiply is the third: the way many RSA and Diffie-Hellman implementations raise a number to a secret power, doing an extra multiplication only for the 1 bits of the secret. Each has the same shape as our compare: something the secret decides changes the work.
+
+</ScrollyStep>
+</TimingScrolly>
+
+<Check
+  question="A defender adds a random pause of up to a few milliseconds to every compare. Why is this not enough?"
+  options={["Random pauses are impossible to add", "The average work is unchanged, so many readings average the pause away", "Pauses make the compare slower for honest callers only"]}
+  answer={1}
+  whys={["They are easy to add. They just do not help enough.", null, "That is true but is not the security problem."]}
+  hints={["What happens to a random wobble when you average many readings?"]}
+>
+The random part has no pattern, so it cancels as readings pile up, and the part that depends on the secret stays. The defender has only made the attacker pay more, and the previous step showed how fast that bill grows and stops.
+</Check>
+
+<Check
+  question="Where else can a secret change how long something takes?"
+  options={["Only in comparisons", "Branches, table lookups, square-and-multiply, slow instructions", "Only in hardware"]}
+  answer={1}
+  whys={["Compares are the simplest example, not the only one.", null, "These causes are in ordinary software."]}
+  hints={["Look at the last step's table."]}
+>
+Any place where the secret decides which instructions run, which memory is read, or how many operations happen.
+</Check>
+
+<ExplainBack
+  prompt="In your own words: why does hiding timing with random delay fail, and what does a constant-time compare do instead?"
+  points={["A random delay adds noise that averages away; the average work is unchanged.", "The cost to the attacker grows with the square of the noise, so it is a bill, not a wall.", "A constant-time compare removes the dependence, so there is nothing to average out."]}
+>
+Noise hides one reading but not the average of many, and the average still contains the work that depends on the secret. Constant-time code removes that dependence. The work is the same for every guess, so there is no signal in any number of readings.
+</ExplainBack>
+
+</Level>
+
+<Level id="build">
+
+### Write the safe compare
+
+Four small pieces, each with a runnable exercise. The first is one line.
+
+<Exercise data={props.exercises["xor-byte"]}>Return a XOR b for two bytes.</Exercise>
+
+Now count the work the leaky compare does. This is the loop from the first level, with a counter.
+
+<Exercise data={props.exercises["early-steps"]}>Count the steps of an early-exit compare for a secret and a guess.</Exercise>
+
+A compare must not branch on the data. Sometimes you also need to pick between two values without an if. A mask of all ones lets a value through, and a mask of all zeros blocks it.
+
+<Exercise data={props.exercises["select-byte"]}>Return a when flag is 1 and b when flag is 0, with no if.</Exercise>
+
+Put it together.
+
+<Exercise data={props.exercises["constant-equal"]}>Compare two lists of bytes with XOR and OR, with no branch on the contents.</Exercise>
+
+### See it run
+
+Pick a guess under the player and step through. The listing is in all five languages. It prints step counts and answers, never times.
+
+<div className="l-wide">
+  <TimingStepper listings={props.code["timing-compare"]} />
+</div>
+
+### The full listing
+
+<div className="l-wide">
+  <CodeBlock listings={props.code["timing-compare"]} checkedLabel="Run in all five languages with the same output. The step counts are counted, not timed." />
+</div>
+
+<Callout kind="pitfall" title="Where first versions go wrong">
+Four mistakes show up again and again. First, a loop that runs to the shorter length: a tag that is a prefix of the real one passes (start diff from the length difference). Second, an empty tag: two empty lists are equal, so a missing value must be refused before the compare. Third, a clever hand-written loop in a language where an optimiser may turn it back into an early exit, because the answer is the same and the optimiser is allowed to. Fourth, compares written as a plain <code>==</code> on secrets, which in many languages stop at the first difference.
+</Callout>
+
+<Check
+  question="Your XOR-accumulate loop runs to the shorter length and diff starts at 0. What does it say for the secret K7QZ and the guess K7Q?"
+  options={["Different", "Equal", "It crashes"]}
+  answer={1}
+  whys={["That would need the length difference in diff.", null, "It does not crash, which is the problem."]}
+  hints={["Which pairs are looked at? What does diff hold at the end?"]}
+>
+The three pairs that exist all match, so diff stays 0 and the answer is "equal". The missing fourth byte is never looked at. Starting diff from the difference in lengths fixes it.
+</Check>
+
+<Callout kind="security" title="This is not only for passwords">
+Compare anything secret in constant time: message authentication tags, session tokens, API keys, reset codes. Do not compare them with a plain equality test. A rate limit on the endpoint slows an attacker down, and is worth having, but it does not remove the leak.
+</Callout>
+
+</Level>
+
+<Level id="expert">
+
+### Use the platform's tool
+
+Do not rely on your own loop in real code. Each language has a tool written and tested for this job.
+
+<div className="tm-scroll">
+<table className="tm-tbl">
+<caption>The tool in each language, and what it does when the lengths differ</caption>
+<thead><tr><th scope="col">Language</th><th scope="col">Tool</th><th scope="col">Different lengths</th></tr></thead>
+<tbody>
+<tr><td className="tm-name">Python</td><td><code>hmac.compare_digest(a, b)</code></td><td>Returns false. The documentation says a length difference could in theory reveal the lengths, but not the values.</td></tr>
+<tr><td className="tm-name">C</td><td><code>CRYPTO_memcmp(a, b, n)</code></td><td>Reads n bytes from both, so check the lengths first. Time depends on n, not on the contents.</td></tr>
+<tr><td className="tm-name">Go</td><td><code>subtle.ConstantTimeCompare(a, b)</code></td><td>Returns 0 at once.</td></tr>
+<tr><td className="tm-name">Node</td><td><code>crypto.timingSafeEqual(a, b)</code></td><td>Throws an error (ERR_CRYPTO_TIMING_SAFE_EQUAL_LENGTH, run for this lesson).</td></tr>
+<tr><td className="tm-name">Rust</td><td><code>openssl::memcmp::eq(a, b)</code></td><td>Panics.</td></tr>
+</tbody>
+</table>
+</div>
+
+The Python, Go and Rust rows come from each tool's documentation, and the C row from the OpenSSL manual page. Node's error was produced by running it. The length of a tag is public (the algorithm fixes it), so a check that refuses a wrong length at once leaks nothing new. That is what <code>verify</code> in the listing does. The tag value must still be compared in constant time.
+
+<div className="l-wide">
+  <CodeBlock listings={props.code["timing-compare"]} activeRegion="verify" checkedLabel="Run in all five languages with the same output. Includes the length check and a wrong-length guess." />
+</div>
+
+### Break it: which compares leak?
+
+Pick a compare. The bars are the steps for the five fixed guesses. If the bars differ, the work depends on the secret.
+
+<div className="l-wide">
+  <VariantLab />
+</div>
+
+The random-delay version still shows four different values, because a random pause adds the same amount on average to every guess, so the differences between guesses survive averaging. Here is how the cost grows with noise, with sliders. The units are made up. Nothing here measures a real machine.
+
+<div className="l-wide">
+  <NoiseLab />
+</div>
+
+### Spotting it in review
+
+A short checklist for code that touches a secret. Does a loop end early, depending on the data? Is there an <code>if</code> on a byte of a secret or a tag? Does a table lookup use a secret as the index? Is a plain <code>==</code> used on a tag, a token or a key? Is the length checked before the compare, and is an empty value refused? If an answer is yes, ask whether the platform tool can replace it.
+
+### Interview questions
+
+<Deeper title="Why does an early-exit comparison leak, and how much?">
+The work depends on the number of leading bytes that match. Someone who can see that work, as time, can find a secret position by position. For a 4-character tag from 36 symbols that is at most 144 guesses instead of 1,679,616. For a 32-byte tag it is 8,192 instead of a number with 78 digits.
+</Deeper>
+
+<Deeper title="Why is a random delay not a fix?">
+It adds noise to each reading and leaves the average work unchanged. Averaging n readings cuts the noise by the square root of n, so ten times the noise costs about a hundred times the readings. That raises the cost and does not remove the leak.
+</Deeper>
+
+<Deeper title="Is constant time the same as fast?">
+No. It means the work does not depend on the secret. A constant-time compare looks at every byte, so it can be slower than an early exit.
+</Deeper>
+
+<Deeper title="Does a constant-time compare also need a length check?">
+Yes, and it should come first. The length of a tag is public, so refusing a different length at once leaks nothing new. The tools differ in what they do on a mismatch: Python returns false, Go returns 0, Node throws and Rust panics. A hand-written loop that runs to the shorter length and starts from 0 accepts a prefix.
+</Deeper>
+
+<Deeper title="What other things besides compares can leak through timing?">
+Branches on secrets, table lookups indexed by secrets (the cache), a multiplication that runs only for 1 bits of a key (square-and-multiply) and processor instructions that take different times for different values. Kocher 1996 lists the causes. Bernstein 2005 recovered an AES key through table lookups.
+</Deeper>
+
+<Deeper title="Why not write my own constant-time loop?">
+It can be correct on paper and still be undone: an optimiser may rewrite a loop that gives the same answer into one that exits early, and in a language run by an interpreter you cannot see what the machine really does. The platform tool is written and tested for this job, so use it, and keep the hand-written version for learning.
+</Deeper>
+
+<Deeper title="Are timing attacks only possible on a local network?">
+No. Brumley and Boneh in 2003 attacked a server on the same campus network, which showed remote attacks are practical, against doubts that noise would hide the signal. Longer paths add more noise, and the table above shows what noise costs: more readings, not a wall. Defenders do not treat distance as a defence.
+</Deeper>
+
+<Deeper title="What does a rate limit do here?">
+It limits how many readings an attacker can take in a given time, so it raises the cost. It does not remove the leak, so use it as an addition to a constant-time compare, not instead of one.
+</Deeper>
+
+<Recap title="Timing attacks on one page">
+
+#### The leak
+
+- An early-exit compare does work in proportion to the matching prefix.
+- That reveals the secret one position at a time: 144 guesses instead of 1,679,616 for a 4-character tag from 36 symbols.
+- Noise is averaged away: ten times the noise needs about a hundred times the readings.
+
+#### The fix
+
+- XOR each pair, OR the results, test once at the end.
+- Start from the length difference, or check the length first.
+- Use the platform tool: hmac.compare_digest, CRYPTO_memcmp, subtle.ConstantTimeCompare, timingSafeEqual, openssl::memcmp::eq.
+
+#### In review
+
+- Look for a branch, a loop exit, a lookup or a plain <code>==</code> on a secret.
+- A random delay is not a defence, and a rate limit is not a fix by itself.
+
+</Recap>
+
+</Level>
+
+## What's next
+
+The compare was the easy case: the secret decided when a loop stopped. The previous lesson, [the padding oracle](/learn/computer-science/cryptography/attacks/padding-oracle), is the other big side channel, an answer given back that says too much. Next is [Lattice keys](/learn/computer-science/cryptography/post-quantum/lattice-keys), the keys behind the first post-quantum schemes: public-key cryptography that is meant to survive a computer that can break RSA and elliptic curves.
+
+One challenge before you go. Open the last piece of code you wrote that compares two secrets, such as a token or a tag, and find the line that decides the answer. If it is a plain equality test or an early return, replace it with your language's tool from the table, and add the length check.

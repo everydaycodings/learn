@@ -1,0 +1,68 @@
+/* Zero-knowledge lesson. Blue = data (every public number), amber = the secret and the one-time number, red = a refused check.
+   Roles are also told apart by outline, label and words, never colour alone. */
+.zk-hero { margin: 0; }
+.lesson .zk-hero-panel { display: grid; gap: 1rem; padding: clamp(0.75rem, 2vw, 1.1rem); }
+.zk-hs { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.55rem; margin: 0; padding: 0; list-style: none; }
+.zk-hs-who { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0.75rem; }
+.zk-who { display: grid; gap: 0.2rem; min-width: 0; padding: 0.6rem 0.8rem; border: 1px solid var(--line-strong); border-radius: var(--r-sm); background: var(--surface); }
+.zk-who b { font-size: var(--t-md); font-weight: 650; }
+.zk-who span { font-size: var(--t-sm); color: var(--ink-2); }
+.zk-who.is-prover { border: 2px solid var(--key); padding: calc(0.6rem - 1px) calc(0.8rem - 1px); }
+.zk-msg { display: grid; grid-template-columns: 2.25rem minmax(0, 1fr); align-items: center; gap: 0.2rem 0.75rem; padding: 0.55rem 0.8rem; border: 1px solid color-mix(in oklab, var(--blue) 38%, var(--line)); border-radius: var(--r-sm); background: color-mix(in oklab, var(--blue) 9%, var(--surface)); transition: opacity 0.25s; }
+.zk-msg.is-later { opacity: 0.35; }
+.zk-msg.is-now { border-color: var(--blue); border-width: 2px; padding: calc(0.55rem - 1px) calc(0.8rem - 1px); background: color-mix(in oklab, var(--blue) 24%, var(--surface)); }
+.zk-arrow { font-size: var(--t-xl); line-height: 1; text-align: center; }
+.zk-msg-t { display: grid; gap: 0.1rem; min-width: 0; }
+.zk-msg-t b { font-size: var(--t-md); font-weight: 650; }
+.zk-msg-t span { font-size: var(--t-sm); color: var(--ink-2); }
+.zk-val { font-variant-numeric: tabular-nums; font-weight: 650; }
+.zk-secret { display: inline-block; padding: 0 0.45rem; border: 2px solid var(--key); border-radius: var(--r-xs); font-weight: 650; }
+.zk-secret.is-hidden { border-style: dashed; color: var(--ink-2); }
+.zk-verdict-ok { border-color: var(--blue); }
+
+/* labs and figures */
+.lesson .zk-lab { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.1rem; }
+.zk-row { display: flex; flex-wrap: wrap; align-items: end; gap: 0.5rem 1.25rem; }
+.zk-row .u-field { flex: 1 1 11rem; min-width: 0; }
+.zk-row .u-field > select, .zk-row .u-field > input:not(.u-range) { width: 100%; }
+.zk-btns { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.zk-opts { display: grid; gap: 0.15rem; margin: 0; padding: 0; border: 0; min-width: 0; }
+.zk-opts legend { padding: 0; margin-bottom: 0.3rem; font-size: var(--t-sm); font-weight: 550; color: var(--ink-2); }
+.zk-opts .u-toggle { align-items: flex-start; padding-block: 0.4rem; font-weight: 500; line-height: 1.35; }
+.zk-opts .u-toggle input { flex: none; margin-top: 0.1rem; }
+.zk-res { display: flex; align-items: flex-start; gap: 0.5rem; margin: 0; font-size: var(--t-md); line-height: 1.45; }
+.zk-res svg { flex: none; margin-top: 0.1rem; }
+.zk-scroll { overflow-x: auto; min-width: 0; }
+.zk-tbl { width: 100%; border-collapse: collapse; font-size: var(--t-sm); font-variant-numeric: tabular-nums; }
+.zk-tbl caption { text-align: left; padding-bottom: 0.4rem; font-weight: 550; color: var(--ink-2); }
+.zk-tbl :is(th, td) { padding: 0.35rem 0.7rem 0.35rem 0; text-align: left; vertical-align: baseline; border-bottom: 1px solid var(--line); }
+.zk-tbl th { font-weight: 550; color: var(--ink-2); }
+.zk-tbl tr.is-on :is(th, td) { font-weight: 700; border-bottom: 2px solid var(--blue); }
+.zk-tbl td.is-yes { font-weight: 700; }
+
+.zk-ring { display: grid; grid-template-columns: repeat(auto-fit, minmax(3.1rem, 1fr)); gap: 0.4rem; margin: 0; padding: 0; list-style: none; }
+.zk-ring li { display: grid; gap: 0.1rem; justify-items: center; min-width: 0; padding: 0.35rem 0.2rem; border: 1px solid color-mix(in oklab, var(--blue) 38%, var(--line)); border-radius: var(--r-sm); background: color-mix(in oklab, var(--blue) 9%, var(--surface)); font-variant-numeric: tabular-nums; }
+.zk-ring li small { font-size: var(--t-xs); color: var(--ink-2); }
+.zk-ring li b { font-size: var(--t-md); font-weight: 650; }
+.zk-ring li.is-on { border: 2px solid var(--blue); padding: calc(0.35rem - 1px) calc(0.2rem - 1px); background: color-mix(in oklab, var(--blue) 32%, var(--surface)); }
+.zk-ring li.is-pass { border: 2px solid var(--ink); padding: calc(0.35rem - 1px) calc(0.2rem - 1px); background: color-mix(in oklab, var(--blue) 32%, var(--surface)); }
+.zk-ring li.is-fail { border-style: dashed; opacity: 0.6; }
+
+.zk-cave { display: grid; gap: 0.75rem; min-width: 0; }
+.zk-cave-art { display: block; width: 100%; max-width: 22rem; height: auto; margin-inline: auto; }
+.zk-cave-art path, .zk-cave-art rect { fill: none; stroke: var(--ink-2); stroke-width: 2.5; }
+.zk-cave-art .zk-door { fill: color-mix(in oklab, var(--key) 30%, var(--surface)); stroke: var(--key); stroke-width: 2.5; }
+.zk-cave-art text { font-size: 12px; fill: var(--ink); font-family: inherit; }
+.zk-cave-art .zk-pia { fill: color-mix(in oklab, var(--blue) 40%, var(--surface)); stroke: var(--blue); stroke-width: 2; }
+.zk-log { margin: 0; padding-left: 1.25rem; font-size: var(--t-sm); display: grid; gap: 0.2rem; }
+.zk-eq { display: grid; gap: 0.5rem; margin: 0; }
+.zk-eq p { margin: 0; display: grid; grid-template-columns: minmax(5.5rem, auto) minmax(0, 1fr); gap: 0.2rem 0.75rem; align-items: baseline; }
+.zk-eq .zk-l { font-size: var(--t-sm); font-weight: 600; color: var(--ink-2); }
+.zk-eq .mono, .zk-eq .zk-val { overflow-wrap: anywhere; }
+.zk-stp { display: grid; gap: 0.5rem; min-width: 0; }
+.zk-stp p { margin: 0; display: grid; grid-template-columns: 5.5rem minmax(0, 1fr); gap: 0.2rem 0.75rem; align-items: baseline; }
+.zk-stp .zk-l { font-size: var(--t-sm); font-weight: 600; color: var(--ink-2); }
+@media (max-width: 30rem) {
+  .zk-hs-who { grid-template-columns: minmax(0, 1fr); }
+  .zk-eq p, .zk-stp p { grid-template-columns: minmax(0, 1fr); }
+}

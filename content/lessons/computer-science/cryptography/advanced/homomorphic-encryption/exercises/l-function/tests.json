@@ -1,0 +1,53 @@
+{
+  "title": "L: turn 1 + m n back into m",
+  "entry": {
+    "ts": "lFunction",
+    "python": "l_function"
+  },
+  "hints": [
+    "Decryption ends up with a number of the form 1 + m * n. L takes off the 1 and then divides by n.",
+    "Subtract 1 first, then divide. In Python use // for a whole-number division; in TypeScript use Math.floor((x - 1) / n).",
+    "(x - 1) // n in Python, Math.floor((x - 1) / n) in TypeScript."
+  ],
+  "tests": [
+    {
+      "name": "36 is 1 + 1 * 35, so L gives 1",
+      "args": [
+        36,
+        35
+      ],
+      "expected": 1
+    },
+    {
+      "name": "421 is 1 + 12 * 35, so L gives 12",
+      "args": [
+        421,
+        35
+      ],
+      "expected": 12
+    },
+    {
+      "name": "1 is 1 + 0 * 35, so L gives 0",
+      "args": [
+        1,
+        35
+      ],
+      "expected": 0
+    },
+    {
+      "name": "1226 is 1 + 25 * 49",
+      "args": [
+        1226,
+        49
+      ],
+      "expected": 25
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 0,
+      "output": 35,
+      "why": "You took off the 1 but did not divide by n. L is (x - 1) divided by n: 35 divided by 35 is 1."
+    }
+  ]
+}

@@ -1,0 +1,39 @@
+{
+  "title": "Add two locked numbers",
+  "entry": {
+    "ts": "add",
+    "python": "add"
+  },
+  "hints": [
+    "This is the surprise of Paillier: you do not add the ciphertexts.",
+    "Multiply them.",
+    "Multiply, then keep the remainder mod n * n: c1 * c2 % (n * n)."
+  ],
+  "tests": [
+    {
+      "name": "Enc(12) and Enc(9) multiply to Enc(21)",
+      "args": [
+        35,
+        429,
+        712
+      ],
+      "expected": 423
+    },
+    {
+      "name": "a ciphertext times itself holds twice the number",
+      "args": [
+        35,
+        429,
+        429
+      ],
+      "expected": 291
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 0,
+      "output": 1141,
+      "why": "Adding the ciphertexts does not add what is inside them. Ciphertexts live in an exponent: multiplying them adds the hidden numbers."
+    }
+  ]
+}

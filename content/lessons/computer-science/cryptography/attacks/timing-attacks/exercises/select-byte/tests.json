@@ -1,0 +1,57 @@
+{
+  "title": "Choose a byte without an if",
+  "entry": {
+    "ts": "selectByte",
+    "python": "select_byte"
+  },
+  "hints": [
+    "With a mask of all ones, (a ^ b) & mask is a ^ b, and XOR with b gives a. With a mask of zeros it gives b.",
+    "0 - 1 is -1, which has every bit set. Keep the low 8 bits with & 255.",
+    "mask = (0 - flag) & 255"
+  ],
+  "tests": [
+    {
+      "name": "flag 1 picks a",
+      "args": [
+        1,
+        87,
+        174
+      ],
+      "expected": 87
+    },
+    {
+      "name": "flag 0 picks b",
+      "args": [
+        0,
+        87,
+        174
+      ],
+      "expected": 174
+    },
+    {
+      "name": "flag 1 with 0 and 255",
+      "args": [
+        1,
+        0,
+        255
+      ],
+      "expected": 0
+    },
+    {
+      "name": "equal bytes",
+      "args": [
+        0,
+        9,
+        9
+      ],
+      "expected": 9
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 0,
+      "output": 175,
+      "why": "The mask was 1, not 255, so only the lowest bit of a XOR b was used. The mask needs all eight bits set: (0 - flag) & 255."
+    }
+  ]
+}

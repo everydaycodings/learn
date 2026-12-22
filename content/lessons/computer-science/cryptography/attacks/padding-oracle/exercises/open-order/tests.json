@@ -1,0 +1,74 @@
+{
+  "title": "Tag first, then everything else",
+  "entry": {
+    "ts": "openOrder",
+    "python": "open_order"
+  },
+  "hints": [
+    "A bad tag means someone changed the message. That message must not reach decrypt or the padding check, so the list ends right after the tag check.",
+    "Three cases: bad tag, good tag with bad padding, and both good. Return a different list for each.",
+    "A bad tag: [\"check tag\", \"invalid message\"]. Good tag, bad padding: add \"decrypt\" and \"check padding\" before \"invalid message\". Both good: end with \"ok\"."
+  ],
+  "tests": [
+    {
+      "name": "bad tag, padding would have been fine",
+      "args": [
+        false,
+        true
+      ],
+      "expected": [
+        "check tag",
+        "invalid message"
+      ]
+    },
+    {
+      "name": "bad tag and bad padding: still stops at the tag",
+      "args": [
+        false,
+        false
+      ],
+      "expected": [
+        "check tag",
+        "invalid message"
+      ]
+    },
+    {
+      "name": "good tag, bad padding",
+      "args": [
+        true,
+        false
+      ],
+      "expected": [
+        "check tag",
+        "decrypt",
+        "check padding",
+        "invalid message"
+      ]
+    },
+    {
+      "name": "both good",
+      "args": [
+        true,
+        true
+      ],
+      "expected": [
+        "check tag",
+        "decrypt",
+        "check padding",
+        "ok"
+      ]
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 0,
+      "output": [
+        "decrypt",
+        "check padding",
+        "check tag",
+        "invalid message"
+      ],
+      "why": "The padding was checked before the tag. A message with a bad tag then reaches the cipher and the padding check, and the receiver does work (and may reply differently) that depends on secret plaintext. Check the tag first and stop."
+    }
+  ]
+}

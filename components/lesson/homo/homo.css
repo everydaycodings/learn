@@ -1,0 +1,47 @@
+/* Computing on locked data. Blue = data you can read, red = locked data, amber = the key. Each also differs by shape and word: open numbers sit in plain chips, locked ones carry a padlock and the word "locked". */
+.homo-chip { display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.3rem 0.6rem; border: 1.5px solid var(--blue); border-radius: var(--r-sm); background: color-mix(in oklab, var(--blue) 10%, var(--surface)); font-size: var(--t-md); font-weight: 600; color: var(--ink); white-space: nowrap; }
+.lesson .homo-chip svg { flex: none; width: 14px; height: 14px; max-width: 14px; }
+.homo-chip small { font-size: var(--t-xs); font-weight: 550; color: var(--ink-2); }
+.homo-chip--locked { border-color: var(--lock); border-style: dashed; background: color-mix(in oklab, var(--lock) 10%, var(--surface)); }
+.homo-chip--key { border-color: var(--key); background: color-mix(in oklab, var(--key) 14%, var(--surface)); }
+.homo-chip--bad { border-width: 2.5px; }
+.homo-flow { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.55rem; margin: 0; padding: 0; list-style: none; }
+.homo-row { display: grid; grid-template-columns: minmax(0, 7.5rem) minmax(0, 1fr); align-items: center; gap: 0.5rem 0.9rem; padding: 0.55rem 0.7rem; border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--bg); transition: opacity 0.3s; }
+.homo-row.is-off { opacity: 0.3; }
+.homo-row > b { font-size: var(--t-sm); font-weight: 600; color: var(--ink-2); line-height: 1.3; }
+.homo-vals { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.6rem; min-width: 0; }
+.homo-op { font-size: var(--t-sm); color: var(--ink-2); }
+.homo-hero { margin: 0; }
+.lesson .homo-hero-panel { padding: clamp(0.75rem, 2vw, 1.1rem); }
+@media (max-width: 30rem) { .homo-row { grid-template-columns: minmax(0, 1fr); } }
+@media (prefers-reduced-motion: reduce) { .homo-row { transition: none; } }
+
+/* labs */
+.lesson .homo-lab { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.1rem; }
+.homo-ctl { display: flex; flex-wrap: wrap; align-items: end; gap: 0.5rem 1.25rem; }
+.homo-ctl .u-field { flex: 1 1 11rem; }
+.homo-who { margin: 0; padding: 0; border: 0; display: flex; flex-wrap: wrap; gap: 0.25rem 1.25rem; }
+.homo-who legend { font-size: var(--t-sm); font-weight: 550; color: var(--ink-2); padding: 0; margin-bottom: 0.25rem; }
+.homo-title { margin: 0; font-size: var(--t-lg); font-weight: 650; }
+.homo-svg { display: block; width: 100%; height: auto; overflow: visible; }
+.homo-svg text { font-family: inherit; font-size: 11px; fill: var(--ink-2); }
+.homo-grid { stroke: var(--line); stroke-width: 1; }
+.homo-limit { stroke: var(--ink); stroke-width: 1.5; stroke-dasharray: 5 4; }
+.homo-line { fill: none; stroke: var(--blue); stroke-width: 1.75; }
+.homo-line--gone { stroke: var(--lock); stroke-width: 2.25; stroke-dasharray: 3 3; }
+.homo-dot { fill: var(--surface); stroke: var(--ink); stroke-width: 2; }
+.homo-bar { display: flex; height: 2.25rem; border: 1px solid var(--line-strong); border-radius: var(--r-sm); overflow: hidden; background: var(--bg); }
+.homo-bar > span { display: block; height: 100%; background: color-mix(in oklab, var(--blue) 30%, var(--surface)); border-right: 2px solid var(--ink); }
+.homo-bar > span.is-over { background: color-mix(in oklab, var(--lock) 22%, var(--surface)); border-right-style: dashed; }
+.homo-hist { display: flex; flex-wrap: wrap; gap: 0.3rem; margin: 0; padding: 0; list-style: none; font-size: var(--t-sm); }
+.homo-hist li { padding: 0.15rem 0.5rem; border: 1px solid var(--line-strong); border-radius: var(--r-xs); }
+.homo-hist li.is-fail { border-width: 2px; border-style: dashed; font-weight: 600; }
+
+/* tables */
+.homo-scroll { overflow-x: auto; min-width: 0; margin: 1.25rem 0; }
+.homo-tbl { width: 100%; border-collapse: collapse; font-size: var(--t-sm); }
+.homo-tbl caption { text-align: left; padding-bottom: 0.5rem; font-weight: 550; color: var(--ink-2); }
+.homo-tbl :is(th, td) { padding: 0.45rem 0.8rem 0.45rem 0; text-align: left; vertical-align: baseline; border-bottom: 1px solid var(--line); }
+.homo-tbl th { font-weight: 550; color: var(--ink-2); }
+.homo-tbl td:first-child { font-weight: 600; color: var(--ink); }
+.homo-tbl td.num { font-variant-numeric: tabular-nums; white-space: nowrap; }

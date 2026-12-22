@@ -1,0 +1,48 @@
+{
+  "title": "Multiply a locked number by a plain one",
+  "entry": {
+    "ts": "scale",
+    "python": "scale"
+  },
+  "hints": [
+    "Multiplying by 3 is adding three times, and adding is multiplying ciphertexts. So multiply the ciphertext by itself three times.",
+    "That is the ciphertext to the power 3. powmod is given.",
+    "powmod(c, k, n * n)."
+  ],
+  "tests": [
+    {
+      "name": "Enc(12) times 2 holds 24",
+      "args": [
+        35,
+        429,
+        2
+      ],
+      "expected": 291
+    },
+    {
+      "name": "Enc(9) times 3 holds 27",
+      "args": [
+        35,
+        712,
+        3
+      ],
+      "expected": 328
+    },
+    {
+      "name": "to the power 0 is 1, which is a ciphertext of 0",
+      "args": [
+        35,
+        429,
+        0
+      ],
+      "expected": 1
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 0,
+      "output": 858,
+      "why": "c * k multiplies the ciphertext by a number, which does not multiply the hidden number. The power c to the k does."
+    }
+  ]
+}
