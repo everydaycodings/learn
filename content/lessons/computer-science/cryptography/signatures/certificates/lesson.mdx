@@ -543,6 +543,6 @@ It records every publicly issued certificate in append-only public logs built as
 
 ## What's next
 
-The next lesson, [Tokens and JWT](/learn/computer-science/cryptography/protocols/tokens-and-jwt), uses the same ideas for a different job. A certificate is a signed statement about a key: this key belongs to this name. A token is a signed statement about a person or a request: this user is logged in, until this time. You will see the same checks of signature, dates and issuer, and the same ways of getting them wrong.
+The next lesson, [TLS 1.3](/learn/computer-science/cryptography/protocols/tls13), is where certificates do their daily work: every time your browser shows a lock, it has checked a chain like the one you built, inside a handshake that also agrees on fresh keys. After it, [Tokens and JWT](/learn/computer-science/cryptography/protocols/tokens-and-jwt) uses the same ideas for a different job. A certificate is a signed statement about a key: this key belongs to this name. A token is a signed statement about a person or a request: this user is logged in, until this time. You will see the same checks of signature, dates and issuer, and the same ways of getting them wrong.
 
 One challenge before you go. In the lab, untick only the CA flag with the intermediate's path length at 0, and note what stops the forgery. Then choose "No limit" and see it get in. Say in one sentence why a verifier should run both checks.

@@ -1,0 +1,99 @@
+{
+  "title": "Place a crib",
+  "entry": {
+    "ts": "cribOffsets",
+    "python": "crib_offsets"
+  },
+  "hints": [
+    "Slide the guess along the ciphertext. At each offset the crib's first letter sits above cipher[offset], its second above cipher[offset + 1], and so on.",
+    "An offset is possible only if no letter of the crib equals the ciphertext letter beneath it. The last offset is cipher.length - crib.length.",
+    "for at from 0 to cipher.length - crib.length: keep at when every i has crib[i] !== cipher[at + i]."
+  ],
+  "tests": [
+    {
+      "name": "a guess whose second letter collides at offset 0",
+      "args": [
+        "ABCD",
+        "XB"
+      ],
+      "expected": [
+        1,
+        2
+      ]
+    },
+    {
+      "name": "the guess is longer than the text: no offset",
+      "args": [
+        "AB",
+        "ABC"
+      ],
+      "expected": []
+    },
+    {
+      "name": "the last offset must be tried too",
+      "args": [
+        "ABCD",
+        "DX"
+      ],
+      "expected": [
+        0,
+        1,
+        2
+      ]
+    },
+    {
+      "name": "WETTERBERICHT in the lesson's 45 letters: 19 of 33 offsets stay",
+      "args": [
+        "ABCEYLTFYIPFHIMPCADVLVRKHLBIXJFNDRPKDYKKVHWUG",
+        "WETTERBERICHT"
+      ],
+      "expected": [
+        5,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        15,
+        16,
+        19,
+        21,
+        22,
+        23,
+        24,
+        26,
+        27,
+        29,
+        31,
+        32
+      ]
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 0,
+      "output": [
+        0,
+        1,
+        2
+      ],
+      "why": "Only the first letter of the guess was compared. A collision at any later letter rules the offset out as well."
+    },
+    {
+      "test": 0,
+      "output": [
+        0
+      ],
+      "why": "The test is upside down: it keeps the offsets where some letter collides. A collision rules an offset out."
+    },
+    {
+      "test": 2,
+      "output": [
+        0,
+        1
+      ],
+      "why": "The loop stops one offset early, so the last place the guess could fit is never tried. With a crib of length m the last offset is len(cipher) - m."
+    }
+  ]
+}

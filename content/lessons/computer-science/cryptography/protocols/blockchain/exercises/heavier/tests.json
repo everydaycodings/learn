@@ -1,0 +1,88 @@
+{
+  "title": "Which chain has more work?",
+  "entry": {
+    "ts": "heavier",
+    "python": "heavier"
+  },
+  "hints": [
+    "Work is not the number of blocks. A block with k zero bits cost about 2 to the power k tries.",
+    "For each chain add up 2 ** k over its blocks. The chain with the bigger total wins.",
+    "In TypeScript ks.reduce((sum, k) => sum + 2 ** k, 0), in Python sum(2 ** k for k in ks). Compare the two totals and return \"a\", \"b\" or \"tie\"."
+  ],
+  "tests": [
+    {
+      "name": "three easy blocks against two hard ones",
+      "args": [
+        [
+          8,
+          8,
+          8
+        ],
+        [
+          12,
+          12
+        ]
+      ],
+      "expected": "b"
+    },
+    {
+      "name": "one block of 10 bits equals two of 9 bits",
+      "args": [
+        [
+          10
+        ],
+        [
+          9,
+          9
+        ]
+      ],
+      "expected": "tie"
+    },
+    {
+      "name": "twice as many blocks of the same difficulty",
+      "args": [
+        [
+          8,
+          8,
+          8,
+          8
+        ],
+        [
+          8,
+          8
+        ]
+      ],
+      "expected": "a"
+    },
+    {
+      "name": "an empty chain has no work",
+      "args": [
+        [],
+        [
+          1
+        ]
+      ],
+      "expected": "b"
+    },
+    {
+      "name": "two empty chains",
+      "args": [
+        [],
+        []
+      ],
+      "expected": "tie"
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 0,
+      "output": "a",
+      "why": "This counts blocks. Three easy blocks are less work than two hard ones: a 12-bit block is 16 times the work of an 8-bit block."
+    },
+    {
+      "test": 1,
+      "output": "b",
+      "why": "This adds the bit counts. One more bit doubles the work, so work is 2 to the power k, not k. A 10-bit block is the same work as two 9-bit blocks."
+    }
+  ]
+}

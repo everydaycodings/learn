@@ -1,0 +1,407 @@
+import { ChainEdit } from "@/components/lesson/chain/edit"
+import { MineLab } from "@/components/lesson/chain/mine-lab"
+import { AttackLab } from "@/components/lesson/chain/attack"
+import { HeaderTable } from "@/components/lesson/chain/header"
+import { ChainScrolly } from "@/components/lesson/chain/scrolly"
+import { ChainStepper } from "@/components/lesson/chain/stepper"
+import { ScrollyStep } from "@/components/lesson/scrolly"
+import { Predict } from "@/components/lesson/predict"
+import { CodeBlock } from "@/components/lesson/code-block"
+import { Callout } from "@/components/lesson/callout"
+import { Term } from "@/components/lesson/term"
+import { Check } from "@/components/lesson/check"
+import { Deeper } from "@/components/lesson/deeper"
+import { PullQuote } from "@/components/lesson/pull-quote"
+import { Level } from "@/components/lesson/level"
+import { Primer } from "@/components/lesson/primer"
+import { Exercise } from "@/components/lesson/exercise"
+import { ExplainBack } from "@/components/lesson/explain-back"
+import { Recap } from "@/components/lesson/recap"
+
+<Level id="idea">
+
+### A notebook where every page remembers the one before
+
+Picture a notebook that many people keep a copy of. Each page lists a few payments, such as "alice pays bob 5". At the top of every page, its writer copies a fingerprint of the page before. If someone goes back and changes an old page, its fingerprint changes, and the next page, which still holds the old fingerprint, no longer matches.
+
+The fingerprint is a <Term id="hash">hash</Term>. A hash is a recipe that turns any text into a fixed-size scramble. The same text always gives the same scramble, a tiny change gives a completely different one, and nobody can run the recipe backwards. [The SHA-256 lesson](/learn/computer-science/cryptography/hashing/sha256-steps) takes SHA-256 apart. Here we only use it. It gives 32 bytes, which people write as 64 characters of hex. Hex is a way to write bytes with the digits 0 to 9 and the letters a to f.
+
+<Primer id="hex" />
+
+A page is called a <Term id="block">block</Term>, and the blocks in order are a <Term id="chain">blockchain</Term>. The analogy to a notebook stops in two places. There is no one owner of the notebook: thousands of computers keep copies and must agree. And the fingerprint is not a stamp someone adds by hand, it is computed from the whole page, so it cannot be faked.
+
+The figure above shows four blocks. Each one lists its payments, the short form of the hash it points at, and its own hash. Hashes are shown as their first 6 of 64 characters. That is enough to tell them apart here.
+
+### Change an old block
+
+Now try it. Pick a block, type a new payment, and read the verdict under the blocks. Start with "Stop there".
+
+<ChainEdit />
+
+<Predict
+  answer="1"
+  hint="Which blocks hold the old hash of block 2? Block 4 holds the hash of block 3, and block 3 was not touched."
+  why={<>Only block 3. It still holds the old hash of block 2, and block 2 now hashes to something else. Block 4 holds the hash of block 3, and block 3 has not changed, so block 4 still matches. The break shows at one place, right after the edit.</>}
+  choices={[
+    { value: "0", label: "None" },
+    { value: "1", label: "One" },
+    { value: "3", label: "Three" },
+  ]}
+>
+  You edit block 2 of four and change nothing else. How many blocks point at a hash that no longer exists?
+</Predict>
+
+Now choose "Also rewrite every later “points at” to match". The editor fixes block 3's pointer. That changes block 3, so its hash changes, so block 4's pointer is wrong. They fix that too. The last block has no one after it, so the chain is whole again. The links all match, and every block after the edit has a new hash.
+
+<PullQuote>To change one old block and not be noticed, you must rewrite every block after it.</PullQuote>
+
+<Check
+  question="You change block 2 of a chain of four and want every link to match again. How many other blocks must you rewrite?"
+  options={["None", "One", "Two: blocks 3 and 4", "Three"]}
+  whys={[
+    "Block 3 still holds the old hash of block 2, so its link is wrong.",
+    "Fixing block 3 changes its hash, so block 4's link is wrong too.",
+    null,
+    "Block 1 comes before the edit and does not change.",
+  ]}
+  hints={["Which blocks come after block 2?", "Each fix changes the hash of the block you fixed."]}
+  answer={2}
+>
+  Every block after the edit has to be fixed in turn, because each fix changes the hash that the next block holds.
+</Check>
+
+### Why links alone are not enough
+
+There is a catch. Rewriting the blocks above takes a computer a few microseconds. The links make a change visible to anyone who compares two copies, but they do nothing to stop a person from handing out a whole rewritten chain. Two questions are left. What makes a block costly to create, so that rewriting many is expensive? And when two copies disagree, which one do people follow? The next level answers both.
+
+Each block also holds one more fingerprint, of its payments. It is a Merkle root: hash each payment, hash the hashes in pairs, and repeat until one is left. [The Merkle tree lesson](/learn/computer-science/cryptography/hashing/merkle-trees) builds one. For now it means that changing any payment in a block changes the block's hash.
+
+<ExplainBack
+  prompt="In your own words: how does a chain of blocks make an old edit visible, and what must someone do to hide it?"
+  points={[
+    "Each block holds the hash of the block before it.",
+    "Editing a block changes its hash, so the next block's stored hash no longer matches.",
+    "To hide it, the next block must be rewritten, which changes its hash, and so on to the last block.",
+    "Anyone can do that rewriting quickly, so links alone do not protect the history.",
+  ]}
+>
+  Each block holds the hash of the one before. If you change an old block, its hash changes and the next block's stored hash is wrong. To hide the change you rewrite the next block, but that changes its hash too, so you have to rewrite every block to the end. That is easy for a computer, so a real chain needs more than links.
+</ExplainBack>
+
+</Level>
+
+<Level id="how">
+
+### What is in a block
+
+A block holds four things, and the figure beside the text below takes block 1 apart.
+
+- **Transactions.** In a real chain each transaction, such as "alice pays bob 5", is signed by the payer. A <Term id="signature">digital signature</Term> is made with a private key, and anyone with the matching public key can check it. [The digital signatures lesson](/learn/computer-science/cryptography/signatures/digital-signatures) shows how. A payment with a bad signature is refused before it reaches any block. The toy chain in this lesson leaves signatures out to stay short, so its payments are plain text.
+- **A Merkle root.** One hash, the <Term id="root">Merkle root</Term>, stands for all the transactions in the block. The Bitcoin paper's section 7 describes transactions hashed in a Merkle tree with only the root in the block's hash.
+- **The previous block's hash.** This is the link from Level 1.
+- **A nonce.** A <Term id="nonce">nonce</Term> is a number the block's creator changes, only to change the block's hash. The next section is about why.
+
+The block's hash is the hash of those three values (link, root and nonce) joined in a fixed order. The transactions come in through the root.
+
+<ChainScrolly>
+
+<ScrollyStep show="anatomy">
+
+**Inside a block.** The two payments in block 1 are hashed, and the two hashes are hashed together into the root. The header joins the previous hash (here 64 zeros, since block 1 comes first), the root and the nonce. Its hash is what block 2 will point at.
+
+</ScrollyStep>
+
+<ScrollyStep show="work">
+
+**Making a block costly.** If a block counted whenever it was made, anyone could make a million of them. So a block counts only if its hash starts with enough zeros. The only way to find such a hash is to change the nonce and try again. Each extra zero bit asked for doubles the average number of tries.
+
+</ScrollyStep>
+
+<ScrollyStep show="fork">
+
+**Choosing between copies.** When two chains disagree, nodes follow the one with more total work behind it. The Bitcoin paper says "the longest chain, which has the greatest proof-of-work effort invested in it". The two can differ: a short chain of hard blocks beats a longer chain of easy ones.
+
+</ScrollyStep>
+
+</ChainScrolly>
+
+### Proof of work
+
+<Primer id="bits-and-bytes" />
+
+A hash is 256 bits. A hash "starts with k zero bits" when its first k bits, written in binary, are all 0. In hex, each digit is four bits, so a hash that starts with the two digits `00` starts with 8 zero bits. The lesson uses k = 8 for its example chain, so each block hash starts `00`.
+
+Why is finding such a hash slow? No pattern lets you aim. A hash behaves like a random number, so any try has a 1 in 2 chance of a first bit of 0, 1 in 4 of two zero bits, and 1 in 2 multiplied by itself k times, which is written 2 to the power k, of k zero bits. For k = 8 that is 1 in 256. For k = 20 it is 1 in 1,048,576. On average you need that many tries. This is <Term id="pow">proof of work</Term>. Checking is easy: hash the block once and count the zeros.
+
+Try it on one block. Slide the number of zero bits, type a nonce yourself, or jump to the first nonce that works. The table below the lab shows this one block mined at each difficulty.
+
+<MineLab />
+
+<Predict
+  answer="16"
+  hint="Each extra zero bit halves the chance of success. How many halvings are four extra bits?"
+  why={<>Going from 8 to 12 zero bits adds four bits. Each one doubles the average tries: 2 × 2 × 2 × 2 = 16. So a 12-bit block takes about 4,096 tries on average against 256.</>}
+  choices={[
+    { value: "4", label: "4 times" },
+    { value: "16", label: "16 times" },
+    { value: "256", label: "256 times" },
+  ]}
+>
+  The required zero bits go up from 8 to 12. About how many times more tries does a block take on average?
+</Predict>
+
+<Callout kind="note" title="One block is one sample">
+  The average is 2 to the power k, but a single block can be far from it. In the table, this block needed 1,370 tries at 9 bits, where the average is 512. A real network mines so many blocks that the average describes it well.
+</Callout>
+
+The real Bitcoin network also changes the difficulty over time. The paper says it is set by "a moving average targeting an average number of blocks per hour", and raised if blocks come too fast. That way more computers joining does not make blocks arrive faster.
+
+### Rewriting costs the work again
+
+Return to the edit lab, now with work. A block is bad if its link is wrong or its hash lacks zeros. Edit block 2, choose "Also rewrite every later “points at” to match", and see block 2 and the two blocks after it lose their work: they have new hashes, and the old nonces no longer give zeros. To make the chain valid, choose the last option. The editor must find new nonces for block 2 and every block after it.
+
+<ChainEdit work />
+
+The same effort goes into the honest chain, and it keeps growing at the same time. To win, the rewriter has to catch up and pass. That is why the Bitcoin paper says an attacker "would have to redo the proof-of-work of the block and all blocks after it and then catch up with and surpass the work of the honest nodes". The more blocks on top of a block, the more work, and the lower the chance. Level 4 puts numbers on that.
+
+<Check
+  question="Chain A has three blocks that each needed 8 zero bits. Chain B has two blocks that each needed 12. Which do nodes follow?"
+  options={["A, it is longer", "B, it has more total work", "Whichever they heard first", "Neither, they tie"]}
+  whys={[
+    "Length counts blocks. Work counts tries. A block of 12 bits is 16 times the work of a block of 8.",
+    null,
+    "Hearing it first only breaks a true tie. Here the work differs.",
+    "The totals are 3 × 256 = 768 and 2 × 4,096 = 8,192, which are not equal.",
+  ]}
+  hints={["What does one block of 12 bits cost, against one of 8?", "Add up the work of each chain."]}
+  answer={1}
+>
+  Total work is about 768 for chain A and about 8,192 for chain B. Nodes follow the chain with the most work.
+</Check>
+
+### A short word on proof of stake
+
+Proof of work spends electricity to make blocks costly. Another way to make them costly is to ask for a deposit. In <Term id="stake">proof of stake</Term>, people called validators lock up coins, one of them is chosen to propose each block, and a validator who cheats can lose part or all of the locked coins. Level 4 says how Ethereum made the change. The rest of this lesson uses proof of work, because it is the simplest to build and the one the Bitcoin paper describes.
+
+<Deeper title="Why is the average exactly 2 to the power k?">
+  Each try succeeds with chance 1 in 2 to the power k, independently. If every try has chance p of success, the average number of tries until the first success is 1 divided by p, which is 2 to the power k. For k = 8 that is 256. It is an average over many blocks, not a promise for each one.
+</Deeper>
+
+<ExplainBack
+  prompt="In your own words: what is in a block, what does proof of work ask, and which chain do nodes follow?"
+  points={[
+    "Transactions (signed in real systems), a Merkle root of them, the previous block's hash and a nonce.",
+    "Find a nonce so the block's hash starts with k zero bits: about 2 to the power k tries, one hash to check.",
+    "Nodes follow the chain with the most total work, not the most blocks.",
+    "Rewriting an old block means redoing its work and every block after it, and catching up with the honest chain that keeps growing.",
+  ]}
+>
+  A block holds signed payments, one Merkle root that stands for them, the hash of the block before, and a nonce. To count, its hash must start with k zero bits, which takes about 2 to the power k tries and one hash to check. Nodes follow the chain with the most total work. To rewrite an old block you redo its work and the work of every block after it, and then outrun everyone else who keeps adding blocks.
+</ExplainBack>
+
+</Level>
+
+<Level id="build">
+
+### Step by step
+
+You will write five small functions. The listing at the end has them in all five languages. The first one counts zero bits. A hex digit stands for four bits, so the digit `0` is 4 zero bits. At the first digit that is not `0`, write it in binary and count the zeros in front of its first 1.
+
+<Exercise data={props.exercises["zero-bits"]}>Return how many bits at the start of a hex text are zero. For 1fff the answer is 3.</Exercise>
+
+Now the block's hash. The text that is hashed is the previous hash, a bar, the Merkle root, a bar and the nonce. The first block of the example chain, with 64 zeros before it and nonce 39, has a hash that starts 0047bf.
+
+<Exercise data={props.exercises["block-hash"]}>Return the hash of a block from its previous hash, root and nonce. Block 1 with nonce 39 gives 0047bf….</Exercise>
+
+Mining is a loop. Start at nonce 0, hash, count zero bits, and add 1 until there are enough.
+
+<Exercise data={props.exercises["mine"]}>Return the smallest nonce, counting up from 0, whose block hash has at least k zero bits.</Exercise>
+
+Next, the checker. It walks the chain and returns the position of the first bad block, or -1.
+
+<Exercise data={props.exercises["first-bad"]}>Return the position of the first bad block, counting from 0, or -1 for a sound chain.</Exercise>
+
+Last, the choice between two chains. Work for one block is 2 to the power k.
+
+<Exercise data={props.exercises["heavier"]}>Given the difficulty of every block in two chains, return "a", "b" or "tie" for the one with more total work.</Exercise>
+
+### See it run
+
+The stepper walks through the listing. Change the payment in block 2 and watch its hash and its search for a nonce change.
+
+<div className="l-wide">
+  <ChainStepper listings={props.code["chain-blocks"]} />
+</div>
+
+### The full listing
+
+<div className="l-wide">
+  <CodeBlock listings={props.code["chain-blocks"]} checkedLabel="Run here in all five languages with the same output: four blocks mined at 8 zero bits, then five edits tried against the checker" />
+</div>
+
+The run mines the four blocks (40, 85, 164 and 218 tries, 507 in all), then tries five things on block 2. Keeping the nonce fails the work check at block 2. Mining it again alone leaves block 3 pointing at the old hash, so the break moves to block 3. Fixing every link and doing no work fails at block 2 again. Mining blocks 2 to 4 again passes, and costs 674 tries against 467 for the originals. The payment is different, so the luck is different.
+
+<Callout kind="pitfall" title="Where first implementations go wrong">
+  Three mistakes are common. A loop that stops at exactly k zero bits skips valid hashes with more. A checker that tests only the work misses a block that was mined again, because its own hash is fine and the break is in the next block's link. And a checker that never tests the first block's pointer accepts a chain that starts anywhere. The exercises' known-mistake notes show each one.
+</Callout>
+
+<Callout kind="security" title="Never let the block set its own difficulty">
+  The line "same chain, checker told K = 0" in the output shows it. A forged chain with fixed links and no work passes when the difficulty is 0. The checker must hold the rule itself and must not read the required zero bits from the block it is checking.
+</Callout>
+
+<Callout kind="security" title="This is a toy">
+  The toy chain has no signatures, no network, one hash instead of Bitcoin's two, and an 8-bit difficulty that a laptop beats in milliseconds. It is for learning how the parts fit together. Do not use it to hold anything of value.
+</Callout>
+
+<Check
+  question="Your checker verifies every block's work but forgets to compare the pointer with the hash of the block before. What can an attacker do?"
+  options={[
+    "Nothing, the work protects the chain",
+    "Put any valid mined blocks in any order or from anywhere, and the chain checks out",
+    "Break the hash function",
+    "Change the difficulty",
+  ]}
+  whys={[
+    "Work only says a block took effort. It says nothing about whether it belongs after the block before it.",
+    null,
+    "SHA-256 is not touched by this mistake.",
+    "The checker holds the difficulty. This mistake is about the links.",
+  ]}
+  hints={["What does the pointer tie a block to?", "Could you take a block from one chain and place it in another?"]}
+  answer={1}
+>
+  Without the link check there is nothing that orders the blocks or ties them together. The link check is what makes it a chain.
+</Check>
+
+</Level>
+
+<Level id="expert">
+
+### Check a real block: Bitcoin's first
+
+The Bitcoin network started with a block that has no block before it, called the <Term id="genesis">genesis block</Term> or block 0. Its header is 80 bytes. Anyone can recompute its hash and compare it with the published one. That is a true test of everything above, with real numbers.
+
+The <Term id="header">block header</Term> has six fields. Four of them are numbers, stored with the least significant byte first, which is called <Term id="little">little-endian</Term>: the number 1 as four bytes is `01 00 00 00`. The two hashes are stored with their bytes in reverse order compared with how people write them. The developer reference says "The hashes are in internal byte order; the other values are all in little-endian order." The table below gives every field of block 0.
+
+<HeaderTable />
+
+The block hash is SHA-256 applied twice to those 80 bytes, with the 32 bytes of the result written in reverse order. The listing does it in all five languages, then checks the result against the published hash and against the <Term id="target">target</Term>. The target comes from the field `bits`, 0x1d00ffff. Its first byte, 0x1d, says how many bytes long the target is, and the other three, 00 ff ff, are its first bytes. The block hash, read as a number, must not be above it.
+
+<div className="l-wide">
+  <CodeBlock listings={props.code["chain-header"]} checkedLabel="Run here in all five languages: the double SHA-256 of the 80-byte header matches the published block hash of Bitcoin block 0, and one nonce away does not" />
+</div>
+
+Read the output. The raw digest, `6fe28c0a…`, ends in ten zero digits, five zero bytes. Written in reverse, those become the zeros the hash starts with: `000000000019d668…`, which equals the published hash. The target begins with 8 zero digits, which is 32 zero bits. Block 0's hash has 43 leading zero bits, 11 more than the target asked for: a lucky result. The target `00000000ffff0000…` says one hash in about 4,295,032,833 qualifies, over 4 billion, so on average that many tries were needed. The last two lines show the checks catching mistakes: a nonce one higher gives an unrelated hash that is not below the target, and a Merkle root written the wrong way round gives another unrelated hash.
+
+<Callout kind="note" title="What this does and does not show">
+  The header holds the Merkle root, but not the transactions. This listing checks the header's hash. It does not recompute the root from the transactions of block 0.
+</Callout>
+
+### The attacker's chance
+
+A <Term id="doublespend">double spend</Term> is paying someone, then making that payment disappear. Mallory pays a shop, and the payment goes into a block on the chain everyone sees. The shop waits until z more blocks are on top of it, then hands over the goods. Meanwhile Mallory has been mining a secret chain in which the payment goes to herself. If her secret chain ever has more work than the public one, she publishes it, nodes switch to it, and the shop's payment is gone. She had to start from z blocks behind.
+
+How likely this is depends on Mallory's share q of all the hash power: if she makes 3 of every 10 guesses on the whole network, q is 0.3. The Bitcoin paper works the chance out in section 11, and the lab uses the same formula. At q = 0.1 and 5 blocks, it prints 0.0009137, as in the paper.
+
+<AttackLab />
+
+Three things stand out in the lab. For a small share the chance drops very fast with each block. For q = 0.3, 6 blocks leave 13.2 percent, 10 leave 4.2 percent and 20 leave 0.25 percent. For q close to half, it is slower: at q = 0.45, 6 blocks still leave 76.6 percent. And once q reaches half, the chance is 100 percent whatever the depth. That is a <Term id="attack51">51 percent attack</Term>: an attacker with more than half of the <Term id="hashpower">hash power</Term> will sooner or later overtake the honest chain. Such an attacker can reverse their own payments and can refuse to include others'. They cannot forge another person's signature, so they cannot spend coins they do not hold keys for.
+
+<Check
+  question="By the Bitcoin paper's table, which attacker finds a rewrite of a block buried under 5 blocks less likely: one with 10 percent of the hash power, or one with 30 percent?"
+  options={["30 percent: more power means fewer mistakes", "10 percent: 0.09 percent against 17.7 percent", "Equal, the depth decides", "It depends on the nonce"]}
+  whys={[
+    "More power helps the attacker. The chance of catching up grows with q.",
+    null,
+    "Depth matters, but the share changes the chance too.",
+    "The nonce is luck within a block. The formula is about the long run.",
+  ]}
+  hints={["Look up z = 5 in the lab for each share.", "Larger share, larger chance."]}
+  answer={1}
+>
+  From the paper's tables, 0.0009137 at q = 0.1 and 0.1773523 at q = 0.3, both at z = 5.
+</Check>
+
+### Proof of stake and The Merge
+
+Proof of work has a cost that is meant: the effort is what makes a rewrite expensive, and the same effort is spent by the honest miners. This lesson does not give a figure for how much electricity real networks use, because the amount depends on the network and the year, and any number here would need a dated source.
+
+Ethereum chose to stop spending that work. On 15 September 2022 it completed what it calls The Merge, moving from proof of work to proof of stake (ethereum.org, The Merge). The same page gives an estimated 99.95 percent cut in the network's energy use, and does not say where the estimate comes from, so treat it as the project's own number. In proof of stake, to become a validator a user deposits 32 ETH, one validator is picked at random to propose each block, and a validator that cheats, for example by signing two different blocks for the same slot, can have some or all of that stake destroyed (ethereum.org, Proof-of-stake). The cost of an attack moves from electricity to coins an attacker would put at risk.
+
+### What a blockchain does not give you
+
+- **Privacy.** Every transaction is announced publicly. The Bitcoin paper's section 10 says privacy can be kept only by keeping the public keys anonymous, and warns that some linking is unavoidable.
+- **Truth about the outside world.** A chain can show that a statement was written at a time and has not been changed. It cannot check whether the statement is true. If a shipper writes "container delivered", the chain is only as good as the shipper.
+- **A reason to trust the first copy.** A new node needs some way to learn which chain is real. Whatever it starts from, such as a hash built into its software or a peer it trusts, is trust in a source, as with a Merkle root.
+- **Recovery.** A lost key cannot be reset by anyone. A payment sent to the wrong address cannot be pulled back.
+- **A fit for every problem.** If one organization controls the data, a database with a Merkle-tree log, as in [the Merkle tree lesson](/learn/computer-science/cryptography/hashing/merkle-trees), gives tamper evidence without the cost of mining.
+
+### Break it
+
+Open the listing from Level 3 and try to break it. The output in the listing already shows the attacks this chain stops: an edit with the old nonce, an edit mined again alone, and fixed links without work. Two ways in remain. One is a difficulty so low that mining is free, which is why the toy is not safe at 8 bits. The other is the checker reading its difficulty from the block. Change `K` to 12 in the listing and predict the average tries for each block before you run it: about 4,096.
+
+### Interview questions
+
+<Deeper title="What is a blockchain, in two sentences?">
+  A list of blocks where each block holds the hash of the one before, so that changing an old block breaks every later link. A network of computers follows rules, such as proof of work, to agree on which chain is the real one.
+</Deeper>
+
+<Deeper title="Why is it hard to change an old block?">
+  Its hash would change, so the next block's pointer would be wrong. To fix it you must rewrite every later block. With proof of work, each rewritten block also needs its nonce found again, and you must outpace the honest network that keeps adding blocks.
+</Deeper>
+
+<Deeper title="What does proof of work prove, and how is it checked?">
+  That someone tried about 2 to the power k nonces to find a block whose hash starts with k zero bits. It is checked with one hash and a count of the leading zero bits.
+</Deeper>
+
+<Deeper title="Longest chain or most work?">
+  Nodes follow the chain with the most total work. The paper says "longest chain", but means the one with the greatest proof-of-work effort invested in it. They differ when difficulty changes, because a block of 12 bits is 16 times the work of one of 8.
+</Deeper>
+
+<Deeper title="What is a 51 percent attack, and what can it not do?">
+  An attacker holding more than half of the hash power can out-mine everyone else and rewrite recent history, for example to reverse their own payments or to block others'. They cannot forge another person's signature, so they cannot spend coins they have no key for.
+</Deeper>
+
+<Deeper title="How would you explain a double spend?">
+  Pay a shop on the public chain, wait for the shop to ship after z blocks, then publish a hidden chain with more work in which the payment never happened. The chance falls quickly with z for an attacker below half the power.
+</Deeper>
+
+<Deeper title="Why does Bitcoin's block hash start with zeros when SHA-256 output does not?">
+  The raw double SHA-256 of the header has its zero bytes at the end. Bitcoin writes the hash with its bytes reversed, so the zeros come first. In block 0 the raw digest is 6fe28c0a… with ten zero digits at the end, and reversed it is 000000000019d668….
+</Deeper>
+
+<Deeper title="Proof of work or proof of stake?">
+  Work spends real electricity and hardware, so an attacker must pay for both. Stake locks up coins and punishes provable cheating, which uses far less energy but rests on other rules, such as how validators are chosen and what counts as cheating. Ethereum moved from the first to the second on 15 September 2022.
+</Deeper>
+
+<Recap title="Blockchains on one page">
+
+#### The idea
+
+- Each block holds the hash of the block before it. Edit an old block and every later link breaks, until each later block is rewritten.
+- Links are cheap to rewrite. Proof of work makes each block costly, and the most-work rule says which copy to follow.
+
+#### The parts
+
+- A block: signed transactions, their Merkle root, the previous block's hash, and a nonce.
+- Proof of work: a block counts if its hash starts with k zero bits, about 2 to the power k tries on average and one hash to check.
+- Rewriting a block means redoing its work and every later block's, and then outpacing the honest chain.
+- Nodes follow the chain with the most total work: a block of 12 bits is 16 times the work of 8.
+
+#### In practice
+
+- Bitcoin's header is 80 bytes. Double SHA-256 of it, with the bytes reversed, is the published block hash, and it is at most the target.
+- An attacker below half the hash power catches up with a chance that falls fast with depth. At half or more it is certain.
+- Proof of stake replaces work with locked coins that cheating can destroy. Ethereum moved on 15 September 2022.
+- A chain does not give privacy, truth about the outside world, or an answer for which chain to trust first.
+
+</Recap>
+
+</Level>
+
+## What's next
+
+The next lesson is the [padding oracle attack](/learn/computer-science/cryptography/attacks/padding-oracle). It leaves protocols for attacks on them and shows how a server that only says "bad padding" can let an attacker decrypt a whole message one byte at a time, without ever learning the key.
+
+One challenge before you go. Set `K` to 12 in the listing, and before you run it, write down how many tries you expect for the four blocks together, then run it. Four blocks at about 4,096 tries each is about 16,000. How close is your run, and why does it differ?
+

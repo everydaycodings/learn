@@ -1,0 +1,99 @@
+{
+  "title": "countErrors: how many kept bits disagree",
+  "entry": {
+    "ts": "countErrors",
+    "python": "count_errors"
+  },
+  "hints": [
+    "An error is a position where Alice and Bob hold different bits.",
+    "Compare alice[i] with bob[i] at each position and add one when they differ.",
+    "if alice[i] != bob[i] (!== in TypeScript), add 1 to errors."
+  ],
+  "tests": [
+    {
+      "name": "One bit differs",
+      "args": [
+        [
+          1,
+          0,
+          1,
+          1
+        ],
+        [
+          1,
+          1,
+          1,
+          1
+        ]
+      ],
+      "expected": 1
+    },
+    {
+      "name": "Identical keys",
+      "args": [
+        [
+          0,
+          1,
+          0
+        ],
+        [
+          0,
+          1,
+          0
+        ]
+      ],
+      "expected": 0
+    },
+    {
+      "name": "Every bit differs",
+      "args": [
+        [
+          1,
+          1,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          1,
+          1
+        ]
+      ],
+      "expected": 4
+    },
+    {
+      "name": "Four of eight differ",
+      "args": [
+        [
+          1,
+          0,
+          0,
+          1,
+          1,
+          0,
+          1,
+          0
+        ],
+        [
+          1,
+          1,
+          0,
+          0,
+          1,
+          1,
+          1,
+          1
+        ]
+      ],
+      "expected": 4
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 0,
+      "output": 3,
+      "why": "You counted the positions that agree. Count the ones that differ."
+    }
+  ]
+}

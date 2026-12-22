@@ -1,0 +1,437 @@
+import { EnigmaScrolly } from "@/components/lesson/enigma/scrolly"
+import { ScrollyStep } from "@/components/lesson/scrolly"
+import { TypeLab } from "@/components/lesson/enigma/type-lab"
+import { Odometer } from "@/components/lesson/enigma/odometer"
+import { KeysLab } from "@/components/lesson/enigma/keys-lab"
+import { CribLab } from "@/components/lesson/enigma/crib-lab"
+import { EnigmaStepper } from "@/components/lesson/enigma/stepper"
+import { Predict } from "@/components/lesson/predict"
+import { CodeBlock } from "@/components/lesson/code-block"
+import { Callout } from "@/components/lesson/callout"
+import { Term } from "@/components/lesson/term"
+import { Check } from "@/components/lesson/check"
+import { Deeper } from "@/components/lesson/deeper"
+import { PullQuote } from "@/components/lesson/pull-quote"
+import { Level } from "@/components/lesson/level"
+import { Primer } from "@/components/lesson/primer"
+import { Exercise } from "@/components/lesson/exercise"
+import { ExplainBack } from "@/components/lesson/explain-back"
+import { Recap } from "@/components/lesson/recap"
+
+<Level id="idea">
+
+### A typewriter that changes its mind after every key
+
+Imagine a typewriter that prints a different letter from the one you press, and changes the rule after every key. Press L and you might get B. Press L again straight away and you get D. A letter you type three times can come out as three different letters, so counting letters in the output tells you very little.
+
+That is the idea behind the Enigma, a machine that German forces used in the 1930s and 1940s to protect their messages. This lesson builds our own copy of one model, the Enigma I, from its published wiring tables. We do not need pictures of the real thing: the idea is small enough to explain with plain parts.
+
+Let us start from what you may already know. In the [classical ciphers lesson](/learn/computer-science/cryptography/foundations/classical-ciphers) a Caesar cipher moved every letter by the same amount, so every E in the message became the same letter in the ciphertext. That is one substitution for the whole message, and it falls to counting letters. A Vigenère cipher uses a keyword, so the amount changes from letter to letter, but only through the length of the keyword, and then it repeats. A substitution that changes with the position of the letter, as Vigenère's does, is called a <Term id="polyalphabetic">polyalphabetic cipher</Term>. The Enigma is a polyalphabetic cipher whose pattern takes 16,900 key presses to repeat.
+
+What is inside the machine? There are only four kinds of part.
+
+- A **keyboard** and a board of **lamps**. You press a key, and one lamp lights. The lamp is the ciphertext letter.
+- Three <Term id="rotor">rotors</Term>. A rotor is a wheel with 26 contacts on each face, joined by 26 wires in a scrambled order. Current that goes in at the contact for A may come out at the contact for E. The wires never change, but the wheel can turn, and a turned wheel meets the letters differently.
+- A <Term id="reflector">reflector</Term> at the end. It joins the 26 letters in 13 pairs and sends the current back through the rotors by a different route.
+- A <Term id="plugboard">plugboard</Term> on the front that swaps pairs of letters. We come to it in the next level.
+
+Every time you press a key, the rightmost rotor first turns by one step, like the last digit of a car's odometer. Once in 26 steps it carries the middle rotor one step, and once in a while the middle one carries the left. The three letters visible on top of the machine, one per rotor, show how far each has turned. They are called the <Term id="window">window</Term>, and setting the window before you start is part of the key.
+
+Type something. The table shows the window and the lamp for every press. Try a word with a repeated letter.
+
+<TypeLab />
+
+Look at what you just saw.
+
+<Predict
+  answer="3"
+  hint="Find the three places where L is typed in HELLOWORLD, then look at the lamp on each row."
+  why={<>L is pressed at presses 3, 4 and 9, and the lamps are B, D and A. Three presses, three different lamps, because the rotors had turned between them. A Caesar cipher would give the same letter three times.</>}
+  choices={[
+    { value: "1", label: "One lamp, the same every time" },
+    { value: "2", label: "Two different lamps" },
+    { value: "3", label: "Three different lamps" },
+  ]}
+>
+In HELLOWORLD the key L is pressed three times. How many different lamps light for those three presses?
+</Predict>
+
+Now two facts that the next levels build on. Both come from the reflector.
+
+**The same machine decrypts.** Suppose that at some window the key A lights Q. The signal went from A through the rotors, was turned back by the reflector, and returned through the same wires to Q. If you press Q at the same window, the signal can run the whole route backwards, and A lights. The machine is <Term id="involution">self-reciprocal</Term>: it undoes itself. To decrypt, you set the window to the starting letters and type the ciphertext. The lamps show the message. No separate decryption machine is needed.
+
+**No letter lights for itself.** Follow a signal in. After the three rotors it sits on some wire, call it X. The reflector sends it back out on the partner wire of X, call that Y, and Y is never X, because the reflector always joins two different letters. Now the way back through the rotors is the exact reverse of the way in. If the signal ended at the lamp of the key you pressed, then walking the route backwards from that lamp would lead to X. But the signal started its way back at Y. So Y would have to be X, and it never is. A letter is never encrypted as itself.
+
+That rule looks harmless. It is a flaw, and Level 4 shows how a guessed word and that one rule helped to open the cipher.
+
+<Callout kind="note" title="Where the analogy stops">
+An odometer counts in a way anybody can read. The rotors count the same way, but what the count does is decided by the secret wiring and the other settings. The reflector is also not a mirror: it is a fixed list of 13 pairs.
+</Callout>
+
+<PullQuote>Every key press changes the machine before the lamp lights, and the reflector makes the same setting both lock and unlock.</PullQuote>
+
+<Check
+  question="At some window, pressing the key Q lights the lamp A. What lights if you press A at the same window?"
+  options={["Q", "A", "It depends on the plugboard"]}
+  answer={0}
+  whys={[null, "A letter never lights for itself, so A cannot light for A.", "The plugboard swaps letters at both ends and is its own undo, so the answer is still Q."]}
+  hints={["Think about the route the signal took the first time.", "The signal can run the same route backwards."]}
+>
+The route from Q to A is made of wires and a reflector pair, and a signal can follow it in either direction. That is what self-reciprocal means.
+</Check>
+
+<ExplainBack
+  prompt="In your own words: why does the Enigma encrypt a repeated letter differently each time, and why can one machine both encrypt and decrypt?"
+  points={[
+    "The right rotor turns one step before each lamp, so the same wires meet the letters differently every time.",
+    "The substitution repeats only after 16,900 presses, not after a short keyword as in Vigenère.",
+    "The reflector sends the signal back on a different wire, so any route can be run in reverse.",
+    "The same reflector means a letter never lights for itself.",
+  ]}
+>
+The rotors turn before each lamp, so every press uses a new substitution made from the same fixed wires. The reflector pairs letters, so each route can be walked backwards: that is why typing the ciphertext with the same start gives the message. And because the reflector never joins a letter to itself, no letter is ever encrypted as itself.
+</ExplainBack>
+
+</Level>
+
+<Level id="how">
+
+### The route of one letter, and how the wheels turn
+
+We will follow one key press from start to finish and then look at the three things that make up the key. The figure on the right changes as you scroll. Letters are numbered 0 to 25 inside the code, and A to Z in the pictures.
+
+<EnigmaScrolly>
+<ScrollyStep show="rotor">
+
+**One rotor.** A rotor is a table of 26 wires. Rotor I, as published, is `EKMFLGDQVZNTOWYHXUSPAIBRCJ`: the contact for A is wired to E, B to K, C to M, and so on.
+
+When the rotor has turned, the letter does not meet the same wire. If the rotor has turned by 1, the letter A enters at the position of B, and the wire there leads to K. The far face of the rotor has turned by the same 1, so what the next part sees is one place earlier: K becomes J. Wikipedia gives exactly this example.
+
+<Primer id="modulo" />
+
+The recipe for one pass is: add the turn to the letter, wrap round at 26, read the wire, subtract the turn, wrap round again. Turning the rotor makes 26 different substitutions from a single table.
+
+</ScrollyStep>
+<ScrollyStep show="path">
+
+**The whole route.** The signal enters at the right rotor, goes left through three rotors, meets the reflector and comes back through the same three rotors from the left. The letter changes at every stage.
+
+On the way back, the current flows along the wires in the other direction, so we need the opposite lookup: where is the wire that ends at this letter? In code that is `wiring.indexOf(letter)`.
+
+The reflector is the only part that never turns. Because it pairs the letters, its output is never the letter it received. That is why a letter cannot map to itself.
+
+<Predict
+  answer="reflect"
+  hint="The reflector is a list of 13 pairs. Which part of the route can never repeat a wire?"
+  why={<>The reflector joins every letter to a different letter. The way back through the rotors is the way in, reversed, so the signal could only end at the key you pressed if the reflector returned it on the wire it came in on. It never does. Turning and the plugboard do not decide this: the reflector alone does.</>}
+  choices={[
+    { value: "turn", label: "The turning of the rotors" },
+    { value: "reflect", label: "The reflector pairing different letters" },
+    { value: "plug", label: "The plugboard" },
+  ]}
+>
+Which part of the machine is the reason a letter can never be encrypted as itself?
+</Predict>
+
+</ScrollyStep>
+<ScrollyStep show="step">
+
+**Stepping.** Each rotor has a ring with a <Term id="notch">notch</Term> at one letter. The right rotor moves on every key press. When it shows its notch letter (V for rotor III), the next press carries the middle rotor one step too. When the middle rotor shows its notch letter (E for rotor II), the next press carries the left rotor.
+
+There is one quirk, the <Term id="doublestep">double step</Term>. When the middle rotor stands on its own notch letter, the next press moves it again, and the left rotor with it. So the middle rotor is carried onto E by the right rotor, and on the very next press it steps itself to F. It moves on two key presses in a row. The sequence ADU, ADV, AEW, BFX, BFY shows it: the middle letter goes D, E, F and the left letter steps once.
+
+The quirk is a side effect of how the pawls and notches were built. It costs some of the cycle: the windows repeat after 16,900 presses, not 17,576.
+
+</ScrollyStep>
+<ScrollyStep show="plug">
+
+**The plugboard.** On the military machine a panel of sockets sits at the front. A cable joins two letters and swaps them. With the cable T-U, pressing T sends U into the rotors, and a signal that comes out of the rotors as U is swapped to T before its lamp lights. The same cables act at both ends, so the plugboard is its own undo and the whole machine is still self-reciprocal.
+
+Our running example uses six cables: AM FI NV PS TU WZ. Letters with no cable pass straight through.
+
+</ScrollyStep>
+</EnigmaScrolly>
+
+Press keys yourself and watch the windows. Start at ADU to see the double step.
+
+<Odometer />
+
+<Predict
+  answer="BFX"
+  hint="Rotor II sits on its notch E. What moves when you press a key?"
+  why={<>The right rotor steps from W to X. The middle rotor is on its notch E, so it steps to F and drags the left rotor from A to B. The window becomes BFX.</>}
+  choices={[
+    { value: "AEX", label: "AEX" },
+    { value: "AFX", label: "AFX" },
+    { value: "BFX", label: "BFX" },
+  ]}
+>
+The rotors I, II, III show AEW. After the next key press, what do the windows show?
+</Predict>
+
+<Deeper title="Why 16,900, and not 17,576 or 26 × 26 × 26?">
+
+If the rotors turned like a plain odometer, the windows would repeat after 26 × 26 × 26 = 17,576 presses. The double step breaks that. The left rotor steps once every 650 presses. 650 is 26 × 25: the right rotor goes round 25 times while the middle rotor steps 26 times, because every time the middle rotor sits on its notch it steps once more on the next press. The left rotor then steps 26 times per period, giving 26 × 650 = 16,900. That is 676 windows fewer than 17,576.
+
+</Deeper>
+
+### How big is the key?
+
+The key has three parts. The operator picks which three rotors, out of the five that come in the box, and in which order. That is 5 × 4 × 3 = 60 ways. Then each of the three rotors can start at any of 26 letters, so 26 × 26 × 26 = 17,576 starting windows. Last, the plugboard. Plugging 10 cables means choosing 20 of the 26 letters and pairing them up. The first cable can join any 2 of the 26 letters, which is 325 ways. The second joins 2 of the remaining 24, which is 276 ways, and so on. The cables have no order, so the product is divided by 10 × 9 × … × 1. You will write that count yourself in Level 3. Here the code does it, and you can change the sliders.
+
+<KeysLab />
+
+The three numbers multiply, because each choice is made independently. With five rotors in the box and ten cables the result is 158,962,555,217,826,360,000. That is about 1.59 × 10²⁰, a number with 21 digits, and it is the one Wikipedia and the Crypto Museum both give. In bits, it is 67.1: the key is as hard to guess as a 67-bit number. For comparison, a modern AES-128 key has 128 bits, and 2¹²⁸ is a number with 39 digits, about 3.4 × 10³⁸.
+
+<Predict
+  answer="plug"
+  hint="Compare 60 × 17,576 with the plugboard number in the lab."
+  why={<>The rotor choice and the windows together give 60 × 17,576 = 1,054,560 settings. Ten cables give 150,738,274,937,250, about 143 million times as many. The plugboard looks like a small add-on, and it carries nearly all the key.</>}
+  choices={[
+    { value: "orders", label: "Which rotors, in which order (60 ways)" },
+    { value: "pos", label: "The starting windows (17,576 ways)" },
+    { value: "plug", label: "The plugboard with ten cables" },
+  ]}
+>
+Which part of the key has the most possibilities?
+</Predict>
+
+Did that make Enigma safe? Level 4 answers that.
+
+<Check
+  question="Why can the plugboard be added without breaking the rule that one machine encrypts and decrypts?"
+  options={["It sits only at the start of the route", "It swaps letters at both ends, so it undoes itself", "It does not change letters at all"]}
+  answer={1}
+  whys={["It acts at the start and at the end of the route.", null, "It swaps pairs of letters, which is a real change."]}
+  hints={["Where does the signal meet the plugboard?"]}
+>
+A cable that swaps T and U swaps them in both directions, and the machine meets it once going in and once coming out. A substitution that is its own undo, wrapped around a self-reciprocal core, is still self-reciprocal.
+</Check>
+
+<ExplainBack
+  prompt="Describe the route of one key press, how the right, middle and left rotors step, and what the double step is."
+  points={[
+    "The plugboard swaps the letter, then it goes through the right, middle and left rotor, the reflector, and back through left, middle and right, and the plugboard again.",
+    "A rotor reads the wire at letter plus turn and then shifts the answer back by the turn.",
+    "The right rotor steps on every press, the middle when the right is on its notch, and the left when the middle is on its notch.",
+    "The double step: a middle rotor on its notch steps again on the next press, which is why the cycle is 16,900, not 17,576.",
+  ]}
+>
+Key, plugboard, three rotors right to left, reflector, three rotors left to right, plugboard, lamp. Each rotor pass adds the turn, reads the wire, and takes the turn away. The right rotor steps every time, and carries the middle one from its notch. A middle rotor sitting on its own notch steps again on the next press, taking the left rotor with it, which is the double step.
+</ExplainBack>
+
+</Level>
+
+<Level id="build">
+
+### Build the machine, one function at a time
+
+Six exercises, each a small piece. By the end of the fourth you have the whole machine and can check it against the published result: typing AAAAA with rotors I, II, III, window AAA, and no plugboard gives BDZGO. Letters are numbers 0 to 25 inside the code.
+
+<Exercise data={props.exercises["through-rotor"]}>
+Send one letter through one rotor that has been turned.
+</Exercise>
+
+<Exercise data={props.exercises["step-rotors"]}>
+Write the stepping, with the double step.
+</Exercise>
+
+<Exercise data={props.exercises["press-key"]}>
+Send one key press in through three rotors, off the reflector and back out.
+</Exercise>
+
+<Exercise data={props.exercises["encrypt-message"]}>
+Step before each press and build a whole ciphertext.
+</Exercise>
+
+<Exercise data={props.exercises["plugboard-count"]}>
+Count how many ways ten cables can be plugged. It is the number you saw in the lab.
+</Exercise>
+
+<Exercise data={props.exercises["crib-offsets"]}>
+Slide a guess along a ciphertext and keep the offsets where no letter meets itself. Level 4 uses this.
+</Exercise>
+
+### See it run
+
+The full listing is below. The stepper moves through its five parts. Change the letters and the numbers change. The rotors in the code are I, II and III from left to right, the reflector is B, and the ring settings are AAA, and the plugboard is empty unless a line says otherwise.
+
+<div className="l-wide">
+  <EnigmaStepper listings={props.code["enigma-machine"]} />
+</div>
+
+### The full listing
+
+<div className="l-wide">
+  <CodeBlock listings={props.code["enigma-machine"]} checkedLabel="Run in five languages with the same output: AAAAA gives BDZGO, thirty A's give the 30 letters published by the Cipher Museum, HELLOWORLD with and without the plugboard, the double step from ADU, and the crib count" />
+</div>
+
+<Callout kind="pitfall" title="Where first machines go wrong">
+Four mistakes are common, each with its own test. Pressing the key before the rotors step puts every lamp one window behind, and AAAAA no longer gives BDZGO. Using the forward lookup on the way back through a rotor also breaks BDZGO. Forgetting the double step passes both of those and fails only on the walk ADU, ADV, AEW, BFX, BFY. Applying the plugboard at one end only passes the test without a plugboard, and fails when you type the ciphertext back: the machine no longer decrypts. So check all of them, not just the first.
+</Callout>
+
+<Check
+  question="In your message loop, where does the line that steps the rotors go?"
+  options={["Before the key is pressed, once per letter", "After the lamp lights", "Once at the start of the message"]}
+  answer={0}
+  whys={[null, "That gives every lamp the previous window. AAAAA would not give BDZGO.", "Then every letter would use the same substitution, and the message would be a Caesar-style cipher."]}
+  hints={["The right rotor turns before the lamp lights."]}
+>
+The mechanism turns the rotors when the key goes down, so the lamp already sees the new window. In the code that is one step per letter, before the press.
+</Check>
+
+<Callout kind="security" title="Do not use this for anything real">
+This is a teaching model of a machine that was broken in the 1930s, and the rest of this lesson shows how. For real messages use an authenticated cipher from a maintained library.
+</Callout>
+
+</Level>
+
+<Level id="expert">
+
+### A guess is enough: cribs
+
+A <Term id="crib">crib</Term> is a guess at a piece of the plaintext. Codebreakers got cribs from stereotyped messages: Wikipedia's article on the cryptanalysis of Enigma gives a weather report as one example. We use the word WETTERBERICHT, German for weather report, in a message we invented ourselves. It is not a quote from any real message.
+
+You do not know where in the ciphertext the crib sits. So slide it along, offset by offset. The rule of Level 1 gives a quick test: at the right place no crib letter can be the same as the ciphertext letter under it. Any offset with a clash is out.
+
+The lab below holds a message our own machine encrypted: the settings are the plain setup with six cables and the window QEV. Nothing about the settings is used. Only the ciphertext and the rule. Slide the crib, then switch the rule off to see what the machine would be like without it.
+
+<CribLab />
+
+<Predict
+  answer="19"
+  hint="Each offset has 13 chances to clash, each about 1 in 26. About 60 in 100 offsets survive by luck."
+  why={<>Of the 33 offsets where a 13-letter crib fits inside 45 letters, 19 survive. Each offset survives with a chance of about (25/26) multiplied by itself 13 times, which is 0.60, and 19 out of 33 is 0.58. The true offset, 15, is always among them: the rule can never rule out the right place.</>}
+  choices={[
+    { value: "0", label: "None: the crib is too short to test" },
+    { value: "19", label: "19 of 33" },
+    { value: "33", label: "All 33" },
+  ]}
+>
+The crib WETTERBERICHT has 13 letters and the ciphertext has 45. How many of the 33 offsets survive the rule?
+</Predict>
+
+Notice that the test only rules offsets out. A survivor is not proven, and for this crib about 4 in 10 offsets are struck out at once. A longer crib strikes out more. The test needs no knowledge of the key at all, which is why it was so useful: it cuts the work before any rotor setting is tried.
+
+### The people who broke it
+
+Dates and names below come from the sources at the end.
+
+**Poland, 1932.** Marian Rejewski, a mathematician at the Polish Cipher Bureau, broke the Enigma in December 1932. He did not try keys. He used the mathematics of permutations and a flaw in how German operators sent each message: the three-letter message key was typed twice at the start of every message, which linked the letters. Material from the spy Hans-Thilo Schmidt, passed on by the French, including the daily keys for September and October 1932, also helped him. The Poles built an electromechanical machine, the bomba, in autumn 1938. In December 1938 the Germans added two more rotors, raising the number of rotor orders from 6 to 60, and the Polish methods were overwhelmed.
+
+**Bletchley Park, 1939 to 1945.** Alan Turing arrived at Bletchley Park in September 1939 and designed the British bombe. The first, called Victory, was delivered on 18 March 1940. The bombe worked from a crib: given a guess at the plaintext, it searched rotor settings for ones that fit. Gordon Welchman's diagonal board used the fact that the plugboard is its own undo to cut the false matches. By the end of the war there were about 210 bombes.
+
+**Operator failures** helped everywhere. Cipher clerks picked predictable message keys such as AAA and BBB. Before January 1939 only six plugboard cables were used. Messages repeated on other networks gave cribs. None of these needed a mathematical breakthrough. They are human habits that a machine with a 67-bit key was never going to survive.
+
+### Lessons for modern design
+
+**Kerckhoffs's principle.** In 1883 Auguste Kerckhoffs wrote in *La cryptographie militaire* that a system should not need to be secret and should not matter if it falls into the enemy's hands. <Term id="kerckhoffs">Kerckhoffs's principle</Term> is usually put as: everything except the key may be public. Enigma's strength relied on the wiring and the procedures staying secret, and both leaked. Modern ciphers such as AES publish everything and have been attacked in public for decades.
+
+**A large key space is not enough.** At 67 bits, one computer trying a billion settings every second would need about 5,000 years to try them all, and still the cipher fell to a guess of a word. A shortcut, here the no-self rule, matters more than the count. Good design means leaving no such shortcut. A modern block cipher, such as [AES](/learn/computer-science/cryptography/symmetric/aes-rounds), has no rule of that kind: under some key a block can even encrypt to itself.
+
+**Procedure counts.** The Poles got in through how the message key was sent. A modern protocol is judged by what operators and software do with it as much as by the cipher: reusing a key, sending a message twice, leaving a predictable value.
+
+**One part, two effects.** The reflector made one machine enough for both directions, and it also created the rule that no letter maps to itself. A design choice made for convenience can leak something an attacker can use, so ask of every property of a cipher what it gives away.
+
+<Callout kind="security" title="In real code">
+There is no real library for the Enigma and you should never need one. Use a standard authenticated cipher such as AES-GCM or ChaCha20-Poly1305 from a maintained library. Both give the receiver a check that the message was not changed, which the Enigma never did. The [one-time pad](/learn/computer-science/cryptography/foundations/one-time-pad), the next lesson, shows the one cipher that is proven unbreakable and why it is hardly ever used.
+</Callout>
+
+<Check
+  question="Which change would have removed the flaw that cribs used, keeping the machine otherwise the same?"
+  options={["Adding two more rotors", "Using a reflector that is not a set of pairs, so a letter could map to itself", "Making the plugboard bigger"]}
+  answer={1}
+  whys={["More rotors raise the number of settings, not the rule that no letter maps to itself.", null, "The plugboard's cables are applied at both ends and do not change whether a letter can map to itself."]}
+  hints={["Which part guarantees that no letter is its own ciphertext?"]}
+>
+The rule comes from the reflector being a set of pairs of different letters. A machine that can encode a letter as itself, such as the Fialka according to the Crypto Museum, gives the crib test nothing to rule out.
+</Check>
+
+### Interview questions
+
+<Deeper title="Why does Enigma never encrypt a letter as itself?">
+
+The reflector joins the 26 letters in 13 pairs and sends the signal back on its partner wire. The route back through the rotors is the same set of wires as the route in. A letter would map to itself only if the reflector returned the signal on the same wire it arrived on, which it never does. A plugboard in front changes nothing, as it acts as the same swap at both ends.
+
+</Deeper>
+
+<Deeper title="Why can one machine both encrypt and decrypt?">
+
+At any one window the whole route is its own reverse: the same wires are walked backwards, and the reflector pairs letters so that A to Q implies Q to A. So the substitution at each window is self-reciprocal. Decrypting is therefore encrypting again with the same starting window. It also means the setting must be reset exactly, and that every letter's substitution depends on its position in the message.
+
+</Deeper>
+
+<Deeper title="How big is the key, and which part matters most?">
+
+Three rotors chosen from five give 60 orders, three window letters give 17,576 starts, and ten plugboard cables give 150,738,274,937,250 settings. Multiplied, that is 158,962,555,217,826,360,000, or about 67 bits. The plugboard holds most of it. But the count is the wrong thing to focus on: the cipher fell to structure, not to a search.
+
+</Deeper>
+
+<Deeper title="What is the double step, and what does it cost?">
+
+A middle rotor sitting on its notch steps on the next key press as well, so it moves on two presses in a row, carrying the left rotor with it. It shortens the period of the windows from 26 × 26 × 26 = 17,576 to 26 × 25 × 26 = 16,900. It is a mechanical accident, and it means the rotors do not behave exactly like an odometer.
+
+</Deeper>
+
+<Deeper title="What is a crib and how did the no-self rule help?">
+
+A crib is a guess at some plaintext. Slid along the ciphertext, it can sit at many offsets. Wherever one of its letters equals the ciphertext letter under it, that offset is impossible, because no letter is encrypted as itself. About four in ten offsets for a 13-letter crib are removed straight away, and each survivor can then be tested further. The bombe worked on cribs.
+
+</Deeper>
+
+<Deeper title="How was the Enigma first broken?">
+
+Not by searching keys. In December 1932 Marian Rejewski at the Polish Cipher Bureau used permutation theory and the German habit of sending each three-letter message key twice at the start of a message. The repeated key gave relations between the letters of the indicator, from which he could work out the six permutations that the machine applied at the first six letters, without knowing the wiring or the plugboard. Intelligence from Hans-Thilo Schmidt helped.
+
+</Deeper>
+
+<Deeper title="What does Kerckhoffs's principle say, and how does Enigma stand against it?">
+
+A cryptosystem should stay secure when everything but the key is public. Enigma depended on secret wiring and on procedures staying private. Once the wiring was known, only the key remained, and the key was too weak and too predictable in practice. Shannon's version is that the enemy knows the system, so you design for that.
+
+</Deeper>
+
+<Deeper title="Would Enigma be safe if the key space were bigger?">
+
+No. A bigger count of rotors or cables would raise the number of settings, but the crib attack and the operator mistakes would stay. Safety comes from the absence of shortcuts, which is tested by many people attacking a published design for years, not from a large number. Modern ciphers are also designed so that every output is possible for every input.
+
+</Deeper>
+
+<Recap title="The Enigma machine on one page">
+
+#### The machine
+
+- A keyboard, lamps, three rotors, a reflector, and a plugboard. The rotors turn before every lamp lights.
+- A rotor pass adds the turn, reads the wire, and takes the turn away. On the way back it finds which wire ends at the letter.
+- The right rotor steps every press. A notch carries the next rotor. The double step makes the middle rotor step twice in a row.
+- The windows repeat after 16,900 presses.
+
+#### The properties
+
+- Self-reciprocal: the same machine, start and setting decrypt. The reflector pairs the letters.
+- No letter is encrypted as itself. That is the reflector again.
+
+#### The key
+
+- 60 rotor orders × 17,576 windows × 150,738,274,937,250 plugboards = 158,962,555,217,826,360,000, about 67 bits.
+- The plugboard is nearly all of it.
+
+#### The break
+
+- A crib slid along the ciphertext: an offset with a clash is impossible.
+- Poland in 1932 broke it by the repeated message key. Bletchley's bombes used cribs.
+
+#### The lessons
+
+- Kerckhoffs: only the key should be secret.
+- A big key space does not protect a cipher with a shortcut, or with predictable operators.
+
+</Recap>
+
+</Level>
+
+## What's next
+
+The Enigma had a key of about 67 bits and still fell, because a guess of a few words was enough. The next lesson, [the one-time pad](/learn/computer-science/cryptography/foundations/one-time-pad), is the opposite: a cipher that is proven unbreakable, whatever the attacker knows, and the reason nobody can use it comfortably.
+
+One challenge before you go. In the crib lab, type the word THE as the crib and write down how many offsets you expect to survive, then check. Then make a longer crib from the real message, such as NOTHINGTOREPORT, and see how the count changes.

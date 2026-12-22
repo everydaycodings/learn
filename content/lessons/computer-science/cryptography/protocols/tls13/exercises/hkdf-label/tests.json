@@ -1,0 +1,205 @@
+{
+  "title": "HkdfLabel: the bytes that name a key",
+  "entry": {
+    "ts": "hkdfLabel",
+    "python": "hkdf_label"
+  },
+  "hints": [
+    "The result starts with the wanted length as two bytes (high byte first). For a length of 16 those are 0 and 16.",
+    "Next comes the label. It always has the text \"tls13 \" (with the space) in front, and a single byte in front of that says how long the whole text is.",
+    "Last comes the context, again with one length byte in front, even when the context is empty (then the byte is 0). Turn the text into bytes with TextEncoder in TypeScript or .encode() in Python."
+  ],
+  "tests": [
+    {
+      "name": "RFC 8448: \"key\" with no context, length 16",
+      "args": [
+        "key",
+        [],
+        16
+      ],
+      "expected": [
+        0,
+        16,
+        9,
+        116,
+        108,
+        115,
+        49,
+        51,
+        32,
+        107,
+        101,
+        121,
+        0
+      ]
+    },
+    {
+      "name": "RFC 8448: \"iv\" with no context, length 12",
+      "args": [
+        "iv",
+        [],
+        12
+      ],
+      "expected": [
+        0,
+        12,
+        8,
+        116,
+        108,
+        115,
+        49,
+        51,
+        32,
+        105,
+        118,
+        0
+      ]
+    },
+    {
+      "name": "RFC 8448: \"derived\" with the hash of nothing as context",
+      "args": [
+        "derived",
+        [
+          227,
+          176,
+          196,
+          66,
+          152,
+          252,
+          28,
+          20,
+          154,
+          251,
+          244,
+          200,
+          153,
+          111,
+          185,
+          36,
+          39,
+          174,
+          65,
+          228,
+          100,
+          155,
+          147,
+          76,
+          164,
+          149,
+          153,
+          27,
+          120,
+          82,
+          184,
+          85
+        ],
+        32
+      ],
+      "expected": [
+        0,
+        32,
+        13,
+        116,
+        108,
+        115,
+        49,
+        51,
+        32,
+        100,
+        101,
+        114,
+        105,
+        118,
+        101,
+        100,
+        32,
+        227,
+        176,
+        196,
+        66,
+        152,
+        252,
+        28,
+        20,
+        154,
+        251,
+        244,
+        200,
+        153,
+        111,
+        185,
+        36,
+        39,
+        174,
+        65,
+        228,
+        100,
+        155,
+        147,
+        76,
+        164,
+        149,
+        153,
+        27,
+        120,
+        82,
+        184,
+        85
+      ]
+    },
+    {
+      "name": "a length that needs both bytes: \"x\" with length 300",
+      "args": [
+        "x",
+        [],
+        300
+      ],
+      "expected": [
+        1,
+        44,
+        7,
+        116,
+        108,
+        115,
+        49,
+        51,
+        32,
+        120,
+        0
+      ]
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 0,
+      "output": [
+        0,
+        16,
+        3,
+        107,
+        101,
+        121,
+        0
+      ],
+      "why": "The label is missing its \"tls13 \" prefix, so it is 6 bytes too short and the length byte is 3 instead of 9. Every label is sent with that prefix."
+    },
+    {
+      "test": 0,
+      "output": [
+        0,
+        16,
+        9,
+        116,
+        108,
+        115,
+        49,
+        51,
+        32,
+        107,
+        101,
+        121
+      ],
+      "why": "The context has no length byte of its own. An empty context is still written as one byte, 0, so the result should end in 00."
+    }
+  ]
+}

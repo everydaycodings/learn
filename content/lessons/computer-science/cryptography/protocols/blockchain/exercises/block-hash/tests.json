@@ -1,0 +1,67 @@
+{
+  "title": "Hash one block",
+  "entry": {
+    "ts": "blockHash",
+    "python": "block_hash"
+  },
+  "hints": [
+    "The text that is hashed is the three fields joined with a bar: previous hash, bar, root, bar, nonce. The prelude's sha(text) hashes text and returns hex.",
+    "In TypeScript use a template string: `${prev}|${root}|${nonce}`. In Python, an f-string: f\"{prev}|{root}|{nonce}\".",
+    "Return sha of that string."
+  ],
+  "tests": [
+    {
+      "name": "block 1 of the lesson chain (nonce 39)",
+      "args": [
+        "0000000000000000000000000000000000000000000000000000000000000000",
+        "bd44ad56c327185683b371fca94b1dacec2e1037826df907d456b36e92a9a42d",
+        39
+      ],
+      "expected": "0047bfc3f93e6c1e50e760caa918b14a974b5f3fec2efcee3fc39cbfaf4c0816"
+    },
+    {
+      "name": "block 2, which points at block 1",
+      "args": [
+        "0047bfc3f93e6c1e50e760caa918b14a974b5f3fec2efcee3fc39cbfaf4c0816",
+        "eb1b6671721f0150fb26262ac9613af7e40366fa9ec0b4c1c0e700e05c79610e",
+        84
+      ],
+      "expected": "00aabbde34ffcc213e1be41c49f7f120387caf52ea60a7590fe2dd937446e67b"
+    },
+    {
+      "name": "the same block with the nonce one higher",
+      "args": [
+        "0000000000000000000000000000000000000000000000000000000000000000",
+        "bd44ad56c327185683b371fca94b1dacec2e1037826df907d456b36e92a9a42d",
+        40
+      ],
+      "expected": "aaf7dac3909b18c0e0505f6c305a503a501b101a9aab994ec668092493e7d778"
+    },
+    {
+      "name": "a made-up root and nonce 0",
+      "args": [
+        "0000000000000000000000000000000000000000000000000000000000000000",
+        "root-a",
+        0
+      ],
+      "expected": "8ee2b971eb7a9535dc19803740fb1d2b9f0bae6880f2b50b4c3fae222f94c090"
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 0,
+      "output": "f3efde99ae8a3cce86db8a1efd98d5849fae876dde4395c004d0dffc52458b58",
+      "why": "The bars are missing. Joined without a separator the fields run together: the hash is a different one from the lesson's."
+    },
+    {
+      "test": 0,
+      "output": "1c05e5bd92bfa12829d57703d759827f18376dd2c41ec3d24ff24157f789bd87",
+      "why": "The nonce is left out. Then every nonce gives the same hash and there is nothing to search."
+    },
+    {
+      "test": 0,
+      "output": "d6dca55dd5e80c6e4e2633185d8ac3dfd92a5e23d0569d528cbbeb13365568f3",
+      "why": "Root and previous hash are the wrong way round. The previous hash comes first."
+    }
+  ]
+}

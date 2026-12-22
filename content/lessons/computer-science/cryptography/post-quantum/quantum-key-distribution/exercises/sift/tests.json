@@ -1,0 +1,143 @@
+{
+  "title": "sift: keep the positions where the bases match",
+  "entry": {
+    "ts": "sift",
+    "python": "sift"
+  },
+  "hints": [
+    "Walk through the positions. At each one, look at both bases.",
+    "Keep bits[i] only when aBases[i] equals bBases[i]. The bits themselves are never compared here.",
+    "In the loop: if the two bases at position i are equal, add bits[i] to kept."
+  ],
+  "tests": [
+    {
+      "name": "Alice and Bob agree in positions 0 and 3",
+      "args": [
+        [
+          1,
+          0,
+          1,
+          1
+        ],
+        [
+          0,
+          1,
+          0,
+          1
+        ],
+        [
+          0,
+          0,
+          1,
+          1
+        ]
+      ],
+      "expected": [
+        1,
+        1
+      ]
+    },
+    {
+      "name": "Every basis differs, nothing is kept",
+      "args": [
+        [
+          1,
+          1,
+          0
+        ],
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          1,
+          1,
+          1
+        ]
+      ],
+      "expected": []
+    },
+    {
+      "name": "Every basis matches, everything is kept",
+      "args": [
+        [
+          0,
+          1,
+          1,
+          0
+        ],
+        [
+          1,
+          0,
+          1,
+          0
+        ],
+        [
+          1,
+          0,
+          1,
+          0
+        ]
+      ],
+      "expected": [
+        0,
+        1,
+        1,
+        0
+      ]
+    },
+    {
+      "name": "Eight photons",
+      "args": [
+        [
+          1,
+          0,
+          0,
+          1,
+          1,
+          0,
+          1,
+          0
+        ],
+        [
+          0,
+          1,
+          1,
+          0,
+          0,
+          1,
+          1,
+          0
+        ],
+        [
+          0,
+          1,
+          0,
+          0,
+          1,
+          1,
+          1,
+          1
+        ]
+      ],
+      "expected": [
+        1,
+        0,
+        1,
+        0,
+        1
+      ]
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 0,
+      "output": [
+        0,
+        1
+      ],
+      "why": "You kept the positions where the bases differ. Those are exactly the ones Bob measured wrongly. Keep the positions where they are equal."
+    }
+  ]
+}

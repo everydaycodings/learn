@@ -15,6 +15,10 @@ import { meta as randomMeta } from "@/content/lessons/computer-science/cryptogra
 import { meta as kdfMeta } from "@/content/lessons/computer-science/cryptography/keys/key-derivation/meta"
 import { meta as latticeMeta } from "@/content/lessons/computer-science/cryptography/post-quantum/lattice-keys/meta"
 import { meta as basicsMeta } from "@/content/lessons/computer-science/cryptography/foundations/encode-hash-encrypt/meta"
+import { meta as enigmaMeta } from "@/content/lessons/computer-science/cryptography/foundations/enigma/meta"
+import { meta as tlsMeta } from "@/content/lessons/computer-science/cryptography/protocols/tls13/meta"
+import { meta as chainMeta } from "@/content/lessons/computer-science/cryptography/protocols/blockchain/meta"
+import { meta as qkdMeta } from "@/content/lessons/computer-science/cryptography/post-quantum/quantum-key-distribution/meta"
 import { meta as classicalMeta } from "@/content/lessons/computer-science/cryptography/foundations/classical-ciphers/meta"
 import { meta as otpMeta } from "@/content/lessons/computer-science/cryptography/foundations/one-time-pad/meta"
 import { meta as saltMeta } from "@/content/lessons/computer-science/cryptography/hashing/salting/meta"
@@ -50,6 +54,10 @@ import { RandomHero } from "@/components/lesson/random/hero"
 import { KdfHero } from "@/components/lesson/kdf/hero"
 import { LatticeHero } from "@/components/lesson/lattice/hero"
 import { BasicsHero } from "@/components/lesson/basics/hero"
+import { EnigmaHero } from "@/components/lesson/enigma/hero"
+import { TlsHero } from "@/components/lesson/tls/hero"
+import { ChainHero } from "@/components/lesson/chain/hero"
+import { QkdHero } from "@/components/lesson/qkd/hero"
 import { ClassicalHero } from "@/components/lesson/classical/hero"
 import { OtpHero } from "@/components/lesson/otp/hero"
 import { SaltHero } from "@/components/lesson/salt/hero"
@@ -229,6 +237,30 @@ export const lessonRegistry: Record<string, LessonDef> = {
     meta: ratchetMeta,
     Hero: RatchetHero,
     load: () => import("@/content/lessons/computer-science/cryptography/protocols/double-ratchet/lesson.mdx"),
+  },
+  "computer-science/cryptography/foundations/enigma": {
+    dir: "content/lessons/computer-science/cryptography/foundations/enigma",
+    meta: enigmaMeta,
+    Hero: EnigmaHero,
+    load: () => import("@/content/lessons/computer-science/cryptography/foundations/enigma/lesson.mdx"),
+  },
+  "computer-science/cryptography/protocols/tls13": {
+    dir: "content/lessons/computer-science/cryptography/protocols/tls13",
+    meta: tlsMeta,
+    Hero: TlsHero,
+    load: () => import("@/content/lessons/computer-science/cryptography/protocols/tls13/lesson.mdx"),
+  },
+  "computer-science/cryptography/protocols/blockchain": {
+    dir: "content/lessons/computer-science/cryptography/protocols/blockchain",
+    meta: chainMeta,
+    Hero: ChainHero,
+    load: () => import("@/content/lessons/computer-science/cryptography/protocols/blockchain/lesson.mdx"),
+  },
+  "computer-science/cryptography/post-quantum/quantum-key-distribution": {
+    dir: "content/lessons/computer-science/cryptography/post-quantum/quantum-key-distribution",
+    meta: qkdMeta,
+    Hero: QkdHero,
+    load: () => import("@/content/lessons/computer-science/cryptography/post-quantum/quantum-key-distribution/lesson.mdx"),
   },
   "computer-science/cryptography/attacks/padding-oracle": {
     dir: "content/lessons/computer-science/cryptography/attacks/padding-oracle",

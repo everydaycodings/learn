@@ -49,6 +49,7 @@ export const subjects: Subject[] = [
             lessons: [
               L("encode-hash-encrypt", "Encoding, hashing and encryption are different", "Three things that all turn text into gibberish, and only one that keeps a secret. Learn to tell them apart, and what each is for.", 55, "2026-12-19", ["python", "c", "rust", "go", "ts"]),
               L("classical-ciphers", "Classical ciphers and how to crack them", "Caesar, substitution and Vigenère: lock a message the old way, then break it by counting letters.", 54, "2026-12-19", ["python", "c", "rust", "go", "ts"]),
+              L("enigma", "The Enigma machine: rotors and the flaw that broke it", "How a typewriter with turning wheels made a new cipher for every letter, and how one rule (no letter becomes itself) helped break it.", 51, "2026-12-22", ["python", "c", "rust", "go", "ts"]),
               L("one-time-pad", "The one-time pad: a perfect cipher nobody uses", "The only cipher that can never be broken, why it is proven safe, and what happens when its key is used twice.", 55, "2026-12-19", ["python", "c", "rust", "go", "ts"]),
             ],
           },
@@ -118,9 +119,11 @@ export const subjects: Subject[] = [
             title: "Crypto in real systems",
             blurb: "Everything so far, put together in tools you use every day.",
             lessons: [
+              L("tls13", "TLS 1.3: the lock icon, step by step", "How your browser and a website agree on keys, check a certificate and encrypt everything in one round trip, using every idea from the path so far.", 55, "2026-12-22", ["python", "c", "rust", "go", "ts"]),
               L("tokens-and-jwt", "Signed tokens and JWT", "What is inside a JSON Web Token, how a server checks it, and the classic mistakes that let anyone log in as admin.", 54, "2026-12-19", ["python", "c", "rust", "go", "ts"]),
               L("passkeys", "Passkeys: logging in without a password", "How your phone proves it is you by signing a challenge, and why a fake website gets nothing.", 54, "2026-12-19", ["python", "c", "rust", "go", "ts"]),
               L("double-ratchet", "How Signal keeps chats private", "The double ratchet: a new key for every message, so a stolen phone does not open the past.", 56, "2026-12-19", ["python", "c", "rust", "go", "ts"]),
+              L("blockchain", "Blockchains: hashes, signatures and agreement", "How a chain of hashed blocks, signed transactions and proof of work make a shared record that is hard to rewrite, and what that costs.", 52, "2026-12-22", ["python", "c", "rust", "go", "ts"]),
             ],
           },
           {
@@ -139,6 +142,7 @@ export const subjects: Subject[] = [
             lessons: [
               L("lattice-keys", "Post-quantum keys from noisy equations", "Why a quantum computer breaks RSA and elliptic curves, and how small random errors make the replacement, ML-KEM (a lattice-based way to share a key).", 53, "2026-12-19", ["python", "c", "rust", "go", "ts"]),
               L("hash-signatures", "Signatures made only of hashes", "Lamport's one-time signature and the trees that grew from it into SLH-DSA, a standard built to survive quantum computers.", 53, "2026-12-19", ["python", "c", "rust", "go", "ts"]),
+              L("quantum-key-distribution", "Quantum key distribution: keys from light", "How the BB84 protocol uses single photons so that an eavesdropper leaves traces, and why agencies still prefer post-quantum algorithms.", 50, "2026-12-22", ["python", "c", "rust", "go", "ts"]),
             ],
           },
           {

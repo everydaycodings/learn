@@ -1,0 +1,188 @@
+{
+  "title": "Record nonce: a fresh nonce for every record",
+  "entry": {
+    "ts": "recordNonce",
+    "python": "record_nonce"
+  },
+  "hints": [
+    "Write the record number as 8 bytes, high byte first. Put 4 zero bytes in front so you have 12 bytes, like the IV.",
+    "XOR each of the 12 IV bytes with the matching byte of that 12-byte number. The first 4 bytes of the IV stay as they are, because they are XORed with zero.",
+    "In TypeScript take hi = Math.floor(seq / 2 ** 32) and lo = seq % 2 ** 32, and split each into 4 bytes with >>> and & 255. Python can use seq.to_bytes(8, \"big\")."
+  ],
+  "tests": [
+    {
+      "name": "RFC 8448: record 0 uses the IV unchanged",
+      "args": [
+        [
+          91,
+          120,
+          146,
+          61,
+          238,
+          8,
+          87,
+          144,
+          51,
+          229,
+          35,
+          217
+        ],
+        0
+      ],
+      "expected": [
+        91,
+        120,
+        146,
+        61,
+        238,
+        8,
+        87,
+        144,
+        51,
+        229,
+        35,
+        217
+      ]
+    },
+    {
+      "name": "record 1 flips the last bit",
+      "args": [
+        [
+          91,
+          120,
+          146,
+          61,
+          238,
+          8,
+          87,
+          144,
+          51,
+          229,
+          35,
+          217
+        ],
+        1
+      ],
+      "expected": [
+        91,
+        120,
+        146,
+        61,
+        238,
+        8,
+        87,
+        144,
+        51,
+        229,
+        35,
+        216
+      ]
+    },
+    {
+      "name": "record 256 reaches the second-to-last byte",
+      "args": [
+        [
+          91,
+          120,
+          146,
+          61,
+          238,
+          8,
+          87,
+          144,
+          51,
+          229,
+          35,
+          217
+        ],
+        256
+      ],
+      "expected": [
+        91,
+        120,
+        146,
+        61,
+        238,
+        8,
+        87,
+        144,
+        51,
+        229,
+        34,
+        217
+      ]
+    },
+    {
+      "name": "record 2^32 + 1 reaches the fifth byte from the end",
+      "args": [
+        [
+          91,
+          120,
+          146,
+          61,
+          238,
+          8,
+          87,
+          144,
+          51,
+          229,
+          35,
+          217
+        ],
+        4294967297
+      ],
+      "expected": [
+        91,
+        120,
+        146,
+        61,
+        238,
+        8,
+        87,
+        145,
+        51,
+        229,
+        35,
+        216
+      ]
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 1,
+      "output": [
+        91,
+        120,
+        146,
+        61,
+        238,
+        8,
+        87,
+        145,
+        51,
+        229,
+        35,
+        217
+      ],
+      "why": "The number was XORed into the first 8 bytes of the IV. It belongs at the end: 8 bytes of the number line up with the last 8 bytes of the IV, after 4 bytes that stay as they are."
+    },
+    {
+      "test": 1,
+      "output": [
+        91,
+        120,
+        146,
+        61,
+        238,
+        8,
+        87,
+        144,
+        51,
+        229,
+        35,
+        218
+      ],
+      "why": "Adding is not the same as XOR. 0xd9 + 1 is 0xda, but 0xd9 XOR 1 is 0xd8. The RFC says XOR."
+    }
+  ]
+}

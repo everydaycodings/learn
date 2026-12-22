@@ -1,0 +1,91 @@
+{
+  "title": "Press one key: in, reflect, and back",
+  "entry": {
+    "ts": "pressKey",
+    "python": "press_key"
+  },
+  "hints": [
+    "The current goes in through the right rotor (ROTORS[2]), then the middle, then the left. Then the reflector. Then back out through the left, the middle and the right. Every rotor uses its own window position as the offset.",
+    "c = forward(c, ROTORS[2], pos[2]) and so on for index 1 and 0. Then c = ALPHA.indexOf(REFLECTOR[c]). Then c = backward(c, ROTORS[0], pos[0]) for 0, 1, 2.",
+    "Two loops over the indexes: [2, 1, 0] with forward, then the reflector, then [0, 1, 2] with backward. Return c."
+  ],
+  "tests": [
+    {
+      "name": "first key of AAAAA: the rotors stand at AAB and A lights B",
+      "args": [
+        0,
+        [
+          0,
+          0,
+          1
+        ]
+      ],
+      "expected": 1
+    },
+    {
+      "name": "second key: window AAC, A lights D",
+      "args": [
+        0,
+        [
+          0,
+          0,
+          2
+        ]
+      ],
+      "expected": 3
+    },
+    {
+      "name": "the same key at window AAD lights Z",
+      "args": [
+        0,
+        [
+          0,
+          0,
+          3
+        ]
+      ],
+      "expected": 25
+    },
+    {
+      "name": "window ADU, key H",
+      "args": [
+        7,
+        [
+          0,
+          3,
+          20
+        ]
+      ],
+      "expected": 1
+    },
+    {
+      "name": "the lamp for B at AAB is the one the key for A lit: it goes back",
+      "args": [
+        1,
+        [
+          0,
+          0,
+          1
+        ]
+      ],
+      "expected": 0
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 0,
+      "output": 18,
+      "why": "The signal was never sent back through the rotors: the reflector's letter was returned directly. After the reflector the current has to come out through the left rotor, then the middle, then the right."
+    },
+    {
+      "test": 1,
+      "output": 5,
+      "why": "The rotors were entered from the left. The current enters at the right rotor (the fast one) and meets the left rotor last on the way in."
+    },
+    {
+      "test": 2,
+      "output": 24,
+      "why": "Only the reflector was applied. The letter has to travel through the three rotors before and after it."
+    }
+  ]
+}

@@ -1,0 +1,48 @@
+/* QKD lesson. Blue = data (every photon and bit is data). Nothing here is a key or locked data. Meaning is also in words and marks, never colour alone. */
+.qkd-pol { display: block; flex: none; }
+.qkd-pol circle { fill: color-mix(in oklab, var(--blue) 9%, var(--surface)); stroke: color-mix(in oklab, var(--blue) 38%, var(--line)); stroke-width: 1; }
+.qkd-pol line { stroke: var(--blue); stroke-width: 3; stroke-linecap: round; }
+.qkd-pol--dim { opacity: 0.35; }
+.qkd-sym { display: inline-flex; align-items: center; gap: 0.35rem; white-space: nowrap; }
+.qkd-sym b { font-weight: 650; font-size: var(--t-md); }
+
+.qkd-scroll { overflow-x: auto; min-width: 0; }
+.qkd-tbl { width: 100%; border-collapse: collapse; font-size: var(--t-sm); }
+.qkd-tbl caption { text-align: left; padding-bottom: 0.5rem; font-size: var(--t-sm); font-weight: 550; color: var(--ink-2); }
+.qkd-tbl :is(th, td) { padding: 0.35rem 0.7rem 0.35rem 0; text-align: left; vertical-align: middle; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.qkd-tbl th { font-weight: 550; color: var(--ink-2); }
+.qkd-tbl td.num { font-variant-numeric: tabular-nums; }
+.qkd-tbl tr.is-off td { color: var(--ink-2); }
+.qkd-tbl tr.is-off .qkd-pol { opacity: 0.35; }
+.qkd-tbl tr.is-new td { font-weight: 600; }
+.qkd-tbl td.is-bad { font-weight: 700; text-decoration: underline; text-decoration-style: wavy; text-underline-offset: 3px; }
+.qkd-tbl td.is-ok { font-weight: 600; }
+
+.lesson .qkd-lab, .lesson .qkd-hero-panel { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; }
+.qkd-ctl { display: flex; flex-wrap: wrap; align-items: end; gap: 0.75rem 1.5rem; }
+fieldset.qkd-ctl { margin: 0; padding: 0; border: 0; min-width: 0; }
+fieldset.qkd-ctl legend { padding: 0; margin-bottom: 0.4rem; font-size: var(--t-sm); font-weight: 550; color: var(--ink-2); float: left; width: 100%; }
+fieldset.qkd-ctl legend + * { clear: both; }
+.qkd-btns { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; }
+.qkd-pick { display: flex; gap: 0.4rem; }
+.qkd-pick .u-choice[aria-pressed="true"] { border-color: var(--ink); font-weight: 650; box-shadow: inset 0 0 0 1px var(--ink); }
+.qkd-pick .u-choice { min-width: 3.25rem; justify-content: center; }
+.qkd-photon { display: flex; align-items: center; gap: 0.75rem; font-size: var(--t-md); }
+.qkd-tally { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.5rem; margin: 0; }
+.qkd-tally > div { padding: 0.6rem 0.75rem; border: 1px solid var(--line); border-radius: var(--r-sm); }
+.qkd-tally dt { font-size: var(--t-xs); color: var(--ink-2); }
+.qkd-tally dd { margin: 0; font-size: var(--t-xl); font-weight: 650; font-variant-numeric: tabular-nums; }
+.qkd-stp p { margin: 0.2rem 0; }
+.qkd-hero { margin: 0; }
+.qkd-gauge { position: relative; height: 1rem; border: 1px solid var(--line-strong); border-radius: var(--r-xs); background: var(--surface); }
+.qkd-gauge i { position: absolute; inset: 0 auto 0 0; background: color-mix(in oklab, var(--blue) 35%, var(--surface)); border-right: 3px solid var(--blue); }
+.qkd-gauge b { position: absolute; top: -0.2rem; bottom: -0.2rem; width: 0; border-left: 2px dashed var(--ink); }
+.qkd-gauge-lab { display: flex; justify-content: space-between; font-size: var(--t-xs); color: var(--ink-2); }
+@media (max-width: 30rem) { .qkd-tally dd { font-size: var(--t-lg); } }
+.qkd-tbl--wrap :is(th, td) { white-space: normal; vertical-align: top; min-width: 7rem; }
+.qkd-tbl--wrap td:last-child { min-width: 16rem; }
+@media (max-width: 30rem) {
+  .qkd-tbl :is(th, td) { padding-right: 0.35rem; }
+  .qkd-hero .qkd-pol { width: 22px; height: 22px; }
+  .qkd-hero .qkd-tbl caption { white-space: normal; }
+}

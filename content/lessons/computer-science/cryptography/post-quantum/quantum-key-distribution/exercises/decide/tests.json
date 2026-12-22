@@ -1,0 +1,71 @@
+{
+  "title": "decide: keep the key or throw it away",
+  "entry": {
+    "ts": "decide",
+    "python": "decide"
+  },
+  "hints": [
+    "First turn the count into a rate: errors per thousand of the sample.",
+    "errors * 1000 divided by sample, rounded down, compared with limit.",
+    "Return abort when sample is 0 (nothing to divide by). Otherwise keep when errors * 1000 / sample is at most limit, with <= so exactly the limit is allowed."
+  ],
+  "tests": [
+    {
+      "name": "No errors in a sample of 200",
+      "args": [
+        0,
+        200,
+        110
+      ],
+      "expected": "keep"
+    },
+    {
+      "name": "Exactly 11% (110 per thousand) is still allowed",
+      "args": [
+        11,
+        100,
+        110
+      ],
+      "expected": "keep"
+    },
+    {
+      "name": "12 of 100 is over the limit",
+      "args": [
+        12,
+        100,
+        110
+      ],
+      "expected": "abort"
+    },
+    {
+      "name": "Eve's rate, 51 of 200",
+      "args": [
+        51,
+        200,
+        110
+      ],
+      "expected": "abort"
+    },
+    {
+      "name": "An empty sample proves nothing",
+      "args": [
+        0,
+        0,
+        110
+      ],
+      "expected": "abort"
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 1,
+      "output": "abort",
+      "why": "You used < instead of <=. Exactly 110 per thousand is still within the limit."
+    },
+    {
+      "test": 2,
+      "output": "keep",
+      "why": "You compared the raw number of errors with the limit, so 12 errors looks tiny next to 110. Convert to errors per thousand of the sample first."
+    }
+  ]
+}

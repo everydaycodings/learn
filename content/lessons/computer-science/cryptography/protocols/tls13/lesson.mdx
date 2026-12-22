@@ -1,0 +1,594 @@
+import { TamperLab } from "@/components/lesson/tls/tamper-lab"
+import { TlsScrolly } from "@/components/lesson/tls/scrolly"
+import { TlsStepper } from "@/components/lesson/tls/stepper"
+import { ReplayLab, DowngradeLab } from "@/components/lesson/tls/labs"
+import { ScheduleTable } from "@/components/lesson/tls/schedule-table"
+import { ScrollyStep } from "@/components/lesson/scrolly"
+import { CodeBlock } from "@/components/lesson/code-block"
+import { Callout } from "@/components/lesson/callout"
+import { Term } from "@/components/lesson/term"
+import { Check } from "@/components/lesson/check"
+import { Deeper } from "@/components/lesson/deeper"
+import { PullQuote } from "@/components/lesson/pull-quote"
+import { Predict } from "@/components/lesson/predict"
+import { Primer } from "@/components/lesson/primer"
+import { Level } from "@/components/lesson/level"
+import { Exercise } from "@/components/lesson/exercise"
+import { ExplainBack } from "@/components/lesson/explain-back"
+import { Recap } from "@/components/lesson/recap"
+
+<Level id="idea">
+
+### What the little lock promises
+
+You open your bank's page in a café. The address bar shows a small padlock. What is the browser telling you?
+
+Three things, and each one is a promise about the line between your laptop and the bank. That line is shared. The café's Wi-Fi, your internet provider and many machines in between can all see the traffic, and any of them could try to change it.
+
+1. **You are talking to the real bank.** Not to someone sitting in the middle who answers in its name.
+2. **Nobody on the way can read it.** Your password and your balance travel as noise.
+3. **Nobody on the way can change it without you noticing.** A "pay 100" cannot quietly turn into "pay 1000".
+
+The protocol that keeps these promises is called <Term id="tls">TLS</Term>, for Transport Layer Security. This lesson is about its current version, 1.3, which is written down in RFC 9846 (July 2026). An RFC, short for Request for Comments, is a published internet standard. It replaced RFC 8446, the first description of TLS 1.3, and kept the same version number: the changes are small and backward compatible.
+
+Think of a sealed envelope. Many hands pass it along, nobody can read the letter without opening it, and a torn seal shows. The picture holds for the second and third promise. It stops being true in two places. A paper seal does not say who sealed it, and TLS does: the first promise is a check you can run. And an envelope hides nothing about the outside. TLS does not hide **that** you talked to the bank, or roughly how much you sent. Anyone on the way can still see the bank's network address and the size of the traffic.
+
+<Callout kind="note" title="What the lock does not say">
+The lock says you reached the site named in the address bar and that nobody on the way interfered. It does not say the site is honest. A site made to trick you can have a lock too, for its own name, such as `bank-example.shop`. Read the name.
+</Callout>
+
+### The trick: agree on a secret in public
+
+To lock traffic, both sides need the same secret key. That is the old problem: how do two strangers agree on a key while everybody listens? A <Term id="dh">Diffie-Hellman key exchange</Term> solves it. Each side makes a private number, publishes a public number made from it, and combines the other side's public number with their own private one. Both get the same result, and a listener who has only the public numbers cannot. (The lesson on [Diffie-Hellman](/learn/computer-science/cryptography/public-key/diffie-hellman) shows how, with small numbers.)
+
+That gives a secret, but not yet the answer to the first promise. A stranger in the middle could do a Diffie-Hellman exchange with you and another with the bank, and pass messages between them. So the bank must also **prove who it is**. It does that with a <Term id="certificate">certificate</Term>, a note signed by an authority your device trusts, which says "this public key belongs to bank.example". (See [Certificates](/learn/computer-science/cryptography/signatures/certificates).) The bank then signs something with the matching private key, which only the real bank can do.
+
+### One round trip
+
+Put together, the handshake is a short exchange. A **round trip** is one message there and the answer back. TLS 1.3 needs one before your browser can send its first request. TLS 1.2, which it replaced, needed two.
+
+- Your browser sends a **hello**: the ways it can lock things, and its public number.
+- The server sends its **hello** with its public number. At that moment both sides can work out the same secret, so the server locks everything it sends next. That includes its certificate and its proof.
+- The browser checks the proof and says it is done. Then it sends its first request, locked.
+
+The figure at the top of the page shows these steps. Its sizes come from the example handshake published in RFC 8448, a trace with every byte written out. We use that trace for every number in this lesson.
+
+<Primer id="hex" />
+
+<TamperLab />
+
+TLS packs your data into locked parcels called **records**. Try one. Type a short request. The line of boxes is what travels on the wire. You can read the first five boxes only because they are a header that says "this is locked data" and how long it is. The rest is noise to anyone without the key. Then let the attacker change one byte or send a copy again. The receiver spots both. It spots the change because the lock carries a small check value, and it spots the copy because each record is locked with a number that goes up by one every time. The receiver tries the copy with the next number, which no longer fits. The receiver's complaint is an alert, a short message that ends the connection.
+
+<PullQuote>The lock is not a wall. It is a seal: anyone can look at the envelope, and a changed or copied one does not open.</PullQuote>
+
+<Check
+  question="You see the padlock on a page. Which of these can you be sure of?"
+  options={[
+    "The site is run by an honest company",
+    "Your connection to the site named in the address bar is private and cannot be changed on the way",
+    "Nobody can tell which site you visited",
+    "The site stores your password safely",
+  ]}
+  whys={[
+    "The lock is about the connection. Any site can get a certificate for its own name, honest or not.",
+    null,
+    "The network address of the site, and the size of the traffic, are still visible on the way.",
+    "What the site does with your data once it arrives is outside what TLS covers.",
+  ]}
+  hints={["Think about what TLS protects: the line, not the site.", "Which of the three promises are on the line itself?"]}
+  answer={1}
+>
+  The lock covers the line between you and the named site: who you reached, that nobody reads it and that nobody changes it. It says nothing about the site's honesty or about what you do after the lock.
+</Check>
+
+<Check
+  question="Why does the bank also sign something with its private key, instead of just sending its certificate?"
+  options={[
+    "Certificates are secret, so the signature is a second layer",
+    "A certificate is public. Anyone could copy and send it, so the bank has to show that it holds the private key that goes with it",
+    "The signature makes the traffic faster",
+    "The signature encrypts the traffic",
+  ]}
+  whys={[
+    "A certificate is not secret at all. The bank hands it to everybody.",
+    null,
+    "It adds a little work. It is there for safety, not speed.",
+    "Traffic is locked with a key made from the shared secret. The signature proves who you are talking to.",
+  ]}
+  hints={["Could someone else send the bank's certificate?", "What can only the real bank do?"]}
+  answer={1}
+>
+  Copying a public certificate costs nothing. Signing something fresh with the matching private key can only be done by whoever holds it.
+</Check>
+
+<ExplainBack
+  prompt="In your own words: what three things does the lock promise, and how does the first message exchange make them possible?"
+  points={[
+    "You reach the real site, nobody on the way reads the traffic, and nobody changes it without being noticed.",
+    "The two sides agree on a secret in public, with a key exchange (Diffie-Hellman).",
+    "The server proves who it is with a certificate and a signature made with its private key.",
+    "After one round trip everything is locked with keys made from that secret.",
+  ]}
+>
+  The lock promises three things: the right site, no eavesdropping, and no unnoticed change. The browser and the server first agree on a secret in public by swapping public numbers. The server then shows a certificate and signs something with its private key, to prove it is the site named. Both sides turn the shared secret into keys, and from then on every message is locked and carries a check value. All of this takes one round trip, so the browser can send its first request right after.
+</ExplainBack>
+
+</Level>
+
+<Level id="how">
+
+### The handshake, message by message
+
+The hero showed four steps. Now we open each one. Every value on the right is real: it is computed by the code of level 3 from the published trace in RFC 8448, where the server is simply called `server`.
+
+First, three words. Every handshake message is bytes with a type and a length at the front. A <Term id="transcript">transcript</Term> is all the handshake messages so far, glued together in order. And a <Term id="hash">hash</Term> such as SHA-256 turns any amount of data into 32 bytes that change completely when the data changes. ([SHA-256](/learn/computer-science/cryptography/hashing/sha256-steps) builds one.) TLS keeps a running hash of the transcript, and almost everything it computes later depends on it.
+
+<TlsScrolly>
+
+<ScrollyStep show="hello">
+
+**The two hellos.** The browser sends a <Term id="clienthello">ClientHello</Term>. It holds a random value, a list of lock methods it knows (the <Term id="ciphersuite">cipher suites</Term>), a list of key exchange groups it accepts, the versions it speaks, and one or more <Term id="keyshare">key shares</Term>. A key share is the browser's public number for a Diffie-Hellman exchange, made for one group. The most common group is <Term id="x25519">X25519</Term>, a curve over the numbers modulo the prime 2²⁵⁵ − 19 whose public number is 32 bytes. ([Elliptic curves](/learn/computer-science/cryptography/public-key/elliptic-curves) shows the idea.) Sending the key share in the first message is the trick that saves a round trip: the browser guesses a group the server will accept and ships its half already. If the server wants another group, it says so and the browser tries again, which costs an extra trip.
+
+The server answers with a <Term id="serverhello">ServerHello</Term> that picks one method and carries its own key share (RFC 9846, sections 4.2.2, 4.2.3 and 4.3.8). Each side now combines its private number with the other side's public one and gets the same 32 bytes. RFC 9846 forbids reusing a key share between connections (section 1.2): each handshake uses a fresh pair, which is what gives <Term id="fs">forward secrecy</Term>. If the server's long-term key leaks later, old recordings still cannot be opened, because the private numbers of those exchanges were thrown away.
+
+<Check
+  question="The shared secret is never sent. What does an eavesdropper who records both key shares have?"
+  options={[
+    "Everything needed: the shared secret is the two shares added together",
+    "Two public numbers from which the shared secret cannot be worked out, for a group like X25519",
+    "The shared secret, but locked",
+    "Nothing at all, the shares are encrypted",
+  ]}
+  whys={[
+    "The shares are not added. Each side combines the other's public number with its own private one, and the private numbers never travel.",
+    null,
+    "The shared secret is not on the wire in any form.",
+    "The hellos are the one part of the handshake that is not locked yet. That is why the shares are made so that seeing them is harmless.",
+  ]}
+  hints={["What does each side keep to itself?", "Is anything locked before the shared secret exists?"]}
+  answer={1}
+>
+  Working out the shared secret from the two public numbers is the discrete logarithm problem on a curve, which nobody knows how to do for 255-bit curves. (A large quantum computer could, which is the next step.)
+</Check>
+
+</ScrollyStep>
+
+<ScrollyStep show="hybrid">
+
+**A key share that also stands up to quantum computers.** A large enough quantum computer could break X25519 and every other exchange of this kind. Nobody has one yet, but someone can record your traffic today and open it the day they have one, which is called "harvest now, decrypt later". So TLS now has a hybrid group, <Term id="hybrid">X25519MLKEM768</Term>. Its key share holds two things side by side: an X25519 public number and a public key for <Term id="mlkem">ML-KEM-768</Term>, a lattice-based method for sharing a secret that is designed to resist quantum computers. ([Lattice keys](/learn/computer-science/cryptography/post-quantum/lattice-keys) explains the maths.)
+
+The two secrets are glued together into one: first the 32 bytes from ML-KEM, then the 32 bytes from X25519, 64 bytes in all, and that goes into the key schedule where the plain X25519 secret went. An attacker has to break both to learn it. The price is size: the table shows the key shares grow from 32 bytes to over a thousand.
+
+Its status, checked on 22 December 2026: the group is defined by RFC 10024 (August 2026, Standards Track), with code point 0x11EC. Chrome 131 and later, Firefox 132 and later on the desktop (145 on Android) and Safari 26 and later offer it by default, according to the support table of a large content delivery network. It is only used when the server supports it too. The certificates and signatures in the handshake are still the ordinary ones: this protects the secrecy of the traffic, not the proof of identity.
+
+</ScrollyStep>
+
+<ScrollyStep show="cert">
+
+**Proving who the server is.** After the ServerHello, everything is locked. The server sends an <Term id="encext">EncryptedExtensions</Term> message with settings that need no secrecy but are better hidden, then its <Term id="certmsg">Certificate</Term> message: its own certificate, usually followed by the intermediate ones. The browser checks the chain as in the [certificates lesson](/learn/computer-science/cryptography/signatures/certificates). (RFC 9846 section 4.5.1.)
+
+But a certificate is public: anyone can send a copy. So next comes <Term id="certverify">CertificateVerify</Term> (section 4.5.2), a [digital signature](/learn/computer-science/cryptography/signatures/digital-signatures) made with the private key that matches the certificate. It signs the transcript hash, so the signature belongs to this one conversation and cannot be replayed in another. Before the hash go 64 spaces and a fixed sentence, "TLS 1.3, server CertificateVerify", so that a signature made here can never be mistaken for one made for another purpose. The browser checks it with the public key in the certificate. The trace uses RSA with PSS padding and a 1024-bit test key, too small for real use, so its signature is 128 bytes.
+
+<Check
+  question="Why does the signature cover the hash of the whole conversation so far, and not just a fixed message?"
+  options={[
+    "To make the signature longer and harder to forge",
+    "So that a signature recorded earlier cannot be reused: it is only valid for this exact conversation",
+    "Because the private key cannot sign short messages",
+    "So the browser does not need the certificate",
+  ]}
+  whys={[
+    "The length of a signature depends on the key, not on what is signed.",
+    null,
+    "Keys sign messages of any size. They sign a hash of it anyway.",
+    "The browser needs the certificate for the public key that checks the signature.",
+  ]}
+  hints={["What if an attacker had a recording of an earlier handshake?", "The hash includes the random values of this connection."]}
+  answer={1}
+>
+  The transcript contains both hellos with fresh random values. A signature over it fits this conversation and no other, so an attacker with a recording and with the public certificate still cannot answer a new hello.
+</Check>
+
+</ScrollyStep>
+
+<ScrollyStep show="finished">
+
+**Finished: everybody saw the same thing.** The handshake ends with a <Term id="finishedmsg">Finished</Term> message from each side (section 4.5.3). It is an <Term id="hmac">HMAC</Term>, a keyed hash ([HMAC](/learn/computer-science/cryptography/message-auth/hmac) builds one), over the hash of the whole transcript. The key is made from the handshake secret, so only someone who took part in the key exchange can compute it. The other side computes the same value and compares.
+
+What does that add, after the signature? The server's signature covers the hash up to its Certificate message and proves who holds the private key. Finished covers the whole conversation under a key both sides derived, so it proves that both hold the same keys, and the client's Finished is the browser's turn to show it. If an attacker had changed anything in the hellos, for example removed the strong lock methods from the list, the two transcripts would differ and the values would not match, so the connection is closed.
+
+How much does Finished change if the hash changes by one bit? Look at the figure, then guess before you read on.
+
+<Predict
+  answer="half"
+  hint="A good keyed hash behaves like a fresh random value for every new input."
+  why="About half of the 256 bits change, which is what two unrelated random values look like. The figure shows the count of this run. There is no 'nearly right' Finished: a tiny change in the conversation gives a completely different value."
+  choices={[
+    { value: "one", label: "One bit of the 256" },
+    { value: "few", label: "A few bits, near the changed place" },
+    { value: "half", label: "About half of all the bits" },
+  ]}
+>
+  One bit of the transcript hash is different. How many bits of the 256-bit Finished value change?
+</Predict>
+
+</ScrollyStep>
+
+<ScrollyStep show="records">
+
+**Locked records.** After the hellos, all data travels in <Term id="record">records</Term>. A record has a 5-byte header (it says "application data", the length) and a body. The body is made with <Term id="aead">authenticated encryption</Term> ([the lesson](/learn/computer-science/cryptography/message-auth/authenticated-encryption)): one operation that locks the data and adds a tag, a small check value that fails if anything changes. TLS 1.3 only allows ciphers of this kind. Every implementation must offer AES-128 in Galois/Counter Mode (GCM) with SHA-256, the suite TLS_AES_128_GCM_SHA256, and should offer AES-256-GCM and ChaCha20-Poly1305 (section 9.1).
+
+The real type of the record, such as "handshake" or "application data", goes inside the locked part, after the data, so an observer cannot tell the kinds apart. Optional zero bytes after it hide how long the real message is. The header is not locked but it is covered by the tag, so changing the length breaks the record too.
+
+A lock like AES-GCM needs a number used once, a <Term id="nonce">nonce</Term>, that is never repeated under the same key. TLS makes it with no extra bytes on the wire. Each side counts its records from 0. The nonce is a fixed 12-byte value derived with the key, the IV, XORed with the record number written as 8 bytes (section 5.3). Both sides count the same, so the number is never sent.
+
+<Predict
+  answer="d8"
+  hint="XOR with 1 flips only the last bit. The IV ends in d9, which is 11011001 in binary."
+  why="d9 is 11011001. XOR with 1 flips the last bit and gives 11011000, which is d8. Adding would give da, but TLS XORs."
+  choices={[
+    { value: "d9", label: "d9, the nonce does not change", mono: true },
+    { value: "da", label: "da", mono: true },
+    { value: "d8", label: "d8", mono: true },
+  ]}
+>
+  The IV of the client's application keys ends in the byte d9. What is the last byte of the nonce for record number 1?
+</Predict>
+
+</ScrollyStep>
+
+<ScrollyStep show="schedule">
+
+**From one secret to every key.** The shared secret is not used as a key directly. TLS runs it through a fixed tree of <Term id="hkdf">HKDF</Term> calls, called the <Term id="keyschedule">key schedule</Term> (section 7.1). ([Key derivation](/learn/computer-science/cryptography/keys/key-derivation) builds HKDF.) HKDF has two parts: Extract mixes a new secret into a salt and gives a fresh 32-byte value, and Expand makes keys of any length from it, each named by a label. Derive-Secret is Expand with a label and the transcript hash.
+
+Reading the list from the top: the shared secret enters at the Handshake Secret. From it come the two <Term id="trafficsecret">handshake traffic secrets</Term>, which lock the rest of the handshake. Then a second Extract makes the Main Secret (RFC 9846 renamed it from "master", but the labels in the code still say "master"). From the Main Secret come the application traffic secrets that lock your data. Because the hash of the transcript goes into each of them, the keys depend on everything that was said. A label such as "c hs traffic" keeps every key separate from every other, even though all of them come from one secret.
+
+</ScrollyStep>
+
+</TlsScrolly>
+
+<Check
+  question="The client sends its key share in the very first message. What does that save, and what is the risk?"
+  options={[
+    "It saves a round trip. If the server does not accept the group, the browser has to retry with another",
+    "It saves nothing, but it hides the key from the server",
+    "It saves a round trip, and the risk is that an eavesdropper can read the key share and the traffic",
+    "It lets the server skip the certificate",
+  ]}
+  whys={[
+    null,
+    "The server needs the share to compute the shared secret. Nothing is hidden from it.",
+    "Key shares are public by design. Reading them gives an eavesdropper nothing useful.",
+    "The certificate is still needed to prove who the server is.",
+  ]}
+  hints={["What did TLS 1.2 do first, before sending any key?", "What if the browser guessed wrong?"]}
+  answer={0}
+>
+  Guessing a group and sending a key share at once removes the round trip that TLS 1.2 spent on agreeing about keys. When the guess is wrong, the server answers with a HelloRetryRequest naming the group it wants, and the browser sends a second ClientHello (RFC 9846 section 4.2.4).
+</Check>
+
+<Check
+  question="A TLS 1.3 server signs the transcript hash in CertificateVerify and also sends Finished. An attacker who can change the hellos on the wire wants to remove a strong cipher suite from the client's list. What stops it?"
+  options={[
+    "Nothing, the hellos are never checked",
+    "Both sides hash the hellos they actually saw, and the Finished values will not match",
+    "The certificate would no longer be valid",
+    "The record layer rejects the changed hello",
+  ]}
+  whys={[
+    "The hellos are the start of the transcript, and the transcript is what Finished and the signature cover.",
+    null,
+    "The certificate does not contain the hellos.",
+    "Records come after the hellos. The hellos themselves are plain.",
+  ]}
+  hints={["What goes into the transcript hash?", "Who computes Finished, and over what?"]}
+  answer={1}
+>
+  The client's hash covers the hello it sent. The server's covers the one it received. After a change they differ, so the Finished values differ, and the handshake fails. That is why the transcript is hashed into everything.
+</Check>
+
+<ExplainBack
+  prompt="In your own words: follow the four handshake messages after the hellos. What is each for?"
+  points={[
+    "EncryptedExtensions and Certificate: settings, and the certificate chain that says whose public key this is.",
+    "CertificateVerify: a signature over the transcript hash with the certificate's private key, proving the server holds it and is part of this conversation.",
+    "Finished: a keyed hash of the whole transcript from each side, proving that both saw the same messages and hold the same keys.",
+    "Then records locked with keys from the key schedule, each with a nonce from its record number.",
+  ]}
+>
+  After the hellos the server locks everything. It sends a certificate chain, then a signature over the transcript hash made with the certificate's private key, which shows it holds that key and is in this very conversation. Both sides then send Finished, a keyed hash over the whole transcript, which shows they saw the same messages and share the same keys. From then on data travels in records locked with an authenticated cipher, each with a nonce made from the key's IV and the record number.
+</ExplainBack>
+
+</Level>
+
+<Level id="build">
+
+### Build the key schedule
+
+In level 2 you saw a tree of keys. Now you build it. Everything rests on HKDF, from the [key derivation lesson](/learn/computer-science/cryptography/keys/key-derivation): Extract mixes a secret into a salt, and Expand turns one secret into as many keys as you like, one per label. TLS 1.3 wraps Expand in a labelling rule. You write six functions, each small, and the last ones use the earlier ones. Every test value comes from RFC 8448, so when your code passes, it agrees with a real implementation.
+
+The first function builds the label bytes. HKDF-Expand takes an "info" string, and TLS fills it with a structure called HkdfLabel: the wanted length, the label with the words "tls13 " in front, and a context. Each text has its own length byte so that nothing can run into its neighbour.
+
+<Exercise data={props.exercises["hkdf-label"]}>
+Build the HkdfLabel bytes for a label, a context and a length.
+</Exercise>
+
+Now use it. Expand-Label is HKDF-Expand with that structure as info. This is how every working key is made.
+
+<Exercise data={props.exercises["expand-label"]}>
+Write HKDF-Expand-Label with the given hkdfLabel and hkdfExpand.
+</Exercise>
+
+Some secrets must depend on the conversation. Derive-Secret is Expand-Label with the hash of the transcript as the context, so a different conversation gives a different key.
+
+<Exercise data={props.exercises["derive-secret"]}>
+Write Derive-Secret: Expand-Label over the hash of the messages, 32 bytes long.
+</Exercise>
+
+Now the first real secret. The Handshake Secret is where the Diffie-Hellman result enters. It takes three steps: an Early Secret made from zeros (there is no pre-shared key in this handshake), a salt derived from it, and an Extract that mixes in the shared secret.
+
+<Exercise data={props.exercises["handshake-secret"]}>
+Compute the Handshake Secret from the shared secret.
+</Exercise>
+
+The locked records need a nonce each. It is built from the IV and the record number, with no randomness at all.
+
+<Exercise data={props.exercises["record-nonce"]}>
+Write the nonce of record number seq: XOR the number into the end of the IV.
+</Exercise>
+
+Last, the check that both sides saw the same thing: a keyed hash of the transcript. The first test below is the server's Finished value printed in RFC 8448.
+
+<Exercise data={props.exercises["finished"]}>
+Compute the verify_data of a Finished message.
+</Exercise>
+
+<Check
+  question="After the handshake, the client switches to its application keys. What is the sequence number of its first application record?"
+  options={[
+    "The number of handshake records it already sent, plus one",
+    "0: every new key starts counting again from zero",
+    "A random number, to hide how many records were sent",
+    "1, because record 0 is the Finished",
+  ]}
+  whys={[
+    "The count is per key. The handshake records used a different key and their own count.",
+    null,
+    "Nothing is random here. Both sides count, so the number never travels.",
+    "The Finished was locked with the handshake key, which has its own count.",
+  ]}
+  hints={["What does the RFC say happens to the counter whenever the key changes?", "A nonce only needs to be unique per key."]}
+  answer={1}
+>
+  RFC 9846 section 5.3: each sequence number is set to zero at the beginning of a connection and whenever the key is changed. The pair of key and record number never repeats, and that is all the lock needs.
+</Check>
+
+### See it run
+
+Here is the same thing as a program. The listing starts from the published inputs of RFC 8448: the client's private key, the server's key share, the two hellos, two hashes and the first locked record. It recomputes the shared secret and the keys, and opens that record. Step through, then move the slider to change a byte of the record and see the lock refuse it.
+
+<div className="l-wide">
+  <TlsStepper listings={props.code["tls-keys"]} />
+</div>
+
+### The full listing
+
+<div className="l-wide">
+  <CodeBlock listings={props.code["tls-keys"]} checkedLabel="Run here: output checked against the values printed in RFC 8448 section 3" />
+</div>
+
+Every line printed in these five programs is a value from the RFC, apart from the last three lines, which are the record opening and the two failed attacks. The two hashes passed in as inputs could be recomputed from the messages. We pass them in because the certificate alone is 445 bytes, and the point here is the keys. The listing makes keys of at most 32 bytes, so Expand is one HMAC call. A key longer than that needs the counter loop of the key derivation lesson.
+
+<ScheduleTable />
+
+<Callout kind="pitfall" title="Where first implementations go wrong">
+- **The label without its prefix.** Every label is sent as "tls13 " plus the name, with a space. Leaving it out gives a perfectly valid key that nobody else has.
+- **Hashing the wrong bytes.** The transcript is the handshake messages with their type and length, without the 5-byte record headers (RFC 9846 section 7.1). A record header in the hash gives a different Finished.
+- **Salt and input swapped in Extract.** The salt is the previous secret (after "derived"). The new secret is the input.
+- **Skipping the second Extract.** With no new secret to add, the input is still 32 zero bytes. The Main Secret is not the Handshake Secret.
+- **The traffic secret as the Finished key.** A separate key is made with the label "finished", so the MAC and the traffic keys never share one.
+- **A counter that does not restart.** The record number goes back to 0 whenever the key changes, and each direction has its own count.
+- **Counting the server's first record as 0.** In the trace the server sent a session ticket first, so its first application record is number 1.
+</Callout>
+
+<Callout kind="security" title="This is for learning, not for your server">
+Writing your own TLS is how serious bugs are made. A nonce used twice under one key breaks AES-GCM, and teaching code is not constant-time. Real programs use a library, as the next level shows.
+</Callout>
+
+<Check
+  question="The second Extract, which makes the Main Secret, uses 32 zero bytes as its input. Why zeros and not nothing at all?"
+  options={[
+    "Zeros make the Main Secret equal to the Handshake Secret",
+    "The schedule has the same shape with or without a pre-shared key, so an empty slot is filled with a fixed zero value, never skipped",
+    "Zeros are a random value that is safe to use",
+    "TLS has no other secret to mix in, so it makes one up",
+  ]}
+  whys={[
+    "The Main Secret is a different value: it goes through Extract and has a different salt.",
+    null,
+    "Zeros are not random. The point is only that both sides use the same fixed value.",
+    "Nothing is made up. The value is fixed and public.",
+  ]}
+  hints={["What if a pre-shared key could enter at the first step?", "Both sides must run the same steps."]}
+  answer={1}
+>
+  RFC 9846 section 7.1: if a secret is not available, a string of zero bytes of the hash length is used. This does not mean skipping steps, so even with no pre-shared key the Early Secret is HKDF-Extract of zeros with zeros.
+</Check>
+
+<ExplainBack
+  prompt="In your own words: how do you get from the shared secret to the key that locks the first request?"
+  points={[
+    "Early Secret from zeros, derived into a salt, then Extract with the shared secret gives the Handshake Secret.",
+    "A second derived salt and Extract with zeros give the Main Secret.",
+    "Derive-Secret with a label and the transcript hash gives the client and server application traffic secrets.",
+    "Expand-Label with \"key\" and \"iv\" gives the AES key and IV, and the nonce is the IV XOR the record number.",
+  ]}
+>
+  The Diffie-Hellman result is mixed into the Handshake Secret through Extract, with a salt derived from the Early Secret. A second derived salt and Extract with zeros make the Main Secret. Derive-Secret with the label "c ap traffic" and the transcript hash up to the server's Finished gives the client's application traffic secret. Expand-Label with "key" and "iv" turns that into the AES key and IV. Each record's nonce is the IV XOR the record number.
+</ExplainBack>
+
+</Level>
+
+<Level id="expert">
+
+### A real client
+
+Nobody writes the code above for production. A TLS library does the whole handshake, and your job is to call it **with certificate checking switched on**. The programs below each run a TLS 1.3 server on this computer (127.0.0.1) and a client that connects to it, so no network is needed. The client trusts one self-made certificate, made on the spot and valid for a day, and asks for the name `localhost`. Then two connections that must fail: the right certificate but a wrong name, and the right name but no trust in the certificate.
+
+<div className="l-wide">
+  <CodeBlock listings={props.code["tls-client"]} checkedLabel="Run here: output checked, offline on 127.0.0.1" />
+</div>
+
+Read what the three outputs show. The first connection reaches TLS 1.3 and the server answers. In the second, the certificate is the real one and its signature is fine, but the name in the certificate does not match the name asked for: the library refuses. In the third, the name matches, but nothing says to trust a certificate that signed itself, so the library refuses again. The checks of the [certificates lesson](/learn/computer-science/cryptography/signatures/certificates) are running inside every call.
+
+<Callout kind="security" title="Never switch the checks off to make an error go away">
+Every library has a switch that turns certificate checking off, because people hit an error in testing and reach for it. In Python it is `check_hostname = False` with `verify_mode = CERT_NONE`, in Go `InsecureSkipVerify`, in Node `rejectUnauthorized: false`, in Rust `SslVerifyMode::NONE`, in C `SSL_VERIFY_NONE`. With any of them the lock still encrypts, but you no longer know **who** you are talking to, so a person in the middle can read everything. Fix the cause instead: add your private certificate authority to the trust list, or use the right name.
+</Callout>
+
+### Zero round trips: 0-RTT
+
+After a first visit, a server can hand the browser a **session ticket** (RFC 9846 section 4.7.1). On the next visit the browser can resume with a <Term id="psk">pre-shared key</Term> made from that ticket and skip the certificate. With resumption it can also send its first request along with the hello, locked under a key derived from the ticket. That is <Term id="zerortt">0-RTT</Term>, "zero round trip time" data, also called early data (sections 2.3 and 4.3.10). The request arrives with the first flight, and the server can answer at once.
+
+The price is two properties that normal data has and early data lacks (section 2.3). It has no forward secrecy guarantee: the key comes from the ticket, so someone who steals the ticket key later can open recorded early data. And it has no protection against <Term id="replay">replay</Term> between connections. Ordinary data is safe because the server's fresh random value goes into its keys. Early data is locked before the server has said anything, so an attacker who recorded the first flight can send the identical bytes again, to the same server or to another server that shares the ticket key. Within one connection a copy is rejected, but a new connection is a new chance.
+
+The lab sends one payment. An attacker records it and sends copies. Try the three server policies.
+
+<ReplayLab />
+
+What RFC 9846 asks for (section 8): servers should accept early data at most once, for example by remembering a fingerprint of each hello or by making each ticket single-use (sections 8.1 and 8.2), and clients **must** only send early data that is safe to repeat. A page that only reads is safe. A payment is not. Remembering costs state, and a group of servers behind one address has to share it. So a server may instead allow early data only for requests that are safe to repeat, as in the third policy of the lab, or leave 0-RTT off.
+
+<Check
+  question="An attacker records a 0-RTT request and sends it again to the same server, byte for byte. Which of these does TLS itself prevent?"
+  options={[
+    "Nothing: TLS 1.3 gives no replay protection for early data between connections, and the server's anti-replay policy has to do it",
+    "The replay, because every record has a sequence number",
+    "The replay, because the server's random value is in the keys",
+    "The replay, because of the Finished message",
+  ]}
+  whys={[
+    null,
+    "Sequence numbers stop copies inside one connection. A replay arrives as a new connection that starts counting at 0 again.",
+    "That is true for ordinary data. Early data is locked before the server has sent its random value.",
+    "Finished comes after the first flight, and the early data has already been accepted.",
+  ]}
+  hints={["Why is ordinary data safe from replay?", "What did the client have when it locked the early data?"]}
+  answer={0}
+>
+  RFC 9846 section 2.3: there are no guarantees of non-replay between connections for 0-RTT data, which is why section 8 describes what servers should do and tells clients to send only data that is safe to replay.
+</Check>
+
+### Pushed down to an older version
+
+Version 1.3 is safer than 1.2, so an attacker in the middle would like the two sides to use 1.2. Suppose the client offers both versions. The attacker changes the ClientHello so that it looks like a 1.2-only one. The server must then answer in 1.2, but a TLS 1.3 server that does so must write a marker into its reply: the last 8 bytes of its random value become the letters DOWNGRD followed by 01 for TLS 1.2 (section 4.2.3). A TLS 1.3 client that sees an older version with that marker must stop with an illegal_parameter alert. A server that really only speaks 1.2 sends no marker.
+
+<DowngradeLab />
+
+The RFC calls this limited protection over and above Finished. It works because, in a TLS 1.2 handshake with an ephemeral key exchange, the server's signature covers its random value, so the attacker cannot remove the marker without being noticed. RFC 9846 section 1.2 also forbids negotiating TLS 1.0 and 1.1.
+
+### What TLS 1.3 removed, and why it is better
+
+TLS 1.2 had many options, and old options kept being broken. TLS 1.3 removed them rather than trying to make them safe. The left column is from RFC 9846 section 1.3 and the sections named. The reasons are the usual ones in the field.
+
+<table className="tls-cmp">
+  <caption className="u-cap">Gone in TLS 1.3</caption>
+  <thead><tr><th scope="col">Removed</th><th scope="col">Why that helps</th></tr></thead>
+  <tbody>
+    <tr><th scope="row">Static RSA and static Diffie-Hellman key exchange</th><td>The client locked a secret with the server's long-term key, so stealing that key later opened every recorded session. Every key exchange now gives forward secrecy.</td></tr>
+    <tr><th scope="row">All ciphers that are not AEAD (such as CBC mode with a separate MAC)</th><td>Mixing a cipher and a MAC by hand led to attacks like the one in the <a href="/learn/computer-science/cryptography/attacks/padding-oracle">padding oracle lesson</a>. Only AEAD remains.</td></tr>
+    <tr><th scope="row">A readable handshake after the ServerHello</th><td>Certificate, extensions and Finished are now locked, so an eavesdropper sees much less.</td></tr>
+    <tr><th scope="row">Compression, DSA and custom Diffie-Hellman groups</th><td>Fewer options, fewer ways to choose a weak one. Compressing data before locking it makes the locked length depend on the secret content.</td></tr>
+    <tr><th scope="row">Renegotiation (section 4.2.2)</th><td>A server that has negotiated 1.3 must close the connection if it gets a new ClientHello later. Keys are replaced with KeyUpdate instead.</td></tr>
+    <tr><th scope="row">SHA-1 in CertificateVerify (section 4.5.2)</th><td>It must not be used there, so a weak hash cannot be the link that proves who the server is.</td></tr>
+    <tr><th scope="row">Separate session ids, tickets and PSK modes</th><td>One pre-shared key mechanism covers resumption, and there is less code to get wrong.</td></tr>
+    <tr><th scope="row">The version field as the way to choose a version</th><td>Replaced by a list in an extension, which works with servers that handled the old field badly.</td></tr>
+  </tbody>
+</table>
+
+<Callout kind="note" title="One thing kept for old equipment">
+A ChangeCipherSpec message still appears in many TLS 1.3 handshakes. It does nothing. It is sent only so that network boxes in the middle that expect it do not break the connection (RFC 9846 section 1.3, "middlebox compatibility").
+</Callout>
+
+### Interview questions
+
+<Deeper title="Walk me through a TLS 1.3 handshake.">
+
+The client sends ClientHello with a random value, its cipher suites, supported groups, a supported_versions list and key shares for groups it guesses the server accepts. The server answers with ServerHello, picking a suite and a key share. Both compute the shared secret and run the key schedule, so everything after the ServerHello is locked with handshake keys. The server sends EncryptedExtensions, Certificate, CertificateVerify and Finished. The client checks the chain, the name and the signature, verifies Finished, sends its own Finished, and both switch to application keys. That is one round trip before the first request.
+
+</Deeper>
+
+<Deeper title="Why is TLS 1.3 one round trip, and when is it more?">
+
+The client sends a key share in its first message, so the server can compute keys right away. If the server does not support the group the client guessed, it sends a HelloRetryRequest naming one it does, and the client sends a second ClientHello, which costs a round trip. With 0-RTT on a resumed connection it can be zero for the first request, at the cost of replay risk and weaker forward secrecy for that data.
+
+</Deeper>
+
+<Deeper title="What is forward secrecy and how does TLS 1.3 get it?">
+
+If a long-term key leaks later, past sessions stay private. TLS 1.3 uses a fresh, temporary key share for each connection and throws the private number away, and removed static RSA and static Diffie-Hellman, which had no such property. The certificate key only signs, so stealing it later lets an attacker pretend to be the server in the future but not read recordings. Early data is the exception: it is not guaranteed to be forward secret.
+
+</Deeper>
+
+<Deeper title="The certificate is public. How does the client know the server owns it?">
+
+The server signs the transcript hash with the private key that goes with the certificate, in CertificateVerify, and sends Finished. The client checks the signature with the public key in the certificate. The transcript contains fresh random values from both sides, so a recorded signature cannot be replayed in a new conversation.
+
+</Deeper>
+
+<Deeper title="How is a record's nonce made, and why can it not repeat?">
+
+The 64-bit record number, written in 8 bytes and padded to 12 with zeros, is XORed with a fixed IV that was derived with the key. The number goes up by one for each record and restarts at 0 with each new key, so under one key every nonce is different, which is what GCM and ChaCha20-Poly1305 need. The number never travels: both sides count. If it would wrap, the sender must rekey or close the connection.
+
+</Deeper>
+
+<Deeper title="What are the risks of 0-RTT data?">
+
+It is not forward secret, and it can be replayed by anyone who recorded it, even to another server that shares the ticket key. Servers should accept each early flight at most once, with single-use tickets or by recording ClientHellos, and clients must send only requests that are safe to repeat. Often the simplest rule is to allow early data only for reads.
+
+</Deeper>
+
+<Deeper title="Why does the hybrid X25519MLKEM768 group exist, and what does it cost?">
+
+Recorded traffic can be decrypted later by a quantum computer if only X25519 protects it. ML-KEM-768 resists known quantum attacks but is newer, so the hybrid joins both: the shared secret is the ML-KEM secret followed by the X25519 secret, and an attacker has to break both. The cost is bigger messages: the client's key share is 1216 bytes and the server's is 1120, against 32 each for X25519. It protects secrecy only. Certificates and signatures are unchanged.
+
+</Deeper>
+
+<Deeper title="What did TLS 1.3 remove, and why?">
+
+Static RSA and static Diffie-Hellman key exchange, which had no forward secrecy. All non-AEAD ciphers, which leave room for padding oracle attacks. Compression, DSA, custom Diffie-Hellman groups and renegotiation. SHA-1 signatures in CertificateVerify. Separate session id and ticket mechanisms. The idea is fewer options, each of which must be safe, instead of many that mostly are.
+
+</Deeper>
+
+<Recap title="TLS 1.3 on one page">
+
+#### The idea
+
+- The lock promises the site you reached, no eavesdropping and no unnoticed change. It does not say the site is honest, and it does not hide that you connected.
+- A handshake of one round trip agrees on keys, proves who the server is, then locks everything.
+
+#### The messages
+
+1. ClientHello with key shares, ServerHello with its key share. Both sides compute the same shared secret.
+2. EncryptedExtensions, Certificate, CertificateVerify (a signature over the transcript hash), Finished (an HMAC over it), all locked with handshake keys.
+3. The client sends Finished and its first request.
+
+#### The keys
+
+- A fixed HKDF tree: Early Secret, Handshake Secret, Main Secret, each step salted with a "derived" value of the one before.
+- Expand-Label adds "tls13 " to every label. Derive-Secret adds the transcript hash.
+- A record's nonce is the IV XOR the record number, which restarts at 0 for each key.
+
+#### Edges
+
+- X25519MLKEM768 (RFC 10024) is the hybrid group for quantum resistance. Default in current Chrome, Firefox and Safari when the server supports it.
+- 0-RTT data has no replay protection between connections and no guaranteed forward secrecy. Send only safe requests.
+- Never turn certificate checking off.
+
+</Recap>
+
+</Level>
+
+## What's next
+
+[Tokens and JWT](/learn/computer-science/cryptography/protocols/tokens-and-jwt) takes the same ideas and uses them for a different job. TLS proves who the server is and locks a connection while it lasts. A token is a small signed note you carry from request to request, saying who you are and until when. You will see signatures, dates and keys again, and a new set of ways to get them wrong.
+
+One challenge before you go. The trace shows the server's reply to the first request as a record of 72 bytes, printed in RFC 8448 section 3. Add the server application keys to the listing and open that record. Which sequence number opens it, and why is it not 0?

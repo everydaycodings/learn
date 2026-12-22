@@ -1,0 +1,61 @@
+{
+  "title": "Count the ways to plug in cables",
+  "entry": {
+    "ts": "plugboardCount",
+    "python": "plugboard_count"
+  },
+  "hints": [
+    "Pick the first cable: choose 2 of the 26 letters, which is 26 x 25 / 2 ways. The next cable has 24 letters left, then 22, and so on.",
+    "Multiply those choices for k cables. The cables are not in an order, so the result counts each plugboard k x (k-1) x ... x 1 times too many. Divide by the cable number as you go: after cable i+1 (counting from 1), divide by i+1.",
+    "result = 1; for i in 0..k-1: n = 26 - 2*i; result = result * (n*(n-1)/2) / (i+1). Do the multiplication before the division and the division is always exact."
+  ],
+  "tests": [
+    {
+      "name": "no cables: one way",
+      "args": [
+        0
+      ],
+      "expected": 1
+    },
+    {
+      "name": "one cable: any of the 325 pairs of letters",
+      "args": [
+        1
+      ],
+      "expected": 325
+    },
+    {
+      "name": "two cables",
+      "args": [
+        2
+      ],
+      "expected": 44850
+    },
+    {
+      "name": "ten cables, the usual number (Crypto Museum, Wikipedia)",
+      "args": [
+        10
+      ],
+      "expected": 150738274937250
+    },
+    {
+      "name": "all 26 letters in 13 cables",
+      "args": [
+        13
+      ],
+      "expected": 7905853580625
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 2,
+      "output": 89700,
+      "why": "The result was never divided by the number of cables. Plugging A-B then C-D is the same board as C-D then A-B, so every board was counted k! times."
+    },
+    {
+      "test": 2,
+      "output": 179400,
+      "why": "Each cable was counted as an ordered pair of letters (n times n minus 1), not an unordered one. Cable A-B is the same cable as B-A, so each cable needs a division by 2."
+    }
+  ]
+}

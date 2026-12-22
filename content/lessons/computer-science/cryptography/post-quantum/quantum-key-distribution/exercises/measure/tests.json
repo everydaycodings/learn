@@ -1,0 +1,61 @@
+{
+  "title": "measure: what a detector reads",
+  "entry": {
+    "ts": "measure",
+    "python": "measure"
+  },
+  "hints": [
+    "Two cases: the bases match, or they do not.",
+    "If prepBasis equals measBasis the photon's bit comes out unchanged.",
+    "Return the bit when the two bases are equal, and the flip when they are not: one conditional expression."
+  ],
+  "tests": [
+    {
+      "name": "Right basis keeps the bit (+ and +)",
+      "args": [
+        1,
+        0,
+        0,
+        0
+      ],
+      "expected": 1
+    },
+    {
+      "name": "Right basis, the other bit (× and ×)",
+      "args": [
+        0,
+        1,
+        1,
+        1
+      ],
+      "expected": 0
+    },
+    {
+      "name": "Wrong basis gives the coin: flip 1",
+      "args": [
+        0,
+        0,
+        1,
+        1
+      ],
+      "expected": 1
+    },
+    {
+      "name": "Wrong basis gives the coin: flip 0",
+      "args": [
+        1,
+        1,
+        0,
+        0
+      ],
+      "expected": 0
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 2,
+      "output": 0,
+      "why": "You returned the photon's own bit even though the bases differ. A wrong-basis measurement forgets the bit: the answer is the coin flip."
+    }
+  ]
+}

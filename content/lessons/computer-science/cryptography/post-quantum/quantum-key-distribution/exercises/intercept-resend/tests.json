@@ -1,0 +1,86 @@
+{
+  "title": "interceptResend: one photon through Eve",
+  "entry": {
+    "ts": "interceptResend",
+    "python": "intercept_resend"
+  },
+  "hints": [
+    "Bob does not receive Alice's photon. He receives the one Eve sent.",
+    "Eve's new photon carries the bit she read, prepared in her own basis (eBasis).",
+    "Return measure(eveBit, eBasis, bBasis, bFlip): her bit, her basis, then Bob's basis and Bob's coin."
+  ],
+  "tests": [
+    {
+      "name": "Eve guesses the right basis, so nothing changes",
+      "args": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "expected": 1
+    },
+    {
+      "name": "Eve in the wrong basis, Bob in Alice's basis: Bob's own coin (0) decides",
+      "args": [
+        0,
+        0,
+        1,
+        0,
+        1,
+        0
+      ],
+      "expected": 0
+    },
+    {
+      "name": "Same photon, but Bob's own coin is 1",
+      "args": [
+        0,
+        0,
+        1,
+        0,
+        0,
+        1
+      ],
+      "expected": 1
+    },
+    {
+      "name": "Eve in the wrong basis, Bob in Eve's basis: he reads the bit Eve read",
+      "args": [
+        1,
+        0,
+        1,
+        1,
+        0,
+        1
+      ],
+      "expected": 0
+    },
+    {
+      "name": "Eve reads a 1 in the wrong basis, resends it, and Bob's coin (0) still decides",
+      "args": [
+        1,
+        0,
+        1,
+        0,
+        1,
+        0
+      ],
+      "expected": 0
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 1,
+      "output": 1,
+      "why": "You returned what Eve read, but Bob reads Eve's new photon, measured in his basis. Measure it again with measure(eveBit, eBasis, bBasis, bFlip)."
+    },
+    {
+      "test": 4,
+      "output": 1,
+      "why": "Eve's photon is prepared in her basis, not Alice's. Use eBasis, not aBasis, as the basis the photon was prepared in."
+    }
+  ]
+}

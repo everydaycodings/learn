@@ -449,6 +449,54 @@ function Watermarks() {
   )
 }
 
+/** Three rotors turning a letter into another. */
+function Enigma() {
+  return (
+    <>
+      {[0, 1, 2].map((i) => <circle key={i} cx={90 + i * 50} cy={75} r={22} className="mf-cell" />)}
+      <Arrow d={right(20, 62, 75)} />
+      <Arrow d={right(218, 262, 75)} />
+      <text x="40" y="62" textAnchor="middle" className="mf-mono">A</text>
+      <text x="240" y="62" textAnchor="middle" className="mf-mono">Q</text>
+    </>
+  )
+}
+
+/** Client and server agreeing on keys, then a locked channel. */
+function Tls13() {
+  return (
+    <>
+      <Cell x={18} y={45} w={60} h={60} text="you" />
+      <Cell x={202} y={45} w={60} h={60} text="site" kind="fill" />
+      <Arrow d={right(86, 194, 62)} />
+      <Arrow d="M194 88 H86 M92 83 L86 88 L92 93" />
+      <rect x="128" y="110" width="24" height="18" rx="3" className="mf-soft" />
+      <path d="M133 110 V104 A7 7 0 0 1 147 104 V110" className="mf-stroke" />
+    </>
+  )
+}
+
+/** Blocks linked by hashes. */
+function Blockchain() {
+  return (
+    <>
+      {[0, 1, 2].map((i) => <Cell key={i} x={14 + i * 92} y={50} w={68} h={50} text={`#${i + 1}`} kind={i === 2 ? "fill" : "cell"} />)}
+      <Arrow d={right(84, 104, 75)} />
+      <Arrow d={right(176, 196, 75)} />
+    </>
+  )
+}
+
+/** Photons sent through two kinds of filter. */
+function Qkd() {
+  return (
+    <>
+      {["|", "/", "—", "\\"].map((t, i) => <Cell key={i} x={20 + i * 64} y={30} w={44} h={40} text={t} />)}
+      {["+", "×", "+", "×"].map((t, i) => <Cell key={i} x={20 + i * 64} y={90} w={44} h={40} text={t} kind="fill" />)}
+    </>
+  )
+}
+
 export const LESSON_ART: Record<string, () => React.JSX.Element> = {
   "aes-rounds": AesRounds,
   "block-modes": BlockModes,
@@ -468,6 +516,10 @@ export const LESSON_ART: Record<string, () => React.JSX.Element> = {
   "double-ratchet": Ratchet,
   "timing-attacks": Timing,
   "zero-knowledge": ZeroKnowledge,
+  enigma: Enigma,
+  tls13: Tls13,
+  blockchain: Blockchain,
+  "quantum-key-distribution": Qkd,
   "homomorphic-encryption": Homomorphic,
   "hash-signatures": HashSignatures,
   "elliptic-curves": EllipticCurves,

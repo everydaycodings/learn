@@ -1,0 +1,342 @@
+import { MeasureLab } from "@/components/lesson/qkd/measure-lab"
+import { EveLab } from "@/components/lesson/qkd/eve-lab"
+import { QkdScrolly } from "@/components/lesson/qkd/scrolly"
+import { QkdStepper } from "@/components/lesson/qkd/stepper"
+import { ScrollyStep } from "@/components/lesson/scrolly"
+import { Predict } from "@/components/lesson/predict"
+import { CodeBlock } from "@/components/lesson/code-block"
+import { Callout } from "@/components/lesson/callout"
+import { Term } from "@/components/lesson/term"
+import { Check } from "@/components/lesson/check"
+import { Deeper } from "@/components/lesson/deeper"
+import { PullQuote } from "@/components/lesson/pull-quote"
+import { Level } from "@/components/lesson/level"
+import { Primer } from "@/components/lesson/primer"
+import { Exercise } from "@/components/lesson/exercise"
+import { ExplainBack } from "@/components/lesson/explain-back"
+import { Recap } from "@/components/lesson/recap"
+
+<Level id="idea">
+
+### A letter that changes when someone reads it
+
+Imagine a letter written in a strange ink. If you read it the right way, you see what it says. If you read it the wrong way, the ink rearranges itself into something random, and the original words are gone for good. Now suppose two people agree on a secret by sending each other letters like this. A spy who opens them has to pick a way to read each one, and half the time she picks wrong. The letters she passes on have been scrambled, and the two people can notice.
+
+That is the whole idea of <Term id="qkd">quantum key distribution</Term>, QKD for short. The analogy stops being true in one place: a real letter can be copied before it is read, and a photon of the kind used here cannot. The letters in this lesson are single particles of light.
+
+A **key** is a secret number that two people share so that they can lock and unlock messages. The hard part of cryptography has always been getting that key to both of them without anyone else seeing it. QKD is one way to do it, and it does not use a hard maths problem. It uses the way light behaves. This lesson shows how it works with a program that runs on an ordinary computer, and then looks honestly at where it is used and why several national security agencies prefer a different answer.
+
+<Primer id="bits-and-bytes" />
+
+### One photon, one bit
+
+A <Term id="photon">photon</Term> is one particle of light. Light waves wiggle in some direction, and that direction is its <Term id="polarisation">polarisation</Term>. A photon can be sent with its wiggle horizontal, vertical, or along either diagonal. Below, each photon is drawn as a small circle with a line showing its direction.
+
+Alice (the sender) wants to write one bit on a photon, 0 or 1. She can do it in two ways, called <Term id="basis">bases</Term>. In the **plus basis**, written +, a 0 is a horizontal line and a 1 is a vertical line. In the **cross basis**, written ×, a 0 is the diagonal rising to the right and a 1 is the other diagonal.
+
+Bob (the receiver) has a detector, and the detector must be set to one of the two bases before the photon arrives. Here is the rule that everything else rests on.
+
+- Bob sets his detector to the same basis Alice used: he reads her bit, every time.
+- Bob sets it to the other basis: he reads 0 or 1 by a coin flip, and the photon now holds that new result. Her bit is gone.
+
+Try it. Pick a bit and a basis for Alice, a basis for Bob, and measure. Then switch on Eve, a spy who measures first in the other basis and sends the photon on.
+
+<MeasureLab />
+
+Three things to notice. With the same basis, every read equals Alice's bit. With a different basis, the reads split about half and half, and they tell Bob nothing. And with Eve switched on, even Bob's matching-basis reads go wrong about half the time. Eve cannot look without changing what she looks at, and she does not know which basis to use.
+
+<Check question="Alice sends a 0 in the cross basis. Bob measures in the plus basis. What can he say about Alice's bit afterwards?" options={["It was 0, because the photon was a 0", "Nothing: his result is a coin flip, whatever Alice sent", "It was 1, because the bases differ", "It was the same as his result"]} answer={1} whys={["The photon had no answer to the plus question, so the result is a coin flip and does not follow the bit.", null, "A flip is just as likely to give 0 as 1. The bases differing does not turn the bit round.", "Half the time it matches by luck, but he cannot know which half."]} hints={["How does a detector answer in the wrong basis?", "Look at the lab: with different bases, how did the reads split?"]}>
+In the wrong basis the detector gives a fair coin flip. His answer is useless for learning the bit.
+</Check>
+
+### The story of Alice, Bob and Eve
+
+Alice and Bob want a shared key. They are far apart, joined by a fibre that carries photons and a public line (a phone, say) that anyone can hear. Eve can do anything to the fibre and can listen to the phone. This is the story, in plain words.
+
+1. Alice sends a long row of photons. For each one she flips two coins: one picks the bit, one picks the basis.
+2. Bob, for each photon, flips a coin to pick a basis and measures.
+3. Over the phone they say which basis each of them used, **never the bits**. Where the bases differ, Bob's result was a coin flip, so they throw those photons away. Where the bases are the same, Alice's bit and Bob's result are equal, and they keep them. About half the photons are kept.
+4. They read a sample of the kept bits aloud. If the sample matches, nobody measured the photons on the way. If a quarter of it differs, someone did.
+5. The sample is thrown away, because it is now public. The rest is their shared key.
+
+Eve cannot copy a photon and keep one for later. To learn a bit she has to measure, and she does not know the basis. She guesses, and half her guesses are wrong. Each wrong guess changes the photon that goes on to Bob.
+
+<PullQuote>A spy has to guess the basis, and a wrong guess changes the photon. The change is what Alice and Bob look for.</PullQuote>
+
+<ExplainBack prompt="In your own words: why does the spy get caught, and why is it enough for Alice and Bob to say only their bases aloud?" points={["She has to measure, and she does not know the basis", "A wrong-basis measurement gives a coin flip and changes the photon she sends on", "Bob can then read a bit Alice did not send, so the read-aloud sample has errors", "A basis alone does not reveal a bit, and Eve hears it only after the photon has passed"]}>
+Eve has to measure each photon to learn anything, and she must guess the basis. When she guesses wrong, her measurement is a coin flip and the photon she sends on carries that flip in her basis, so Bob sometimes reads a bit Alice did not send. Alice and Bob compare a sample of their kept bits and see the errors. Saying the bases aloud is safe: a basis says how a photon was written, not what, and Eve hears it after the photon has gone.
+</ExplainBack>
+
+</Level>
+
+<Level id="how">
+
+### The five steps, with real numbers
+
+Here are the first 12 photons of a run of this lesson's program. It is a simulation: an ordinary computer plays the part of the photons, using coins from a pseudo-random number generator with a fixed starting number, called a <Term id="seed">seed</Term>. The same seed always gives the same photons, so every number below can be reproduced. The quantum rule is only the rule you saw in the lab: same basis gives the bit, other basis gives a coin.
+
+<QkdScrolly>
+
+<ScrollyStep show="send">
+
+**Step 1. Alice sends.** For every photon she draws a random bit and a random basis. This table shows her first 12 photons. Nobody else knows these two columns.
+
+</ScrollyStep>
+
+<ScrollyStep show="measure">
+
+**Step 2. Bob measures.** He picks a basis at random for each photon and writes down what he reads. Look at row 5: Alice sent a 0 in the cross basis, Bob used the cross basis, and he read 0. Look at row 2: Alice used plus, Bob used cross, and his 0 is only a coin flip that happened to match.
+
+<Predict answer={6} hint="Count the rows where the two bases are the same." why="Rows 1, 3, 4, 5, 8 and 9 agree, so six of the 12 are kept. Half is what to expect, and here it is exactly half." choices={[{ value: 3, label: "3" }, { value: 6, label: "6" }, { value: 9, label: "9" }, { value: 12, label: "12" }]}>
+Before the next step: how many of these 12 photons will Alice and Bob keep? You can count by comparing the Alice basis and Bob basis columns.
+</Predict>
+
+</ScrollyStep>
+
+<ScrollyStep show="sift">
+
+**Step 3. Sifting.** They announce their bases, row by row, and keep the rows with the same basis. This is <Term id="sift">sifting</Term>. In the kept rows Bob reads exactly Alice's bit. In the dropped rows his result means nothing, so they ignore it. Over the whole run of 2000 photons, 988 are kept.
+
+</ScrollyStep>
+
+<ScrollyStep show="eve">
+
+**Step 4. The sample, and Eve.** Now the same 12 photons with Eve between them. She measures each photon in a basis she picks, and sends a new photon in that basis to Bob. Look at row 3: Alice sent a 1 in the plus basis, Eve used the cross basis and read 0, and Bob, back in the plus basis, read 0. That is a kept row where Bob is wrong. Without Eve, the same row read 1.
+
+</ScrollyStep>
+
+<ScrollyStep show="check">
+
+**Step 5. Without Eve, nothing differs.** In every kept row of the clean run Bob's bit equals Alice's. Read a sample of the kept bits aloud: if they match, nobody measured on the way. The sample is dropped, and the rest is the raw key.
+
+</ScrollyStep>
+
+</QkdScrolly>
+
+### Why a spy causes exactly one error in four
+
+Take one kept photon, so Alice's basis and Bob's basis are the same. Eve measures every photon and picks her basis at random.
+
+- **Half the time Eve picks the same basis.** She reads Alice's bit correctly and sends on an identical photon. Bob reads the same bit. No error.
+- **The other half Eve picks the other basis.** Her reading is a coin flip. She sends Bob a photon prepared in her basis, which is not the basis Bob is using, so his reading is another coin flip. He is wrong half the time.
+
+So the share of kept bits that are wrong is one half times zero plus one half times one half, which is one quarter, or 25 percent.
+
+Do not take this on trust. List every case: Alice's basis (2 choices), Eve's basis (2), Eve's coin (2) and Bob's coin (2) make 16 cases, and in exactly 4 of them Bob reads the wrong bit. The lesson's check runs that list. Then the simulation: with Eve on every photon, 249 of the 988 kept bits are wrong, 25.2 percent. The small gap to 25.0 is ordinary luck, like 49 heads in 100 coin flips.
+
+<Predict answer={2} hint="She is silent for 3 of every 4 photons." why="Eve touches a quarter of the photons, so a quarter of 25 percent: about 6 percent. In the simulation, 20 in 100 gives 5.4 percent." choices={[{ value: 0, label: "0 percent" }, { value: 1, label: "About 12 percent" }, { value: 2, label: "About 6 percent" }, { value: 3, label: "25 percent" }]}>
+Eve measures only 1 photon in 4 and leaves the rest alone. About what error rate will Alice and Bob see?
+</Predict>
+
+How likely is it that Eve hides in a sample? If the check allowed no errors at all, she would get away only when every sampled bit happened to be right, and each is right with probability 3 out of 4. For 20 bits that is about 0.3 percent, roughly 1 in 315. For 100 bits it is about 3 in 10 trillion (3.2 × 10⁻¹³). Real devices make some errors on their own, so the check has to allow some, and the limit of 11 percent lets 22 errors through in a sample of 200. A spy who measures every photon then passes with a probability of about 6 in 10 million. With a sample of only 20 bits, where 2 errors are allowed, it is about 9 in 100. That is why the sample must not be tiny.
+
+<Deeper title="Why can Eve not just copy the photon and measure the copy later?">
+An unknown quantum state cannot be copied perfectly. This is called the no-cloning theorem. If Eve could copy a photon, she could keep the copy until she heard the bases, then measure it correctly. Because she cannot, she has to measure before she knows which basis is right.
+</Deeper>
+
+<Check question="In a run of 2000 photons, Alice and Bob keep 988 and read 200 of them aloud. What happens to those 200?" options={["They stay in the key because they matched", "They are dropped, because anything said in public is known to Eve", "They are used to authenticate the next message", "They are sent back to Alice"]} answer={1} whys={["Matching does not make them secret. Eve heard every one of them.", null, "Authentication needs a secret key, and these are not secret any more.", "Nothing needs to be sent back. Alice already has them."]} hints={["Who can hear the public channel?"]}>
+The sample is used for checking and is public afterwards. Only the unread kept bits remain secret.
+</Check>
+
+### After the check: error correction and privacy amplification
+
+Two more steps turn the kept bits into a usable key. Real systems always need both, because real detectors make some errors even with nobody listening, and because Eve may have learned something even when the error rate looks fine.
+
+**Error correction.** <Term id="reconcile">Error correction</Term> finds and fixes the few positions where Alice's and Bob's bits differ. They compare sums (parities) of small groups of bits over the public line. When a group's sums differ, they search inside the group for the bad bit. Every parity said aloud tells Eve a little, and that is counted later.
+
+**Privacy amplification.** <Term id="privacy">Privacy amplification</Term> squeezes the corrected key into a shorter one so that whatever Eve knows is cut out. Alice and Bob estimate from the error rate how many bits Eve could have, and they choose a random hash from a family of them (a universal family) and hash their long key to a key that is that many bits shorter, plus a safety margin. It is related to [key derivation](/learn/computer-science/cryptography/keys/key-derivation), where a hash also squeezes a long input into a key. The difference is that here the amount of shortening is worked out from the measured error rate and what was said aloud, and the hash must be one with a proven guarantee.
+
+When does the key rate fall to nothing? For BB84, the security proof of Shor and Preskill gives a key rate that reaches zero at an error rate of about 11 percent. The lesson's program uses 11 percent as the abort limit. Real systems have finite numbers of photons and add safety margins for that, so their limits are lower.
+
+### Eve who hides: a partial listener
+
+Suppose Eve measures only some photons, to stay quiet. The lab below runs the same 2000 photons while Eve intercepts 0 to 100 in every 100.
+
+<EveLab />
+
+At 30 in 100 the error rate is 9.2 percent, under the limit, so Alice and Bob keep a key. Eve intercepted 304 of the 988 kept photons and used the right basis for 147 of them. For those 147 she knows the bit for certain, and for the rest she has a coin-flip guess. That is the situation privacy amplification is made for: the key is shortened by what Eve could know. At 40 in 100 the rate is 11.3 percent, over the limit, and the key is thrown away.
+
+### The public line must be authenticated
+
+All the talking in steps 3 to 5 happens in public. Suppose Eve can also cut the phone line and talk on it. She can then be a **man in the middle**: she plays Bob to Alice and Alice to Bob, and runs two separate BB84 sessions. With Alice she agrees on one key, with Bob on another. Each pair sees no errors, because each is talking to Eve, and she holds both keys. The physics cannot tell Alice who is on the other end.
+
+To stop that, every message on the public line must be <Term id="auth">authenticated</Term>: each carries a tag made with a secret key that Alice and Bob already share, as in [HMAC](/learn/computer-science/cryptography/message-auth/hmac). A message Eve forges or changes will not pass the check. This means QKD needs a shared secret to start with. It grows a longer key from a short one, and it does not make a key from nothing. The four-agency paper in the references states this plainly. It lists two ways to authenticate: pre-shared keys with symmetric authentication, or post-quantum signatures, in which case the authentication relies on the security of those signatures.
+
+<Check question="Eve cuts the public phone line and runs one BB84 session with Alice and another with Bob. What do Alice and Bob see?" options={["High error rates, so they abort", "No errors at all, and Eve holds both keys", "Errors only on the photons she touches", "The sessions fail to start"]} answer={1} whys={["Each session is clean, because each is a normal BB84 run with Eve as the other party.", null, "She touches all of them, in two separate sessions, and both are clean.", "Nothing in the quantum part prevents her from starting them."]} hints={["Who is Alice talking to in her session?"]}>
+Each of them completes an ordinary BB84 session, with Eve as the partner. Only authentication, using a secret they shared before, can tell them that they are not talking to each other.
+</Check>
+
+<ExplainBack prompt="Walk through BB84 in five steps, say why a spy causes about one error in four, and say what error correction and privacy amplification do." points={["Alice sends random bits in random bases, and Bob measures in random bases", "They announce bases, keep the same-basis photons, and drop the rest", "A sample is read aloud and dropped; a spy who measures everything makes 1 in 4 wrong", "Error correction fixes the differences using public parities", "Privacy amplification hashes to a shorter key, removing what Eve may know", "The public line must be authenticated"]}>
+Alice sends random bits in random bases and Bob measures in random bases. They announce the bases and keep the matching photons, about half. They read a sample aloud and compare it: a spy who measures every photon is wrong about the basis half the time and then causes an error half the time, so one in four of the kept bits differs. The sample is dropped. Error correction fixes the remaining differences with public parities, and privacy amplification hashes the key to a shorter one so Eve knows nothing about it. All public messages are authenticated with a shared secret, or a man in the middle wins.
+</ExplainBack>
+
+</Level>
+
+<Level id="build">
+
+### Build the pieces
+
+You will write five small functions. The first four are the quantum rule, the sifting, the error count and one photon through Eve. The fifth is the decision. All random values are passed in as arguments, so each one can be tested.
+
+Bits and bases are the numbers 0 and 1. A basis of 0 means plus and 1 means cross.
+
+<Exercise data={props.exercises["measure"]}>
+Write the detector rule: the photon&apos;s own bit when the bases match, and the coin flip when they do not.
+</Exercise>
+
+<Exercise data={props.exercises["sift"]}>
+Keep Alice&apos;s bits at the positions where her basis and Bob&apos;s basis are the same.
+</Exercise>
+
+<Exercise data={props.exercises["count-errors"]}>
+Count the positions where Alice&apos;s and Bob&apos;s kept bits differ.
+</Exercise>
+
+<Exercise data={props.exercises["intercept-resend"]}>
+Send one photon through Eve: she measures in her basis, resends in that basis, and Bob measures.
+</Exercise>
+
+<Exercise data={props.exercises["decide"]}>
+Turn a count of errors in a sample into a decision: keep the key or abort.
+</Exercise>
+
+### See it run
+
+The listing below is the full simulation. It uses one random generator, the measure rule, a run of 2000 photons with Eve switched on or off, and the check on a sample of 200. Step through it, and change the seed to see different photons. The listing itself always runs with the seed in its first lines.
+
+<div className="l-wide">
+  <QkdStepper listings={props.code["qkd-bb84"]} />
+</div>
+
+### The full listing
+
+This is a simulation on an ordinary computer. It contains nothing quantum: a photon is two numbers, and the quantum rule is a function that returns a coin in the wrong case. It teaches the logic of the protocol, and it cannot say anything about the security of a real device.
+
+<div className="l-wide">
+  <CodeBlock listings={props.code["qkd-bb84"]} checkedLabel="Compiled and run in Python, C, Rust, Go and TypeScript; all five print the same four lines, with 988 kept bits and a 25.2 percent error rate with Eve." />
+</div>
+
+<Callout kind="pitfall" title="Where first versions go wrong">
+Three slips are common. Comparing the number of errors with the limit directly, instead of turning it into a rate for the size of the sample. Keeping the positions where the bases differ, which are exactly the ones Bob measured wrongly. And letting Eve resend in Alice&apos;s basis: her new photon must be in her own basis, or she would not cause any errors at all.
+</Callout>
+
+<Callout kind="security" title="This generator is for simulations only">
+The xorshift generator here is fast and repeatable, which is what a simulation wants. It is predictable from a few outputs and it must never produce a real key. For real random numbers see [random numbers an attacker cannot guess](/learn/computer-science/cryptography/keys/secure-random).
+</Callout>
+
+<Check question="decide(12, 100, 110) is called. What does it return, and why?" options={["keep, because 12 is under 110", "abort, because 12 of 100 is 120 per thousand, over 110", "keep, because the sample is large", "abort, because there were errors at all"]} answer={1} whys={["That compares an error count with a rate. Convert first: 12 of 100 is 120 per thousand.", null, "Size does not change the rate. 12 of 100 stays 120 per thousand.", "A few errors are normal in real devices, so some are allowed. The limit says how many."]} hints={["Turn 12 of 100 into errors per thousand first."]}>
+12 errors in 100 bits is 120 per thousand, above the limit of 110. At 11 in 100, exactly 110, the key is kept.
+</Check>
+
+</Level>
+
+<Level id="expert">
+
+### Quantum key distribution versus post-quantum cryptography
+
+Two different answers to the same worry. Today's key agreement, such as Diffie–Hellman on elliptic curves, would be broken by a large enough quantum computer (see [elliptic curves](/learn/computer-science/cryptography/public-key/elliptic-curves)). Someone could record traffic now and decrypt it then.
+
+- **Quantum key distribution is physics.** Its security comes from how photons behave. It needs special hardware: sources of single photons, detectors, and a dedicated fibre or a free-space link.
+- **Post-quantum cryptography (PQC) is maths.** Its security comes from problems that quantum computers are not known to solve quickly. It is ordinary software on ordinary computers and networks. The key agreement standard, ML-KEM, is in [post-quantum keys from lattices](/learn/computer-science/cryptography/post-quantum/lattice-keys), and signatures built only from hashes are in [hash signatures](/learn/computer-science/cryptography/post-quantum/hash-signatures).
+
+The difference matters, because a physics guarantee holds against any attacker in the model, while a maths guarantee rests on a belief that nobody will find a fast attack. That is the reason QKD is interesting. The rest of this level is about what happens when you move from the model to devices.
+
+### What gets in the way
+
+**Distance and trusted nodes.** Light in fibre is lost, and the loss grows with distance. The four-agency position paper says commercial QKD systems typically reach about one hundred kilometres, and that demonstrations reach at most a few hundred. A laboratory experiment by Liu and colleagues reports twin-field QKD over 1002 km of fibre ([arXiv 2303.15795](https://arxiv.org/abs/2303.15795)). For longer links, chains of <Term id="trusted">trusted nodes</Term> hold the key in the clear at each stop, so end-to-end security is gone. The paper adds that quantum repeaters are still fundamental research and that satellite systems are mostly trusted nodes too.
+
+**Special hardware.** The same paper says QKD cannot run on classical hardware and needs single-photon sources and detectors. PQC runs on the computers already there.
+
+**Authentication is classical.** As the previous level showed, the public line needs a secret shared in advance, or post-quantum signatures.
+
+**Real devices are not ideal.** The proofs assume a perfect source and perfect detectors. In 2010 Lydersen and colleagues showed that the detectors of two commercial systems could be taken over with bright light: the attacker blinds the detectors and then controls which ones click, so the spy reads the key without causing the errors that BB84 relies on ([Nature Photonics 4, 686](https://arxiv.org/abs/1008.4593)). The abstract says this could be done without leaving a trace in the key. This was an attack on devices, not on BB84, and it was a reason to build better ones. The four-agency paper says claims of absolute or unconditional security cannot apply to actual implementations.
+
+<Callout kind="note" title="Try to break the idea yourself">
+Use the lab below. Set Eve to 40 in 100: the error rate crosses the limit. Set it to 30: it does not, and Eve holds many bits. A real attack such as blinding is worse, because it removes the errors altogether. No error rate can reveal an attacker who causes no errors.
+</Callout>
+
+### What the agencies say
+
+Several national security agencies have written about QKD. Here are their positions, with the date of each page.
+
+<div className="qkd-scroll">
+<table className="qkd-tbl qkd-tbl--wrap">
+<caption>Agency positions on QKD</caption>
+<thead><tr><th scope="col">Who</th><th scope="col">Date</th><th scope="col">What it says</th></tr></thead>
+<tbody>
+<tr><td>UK NCSC</td><td>Published 5 August 2025</td><td>&quot;The NCSC will not support the use of QKD for government or military applications.&quot; &quot;QKD should not be solely relied upon for generating and distributing cryptographic keys.&quot; &quot;PQC is the best mitigation to the threat to cryptography from quantum computers.&quot;</td></tr>
+<tr><td>ANSSI (France), BSI (Germany), NLNCSA (Netherlands) and the Swedish authority</td><td>26 January 2024</td><td>QKD can currently be used in practice only in niche cases, and is not yet sufficiently mature. &quot;The clear priority should therefore be the migration to post-quantum cryptography in hybrid solutions with traditional symmetric keying or classically secure public-key cryptography.&quot;</td></tr>
+<tr><td>US NSA</td><td>Position page first published in October 2020</td><td>Does not recommend QKD or quantum cryptography for protecting data in National Security Systems unless its limitations are overcome. Among them: it does not authenticate the source of the key, and it needs special-purpose equipment. It sees mathematical, quantum-resistant algorithms as the better answer.</td></tr>
+</tbody>
+</table>
+</div>
+
+The NCSC page is [Quantum security technologies](https://www.ncsc.gov.uk/whitepaper/quantum-security-technologies). The NSA page is called [Quantum Key Distribution (QKD) and Quantum Cryptography (QC)](https://www.nsa.gov/Cybersecurity/Quantum-Key-Distribution-QKD-and-Quantum-Cryptography-QC/) on nsa.gov. A UK government research report published on 10 June 2026 interviews experts about QKD, and notes the NCSC&apos;s advice that PQC is preferred ([report](https://www.gov.uk/government/publications/quantum-key-distribution-research-report/quantum-key-distribution-research-report)). Check each agency&apos;s page for its current wording before quoting it, because these pages are updated.
+
+None of this says that the physics is wrong. It says that for almost every use today, PQC is deployable now, on existing hardware, and QKD is not.
+
+### Break it: an Eve who stays under the limit
+
+<EveLab />
+
+### Interview questions
+
+<Deeper title="1. Explain BB84 in two minutes.">
+Alice sends photons carrying random bits in random bases. Bob measures in random bases. They announce bases, keep the same-basis photons, and compare a sample. A spy who measures every photon causes a 25 percent error rate in the kept bits. After the check they correct errors and hash the key to a shorter one. The public line is authenticated.
+</Deeper>
+
+<Deeper title="2. Derive the 25 percent error for intercept-and-resend.">
+Condition on kept photons. Eve picks the right basis with probability one half and then causes no error. Otherwise her result is random, she resends in the wrong basis for Bob, and Bob is wrong with probability one half. One half times one half is one quarter. Listing all 16 cases of (basis, Eve basis, Eve coin, Bob coin) gives 4 wrong.
+</Deeper>
+
+<Deeper title="3. Why are the bases announced after the photons are sent, not before?">
+If Eve knew the bases in advance she could measure in the right one and leave no trace. Announced afterwards, the photons are already measured or gone, and a basis tells her nothing about the bits.
+</Deeper>
+
+<Deeper title="4. What does the classical channel need, and why?">
+Authentication. Otherwise a man in the middle runs two BB84 sessions and relays, and sees no errors in either. Authentication needs a secret shared in advance (or post-quantum signatures), so QKD extends a key and does not create trust from nothing.
+</Deeper>
+
+<Deeper title="5. What do error correction and privacy amplification add?">
+Real systems have errors with nobody listening, and an eavesdropper can know part of the key even when the error rate looks low. Error correction makes the two keys equal, using public parities that leak a little. Privacy amplification hashes to a shorter key with a universal hash, sized to remove what Eve might know.
+</Deeper>
+
+<Deeper title="6. Is QKD more secure than post-quantum cryptography?">
+In the model, QKD does not rely on a computational assumption. In practice its security depends on devices matching that model, on authentication that is classical, and on trusted nodes over distance. The agencies in the table prefer PQC for these reasons. That is a judgement about the whole system, not about the physics.
+</Deeper>
+
+<Deeper title="7. What is detector blinding?">
+An attack on the device, not the protocol. Bright light stops the detectors from acting as single-photon detectors and lets the attacker decide when they click. She can then copy Bob&apos;s results without causing errors. Defences are better detectors and checks inside the device.
+</Deeper>
+
+<Deeper title="8. Would you use QKD for a company&apos;s network?">
+For almost any company, no. PQC runs in software on the existing network. QKD needs dedicated links and hardware, reaches limited distances, and needs authentication on top. The four-agency paper recommends moving to PQC in hybrid solutions with traditional symmetric keying or classically secure public-key cryptography.
+</Deeper>
+
+<Recap title="QKD on one page">
+
+#### The idea
+
+- A photon carries a bit in its polarisation. Measure in the right basis and you get the bit. Measure in the wrong one and you get a coin flip.
+- A spy has to measure, so she guesses a basis, and half the time she is wrong.
+
+#### BB84
+
+- Random bits, random bases, keep the same-basis photons (about half: 988 of 2000), compare a sample and drop it.
+- A spy on every photon makes one in four kept bits wrong. The simulation gave 249 of 988, 25.2 percent.
+- Error correction, then privacy amplification. The public line must be authenticated.
+
+#### In practice
+
+- Limits: distance, trusted nodes, special hardware, real devices (detector blinding).
+- NCSC, the four-agency paper and the NSA prefer post-quantum cryptography. QKD is physics, PQC is maths.
+
+</Recap>
+
+</Level>
+
+## What's next
+
+QKD tried to hide a key in light. The next lesson, [steganography](/learn/computer-science/cryptography/hidden/steganography), is about hiding that a message exists at all, for instance in the pixels of a photo.
+
+One challenge before you go. In the stepper above, Eve listens to every photon, and the sample is 200 bits. A sample of 20 bits with the same limit lets 2 errors through, and the chance that a spy slips past is about 9 in 100. Change the sample size in the listing to 20, try a few hundred seeds, and count how often the check says keep. Does your count come near 9 in 100?

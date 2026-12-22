@@ -500,6 +500,6 @@ Either with sender keys (each member's own chain shared with the others, cheap b
 
 ## What's next
 
-The ratchet depends on small checks done in the right order: authenticate, then change the state. The [padding oracle lesson](/learn/computer-science/cryptography/attacks/padding-oracle) is about what goes wrong when a receiver gives away information about a check that fails, and how to defend against it. It shows why the details of refusing a message matter.
+The next lesson, [blockchains](/learn/computer-science/cryptography/protocols/blockchain), puts hashes and signatures to a different use: a shared record that many strangers keep, where changing an old entry breaks every link after it. After that comes a part about attacks. The ratchet depends on small checks done in the right order: authenticate, then change the state. The [padding oracle lesson](/learn/computer-science/cryptography/attacks/padding-oracle) is about what goes wrong when a receiver gives away information about a check that fails, and how to defend against it. It shows why the details of refusing a message matter.
 
 Before you go, a challenge: in the lab in level 1, find the earliest point at which a stolen phone exposes the fewest later messages, and say why. Then compare Alice's phone with Bob's at the same point.

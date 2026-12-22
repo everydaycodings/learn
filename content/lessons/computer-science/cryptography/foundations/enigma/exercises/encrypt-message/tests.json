@@ -1,0 +1,86 @@
+{
+  "title": "Encrypt a message",
+  "entry": {
+    "ts": "encryptMessage",
+    "python": "encrypt_message"
+  },
+  "hints": [
+    "For each letter: the rotors move first, then the key is pressed. Keep the window positions in a variable that changes as you go.",
+    "pos = stepRotors(pos), then the lamp is ALPHA[pressKey(ALPHA.indexOf(letter), pos)]. Join the lamps into one text.",
+    "Start with pos = start and out = \"\". In the loop: pos = stepRotors(pos); out += ALPHA[pressKey(ALPHA.indexOf(ch), pos)]."
+  ],
+  "tests": [
+    {
+      "name": "the published check: AAAAA from AAA gives BDZGO (Wikipedia, Enigma rotor details)",
+      "args": [
+        "AAAAA",
+        [
+          0,
+          0,
+          0
+        ]
+      ],
+      "expected": "BDZGO"
+    },
+    {
+      "name": "HELLOWORLD from AAA: the two L keys light different lamps",
+      "args": [
+        "HELLOWORLD",
+        [
+          0,
+          0,
+          0
+        ]
+      ],
+      "expected": "ILBDAAMTAZ"
+    },
+    {
+      "name": "typing the lamps back gives the message again",
+      "args": [
+        "ILBDAAMTAZ",
+        [
+          0,
+          0,
+          0
+        ]
+      ],
+      "expected": "HELLOWORLD"
+    },
+    {
+      "name": "thirty A's (the 30-letter output published by the Cipher Museum)",
+      "args": [
+        "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+        [
+          0,
+          0,
+          0
+        ]
+      ],
+      "expected": "BDZGOWCXLTKSBTMCDLPBMUQOFXYHCX"
+    },
+    {
+      "name": "a start of ADU: the middle rotor steps on the second key and again on the third",
+      "args": [
+        "WETTERBERICHT",
+        [
+          0,
+          3,
+          20
+        ]
+      ],
+      "expected": "OBNFGHCLKTQSP"
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 0,
+      "output": "UBDZG",
+      "why": "The key was pressed before the rotors moved, so the first letter used the starting window instead of the one after the first press. The rotors turn when you press, before the lamp lights."
+    },
+    {
+      "test": 1,
+      "output": "ZBSSDIDMSO",
+      "why": "The rotors never moved, so every letter used the same substitution. HELLOWORLD would then come out with both L keys lighting the same lamp, which is what a plain substitution cipher does and Enigma does not."
+    }
+  ]
+}

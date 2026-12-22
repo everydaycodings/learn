@@ -1,7 +1,7 @@
 // Padding oracle lesson: PKCS#7, one CBC decryption, and three ways for a server to answer a damaged message.
 // Built on lib/modes.ts (AES-CBC for teaching) and lib/hmac.ts. Teaching code: use a vetted library in real systems.
 // Deliberately contains no code that sends many guesses to a server: the lesson explains the attack in words only.
-import { blocks, cbc, cbcDecrypt, decryptBlock, pad, toHex, xor, type Bytes } from "./modes.ts"
+import { cbc, cbcDecrypt, decryptBlock, pad, toHex, xor, type Bytes } from "./modes.ts"
 import { fromText, hmacSha256, sameTag } from "./hmac.ts"
 
 export type { Bytes }

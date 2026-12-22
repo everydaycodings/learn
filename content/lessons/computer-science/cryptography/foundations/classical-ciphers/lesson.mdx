@@ -444,6 +444,6 @@ It is a Caesar cipher with the fixed shift 13, so it has no secret and anyone ca
 
 ## What's next
 
-Caesar and Vigenère fail for the same reason: a short key is reused across a long message, so the message's pattern shows through. The next lesson, [the one-time pad](/learn/computer-science/cryptography/foundations/one-time-pad), asks what happens when the key is random, as long as the message, and used once. The pattern disappears completely.
+Caesar and Vigenère fail for the same reason: a short key is reused across a long message, so the message's pattern shows through. The next lesson, [the Enigma machine](/learn/computer-science/cryptography/foundations/enigma), is the famous machine answer: wheels that turn with every key press, so the key changes with every letter. It held for years, and then one small rule in its design helped break it. After that, [the one-time pad](/learn/computer-science/cryptography/foundations/one-time-pad) asks what happens when the key is random, as long as the message, and used once.
 
 One challenge before you go. Take the `vigenere` function you wrote and lock the paragraph with a keyword of 12 letters. Then split only the first 300 letters into 12 columns and crack each one with your `crackCaesar`. Before you run it, write down how many letters each column has, and whether you expect the key to come out. Then check.

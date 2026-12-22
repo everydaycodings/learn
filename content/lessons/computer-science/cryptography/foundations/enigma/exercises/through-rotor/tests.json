@@ -1,0 +1,62 @@
+{
+  "title": "Send a letter through one turned rotor",
+  "entry": {
+    "ts": "throughRotor",
+    "python": "through_rotor"
+  },
+  "hints": [
+    "A rotor is a list of 26 wires. Letter c enters at position c plus the turn (the offset), wrapping at 26, and the wire there leads to a letter. ALPHA.indexOf(letter) turns a letter into a number.",
+    "Index the wiring with (c + offset) % 26, turn the letter you find back into a number, then take the offset away again, wrapping below 0.",
+    "TypeScript: (ALPHA.indexOf(wiring[(c + offset) % 26]) - offset + 26) % 26. Python: (ALPHA.index(wiring[(c + offset) % 26]) - offset) % 26."
+  ],
+  "tests": [
+    {
+      "name": "rotor I at rest: A comes out as E",
+      "args": [
+        0,
+        "EKMFLGDQVZNTOWYHXUSPAIBRCJ",
+        0
+      ],
+      "expected": 4
+    },
+    {
+      "name": "turned one place, as in Wikipedia's example: A enters at B, is wired to K, and leaves as J",
+      "args": [
+        0,
+        "EKMFLGDQVZNTOWYHXUSPAIBRCJ",
+        1
+      ],
+      "expected": 9
+    },
+    {
+      "name": "rotor I turned five places, letter 7",
+      "args": [
+        7,
+        "EKMFLGDQVZNTOWYHXUSPAIBRCJ",
+        5
+      ],
+      "expected": 9
+    },
+    {
+      "name": "a wire that wraps past Z",
+      "args": [
+        25,
+        "EKMFLGDQVZNTOWYHXUSPAIBRCJ",
+        3
+      ],
+      "expected": 9
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 1,
+      "output": 10,
+      "why": "You read the wire but did not take the turn away again. K is the letter on the wire, but the next rotor turns by the same amount, so the letter has to be shifted back by the offset."
+    },
+    {
+      "test": 1,
+      "output": 3,
+      "why": "The letter was not shifted by the turn before the wire was read. The turn moves which wire the letter meets: use position c + offset."
+    }
+  ]
+}

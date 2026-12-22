@@ -1,0 +1,67 @@
+/* Enigma lesson. Blue = data (letters), amber = the key (window letters, the starting setting). Roles are never told apart by colour alone. */
+.en-hero { margin: 0; }
+.lesson .en-hero-panel { padding: clamp(0.75rem, 2vw, 1.1rem); display: grid; gap: 1rem; }
+.en-win { display: flex; flex-wrap: wrap; gap: 0.6rem; margin: 0; padding: 0; list-style: none; }
+.en-win li { display: grid; justify-items: center; gap: 0.15rem; min-width: 5.25rem; padding: 0.5rem 0.6rem; border: 1px solid var(--line-strong); border-radius: var(--r-sm); background: var(--bg); }
+.en-rn { font-size: var(--t-xs); color: var(--ink-2); }
+.en-w { font-size: var(--t-2xl); line-height: 1; font-weight: 650; color: var(--amber-ink); }
+.en-nt { font-size: var(--t-xs); color: var(--ink-2); min-height: 1em; text-align: center; }
+.en-rows { display: grid; gap: 0.5rem; min-width: 0; }
+.en-rows p { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem; margin: 0; }
+.en-rl { width: 3.75rem; font-size: var(--t-sm); color: var(--ink-2); }
+.en-ch { display: inline-grid; place-items: center; width: 1.9rem; height: 2.1rem; border: 1px solid color-mix(in oklab, var(--blue) 38%, var(--line)); border-radius: var(--r-xs); background: color-mix(in oklab, var(--blue) 9%, var(--surface)); font-size: var(--t-md); transition: opacity 0.2s; }
+.en-ch.en-lamp { background: color-mix(in oklab, var(--blue) 38%, var(--surface)); border-color: var(--blue); font-weight: 650; }
+.en-ch.en-off { opacity: 0.25; }
+
+/* path figure */
+.en-fig { margin: 0; display: grid; gap: 0.6rem; min-width: 0; }
+.en-svg { display: block; width: 100%; height: auto; overflow: visible; }
+.en-svg text { font-size: 11px; fill: var(--ink-2); font-family: inherit; }
+.en-svg text.mono { font-family: var(--font-mono), ui-monospace, monospace; font-size: 16px; font-weight: 650; fill: var(--ink); }
+.en-frame { fill: color-mix(in oklab, var(--amber) 8%, var(--surface)); stroke: color-mix(in oklab, var(--amber) 55%, var(--line)); stroke-width: 1.25; }
+.en-refl { fill: color-mix(in oklab, var(--ink) 6%, var(--surface)); stroke: var(--ink-2); stroke-dasharray: 4 3; }
+.en-bx rect { fill: color-mix(in oklab, var(--blue) 14%, var(--surface)); stroke: var(--blue); stroke-width: 1.5; }
+.en-bx.is-end rect { fill: color-mix(in oklab, var(--blue) 40%, var(--surface)); stroke: var(--ink); stroke-width: 2.5; }
+.en-ar { fill: none; stroke: var(--ink-2); stroke-width: 1.5; }
+.en-head { fill: var(--ink-2); }
+.en-seq { display: grid; grid-template-columns: repeat(auto-fit, minmax(10.5rem, 1fr)); gap: 0.75rem; min-width: 0; }
+.en-seq-i { display: grid; gap: 0.25rem; min-width: 0; }
+.en-seq .en-win li { min-width: 3.1rem; padding: 0.3rem 0.35rem; }
+.en-seq .en-w { font-size: var(--t-xl); }
+
+/* labs */
+.lesson .en-lab { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.1rem; }
+.en-ctl { display: flex; flex-wrap: wrap; align-items: end; gap: 0.5rem 1.25rem; }
+.en-ctl .u-field { flex: 1 1 12rem; min-width: 0; }
+.en-ctl .u-field > input.mono { width: 100%; min-width: 0; text-transform: uppercase; }
+fieldset.en-ctl { margin: 0; padding: 0; border: 0; min-width: 0; }
+fieldset.en-ctl legend { padding: 0; margin-bottom: 0.4rem; font-size: var(--t-sm); font-weight: 550; color: var(--ink-2); float: left; width: 100%; }
+fieldset.en-ctl legend + * { clear: both; }
+.en-pick { gap: 0.4rem; }
+.en-btns { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; }
+.en-res { display: grid; gap: 0.4rem; margin: 0; }
+.en-res p { margin: 0; }
+.en-wrap { overflow-wrap: anywhere; }
+.en-hist { display: flex; flex-wrap: wrap; gap: 0.4rem 0.75rem; margin: 0; font-size: var(--t-sm); color: var(--ink-2); }
+.en-scroll { overflow-x: auto; min-width: 0; }
+.en-tall { max-height: 22rem; overflow-y: auto; }
+.en-tbl { width: 100%; border-collapse: collapse; font-size: var(--t-sm); }
+.en-tbl caption { text-align: left; padding-bottom: 0.5rem; font-size: var(--t-sm); font-weight: 550; color: var(--ink-2); }
+.en-tbl :is(th, td) { padding: 0.4rem 0.8rem 0.4rem 0; text-align: left; vertical-align: baseline; border-bottom: 1px solid var(--line); }
+.en-tbl th { font-weight: 550; color: var(--ink-2); }
+.en-tbl td.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.en-lampc { font-weight: 650; }
+.en-tbl tr.is-out { color: var(--ink-2); }
+.en-tbl tr.is-out .en-al { text-decoration: line-through; text-decoration-thickness: 1px; }
+.en-al { white-space: pre; }
+.en-pad { display: inline-block; height: 1px; }
+.en-clash { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; font-weight: 700; color: var(--ink); }
+
+/* stepper */
+.en-stp { display: grid; gap: 0.35rem; min-width: 0; }
+.en-stp p { margin: 0; display: flex; flex-wrap: wrap; gap: 0.2rem 0.9rem; font-size: var(--t-sm); overflow-wrap: anywhere; }
+.en-stp-l { min-width: 4.25rem; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.lesson .en-lab .u-stats { grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); }
+.lesson .en-lab .u-stats b { font-size: var(--t-xl); overflow-wrap: anywhere; }
+.lesson ul.en-win { padding-left: 0; margin: 0; }
+.lesson .en-win li { margin: 0; }

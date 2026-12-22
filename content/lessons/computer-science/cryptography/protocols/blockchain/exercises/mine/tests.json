@@ -1,0 +1,76 @@
+{
+  "title": "Mine a block: find the nonce",
+  "entry": {
+    "ts": "mine",
+    "python": "mine"
+  },
+  "hints": [
+    "Try nonce 0, then 1, then 2, and so on. After each try, look at the hash of the block with that nonce.",
+    "Stop when zeroBits(blockHash(prev, root, nonce)) is at least k. Not exactly k: more zeros than needed also counts.",
+    "A while loop does it: while the zero bits are fewer than k, add 1 to nonce. Then return nonce."
+  ],
+  "tests": [
+    {
+      "name": "k = 0 needs no zero bits: the first try wins",
+      "args": [
+        "0000000000000000000000000000000000000000000000000000000000000000",
+        "root-a",
+        0
+      ],
+      "expected": 0
+    },
+    {
+      "name": "4 zero bits on a made-up root",
+      "args": [
+        "0000000000000000000000000000000000000000000000000000000000000000",
+        "root-a",
+        4
+      ],
+      "expected": 4
+    },
+    {
+      "name": "8 zero bits on a made-up root",
+      "args": [
+        "0000000000000000000000000000000000000000000000000000000000000000",
+        "root-a",
+        8
+      ],
+      "expected": 256
+    },
+    {
+      "name": "block 1 of the lesson chain",
+      "args": [
+        "0000000000000000000000000000000000000000000000000000000000000000",
+        "bd44ad56c327185683b371fca94b1dacec2e1037826df907d456b36e92a9a42d",
+        8
+      ],
+      "expected": 39
+    },
+    {
+      "name": "block 2 of the lesson chain",
+      "args": [
+        "0047bfc3f93e6c1e50e760caa918b14a974b5f3fec2efcee3fc39cbfaf4c0816",
+        "eb1b6671721f0150fb26262ac9613af7e40366fa9ec0b4c1c0e700e05c79610e",
+        8
+      ],
+      "expected": 84
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 2,
+      "output": 306,
+      "why": "This wants exactly k zero bits and skips a hash that has more. A hash with more zeros than needed is just as good, so the test is 'at least k'."
+    },
+    {
+      "test": 1,
+      "output": 39,
+      "why": "This wants more than k zero bits, which is one bit harder than asked, so it finds a later nonce. Stop when the count reaches k."
+    },
+    {
+      "test": 0,
+      "output": 1,
+      "why": "The count starts at 1 and skips nonce 0. The smallest nonce is searched from 0."
+    }
+  ]
+}

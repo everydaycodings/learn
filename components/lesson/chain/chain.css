@@ -1,0 +1,47 @@
+/* Blockchain lesson. Blue = data (every hash is data). A broken block is told apart by a dashed outline and a written flag, never by colour alone. */
+.chain-strip { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 10.5rem), 1fr)); gap: 0.6rem; margin: 0; padding: 0; list-style: none; min-width: 0; }
+.chain-block { display: grid; align-content: start; gap: 0.4rem; min-width: 0; padding: 0.7rem 0.75rem; border: 1px solid color-mix(in oklab, var(--blue) 38%, var(--line)); border-radius: var(--radius); background: color-mix(in oklab, var(--blue) 9%, var(--surface)); }
+.chain-block.is-edit { border-width: 2px; border-color: var(--blue); background: color-mix(in oklab, var(--blue) 24%, var(--surface)); }
+.chain-block.is-bad { border: 2px dashed var(--ink); background: transparent; }
+.chain-block h4 { margin: 0; font-size: var(--t-md); font-weight: 650; }
+.chain-txs { margin: 0; padding: 0; list-style: none; font-size: var(--t-sm); color: var(--ink-2); }
+.chain-txs li { overflow-wrap: anywhere; }
+.chain-f { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0.1rem 0.5rem; margin: 0; font-size: var(--t-xs); align-items: baseline; }
+.chain-f dt { color: var(--ink-2); }
+.chain-f dd { margin: 0; font-family: var(--font-mono), ui-monospace, monospace; font-size: var(--t-sm); overflow-wrap: anywhere; }
+.chain-z { font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+.chain-flags { display: grid; gap: 0.2rem; margin: 0; padding: 0; list-style: none; font-size: var(--t-xs); color: var(--ink-2); }
+.chain-flags li { display: flex; gap: 0.35rem; align-items: baseline; }
+.chain-flags svg { flex: none; align-self: center; }
+.chain-flags .is-no { color: var(--ink); font-weight: 650; }
+.chain-hero { margin: 0; }
+.lesson .chain-hero-panel { padding: clamp(0.75rem, 2vw, 1.1rem); }
+.chain-lab { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; }
+.chain-ctl { display: flex; flex-wrap: wrap; align-items: end; gap: 0.6rem 1.25rem; min-width: 0; }
+.chain-ctl .u-field { flex: 1 1 12rem; }
+fieldset.chain-opts { margin: 0; padding: 0; border: 0; min-width: 0; display: grid; gap: 0.15rem; }
+fieldset.chain-opts legend { padding: 0; margin-bottom: 0.3rem; font-size: var(--t-sm); font-weight: 550; color: var(--ink-2); }
+.chain-opts .u-toggle { min-height: 2.75rem; }
+.chain-sum { margin: 0; }
+.chain-scroll { overflow-x: auto; min-width: 0; }
+.chain-tbl { width: 100%; border-collapse: collapse; font-size: var(--t-sm); }
+.chain-tbl caption { text-align: left; padding-bottom: 0.5rem; font-weight: 550; color: var(--ink-2); }
+.chain-tbl :is(th, td) { padding: 0.4rem 0.8rem 0.4rem 0; text-align: left; vertical-align: baseline; border-bottom: 1px solid var(--line); }
+.chain-tbl th { font-weight: 550; color: var(--ink-2); }
+.chain-tbl td.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.chain-tbl .is-now :is(th, td) { font-weight: 650; color: var(--ink); }
+.chain-fig { display: grid; gap: 0.6rem; min-width: 0; margin: 0; }
+.chain-bar { display: grid; grid-template-columns: 4.5rem minmax(0, 1fr) auto; gap: 0.6rem; align-items: center; font-size: var(--t-sm); }
+.chain-bar > i { display: block; height: 0.9rem; min-width: 2px; border: 1px solid var(--blue); border-radius: var(--r-xs); background: color-mix(in oklab, var(--blue) 30%, var(--surface)); }
+.chain-bar .num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.chain-hash { display: block; overflow-wrap: anywhere; font-size: var(--t-sm); }
+.chain-stp { display: grid; gap: 0.5rem; min-width: 0; }
+.chain-stp p { margin: 0; display: grid; grid-template-columns: 4.5rem minmax(0, 1fr); gap: 0.15rem 0.6rem; font-size: var(--t-sm); align-items: baseline; }
+.chain-stp .chain-l { color: var(--ink-2); font-size: var(--t-xs); }
+.chain-stp .mono { overflow-wrap: anywhere; }
+.chain-h { margin: 0; font-size: var(--t-lg); font-weight: 650; }
+.chain-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.75rem; }
+@media (max-width: 40rem) { .chain-pair { grid-template-columns: minmax(0, 1fr); } }
+.chain-flags li > span { min-width: 0; overflow-wrap: anywhere; }
+.chain-block, .chain-block > * { min-width: 0; }
+.lesson .chain-flags svg { width: 0.9rem; height: 0.9rem; max-width: 0.9rem; flex: none; }

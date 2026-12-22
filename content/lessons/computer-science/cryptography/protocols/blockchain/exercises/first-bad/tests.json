@@ -1,0 +1,149 @@
+{
+  "title": "Find the first bad block",
+  "entry": {
+    "ts": "firstBad",
+    "python": "first_bad"
+  },
+  "hints": [
+    "Walk the blocks in order. For each one, work out what its prev should be: 64 zeros for the first block, the hash of the block before it for the others.",
+    "A block is bad if its prev is not that value, or if blockHash of its own three fields has fewer than k zero bits. Return its position.",
+    "before = i === 0 ? '0'.repeat(64) : blockHash(...blocks[i - 1]) in TypeScript, or '0' * 64 if i == 0 else block_hash(*blocks[i - 1]) in Python. If prev != before or zeroBits(...) < k, return i."
+  ],
+  "tests": [
+    {
+      "name": "a sound chain of three blocks",
+      "args": [
+        [
+          [
+            "0000000000000000000000000000000000000000000000000000000000000000",
+            "root-a",
+            177
+          ],
+          [
+            "03671408b729cb12caf1de4dabd6ac47af2bfa8757f48e4adebc4641684c6a35",
+            "root-b",
+            51
+          ],
+          [
+            "027997b1538c4bdf037af6d288193b06c3637d75fc4762092fd9dea5463d1b7f",
+            "root-c",
+            12
+          ]
+        ],
+        6
+      ],
+      "expected": -1
+    },
+    {
+      "name": "no blocks at all",
+      "args": [
+        [],
+        6
+      ],
+      "expected": -1
+    },
+    {
+      "name": "block 2's transactions changed, nonce kept",
+      "args": [
+        [
+          [
+            "0000000000000000000000000000000000000000000000000000000000000000",
+            "root-a",
+            177
+          ],
+          [
+            "03671408b729cb12caf1de4dabd6ac47af2bfa8757f48e4adebc4641684c6a35",
+            "root-x",
+            51
+          ],
+          [
+            "027997b1538c4bdf037af6d288193b06c3637d75fc4762092fd9dea5463d1b7f",
+            "root-c",
+            12
+          ]
+        ],
+        6
+      ],
+      "expected": 1
+    },
+    {
+      "name": "block 2 mined again alone: block 3 no longer links to it",
+      "args": [
+        [
+          [
+            "0000000000000000000000000000000000000000000000000000000000000000",
+            "root-a",
+            177
+          ],
+          [
+            "03671408b729cb12caf1de4dabd6ac47af2bfa8757f48e4adebc4641684c6a35",
+            "root-x",
+            91
+          ],
+          [
+            "027997b1538c4bdf037af6d288193b06c3637d75fc4762092fd9dea5463d1b7f",
+            "root-c",
+            12
+          ]
+        ],
+        6
+      ],
+      "expected": 2
+    },
+    {
+      "name": "a first block that does not start from the zero hash",
+      "args": [
+        [
+          [
+            "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+            "root-a",
+            54
+          ]
+        ],
+        6
+      ],
+      "expected": 0
+    },
+    {
+      "name": "only the last block's work is wrong",
+      "args": [
+        [
+          [
+            "0000000000000000000000000000000000000000000000000000000000000000",
+            "root-a",
+            177
+          ],
+          [
+            "03671408b729cb12caf1de4dabd6ac47af2bfa8757f48e4adebc4641684c6a35",
+            "root-b",
+            51
+          ],
+          [
+            "027997b1538c4bdf037af6d288193b06c3637d75fc4762092fd9dea5463d1b7f",
+            "root-c",
+            13
+          ]
+        ],
+        6
+      ],
+      "expected": 2
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 3,
+      "output": -1,
+      "why": "Only the work is checked. A block that was mined again has valid work, and the break is in the next block's link. Check that prev equals the hash of the block before."
+    },
+    {
+      "test": 4,
+      "output": -1,
+      "why": "The first block is never checked for its prev. It must point at the zero hash, or someone can start a different history."
+    },
+    {
+      "test": 2,
+      "output": 2,
+      "why": "This counts blocks from 1. The task asks for the position counted from 0."
+    }
+  ]
+}

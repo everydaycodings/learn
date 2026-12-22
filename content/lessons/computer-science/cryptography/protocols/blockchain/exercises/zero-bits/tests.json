@@ -1,0 +1,75 @@
+{
+  "title": "Count the zero bits at the start of a hash",
+  "entry": {
+    "ts": "zeroBits",
+    "python": "zero_bits"
+  },
+  "hints": [
+    "A hex digit is 4 bits. The digit 0 is 0000, so every leading 0 digit adds 4 zero bits.",
+    "Stop at the first digit that is not 0. Write it in binary: 1 is 0001 (three zeros first), 2 and 3 have two, 4 to 7 have one, 8 to f have none.",
+    "A digit v has 4 minus its length in binary leading zeros: in TypeScript 4 - v.toString(2).length, in Python 4 - v.bit_length(). Add that to n and return."
+  ],
+  "tests": [
+    {
+      "name": "two zero digits are 8 zero bits",
+      "args": [
+        "00ff"
+      ],
+      "expected": 8
+    },
+    {
+      "name": "one zero digit, then f (1111)",
+      "args": [
+        "0fff"
+      ],
+      "expected": 4
+    },
+    {
+      "name": "the digit 1 is 0001 in bits: three zeros first",
+      "args": [
+        "1fff"
+      ],
+      "expected": 3
+    },
+    {
+      "name": "8 is 1000: no zero bit first",
+      "args": [
+        "8000"
+      ],
+      "expected": 0
+    },
+    {
+      "name": "three zero digits, then 1: 15 zero bits",
+      "args": [
+        "0001"
+      ],
+      "expected": 15
+    },
+    {
+      "name": "all zero: 16 bits",
+      "args": [
+        "0000"
+      ],
+      "expected": 16
+    },
+    {
+      "name": "an empty text has no bits",
+      "args": [
+        ""
+      ],
+      "expected": 0
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 2,
+      "output": 0,
+      "why": "This counts only whole zero digits and ignores the partial digit. 1 is 0001 in bits, so it adds three more zero bits before its first 1."
+    },
+    {
+      "test": 0,
+      "output": 2,
+      "why": "This counts zero digits, not zero bits. Each hex digit is 4 bits, so two zero digits are 8 zero bits."
+    }
+  ]
+}

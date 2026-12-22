@@ -1,0 +1,118 @@
+{
+  "title": "Step the three rotors, double step included",
+  "entry": {
+    "ts": "stepRotors",
+    "python": "step_rotors"
+  },
+  "hints": [
+    "Positions are [left, middle, right], each 0 to 25. The notch values are given: NOTCH[1] is where the middle rotor sits on its notch, NOTCH[2] where the right one does.",
+    "The right rotor always moves. The middle moves if the right is on its notch, or if the middle is on its own notch. The left moves if the middle is on its own notch. Decide all three from the old positions.",
+    "const mid = m === NOTCH[1], right = r === NOTCH[2]: left moves when mid, middle moves when mid or right, right always moves. Add 1 and wrap with % 26."
+  ],
+  "tests": [
+    {
+      "name": "a plain step: AAA to AAB",
+      "args": [
+        [
+          0,
+          0,
+          0
+        ]
+      ],
+      "expected": [
+        0,
+        0,
+        1
+      ]
+    },
+    {
+      "name": "the right rotor on its notch carries the middle one: ADV to AEW",
+      "args": [
+        [
+          0,
+          3,
+          21
+        ]
+      ],
+      "expected": [
+        0,
+        4,
+        22
+      ]
+    },
+    {
+      "name": "the double step: AEW to BFX",
+      "args": [
+        [
+          0,
+          4,
+          22
+        ]
+      ],
+      "expected": [
+        1,
+        5,
+        23
+      ]
+    },
+    {
+      "name": "the right rotor wraps after Z",
+      "args": [
+        [
+          0,
+          0,
+          25
+        ]
+      ],
+      "expected": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "the middle rotor on its notch with the right rotor at rest: AEA",
+      "args": [
+        [
+          0,
+          4,
+          0
+        ]
+      ],
+      "expected": [
+        1,
+        5,
+        1
+      ]
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 2,
+      "output": [
+        0,
+        4,
+        23
+      ],
+      "why": "The middle rotor stepped only when the right rotor was on its notch. When the middle rotor is itself on its notch it steps again, and takes the left rotor with it: that is the double step."
+    },
+    {
+      "test": 1,
+      "output": [
+        0,
+        3,
+        22
+      ],
+      "why": "Only the right rotor moved. When it is on its notch (V for rotor III) it carries the middle rotor one step."
+    },
+    {
+      "test": 3,
+      "output": [
+        0,
+        0,
+        26
+      ],
+      "why": "Position 25 plus 1 is 26, which is not a letter. Wrap round to 0 with % 26."
+    }
+  ]
+}
