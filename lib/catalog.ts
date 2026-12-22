@@ -168,6 +168,45 @@ export const subjects: Subject[] = [
         ],
       },
       {
+        slug: "authentication",
+        title: "Authentication",
+        blurb: "How a system knows it is really you, from passwords to production.",
+        subtopics: [
+          {
+            slug: "auth-basics",
+            title: "How authentication works",
+            blurb: "What it means to prove who you are, the kinds of proof, and the loop every login repeats.",
+            lessons: [
+              L("what-is-authentication", "What authentication is: proving who you are", "Authentication proves who you are; authorization decides what you may do. The kinds of proof, and the loop every login repeats, from a door key to a website.", 50, "2026-12-22", ["python", "c", "rust", "go", "ts"]),
+            ],
+          },
+          {
+            slug: "passwords",
+            title: "Passwords",
+            blurb: "The oldest proof still in use: how to accept one without ever being able to give it away.",
+            lessons: [
+              L("password-login", "A password login, done properly", "Sign-up, sign-in and reset: store a slow salted hash, compare safely, tell an attacker nothing, and make guessing slow.", 50, "2026-12-22", ["python", "c", "rust", "go", "ts"]),
+            ],
+          },
+          {
+            slug: "sessions",
+            title: "Sessions",
+            blurb: "After one login, how a server keeps knowing it is you on every later request.",
+            lessons: [
+              L("sessions-and-cookies", "Sessions and cookies: staying logged in", "How a server remembers you after one login: a random session ID in a cookie, the flags that guard it, and fixation, theft and logout.", 53, "2026-12-22", ["python", "c", "rust", "go", "ts"]),
+            ],
+          },
+          {
+            slug: "multi-factor",
+            title: "Multi-factor",
+            blurb: "A second proof, so a stolen password alone is not enough.",
+            lessons: [
+              L("totp", "Two-factor codes: how TOTP works", "The six digits in your authenticator app: a keyed hash of the time, cut down to a code, and why phishing still gets past it.", 50, "2026-12-22", ["python", "c", "rust", "go", "ts"]),
+            ],
+          },
+        ],
+      },
+      {
         slug: "drm",
         title: "DRM & Media",
         blurb: "How streaming services lock video to your screen.",

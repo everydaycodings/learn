@@ -1,0 +1,71 @@
+{
+  "title": "Does this record need an upgrade?",
+  "entry": {
+    "ts": "needsUpgrade",
+    "python": "needs_upgrade"
+  },
+  "hints": [
+    "Split the record at every $. Piece 1 is the algorithm and piece 2 is i= followed by the cost.",
+    "Drop the first two characters of the cost piece (i=) and turn the rest into a number.",
+    "True when the algorithm is not pbkdf2-sha256, or the cost is below current. Equal is not below."
+  ],
+  "tests": [
+    {
+      "name": "an old account at 100000",
+      "args": [
+        "$pbkdf2-sha256$i=100000$9c1f4a7be3052d86$12659f437daa976f",
+        600000
+      ],
+      "expected": true
+    },
+    {
+      "name": "alice, already at 600000",
+      "args": [
+        "$pbkdf2-sha256$i=600000$9c1f4a7be3052d86$12659f437daa976f",
+        600000
+      ],
+      "expected": false
+    },
+    {
+      "name": "a record made at a higher cost than today's",
+      "args": [
+        "$pbkdf2-sha256$i=900000$9c1f4a7be3052d86$12659f437daa976f",
+        600000
+      ],
+      "expected": false
+    },
+    {
+      "name": "another algorithm",
+      "args": [
+        "$md5$i=600000$9c1f4a7be3052d86$12659f437daa976f",
+        600000
+      ],
+      "expected": true
+    },
+    {
+      "name": "just below",
+      "args": [
+        "$pbkdf2-sha256$i=599999$9c1f4a7be3052d86$12659f437daa976f",
+        600000
+      ],
+      "expected": true
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 0,
+      "output": false,
+      "why": "The cost was not compared, so an old account is never upgraded. Read the number after i= and compare it with current."
+    },
+    {
+      "test": 1,
+      "output": true,
+      "why": "A record at exactly the current cost was marked for upgrade, so every login would hash the password twice for nothing. Upgrade only when the cost is below current."
+    },
+    {
+      "test": 3,
+      "output": false,
+      "why": "Only the cost was looked at. A record made by another algorithm also needs an upgrade."
+    }
+  ]
+}

@@ -1,0 +1,344 @@
+import { ClockFigure } from "@/components/lesson/totp/clock"
+import { TotpScrolly } from "@/components/lesson/totp/scrolly"
+import { TotpStepper } from "@/components/lesson/totp/stepper"
+import { MfaLab } from "@/components/lesson/totp/lab"
+import { ScrollyStep } from "@/components/lesson/scrolly"
+import { CodeBlock } from "@/components/lesson/code-block"
+import { Callout } from "@/components/lesson/callout"
+import { Term } from "@/components/lesson/term"
+import { Check } from "@/components/lesson/check"
+import { Deeper } from "@/components/lesson/deeper"
+import { PullQuote } from "@/components/lesson/pull-quote"
+import { Predict } from "@/components/lesson/predict"
+import { Level } from "@/components/lesson/level"
+import { Primer } from "@/components/lesson/primer"
+import { Exercise } from "@/components/lesson/exercise"
+import { ExplainBack } from "@/components/lesson/explain-back"
+import { Recap } from "@/components/lesson/recap"
+
+<Level id="idea">
+
+### Alice adds a second lock
+
+Alice has an account at example.com. Her password is the only thing between an attacker and her account. If it leaks from another site where she reused it, or a fake page collects it, or someone guesses it, the attacker is in.
+
+So example.com offers a second lock. Alice installs an authenticator app on her phone and scans a picture on the screen. From then on, signing in takes her password and six digits from the app. The digits change every 30 seconds.
+
+This is a <Term id="factor">second factor</Term>. A factor is a kind of proof: something you know (a password), something you have (a phone) or something you are (a fingerprint). Two different kinds mean a thief needs both. A stolen or reused password alone is no longer enough.
+
+How does the server know the six digits are right, when the phone is not connected to it? Both sides hold the same secret, picked when Alice scanned the picture, and both read the same clock. Each runs the same recipe on the secret and the time, and gets the same digits. Nothing travels between them while the code is made. These are <Term id="totp">time-based one-time codes</Term>, TOTP for short.
+
+Try it. Move the first slider to let time pass. The phone's code changes every 30 seconds, and the server's row shows the three codes it accepts. Then make the phone's clock fast or slow with the second slider and see when the server stops agreeing.
+
+<div className="l-wide">
+  <ClockFigure />
+</div>
+
+The server accepts the code for the step before and the step after as well as the current one. Clocks are never perfect, and a person needs a few seconds to read and type. Three codes at once is the price of forgiving that. The analogy to keep is two people with identical code books who open to the same page by looking at the same wall clock. It stops being true in one respect: the book is a recipe, not a list, so there is no book to lose, only a secret to keep.
+
+#### Which second factor?
+
+TOTP is one of several. The table says what two sources say about each. NIST SP 800-63B revision 4 is the US National Institute of Standards and Technology's guidance on authentication (final August 2025). OWASP, the Open Worldwide Application Security Project, publishes the Multifactor Authentication Cheat Sheet.
+
+<div className="tp-scroll">
+<table className="tp-tbl">
+<thead><tr><th scope="col">Second factor</th><th scope="col">What the two guides say</th></tr></thead>
+<tbody>
+<tr><th scope="row">Code by text message (SMS) or voice call</th><td>NIST calls the phone network a restricted authenticator: allowed only with conditions, and not advised. OWASP names SIM swapping (an attacker moves your number to their SIM) and phishing as risks and says to avoid it where the account holds personal information. Weakest of the group.</td></tr>
+<tr><th scope="row">Authenticator app (TOTP)</th><td>A fine second factor. Both guides say it must be limited and used once. Neither calls it phishing-resistant: NIST says codes typed by hand are not.</td></tr>
+<tr><th scope="row">Push approval on a phone</th><td>Convenient, but attackers send a flood of prompts hoping alice taps yes. OWASP advises number matching: she must type a number shown on the login screen.</td></tr>
+<tr><th scope="row">Hardware key or passkey (a device that signs in with a private key it never reveals)</th><td>Phishing-resistant: the answer is tied to the real site. OWASP calls it the preferred defence. See the <a href="/learn/computer-science/cryptography/protocols/passkeys">passkeys lesson</a>.</td></tr>
+</tbody>
+</table>
+</div>
+
+This lesson builds TOTP, because it is everywhere and teaches the main ideas. The last level shows where it falls short.
+
+<Check
+  question="Alice's password leaks from a shop she shopped at years ago. She uses the same password at example.com, with TOTP on. What does the thief have?"
+  options={["Access to her account", "Half of what is needed: the password, but not the code from her phone", "Her secret"]}
+  answer={1}
+  whys={["Without the code, the sign-in stops. That is what the second factor is for.", null, "The secret lives on her phone and on the server, not in the password."]}
+  hints={["What does the sign-in ask for besides the password?"]}
+>
+The code comes from a secret that was never typed into the shop. The thief would need her phone, or the secret, as well.
+</Check>
+
+<ExplainBack
+  prompt="Explain to a friend how a server can check a code from a phone it never talks to."
+  points={["The phone and the server share a secret from sign-up", "Both read the clock and make the number of the current 30-second step", "Both run the same recipe on secret and step, and get the same six digits", "The server also accepts the steps either side, for clocks that disagree a little"]}
+>
+When Alice sets up the app, the server and her phone end up with the same secret. Every 30 seconds both work out which step of the clock it is, and feed secret and step into the same recipe. The recipe gives six digits. The server compares what Alice typed with what it made, and it also accepts the codes of the step before and after, because clocks drift.
+</ExplainBack>
+
+</Level>
+
+<Level id="how">
+
+### From the clock to six digits
+
+Here is the whole recipe for alice's secret, one stage at a time. Scroll, and the figure follows. The recipe is HOTP, from RFC 4226. TOTP (RFC 6238) is HOTP with the clock as the counter.
+
+Two basics first, in case they are new.
+
+<Primer id="bits-and-bytes" />
+
+<Primer id="modulo" />
+
+<TotpScrolly>
+
+<ScrollyStep show="time">
+
+**The counter.** The <Term id="unix">unix time</Term> counts seconds since 1 January 1970. Divide it by 30 and drop the remainder to get the <Term id="step">time step</Term>. Every second inside the same 30 gives the same number. 1,700,000,000 seconds is step 56,666,666, 20 seconds in.
+
+HOTP wants its counter as 8 bytes, biggest byte first. A byte is a number from 0 to 255. Eight of them are plenty: 8 bytes can count past 18 quintillion.
+
+</ScrollyStep>
+
+<ScrollyStep show="hmac">
+
+**The keyed fingerprint.** Next the 8 bytes go through <Term id="hmac">HMAC</Term> with SHA-1, keyed with the shared secret. The <a href="/learn/computer-science/cryptography/message-auth/hmac">HMAC lesson</a> covers this in full. In one sentence: HMAC is a hash that mixes in a secret key, so only a holder of the key can make the output for a given input. Here it gives 20 bytes.
+
+20 bytes is far too long to type, and an attacker who watches one code must learn nothing about the secret. So the code uses only a slice.
+
+</ScrollyStep>
+
+<ScrollyStep show="trunc">
+
+**Dynamic truncation.** The last 4 bits of the last byte give a number from 0 to 15, the offset. Read four bytes starting there. Clear the very first bit (RFC 4226 does this so signed and unsigned arithmetic cannot disagree). The result is a number below 2 to the power 31, about 2.1 billion.
+
+<Predict
+  answer="10"
+  hint="The last byte is 5a. Its low half is a, which is ten."
+  choices={[{ value: "5", label: "Start at position 5" }, { value: "10", label: "Start at position 10" }, { value: "90", label: "Start at position 90" }]}
+  why={<>0x5a is 0101 1010 in bits. Its low four bits are 1010, which is 10. RFC 4226 section 5.4 works this exact digest (<code>1f8698690e02ca16618550ef7f19da8e945b555a</code>) and reads four bytes from position 10, <code>50ef7f19</code>, which is 1357872921.</>}
+>
+A digest ends in the byte <code>5a</code>. Where does truncation start reading?
+</Predict>
+
+</ScrollyStep>
+
+<ScrollyStep show="code">
+
+**Six digits.** Take that number modulo 1,000,000, which keeps only its last six digits (the remainder after dividing by a million). Then pad on the left with zeros up to six characters, because a code such as 026920 begins with a zero and the server compares text. RFC 4226 Appendix D lists the first ten codes for the secret `12345678901234567890`, from 755224 to 520489. Checking against that table is how the code in this lesson is tested.
+
+For TOTP, Appendix B of RFC 6238 gives the same recipe with the step as counter and eight digits: at time 59 the code is 94287082.
+
+</ScrollyStep>
+
+<ScrollyStep show="enrol">
+
+**Enrolment.** A secret has to reach the phone once. The server makes 20 random bytes from a secure source (see <a href="/learn/computer-science/cryptography/keys/secure-random">secure random</a>). RFC 4226 asks for at least 128 bits and recommends 160, which is 20 bytes. People copy secrets by hand, so they are shown in <Term id="base32">base32</Term>: the letters A to Z and the digits 2 to 7, five bits per character, defined in RFC 4648.
+
+The server wraps the secret in an <Term id="uri">otpauth link</Term>. This format is a de facto standard: Google Authenticator defined it, and other apps follow it. Its page is archived but still the reference. The QR code is only this text as a picture. Alice scans it, and the app starts showing codes. The server then asks for one code before it turns the factor on: <Term id="enrol">enrolment</Term> is not finished until a code works, or a bad scan locks alice out.
+
+Unlike a password, the server cannot store this secret as a hash. It must compute codes from it. OWASP says to store it encrypted and never send it back to the client after enrolment.
+
+</ScrollyStep>
+
+<ScrollyStep show="window">
+
+**Checking.** The server makes the codes for its step and the steps around it, a <Term id="window">window</Term> of one on each side. If the typed code matches, the server must also compare the step against the last step it accepted. A step at or below that was used already. This stops <Term id="replay">replay</Term>: RFC 6238 says a verifier must not accept a second attempt of the same code. Time passes by the clock, so the server only has to remember one number.
+
+Then limit the guessing. A code has six digits, so there are 1,000,000 of them, and one guess hits one of the three accepted codes with chance 3 in 1,000,000. Five wrong guesses reach 15 in 1,000,000. One hundred reach 300 in 1,000,000, which is 0.03 percent. NIST SP 800-63B-4 section 3.2.2 caps consecutive failures at 100, and agencies may set lower. Without any limit, an attacker who knows the password needs about 250,000 tries on average to hit one of the three codes (a quarter of a million, since three values are valid), which at 100 tries a second takes about 42 minutes.
+
+Last, <Term id="recovery">recovery codes</Term>. When the phone is lost, alice needs a way in. At enrolment the server makes about ten random single-use codes and shows them once. It stores only their hashes, so a database leak does not hand out codes that skip the second factor.
+
+</ScrollyStep>
+
+</TotpScrolly>
+
+<Check
+  question="Alice types the code 026920. The server turns the number 26920 into text and compares. What happens?"
+  options={["It matches", "It never matches: the text 26920 is not 026920", "It matches only on Tuesdays"]}
+  answer={1}
+  whys={["The text differs: one has a leading zero.", null, "Time of week plays no part."]}
+  hints={["Compare the characters one by one."]}
+>
+A code is text of fixed length. The server must pad the number with zeros up to six characters before it compares.
+</Check>
+
+<Deeper title="Why 30 seconds, and why SHA-1?">
+RFC 6238 section 4.1 makes 30 seconds the default step and section 5.2 recommends it. A shorter step means codes die sooner but a person has less time to type. SHA-1 is what RFC 4226 was written for, and RFC 6238 adds SHA-256 and SHA-512. A site can ask for another hash in the otpauth link, but the Key URI page says some apps ignore the setting, so most sites keep SHA-1.
+</Deeper>
+
+<ExplainBack
+  prompt="Walk through how six digits come from the time, in the right order."
+  points={["Step = floor(unix time / 30), as 8 bytes", "HMAC-SHA-1 with the secret gives 20 bytes", "The last 4 bits pick where to read 4 bytes, with the top bit cleared", "The number mod 1,000,000, padded with zeros to six digits"]}
+>
+Divide the time by 30 and drop the remainder to get the step. Write the step as 8 bytes. Run HMAC-SHA-1 on them with the secret. Read the last 4 bits of the 20 bytes as an offset, take four bytes from there with the top bit cleared, keep the number's last six digits and pad on the left with zeros.
+</ExplainBack>
+
+</Level>
+
+<Level id="build">
+
+### Step by step
+
+Six small functions, each a piece of the recipe. Each exercise is checked against the published test values (RFC 4226 Appendix D, RFC 6238 Appendix B and RFC 4648 section 10). A hash and an HMAC are provided where an exercise needs one, so you write only the new part.
+
+First, the one-line job: which step is this moment in?
+
+<Exercise data={props.exercises["time-step"]}>Return the number of whole 30-second steps in <code>unix</code>.</Exercise>
+
+Now write that step as 8 bytes, biggest first.
+
+<Exercise data={props.exercises["counter-bytes"]}>Return the counter as a list of 8 byte values, biggest first.</Exercise>
+
+Truncation, the part that looks odd until you try it.
+
+<Exercise data={props.exercises["truncate"]}>Pick four bytes by the last nibble of the digest and return the number they make, top bit cleared.</Exercise>
+
+With the three parts together, you can make a code.
+
+<Exercise data={props.exercises["hotp"]}>Return the code for a key and counter, padded to <code>digits</code> characters.</Exercise>
+
+The secret arrives as text in base32. Decode it.
+
+<Exercise data={props.exercises["base32-decode"]}>Turn base32 text into a list of bytes, ignoring case, spaces and padding.</Exercise>
+
+And the server side: a window, and no second use.
+
+<Exercise data={props.exercises["verify-code"]}>Accept a code if it matches a step in the window and that step is newer than the last one used.</Exercise>
+
+### See it run
+
+Change the time and watch the same listing change. The listing runs alice's secret and prints the RFC values first.
+
+<div className="l-wide">
+  <TotpStepper listings={props.code.totp} />
+</div>
+
+### The full listing
+
+<div className="l-wide">
+  <CodeBlock listings={props.code.totp} checkedLabel="Output compared across all five languages and against RFC 4226 Appendix D and RFC 6238 Appendix B values" />
+</div>
+
+<Callout kind="pitfall" title="Where first implementations go wrong">
+Shifting a counter with `>>` in JavaScript, which works on 32 bits and breaks for big steps. Dropping the leading zero of a code. Comparing the typed code and the real one with `==`, which leaks timing (see the <a href="/learn/computer-science/cryptography/attacks/timing-attacks">timing attacks lesson</a>). Accepting a code twice. Forgetting that the secret must be raw bytes, not the base32 text.
+</Callout>
+
+<Check
+  question="Counter 1 is written as 8 bytes. Which is right?"
+  options={["01 00 00 00 00 00 00 00", "00 00 00 00 00 00 00 01", "01"]}
+  answer={1}
+  whys={["That is the bytes in the wrong order: HOTP wants the biggest first.", null, "It must be 8 bytes, padded with zeros in front."]}
+  hints={["Think how 1 is written in a column: the unit digit goes last."]}
+>
+HOTP writes the counter in big-endian order, with the most significant byte first. The 1 ends up in the last byte.
+</Check>
+
+<Callout kind="security" title="Never use your own for real sign-in">
+The code here is for learning. In production, use a maintained library for the codes, and put your effort into the parts around it. The next level covers them.
+</Callout>
+
+</Level>
+
+<Level id="expert">
+
+### Use a library, then try to break it
+
+The code in this lesson is short, but the work that matters is around it: storing the secret safely, limits, recovery and a good user experience. These libraries are the current ones, with the latest version checked in December 2026:
+
+<div className="tp-scroll">
+<table className="tp-tbl">
+<thead><tr><th scope="col">Language</th><th scope="col">Library</th><th scope="col">Notes</th></tr></thead>
+<tbody>
+<tr><th scope="row">Python</th><td><code>pyotp</code> 2.12.5</td><td>Released December 2026. Makes codes and links, verifies with <code>valid_window</code>.</td></tr>
+<tr><th scope="row">TypeScript</th><td><code>otplib</code> 13.6.0 or <code>otpauth</code> 9.6.0</td><td>Both released in 2026. Work in Node and browsers.</td></tr>
+<tr><th scope="row">Rust</th><td><code>totp-rs</code> 6.0.0</td><td>Released August 2026. Includes link and QR support.</td></tr>
+<tr><th scope="row">Go</th><td><code>github.com/pquerna/otp</code> v1.5.0</td><td>Last release December 2024, repository active in 2025.</td></tr>
+<tr><th scope="row">C</th><td><code>liboath</code> from the OATH Toolkit</td><td>The usual C choice for HOTP and TOTP.</td></tr>
+</tbody>
+</table>
+</div>
+
+What a library will not do for you: refuse a used step, count wrong guesses, store the secret encrypted, hash recovery codes and make the enrolment flow. That is the code in the next listing.
+
+#### The server side, and an attack on it
+
+The listing runs a second-factor check with a window, replay refusal, a lock after five wrong codes and recovery codes stored as hashes. It also runs three attacks.
+
+<CodeBlock listings={props.code.mfa} checkedLabel="Output compared across all five languages. The attacks shown are the ones the code defends against, and the relay is the one it cannot." />
+
+The phishing relay is the interesting one: the listing's first line is an attacker getting in. Try it yourself.
+
+<div className="l-wide">
+  <MfaLab />
+</div>
+
+The relay works because a six-digit code carries no idea of where it was typed. A fake page called examp1e.com shows alice a login box that looks like example.com. She types her password and her code. The page passes both to the real site within seconds, while the code is still good. NIST SP 800-63B-4 says this plainly: codes typed by hand (out-of-band and one-time codes) must not be considered phishing-resistant.
+
+Passkeys and security keys fix this by design. The key signs a challenge together with the site name it sees. A signature for examp1e.com means nothing to example.com. See the <a href="/learn/computer-science/cryptography/protocols/passkeys">passkeys lesson</a>.
+
+<Callout kind="security" title="What to do in production">
+Use a library for codes. Store each secret encrypted and never return it after enrolment. Allow the window of one step, refuse a step already used, and rate-limit across all sessions and addresses (RFC 4226 section 7.3 asks for that). Hash recovery codes. Offer passkeys as the strong option and keep TOTP as the fallback. A limit that locks an account for good lets an attacker lock alice out, so use short locks with growing delays, and always stay under the NIST cap of 100 consecutive failures.
+</Callout>
+
+### Interview questions
+
+<Deeper title="Why can the server not store the TOTP secret as a hash, as it does for a password?">
+Because it must compute codes from the secret, so it needs the secret itself. Protect it another way: encrypt it with a key stored apart from the database, never return it after enrolment, and limit who can read it.
+</Deeper>
+
+<Deeper title="Why accept a window of steps, and what does widening it cost?">
+Clocks differ and people type slowly. A window of one step each side accepts three codes at once, covering about 90 seconds in all. Each extra step adds one more valid code a guesser can hit, and lengthens the time a phished code stays usable.
+</Deeper>
+
+<Deeper title="How do you stop a code being used twice?">
+Remember the last step you accepted for the account and refuse any code from that step or an older one. RFC 6238 section 5.2 says a second attempt must not be accepted. The check and the update must be atomic, or two simultaneous requests could both pass.
+</Deeper>
+
+<Deeper title="An attacker has alice's password. How do you defend the six digits?">
+There are only 1,000,000 codes, so a limit is required. Count failures per account across all sessions, lock or slow down after a few, and never confirm a guess while locked. The cost is that an attacker can lock alice out, which is why a short lock with growing delay is better than a permanent one.
+</Deeper>
+
+<Deeper title="Does TOTP stop phishing?">
+No. A relay page forwards the password and the code within the window and gets in. Only a factor bound to the site's identity, such as a passkey or security key, stops it. NIST says codes typed by hand are not phishing-resistant.
+</Deeper>
+
+<Deeper title="Alice loses her phone. How does she get back in, safely?">
+With one of her saved recovery codes, which the server stores as hashes and removes once used. If she has none, a recovery path exists but it becomes the weakest part of the account: it must not let an attacker bypass the second factor with a call or an email.
+</Deeper>
+
+<Deeper title="Why is SMS the weakest second factor?">
+Codes sent over the phone network can be taken by moving a number to another SIM, or by a relay page like any other. NIST restricts the phone network as an out-of-band channel, and OWASP advises against it where accounts hold personal data. An app or a key is better.
+</Deeper>
+
+<Deeper title="How does the server handle a phone whose clock is wrong?">
+The window absorbs small errors. For larger ones, a server can note by how many steps a user's code was off after a successful sign-in and apply that offset later, still inside a small window. That is the resynchronization RFC 4226 section 7.4 describes for counters, kept as small as possible because a wider look-ahead helps guessers.
+</Deeper>
+
+<Recap title="TOTP on one page">
+
+#### The recipe
+- Step = floor(unix time / 30), written as 8 bytes, biggest first
+- HMAC-SHA-1 with the secret gives 20 bytes; the last 4 bits give an offset; 4 bytes from there, top bit cleared
+- Number mod 10 to the power 6, padded with zeros to six characters
+- RFC 4226 Appendix D and RFC 6238 Appendix B give the test values
+
+#### Enrolment
+- 20 random bytes, shown as base32 and carried by an otpauth link in a QR code
+- Turn the factor on only after one correct code
+- Store the secret encrypted, never send it back, give hashed single-use recovery codes
+
+#### Checking
+- Window of one step each side, so three codes at a time
+- Refuse any step at or below the last one accepted
+- Limit wrong codes: six digits are 1,000,000 guesses, three of which hit at each try
+
+#### Limits
+- TOTP does not stop a real-time relay phishing page
+- Passkeys and security keys do, because they sign with the site's name
+- SMS is restricted by NIST and the weakest of the group
+
+</Recap>
+
+</Level>
+
+## What's next
+
+Your second factor now proves alice has her phone. After sign-in, the site still needs to remember her across requests, and apps and APIs often do that with a signed token. The [tokens and JWT lesson](/learn/computer-science/cryptography/protocols/tokens-and-jwt) shows how such a token is built and where it goes wrong.
+
+A challenge before you go: change the listing so a code is accepted only for the current step and the one before it (a window of one, only backward), then run the relay in the lab and see how many seconds it gives an attacker.

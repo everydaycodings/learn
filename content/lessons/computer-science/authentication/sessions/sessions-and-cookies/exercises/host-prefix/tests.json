@@ -1,0 +1,76 @@
+{
+  "title": "May this cookie be called __Host-?",
+  "entry": {
+    "ts": "hostPrefixOk",
+    "python": "host_prefix_ok"
+  },
+  "hints": [
+    "Browsers only accept a cookie named __Host-something when three things are true at once. Name them.",
+    "The three are: Secure is set, the path is exactly /, and there is no Domain. A name without the prefix is not checked at all.",
+    "In both languages: the name does not start with __Host-, or all three rules hold."
+  ],
+  "tests": [
+    {
+      "name": "no prefix, so no rules",
+      "args": [
+        "sid",
+        false,
+        "/app",
+        "example.com"
+      ],
+      "expected": true
+    },
+    {
+      "name": "all three rules kept",
+      "args": [
+        "__Host-sid",
+        true,
+        "/",
+        ""
+      ],
+      "expected": true
+    },
+    {
+      "name": "not Secure",
+      "args": [
+        "__Host-sid",
+        false,
+        "/",
+        ""
+      ],
+      "expected": false
+    },
+    {
+      "name": "path is /app",
+      "args": [
+        "__Host-sid",
+        true,
+        "/app",
+        ""
+      ],
+      "expected": false
+    },
+    {
+      "name": "has a Domain",
+      "args": [
+        "__Host-sid",
+        true,
+        "/",
+        "example.com"
+      ],
+      "expected": false
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 3,
+      "output": true,
+      "why": "The path was not checked. A __Host- cookie must have Path=/, so that every page of the site sees the same cookie and no other path can set its own."
+    },
+    {
+      "test": 0,
+      "output": false,
+      "why": "The rules were applied to every name. A cookie without the prefix may have a Domain or a different path, so the answer is true."
+    }
+  ]
+}

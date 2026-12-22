@@ -1,0 +1,58 @@
+{
+  "title": "Say the same thing for every failure",
+  "entry": {
+    "ts": "reply",
+    "python": "reply"
+  },
+  "hints": [
+    "There are only two replies: one for success, one for everything else.",
+    "Success needs both: the name exists and the password is right.",
+    "Return welcome when both are true, and wrong user or password in every other case. Do not make a third message."
+  ],
+  "tests": [
+    {
+      "name": "alice, right password",
+      "args": [
+        true,
+        true
+      ],
+      "expected": "welcome"
+    },
+    {
+      "name": "alice, wrong password",
+      "args": [
+        true,
+        false
+      ],
+      "expected": "wrong user or password"
+    },
+    {
+      "name": "a name that does not exist",
+      "args": [
+        false,
+        false
+      ],
+      "expected": "wrong user or password"
+    },
+    {
+      "name": "a name that does not exist, and a password that would be right for someone",
+      "args": [
+        false,
+        true
+      ],
+      "expected": "wrong user or password"
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 1,
+      "output": "wrong password",
+      "why": "This tells the attacker the name exists. Use the same words for a wrong password and for a name that is not there."
+    },
+    {
+      "test": 2,
+      "output": "no such user",
+      "why": "This tells the attacker the name does not exist, and so which names do. Use the same words as for a wrong password."
+    }
+  ]
+}

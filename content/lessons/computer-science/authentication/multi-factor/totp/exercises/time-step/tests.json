@@ -1,0 +1,56 @@
+{
+  "title": "timeStep: which 30-second step is it?",
+  "entry": {
+    "ts": "timeStep",
+    "python": "time_step"
+  },
+  "hints": [
+    "The step number counts how many whole 30-second periods have passed since the start of 1970.",
+    "Divide by 30, and throw the remainder away.",
+    "Math.floor(unix / 30) in TypeScript, unix // 30 in Python."
+  ],
+  "tests": [
+    {
+      "name": "RFC 6238 Appendix B: time 59 is still step 1",
+      "args": [
+        59
+      ],
+      "expected": 1
+    },
+    {
+      "name": "RFC 6238 Appendix B: time 1111111109 is step 37037036",
+      "args": [
+        1111111109
+      ],
+      "expected": 37037036
+    },
+    {
+      "name": "alice's moment, 1700000000",
+      "args": [
+        1700000000
+      ],
+      "expected": 56666666
+    },
+    {
+      "name": "the last second of step 0",
+      "args": [
+        29
+      ],
+      "expected": 0
+    },
+    {
+      "name": "the first second of step 1",
+      "args": [
+        30
+      ],
+      "expected": 1
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 0,
+      "output": 2,
+      "why": "You rounded instead of cutting. 59 seconds is 1.97 steps, but the step is still the first one (number 1): a step only counts once it has fully passed. Round down."
+    }
+  ]
+}

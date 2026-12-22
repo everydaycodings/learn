@@ -1,0 +1,75 @@
+{
+  "title": "hotp: the code for one counter",
+  "entry": {
+    "ts": "hotp",
+    "python": "hotp"
+  },
+  "hints": [
+    "truncate(digest) gives a big number. The code is that number mod 10^digits, which keeps only the last digits.",
+    "A code is text, not a number: 7081804 and 07081804 are different codes. Write the number as text and pad it on the left with zeros to the full length.",
+    "String(n % 10 ** digits).padStart(digits, \"0\") in TypeScript, str(n % 10 ** digits).zfill(digits) in Python."
+  ],
+  "tests": [
+    {
+      "name": "RFC 4226 Appendix D, counter 0",
+      "args": [
+        "12345678901234567890",
+        0,
+        6
+      ],
+      "expected": "755224"
+    },
+    {
+      "name": "RFC 4226 Appendix D, counter 1",
+      "args": [
+        "12345678901234567890",
+        1,
+        6
+      ],
+      "expected": "287082"
+    },
+    {
+      "name": "RFC 4226 Appendix D, counter 9",
+      "args": [
+        "12345678901234567890",
+        9,
+        6
+      ],
+      "expected": "520489"
+    },
+    {
+      "name": "a six-digit code with a leading zero (counter 30)",
+      "args": [
+        "12345678901234567890",
+        30,
+        6
+      ],
+      "expected": "026920"
+    },
+    {
+      "name": "RFC 6238 Appendix B: eight digits, a leading zero",
+      "args": [
+        "12345678901234567890",
+        37037036,
+        8
+      ],
+      "expected": "07081804"
+    },
+    {
+      "name": "eight digits, counter 1",
+      "args": [
+        "12345678901234567890",
+        1,
+        8
+      ],
+      "expected": "94287082"
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 4,
+      "output": "7081804",
+      "why": "You turned the number into text without padding it. The code is 8 characters long and may start with 0. Pad on the left with zeros so the length is always `digits`."
+    }
+  ]
+}

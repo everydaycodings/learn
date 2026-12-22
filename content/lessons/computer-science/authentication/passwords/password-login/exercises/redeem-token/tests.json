@@ -1,0 +1,109 @@
+{
+  "title": "Redeem a reset link",
+  "entry": {
+    "ts": "redeemToken",
+    "python": "redeem_token"
+  },
+  "hints": [
+    "The first check is done: hash what was offered and compare it with the stored hash. Two more checks follow, in order.",
+    "The used flag decides one of them, and the expiry time decides the other.",
+    "Return used when the flag is set, then expired when now is greater than expires, then ok. At exactly the expiry time the link still works."
+  ],
+  "tests": [
+    {
+      "name": "the link, 5 minutes in",
+      "args": [
+        {
+          "hash": "c0e65f2ccb67300c8141839b7703f9a7e35eb5d25f31b861c7d22c61d0f75577",
+          "expires": 900,
+          "used": false
+        },
+        "b3e1a97f2c5d084a6e19f7b3d2c80a45e6f1973b4d5a82c0e7f31b96a4c8d250",
+        300
+      ],
+      "expected": "ok"
+    },
+    {
+      "name": "the link, at exactly 15 minutes",
+      "args": [
+        {
+          "hash": "c0e65f2ccb67300c8141839b7703f9a7e35eb5d25f31b861c7d22c61d0f75577",
+          "expires": 900,
+          "used": false
+        },
+        "b3e1a97f2c5d084a6e19f7b3d2c80a45e6f1973b4d5a82c0e7f31b96a4c8d250",
+        900
+      ],
+      "expected": "ok"
+    },
+    {
+      "name": "one second late",
+      "args": [
+        {
+          "hash": "c0e65f2ccb67300c8141839b7703f9a7e35eb5d25f31b861c7d22c61d0f75577",
+          "expires": 900,
+          "used": false
+        },
+        "b3e1a97f2c5d084a6e19f7b3d2c80a45e6f1973b4d5a82c0e7f31b96a4c8d250",
+        901
+      ],
+      "expected": "expired"
+    },
+    {
+      "name": "a second use",
+      "args": [
+        {
+          "hash": "c0e65f2ccb67300c8141839b7703f9a7e35eb5d25f31b861c7d22c61d0f75577",
+          "expires": 900,
+          "used": true
+        },
+        "b3e1a97f2c5d084a6e19f7b3d2c80a45e6f1973b4d5a82c0e7f31b96a4c8d250",
+        301
+      ],
+      "expected": "used"
+    },
+    {
+      "name": "a guessed token",
+      "args": [
+        {
+          "hash": "c0e65f2ccb67300c8141839b7703f9a7e35eb5d25f31b861c7d22c61d0f75577",
+          "expires": 900,
+          "used": false
+        },
+        "0000000000000000000000000000000000000000000000000000000000000000",
+        301
+      ],
+      "expected": "wrong token"
+    },
+    {
+      "name": "the stored hash typed as the token",
+      "args": [
+        {
+          "hash": "c0e65f2ccb67300c8141839b7703f9a7e35eb5d25f31b861c7d22c61d0f75577",
+          "expires": 900,
+          "used": false
+        },
+        "c0e65f2ccb67300c8141839b7703f9a7e35eb5d25f31b861c7d22c61d0f75577",
+        301
+      ],
+      "expected": "wrong token"
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 3,
+      "output": "ok",
+      "why": "The used flag was not checked, so one link can reset the password again and again. Refuse a link that is already used."
+    },
+    {
+      "test": 1,
+      "output": "expired",
+      "why": "At exactly the expiry time the link was refused. It lives until the expiry time, so refuse only when now is greater than expires."
+    },
+    {
+      "test": 5,
+      "output": "ok",
+      "why": "The offered text was compared with the stored hash directly, so anyone who reads the database could use the hash as the link. Hash the offered token first, then compare."
+    }
+  ]
+}

@@ -1,0 +1,103 @@
+{
+  "title": "Verify a login with a single-use nonce",
+  "entry": {
+    "ts": "checkLogin",
+    "python": "check_login"
+  },
+  "hints": [
+    "Four outcomes, checked in this order: a nonce the server never issued, a nonce already spent, a wrong answer, and then acceptance.",
+    "The server makes the expected answer itself, from the secret it holds, for this user and nonce. Compare it with the response using sameText (same_text), which takes the same time wherever the two differ.",
+    "Check issued first, then used, then compare. A replayed correct answer must say \"already used\", so the used check cannot come after the comparison."
+  ],
+  "tests": [
+    {
+      "name": "alice answers the first challenge",
+      "args": [
+        "lantern-5e7b",
+        "alice",
+        [
+          "n-7f3a9c",
+          "n-2d81e4"
+        ],
+        [],
+        "n-7f3a9c",
+        "473401f8a26d474960ebfcae134509af3ced3fea4ed4d56ddc9ae021bd607e4e"
+      ],
+      "expected": "accepted"
+    },
+    {
+      "name": "the same answer sent again after it was spent",
+      "args": [
+        "lantern-5e7b",
+        "alice",
+        [
+          "n-7f3a9c",
+          "n-2d81e4"
+        ],
+        [
+          "n-7f3a9c"
+        ],
+        "n-7f3a9c",
+        "473401f8a26d474960ebfcae134509af3ced3fea4ed4d56ddc9ae021bd607e4e"
+      ],
+      "expected": "already used"
+    },
+    {
+      "name": "the answer to challenge 1 sent for challenge 2",
+      "args": [
+        "lantern-5e7b",
+        "alice",
+        [
+          "n-7f3a9c",
+          "n-2d81e4"
+        ],
+        [],
+        "n-2d81e4",
+        "473401f8a26d474960ebfcae134509af3ced3fea4ed4d56ddc9ae021bd607e4e"
+      ],
+      "expected": "bad response"
+    },
+    {
+      "name": "a nonce the server never issued",
+      "args": [
+        "lantern-5e7b",
+        "alice",
+        [
+          "n-7f3a9c",
+          "n-2d81e4"
+        ],
+        [],
+        "n-c05b17",
+        "4d9209cb8aa10fe0bd43eadb09013e962a351a91df6fcd176aec08f7ff1b97c2"
+      ],
+      "expected": "unknown challenge"
+    },
+    {
+      "name": "an empty answer",
+      "args": [
+        "lantern-5e7b",
+        "alice",
+        [
+          "n-7f3a9c",
+          "n-2d81e4"
+        ],
+        [],
+        "n-2d81e4",
+        ""
+      ],
+      "expected": "bad response"
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 1,
+      "output": "accepted",
+      "why": "The used list is never read, so the copied answer is accepted again. This is the replay the nonce was meant to stop: refuse a spent nonce before accepting."
+    },
+    {
+      "test": 3,
+      "output": "accepted",
+      "why": "A nonce the server never issued is accepted when the answer fits it. Anyone who knows the secret, or any attacker who picks the nonce, could then choose the challenge. Only nonces from the issued list count."
+    }
+  ]
+}

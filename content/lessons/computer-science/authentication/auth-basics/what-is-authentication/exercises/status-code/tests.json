@@ -1,0 +1,63 @@
+{
+  "title": "401 or 403: authentication first, then authorization",
+  "entry": {
+    "ts": "statusFor",
+    "python": "status_for"
+  },
+  "hints": [
+    "Two questions, asked in order. The first is: do we know who this is? If not, the answer is 401, whatever else is true.",
+    "Only when the caller is authenticated does the second question matter: may they do this? If not, the answer is 403.",
+    "If not authenticated: 401. Otherwise 403 when not allowed, and 200 when allowed."
+  ],
+  "tests": [
+    {
+      "name": "alice is logged in and may open the page",
+      "args": [
+        true,
+        true
+      ],
+      "expected": 200
+    },
+    {
+      "name": "nobody is logged in, and the page is closed",
+      "args": [
+        false,
+        false
+      ],
+      "expected": 401
+    },
+    {
+      "name": "alice is logged in but the page is for admins",
+      "args": [
+        true,
+        false
+      ],
+      "expected": 403
+    },
+    {
+      "name": "nobody is logged in, though the page is open to her",
+      "args": [
+        false,
+        true
+      ],
+      "expected": 401
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 1,
+      "output": 403,
+      "why": "Only the permission is checked, so an anonymous caller gets 403. 403 means we know who you are and the answer is no. A caller we cannot identify gets 401 first."
+    },
+    {
+      "test": 3,
+      "output": 200,
+      "why": "Only the permission is checked, so this anonymous caller gets 200. Check authentication first: not authenticated is always 401."
+    },
+    {
+      "test": 2,
+      "output": 200,
+      "why": "Only authentication is checked, so alice is let into an admin page. After the 401 check comes the permission check, and its failure is 403."
+    }
+  ]
+}

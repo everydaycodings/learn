@@ -1,0 +1,58 @@
+{
+  "title": "Answer a challenge without sending the secret",
+  "entry": {
+    "ts": "answerFor",
+    "python": "answer_for"
+  },
+  "hints": [
+    "The text that is signed holds the site, the user and the nonce, joined by the bar character |, in that order: example.com|alice|n-7f3a9c.",
+    "Sign that text with the shared secret using hmacHex (hmac_hex in Python). The secret is the key and is never part of the text.",
+    "hmacHex(secret, \"example.com|\" + user + \"|\" + nonce), and the same in Python."
+  ],
+  "tests": [
+    {
+      "name": "alice, first challenge",
+      "args": [
+        "lantern-5e7b",
+        "alice",
+        "n-7f3a9c"
+      ],
+      "expected": "473401f8a26d474960ebfcae134509af3ced3fea4ed4d56ddc9ae021bd607e4e"
+    },
+    {
+      "name": "alice, second challenge",
+      "args": [
+        "lantern-5e7b",
+        "alice",
+        "n-2d81e4"
+      ],
+      "expected": "7d193d848f92ef8d689e9990490228b65e7879452502c7e71e3c846220a1d262"
+    },
+    {
+      "name": "bob gets a different answer for the same nonce",
+      "args": [
+        "lantern-5e7b",
+        "bob",
+        "n-7f3a9c"
+      ],
+      "expected": "0274356878110d452668419136446b81ed11c7a968b4badb94dc72619ada7b65"
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 0,
+      "output": "a9b16532b844c2e5fb5128065dbd47cfec2952f1f2404e9fef14439fb786fbba",
+      "why": "Only the nonce was signed. Then the answer fits any user and any site that uses the same nonce. Include the site and the user, so the answer means: this user, at this site, for this challenge."
+    },
+    {
+      "test": 0,
+      "output": "6fecc4e2e217cc4f31f67887c69ca6f7b196bdb479add3ba204f28878c1de9f8",
+      "why": "The key and the text are swapped: the nonce is used as the key. Anyone could now make the answer, because the nonce is public. The secret is the key."
+    },
+    {
+      "test": 0,
+      "output": "d36e3fc67add1653152c23d3d2f832e1b1b47165de23b3de55ee8557311f4f36",
+      "why": "The site name is missing from the signed text. The answer must name example.com, so it cannot be used at another site that shares the secret."
+    }
+  ]
+}

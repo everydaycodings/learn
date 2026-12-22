@@ -198,9 +198,25 @@ function Fallback() {
   )
 }
 
+/** A badge held up to a door that checks it. */
+function Authentication() {
+  return (
+    <>
+      <rect x="46" y="34" width="82" height="96" rx="10" className="mf-cell" />
+      <circle cx="87" cy="66" r="14" className="mf-soft" />
+      <path d="M64 112 a23 16 0 0 1 46 0" className="mf-line" />
+      <path d="M144 82 H178 M171 76 L178 82 L171 88" className="mf-line" />
+      <rect x="190" y="26" width="58" height="110" rx="8" className="mf-cell" />
+      <circle cx="219" cy="80" r="15" className="mf-fill mf-pulse" />
+      <path d="M212 80 L217 85 L227 74" className="mf-stroke" />
+    </>
+  )
+}
+
 const ART: Record<string, () => React.JSX.Element> = {
   "computer-science": ComputerScience,
   cryptography: Cryptography,
+  authentication: Authentication,
   drm: Drm,
   networking: Networking,
   systems: Systems,

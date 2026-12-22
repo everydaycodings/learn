@@ -39,6 +39,10 @@ import { meta as hashsigMeta } from "@/content/lessons/computer-science/cryptogr
 import { meta as stegoMeta } from "@/content/lessons/computer-science/cryptography/hidden/steganography/meta"
 import { meta as detectMeta } from "@/content/lessons/computer-science/cryptography/hidden/steganalysis/meta"
 import { meta as watermarkMeta } from "@/content/lessons/computer-science/cryptography/hidden/watermarks/meta"
+import { meta as authnMeta } from "@/content/lessons/computer-science/authentication/auth-basics/what-is-authentication/meta"
+import { meta as loginMeta } from "@/content/lessons/computer-science/authentication/passwords/password-login/meta"
+import { meta as sessionMeta } from "@/content/lessons/computer-science/authentication/sessions/sessions-and-cookies/meta"
+import { meta as totpMeta } from "@/content/lessons/computer-science/authentication/multi-factor/totp/meta"
 import { Nutshell } from "@/components/lesson/aes/nutshell"
 import { ModesHero } from "@/components/lesson/modes/hero"
 import { ChachaHero } from "@/components/lesson/chacha/hero"
@@ -78,6 +82,10 @@ import { HashsigHero } from "@/components/lesson/hashsig/hero"
 import { StegoHero } from "@/components/lesson/stego/hero"
 import { DetectHero } from "@/components/lesson/detect/hero"
 import { WatermarkHero } from "@/components/lesson/watermark/hero"
+import { AuthnHero } from "@/components/lesson/authn/hero"
+import { LoginHero } from "@/components/lesson/login/hero"
+import { SessionHero } from "@/components/lesson/session/hero"
+import { TotpHero } from "@/components/lesson/totp/hero"
 
 export type { LessonDef }
 
@@ -315,6 +323,30 @@ export const lessonRegistry: Record<string, LessonDef> = {
     meta: watermarkMeta,
     Hero: WatermarkHero,
     load: () => import("@/content/lessons/computer-science/cryptography/hidden/watermarks/lesson.mdx"),
+  },
+  "computer-science/authentication/auth-basics/what-is-authentication": {
+    dir: "content/lessons/computer-science/authentication/auth-basics/what-is-authentication",
+    meta: authnMeta,
+    Hero: AuthnHero,
+    load: () => import("@/content/lessons/computer-science/authentication/auth-basics/what-is-authentication/lesson.mdx"),
+  },
+  "computer-science/authentication/passwords/password-login": {
+    dir: "content/lessons/computer-science/authentication/passwords/password-login",
+    meta: loginMeta,
+    Hero: LoginHero,
+    load: () => import("@/content/lessons/computer-science/authentication/passwords/password-login/lesson.mdx"),
+  },
+  "computer-science/authentication/sessions/sessions-and-cookies": {
+    dir: "content/lessons/computer-science/authentication/sessions/sessions-and-cookies",
+    meta: sessionMeta,
+    Hero: SessionHero,
+    load: () => import("@/content/lessons/computer-science/authentication/sessions/sessions-and-cookies/lesson.mdx"),
+  },
+  "computer-science/authentication/multi-factor/totp": {
+    dir: "content/lessons/computer-science/authentication/multi-factor/totp",
+    meta: totpMeta,
+    Hero: TotpHero,
+    load: () => import("@/content/lessons/computer-science/authentication/multi-factor/totp/lesson.mdx"),
   },
 }
 

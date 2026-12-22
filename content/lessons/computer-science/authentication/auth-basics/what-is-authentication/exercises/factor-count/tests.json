@@ -1,0 +1,80 @@
+{
+  "title": "Count the factors, not the proofs",
+  "entry": {
+    "ts": "factorCount",
+    "python": "factor_count"
+  },
+  "hints": [
+    "Look up the kind of each proof in KIND. A factor is a kind, so the answer is how many different kinds appear.",
+    "A set keeps one copy of each value. Make a set of the kinds.",
+    "Python: len({KIND[p] for p in proofs}). TypeScript: new Set(proofs.map((p) => KIND[p])).size."
+  ],
+  "tests": [
+    {
+      "name": "password and a second password",
+      "args": [
+        [
+          "password",
+          "second password"
+        ]
+      ],
+      "expected": 1
+    },
+    {
+      "name": "password and a phone code",
+      "args": [
+        [
+          "password",
+          "phone code"
+        ]
+      ],
+      "expected": 2
+    },
+    {
+      "name": "password, security question and second password",
+      "args": [
+        [
+          "password",
+          "security question",
+          "second password"
+        ]
+      ],
+      "expected": 1
+    },
+    {
+      "name": "password, phone code and fingerprint",
+      "args": [
+        [
+          "password",
+          "phone code",
+          "fingerprint"
+        ]
+      ],
+      "expected": 3
+    },
+    {
+      "name": "no proof at all",
+      "args": [
+        []
+      ],
+      "expected": 0
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 0,
+      "output": 2,
+      "why": "This counts proofs, not kinds. Two passwords are two proofs but one factor: someone who can steal one password can steal the other the same way."
+    },
+    {
+      "test": 2,
+      "output": 3,
+      "why": "Three proofs, but all three are things you know, so they are one factor."
+    },
+    {
+      "test": 0,
+      "output": 2,
+      "why": "This removes repeated names, but password and second password are different names of the same kind. Look the kind up first, then count the kinds."
+    }
+  ]
+}

@@ -1,0 +1,75 @@
+{
+  "title": "Is it the shape of a session id?",
+  "entry": {
+    "ts": "wellFormed",
+    "python": "well_formed"
+  },
+  "hints": [
+    "A 16 byte id written in hex is 32 characters, each one of 0123456789abcdef.",
+    "Check the length and the characters. Capital letters and the letter g are not allowed.",
+    "In TypeScript a regular expression does it: /^[0-9a-f]{32}$/. In Python, check len(id) == 32 and that every character is in the string of hex digits."
+  ],
+  "tests": [
+    {
+      "name": "an id the server made",
+      "args": [
+        "2a35404b56616c77828d98a3aeb9c4cf"
+      ],
+      "expected": true
+    },
+    {
+      "name": "empty",
+      "args": [
+        ""
+      ],
+      "expected": false
+    },
+    {
+      "name": "the name constructor",
+      "args": [
+        "constructor"
+      ],
+      "expected": false
+    },
+    {
+      "name": "32 characters but capital letters",
+      "args": [
+        "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+      ],
+      "expected": false
+    },
+    {
+      "name": "31 characters",
+      "args": [
+        "0000000000000000000000000000000"
+      ],
+      "expected": false
+    },
+    {
+      "name": "32 zeros: still the right shape",
+      "args": [
+        "00000000000000000000000000000000"
+      ],
+      "expected": true
+    },
+    {
+      "name": "31 zeros and a g",
+      "args": [
+        "0000000000000000000000000000000g"
+      ],
+      "expected": false
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 3,
+      "output": true,
+      "why": "Only the length was checked, so 32 capital letters pass. Any 32 characters would, including ones that could carry a search pattern or a line break. Check every character."
+    },
+    {
+      "test": 1,
+      "output": true,
+      "why": "The characters were checked but not the length. A check such as all(...) over an empty string is true, so the empty id passes. Check the length first."
+    }
+  ]
+}

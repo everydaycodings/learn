@@ -1,0 +1,79 @@
+{
+  "title": "base32Decode: read the secret an app shows",
+  "entry": {
+    "ts": "base32Decode",
+    "python": "base32_decode"
+  },
+  "hints": [
+    "Every letter stands for 5 bits: its position in the alphabet, from A = 0 to 7 = 31. Write each as 5 binary digits and put them in one long string.",
+    "Cut that string into pieces of 8 bits, and read each piece as a byte. Leftover bits at the end (fewer than 8) are padding and are dropped.",
+    "Remove spaces, dashes and = first, and make the text upper case. Loop i from 0 while i + 8 <= bits.length, stepping 8."
+  ],
+  "tests": [
+    {
+      "name": "RFC 4648 section 10: MZXW6=== is foo",
+      "args": [
+        "MZXW6==="
+      ],
+      "expected": [
+        102,
+        111,
+        111
+      ]
+    },
+    {
+      "name": "RFC 4648 section 10: foobar",
+      "args": [
+        "MZXW6YTBOI======"
+      ],
+      "expected": [
+        102,
+        111,
+        111,
+        98,
+        97,
+        114
+      ]
+    },
+    {
+      "name": "lower case with spaces, as an app shows it",
+      "args": [
+        "mzxw 6ytb oi"
+      ],
+      "expected": [
+        102,
+        111,
+        111,
+        98,
+        97,
+        114
+      ]
+    },
+    {
+      "name": "no padding, one byte",
+      "args": [
+        "MY"
+      ],
+      "expected": [
+        102
+      ]
+    },
+    {
+      "name": "empty",
+      "args": [
+        ""
+      ],
+      "expected": []
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 3,
+      "output": [
+        102,
+        0
+      ],
+      "why": "You kept the leftover bits at the end. Two letters are 10 bits, which is one byte and 2 spare bits. The spare bits are padding, not a second byte. Only take complete groups of 8 bits."
+    }
+  ]
+}

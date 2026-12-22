@@ -1,0 +1,133 @@
+{
+  "title": "truncate: 20 bytes down to one number",
+  "entry": {
+    "ts": "truncate",
+    "python": "truncate"
+  },
+  "hints": [
+    "The last 4 bits of the last byte (that byte AND 0x0f, which is 15) are a number from 0 to 15. That is the offset.",
+    "Read 4 bytes starting at the offset and join them into one number: first byte times 2^24, second times 2^16, third times 2^8, fourth as it is.",
+    "Clear the top bit of the first byte with & 0x7f before joining. The offset is digest[digest.length - 1] & 0x0f."
+  ],
+  "tests": [
+    {
+      "name": "RFC 4226 section 5.4 worked example (offset 10)",
+      "args": [
+        [
+          31,
+          134,
+          152,
+          105,
+          14,
+          2,
+          202,
+          22,
+          97,
+          133,
+          80,
+          239,
+          127,
+          25,
+          218,
+          142,
+          148,
+          91,
+          85,
+          90
+        ]
+      ],
+      "expected": 1357872921
+    },
+    {
+      "name": "RFC 4226 Appendix D, counter 0: the chosen four bytes start with cc, a set top bit",
+      "args": [
+        [
+          204,
+          147,
+          207,
+          24,
+          80,
+          141,
+          148,
+          147,
+          76,
+          100,
+          182,
+          93,
+          139,
+          167,
+          102,
+          127,
+          183,
+          205,
+          228,
+          176
+        ]
+      ],
+      "expected": 1284755224
+    },
+    {
+      "name": "RFC 4226 Appendix D, counter 1",
+      "args": [
+        [
+          117,
+          164,
+          138,
+          25,
+          212,
+          203,
+          225,
+          0,
+          100,
+          78,
+          138,
+          193,
+          57,
+          126,
+          234,
+          116,
+          122,
+          45,
+          51,
+          171
+        ]
+      ],
+      "expected": 1094287082
+    },
+    {
+      "name": "RFC 4226 Appendix D, counter 2",
+      "args": [
+        [
+          11,
+          172,
+          183,
+          250,
+          8,
+          47,
+          239,
+          48,
+          120,
+          34,
+          17,
+          147,
+          139,
+          193,
+          197,
+          231,
+          4,
+          22,
+          255,
+          68
+        ]
+      ],
+      "expected": 137359152
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 1,
+      "output": 3432238872,
+      "why": "You kept the top bit of the first byte. RFC 4226 clears it so that the number is never negative in languages with signed 32-bit integers. Use & 0x7f on the first byte."
+    }
+  ]
+}

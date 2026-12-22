@@ -1,0 +1,370 @@
+import { ProofPicker } from "@/components/lesson/authn/picker"
+import { SplitFigure } from "@/components/lesson/authn/split"
+import { AuthnScrolly } from "@/components/lesson/authn/scrolly"
+import { AuthnStepper } from "@/components/lesson/authn/stepper"
+import { BasicLab } from "@/components/lesson/authn/lab"
+import { ScrollyStep } from "@/components/lesson/scrolly"
+import { Predict } from "@/components/lesson/predict"
+import { CodeBlock } from "@/components/lesson/code-block"
+import { Callout } from "@/components/lesson/callout"
+import { Term } from "@/components/lesson/term"
+import { Check } from "@/components/lesson/check"
+import { Deeper } from "@/components/lesson/deeper"
+import { PullQuote } from "@/components/lesson/pull-quote"
+import { Level } from "@/components/lesson/level"
+import { Primer } from "@/components/lesson/primer"
+import { Exercise } from "@/components/lesson/exercise"
+import { ExplainBack } from "@/components/lesson/explain-back"
+import { Recap } from "@/components/lesson/recap"
+
+<Level id="idea">
+
+### The doorman asks two questions
+
+Picture a doorman at a club. A woman walks up and says, "I'm alice." The doorman asks to see her ID. Then he checks a list: may alice go into the back room? Three different things happened. She said who she is. She proved it. The list decided what she may do.
+
+Websites need all three, in this order, and they have names for them.
+
+<SplitFigure />
+
+<Term id="identification">Identification</Term> is the claim. Anyone can type `alice` into a box. <Term id="authentication">Authentication</Term> is the proof that the claim is true. <Term id="authorization">Authorization</Term> is the decision about what the proven user may do. People shorten them to authn and authz, and this topic is about authn.
+
+The doorman can see alice&apos;s face. A website cannot. It only receives bytes, and anyone can send any bytes. So everything on a website comes down to one question: what can alice send that nobody else can?
+
+The same split shows up in web addresses and servers. Browsers and servers talk in HTTP, and every reply starts with a number called a status code. **401** means "I do not know who you are": the caller is not authenticated. **403** means "I know who you are, and the answer is no": the caller is authenticated but not authorized. Throughout this topic we follow one user, **alice**, logging in to one site, **example.com**.
+
+### The three kinds of proof
+
+A proof can be one of three kinds, and these are called <Term id="factor">factors</Term>.
+
+- **Something you know**: a password, a PIN, an answer to a question.
+- **Something you have**: a phone that makes codes, a key you can hold.
+- **Something you are**: a fingerprint or a face.
+
+The point of the kinds is that attacks work differently on each. A thief who reads your password off a leaked list cannot also read the code on your phone. But two proofs of the same kind do not add much: whatever steals one password usually steals the other. Two passwords are one factor, not two. A security question is a password in disguise, and its answers are often public.
+
+Try it. Pick what alice must show, and watch what the choice stops. There are four attacks. They are explained properly in the next level. For now, read the table as: for each attack, is there at least one proof that survives it?
+
+<ProofPicker />
+
+Notice three things. Two passwords never stop an attack that one password does not. The phone code stops leaked passwords and old copies, but a fake site can still ask for it and pass it on at once. And the last attack, theft of the remembered result, is never stopped by any proof, because it happens after the login is over.
+
+<Callout kind="note" title="Where the doorman analogy stops">
+A doorman checks once, at the door, and he can see the person. A website has to check again on every request, because it only receives bytes. That is why a login ends by handing alice something to show next time. It is a good deal of what the rest of this topic is about.
+</Callout>
+
+<Check
+  question="A site asks for a password and then the name of your first pet. How many factors is that?"
+  options={["Two", "One", "Zero, because both are secret"]}
+  answer={1}
+  whys={["Two proofs, but both are things you know.", null, "They are secret, and they are knowledge: one factor."]}
+  hints={["Count kinds of proof, not the number of boxes on the page."]}
+>
+Both proofs are something you know. A factor is a kind of proof, so this is one factor, and one leak or one fake site gets both answers.
+</Check>
+
+<ExplainBack
+  prompt="In your own words: what is the difference between identification, authentication and authorization, and why is a second password not a second factor?"
+  points={["Identification is the claim: I am alice", "Authentication is the proof of that claim", "Authorization is what the proven user may do, decided after authentication", "A factor is a kind of proof: know, have or are", "Two passwords are the same kind, so one attack gets both"]}
+>
+Identification says who you claim to be. Authentication proves it. Authorization decides what you may do once the site believes it. A second factor has to be a different kind of proof, such as a phone you hold, because then one attack does not get both. Two passwords fall to the same attacks.
+</ExplainBack>
+
+</Level>
+
+<Level id="how">
+
+### The loop under every login
+
+Whatever the technique, a login goes through the same five steps. Scroll through them.
+
+<AuthnScrolly>
+
+<ScrollyStep show="claim">
+
+**1. Claim.** The visitor says who they are: `alice`. This costs nothing and proves nothing. Attackers also make claims. A list of ten million user names is a fine place to start.
+
+</ScrollyStep>
+
+<ScrollyStep show="challenge">
+
+**2. Challenge.** The site asks for proof. In a password login, the challenge is just a form. In a smarter login, the site sends a fresh value, a <Term id="nonce">nonce</Term>, which is a number used once, so that the proof only fits this attempt. Here it is `n-7f3a9c`.
+
+</ScrollyStep>
+
+<ScrollyStep show="proof">
+
+**3. Proof.** The visitor answers with a password, a code, or a signature. Two attacks aim here. <Term id="phishing">Phishing</Term>: a fake site collects the proof and passes it on. <Term id="stuffing">Credential stuffing</Term>: the attacker supplies proofs that leaked from another site, which works whenever a person reuses a password.
+
+<Predict
+  answer="proof"
+  hint="Who supplies the thing being checked?"
+  choices={[{ value: "claim", label: "Claim" }, { value: "proof", label: "Proof" }, { value: "remember", label: "Remember" }]}
+  why={<>The attacker gives a real user name (claim) and a real leaked password (proof). The check does its job: the password is correct. The failure is that the proof was not secret any more.</>}
+>
+A list of leaked passwords is tried on example.com. Where is the proof stolen from, in the loop?
+</Predict>
+
+</ScrollyStep>
+
+<ScrollyStep show="verify">
+
+**4. Verify.** The site checks the answer against what it knows. A site that cannot tell a genuine answer from a copy is open to <Term id="replay">replay</Term>: an attacker records a login on the network and sends the same bytes again. A single-use nonce is the fix, and you build it in the next level.
+
+</ScrollyStep>
+
+<ScrollyStep show="remember">
+
+**5. Remember.** Alice does not want to log in on every click, so the site gives her a <Term id="session">session</Term>, a value she sends with each request that stands for "alice passed the check". Whoever holds that value is alice, as far as the site can tell. Stealing it skips steps 1 to 4. No proof you asked for protects it, so it needs its own care: a later lesson on sessions and cookies covers it.
+
+</ScrollyStep>
+
+</AuthnScrolly>
+
+<Check
+  question="After alice logs in, an attacker copies her session value from a shared computer. Which step did the attacker attack?"
+  options={["Verify", "Remember", "Challenge"]}
+  answer={1}
+  whys={["Verify happened correctly, for alice.", null, "No challenge was answered by the attacker at all."]}
+  hints={["Which step produces the value that was copied?"]}
+>
+The attacker took the result of the check, not the proof. That is why a strong password or even a second factor does not save a stolen session: they only protect steps 3 and 4.
+</Check>
+
+### The words NIST uses
+
+The US standard for digital identity, NIST SP 800-63B (revision 4, final since August 2025), gives the parts names. The **claimant** is the party being authenticated: alice, or someone pretending to be her. The <Term id="authenticator">authenticator</Term> is the thing she controls and proves: a password, a phone that makes codes, a security key. The <Term id="verifier">verifier</Term> is the party that checks it: example.com&apos;s server. Authentication is "verifying that the claimant controls one or more authenticators".
+
+You will also hear <Term id="credential">credential</Term>. In everyday speech it means what you present, such as a user name and password. NIST does not define it as one object in this document, so we use it loosely too.
+
+NIST also grades logins on a scale of three **authenticator assurance levels** (<Term id="aal">AAL</Term>), in plain words:
+
+<ul>
+<li><b>AAL1.</b> One factor is enough. Anything beyond a bare password is not required.</li>
+<li><b>AAL2.</b> Two different factors, with at least one phishing-resistant option offered, and protection against replay.</li>
+<li><b>AAL3.</b> Like AAL2, but the key lives in hardware and cannot be copied out, and phishing resistance is required.</li>
+</ul>
+
+NIST adds that a fingerprint is not an authenticator on its own: it counts only together with a physical authenticator. That fits the picker above, where the fingerprint unlocks a key on the phone, and does not travel.
+
+### 401 and 403, exactly
+
+HTTP, in RFC 9110, defines the split from the doorman. A **401** response means the request "lacks valid authentication credentials", and the server must send a `WWW-Authenticate` header naming the scheme to use. A **403** means "the server understood the request but refuses to fulfill it": retrying with the same credentials is pointless. A site may even send 404 instead of 403 to hide that a page exists.
+
+### The whole field on one page
+
+The rest of this topic goes through these techniques. Not all of them are authentication, and the table says which.
+
+<div className="an-mapwrap">
+<table className="an-map">
+<thead><tr><th scope="col">Technique</th><th scope="col">What it really is</th><th scope="col">In one line</th></tr></thead>
+<tbody>
+<tr><th scope="row">Passwords</th><td>Authentication</td><td>Something you know, checked against a stored hash.</td></tr>
+<tr><th scope="row">Sessions and cookies</th><td>Remembering</td><td>What the site keeps after a login, so you need not log in on every click.</td></tr>
+<tr><th scope="row">One-time codes</th><td>Authentication</td><td>A code from a phone app or a message: something you have, valid for seconds.</td></tr>
+<tr><th scope="row">Bearer tokens and JWT</th><td>Remembering, carried</td><td>A signed value that whoever holds it can present. Stolen means used.</td></tr>
+<tr><th scope="row">API keys</th><td>Authentication for programs</td><td>A long random secret that stands for an application, not a person.</td></tr>
+<tr><th scope="row">OAuth 2.0</th><td>Authorization</td><td>Lets an app act for you, with limits. It does not say who you are.</td></tr>
+<tr><th scope="row">OpenID Connect</th><td>Authentication</td><td>Built on OAuth 2.0: adds a signed statement of who just logged in.</td></tr>
+<tr><th scope="row">SAML and single sign-on</th><td>Authentication, once, elsewhere</td><td>One central login vouches for you to many sites with a signed assertion.</td></tr>
+<tr><th scope="row">Passkeys</th><td>Authentication</td><td>A key pair in your device; the site only ever holds the public half. <a href="/learn/computer-science/cryptography/protocols/passkeys">Covered in the passkeys lesson.</a></td></tr>
+<tr><th scope="row">Mutual TLS</th><td>Authentication, machine to machine</td><td>Both ends of an encrypted connection show a certificate.</td></tr>
+</tbody>
+</table>
+</div>
+
+The trap in this table is OAuth 2.0. People call it "login with Google", and the login part is OpenID Connect. OAuth 2.0 alone answers "may this app read alice&apos;s calendar?", not "who is this?". An app that treats an access token as proof of identity is making an authentication decision with an authorization tool.
+
+<Check
+  question="Which of these is really authorization, not authentication?"
+  options={["A fingerprint unlocking a passkey", "OAuth 2.0 granting an app access to a calendar", "A password checked against a stored hash"]}
+  answer={1}
+  whys={["That proves who is present.", null, "That proves who is present."]}
+  hints={["Which one is about what an app may do, not who the user is?"]}
+>
+OAuth 2.0 delegates permission. OpenID Connect sits on top of it to add the authentication.
+</Check>
+
+<ExplainBack
+  prompt="Walk through one login in the five steps, and say which attack hits which step."
+  points={["Claim, challenge, proof, verify, remember", "Phishing and credential stuffing hit the proof", "Replay hits the verify step", "Theft of the session hits what the site remembers", "No proof protects a stolen session"]}
+>
+Alice claims her name. The site challenges her. She gives proof. The site verifies it. The site remembers the result in a session. A fake site or a leaked password attacks the proof, a copied login attacks the check, and a stolen session value attacks the memory, which a proof cannot defend.
+</ExplainBack>
+
+</Level>
+
+<Level id="build">
+
+### A login where the secret never travels
+
+Here is the idea. Alice and the server share a secret. To log in, the server sends a fresh <Term id="nonce">nonce</Term>. Alice answers with a keyed fingerprint of the nonce, made with the secret. The server makes the same fingerprint and compares. The secret is never sent, and an answer made for one nonce is no use for another.
+
+The keyed fingerprint is <Term id="hmac">HMAC</Term>-SHA-256. The [HMAC lesson](/learn/computer-science/cryptography/message-auth/hmac) builds it: it mixes a key into a message so that only key holders can make the result. For this lesson, treat it as a function `hmac(key, text)` that gives 64 characters of the digits 0 to 9 and the letters a to f.
+
+<Primer id="hex" />
+
+What goes into the text matters. Alice answers `example.com|alice|n-7f3a9c`: the site, the user and the nonce, joined with a bar. Whatever is signed is what the answer vouches for, so this answer fits one site, one user and one challenge.
+
+Start small. Three exercises follow. The first is one line and is the 401 versus 403 split in code.
+
+<Exercise data={props.exercises["status-code"]}>
+Return 401, 403 or 200 for a request, in the order a server asks the questions.
+</Exercise>
+
+<Exercise data={props.exercises["factor-count"]}>
+Count the factors in a login: the number of different kinds of proof, not the number of proofs.
+</Exercise>
+
+<Exercise data={props.exercises["answer-for"]}>
+Make alice&apos;s answer: sign the site, the user and the nonce with the shared secret.
+</Exercise>
+
+The nonce must come from a generator that an attacker cannot predict, and it must be new every time. The [secure random lesson](/learn/computer-science/cryptography/keys/secure-random) explains why: a guessable nonce lets an attacker ask alice (or a copy of her device) for the answer in advance.
+
+<Exercise data={props.exercises["check-login"]}>
+Check a login in order: nonce issued, nonce unspent, answer correct.
+</Exercise>
+
+### See it run
+
+<div className="l-wide">
+  <AuthnStepper listings={props.code.challenge} />
+</div>
+
+Try changing the secret by one character in the stepper. The answer changes completely, and the check fails. Then step to the third tab: even with the right secret, the second try gets "already used".
+
+### The full listing
+
+<div className="l-wide">
+  <CodeBlock listings={props.code.challenge} checkedLabel="Run in all five languages: the answer for n-7f3a9c is 473401f8…607e4e, the first login is accepted, the copy and a wrong nonce are refused" />
+</div>
+
+The listing compares answers with a function made for it (`compare_digest`, `timingSafeEqual`, `hmac.Equal`, `CRYPTO_memcmp`, `verify_slice`). A plain `==` stops at the first differing character, and the time it takes can tell an attacker how much was right. The [timing attacks lesson](/learn/computer-science/cryptography/attacks/timing-attacks) shows how much a single comparison can give away.
+
+<Callout kind="pitfall" title="Where first versions go wrong">
+Three slips are common. Signing only the nonce, so the answer can be moved to another site or user. Checking the spent list after the comparison (a copied answer is a correct answer, so it must be refused before it is accepted). And making the nonce predictable or reusing it, which turns a one-time proof back into a replayable one. Each has a test in the exercises above.
+</Callout>
+
+<Callout kind="security" title="This design is a teaching device">
+It needs the server to keep the secret itself, and not a hash of it, because the server must compute the same HMAC. Whoever breaches that server can log in as every user. It also lets anyone who captures a nonce and an answer test guesses offline when the secret is a human-chosen password. Real password sites do not do this. They send the password over TLS and keep only a slow salted hash, which the next lesson builds. What this lesson shows is the principle: prove, never send, never accept a copy.
+</Callout>
+
+<Check
+  question="Two copies of the same correct answer reach the server at the same instant. Each reads the used list, finds the nonce unspent, and only then marks it. What happens?"
+  options={["One is accepted and one refused", "Both are accepted", "Both are refused"]}
+  answer={1}
+  whys={["That needs the read and the mark to be one step.", null, "Both saw an unspent nonce and the answer is correct."]}
+  hints={["Each request looked before the other had written anything."]}
+>
+Both requests read &quot;unspent&quot; before either marks it, so both pass. A real server marks the nonce as used in one atomic step, such as a database write that fails if the row already exists, before it compares anything. The listing spends the nonce first for this reason.
+</Check>
+
+</Level>
+
+<Level id="expert">
+
+### HTTP Basic authentication, for real
+
+The oldest authentication scheme on the web is still everywhere: tools, internal sites, simple APIs. RFC 7617 defines it. The client joins the user name, one colon and the password, writes that as <Term id="base64">base64</Term>, and sends it in a header:
+
+```
+Authorization: Basic YWxpY2U6bGFudGVybi01ZTdi
+```
+
+That is `alice:lantern-5e7b`. When it is missing, the server answers `401` with `WWW-Authenticate: Basic realm="example.com", charset="UTF-8"`. The <Term id="realm">realm</Term> names the area the login is for. A user name must not contain a colon, so a server splits at the first one: a colon inside the password stays in the password. The next exercise reads a header, including that edge.
+
+<Exercise data={props.exercises["parse-basic"]}>
+Read a Basic header into a user and a password, and refuse anything that is not valid Basic.
+</Exercise>
+
+<div className="l-wide">
+  <CodeBlock listings={props.code.basic} checkedLabel="Run in all five languages: the RFC 7617 header format, a 401 challenge, a wrong password refused, a captured header decoded and replayed, and a spent nonce refusing a copy" />
+</div>
+
+Read the output of the listing. A captured header decodes to `alice:lantern-5e7b`, and sending it again returns 200. Base64 is a way to write bytes as text, nothing more. RFC 7617 says it plainly: Basic is safe only with a secure transport such as <Term id="tls">TLS</Term> under it.
+
+### Break it
+
+An attacker copies one of alice&apos;s logins off the network. Choose how she logged in, then what the attacker tries.
+
+<BasicLab />
+
+Read the table, not only the case you picked. Basic over plain HTTP loses all three ways. Basic over HTTPS closes the capture, but the real password still arrives at the server on every request and goes to any fake site alice types it into. Challenge-response with a fresh nonce gives away no password and refuses the copy.
+
+<Deeper title="The captured answer holds no password. Can the attacker still learn the secret?">
+Yes, if the secret was a password a person chose. The attacker has the nonce `n-7f3a9c`, the site and the user, and the answer. With those, any guess at the secret can be tested offline, without asking the server. This lesson's checks try a list of six common passwords against two secrets: <code>sunshine1</code> is found at once, and <code>lantern-5e7b</code> is not on the list. Six words is a toy list; real lists have billions of entries. The defence is a secret that is long and random, which is why the key in a real challenge-response protocol is a machine-made key, not a password. It is also why password sites use a slow hash on the server side and TLS on the wire.
+</Deeper>
+
+<Callout kind="pitfall" title="What the three ways to log in each need next">
+A Basic login sends the real password every time, so it needs TLS, rate limits on guesses and the same message for a wrong user and a wrong password (OWASP asks for a generic message so the reply does not say which user exists). A challenge-response login needs a secret nobody can guess. A password login with TLS and a slow hash needs the checks of the next lesson. None of them protects the session after it is issued.
+</Callout>
+
+### Interview questions
+
+<Deeper title="What is the difference between authentication and authorization, and what are 401 and 403?">
+Authentication proves who someone is. Authorization decides what they may do, and needs the first. HTTP mirrors it: 401 means the request lacks valid authentication (and the server must say how to authenticate, in <code>WWW-Authenticate</code>); 403 means the server knows the caller and refuses. Some sites answer 404 instead of 403 to hide that a page exists.
+</Deeper>
+
+<Deeper title="Why are two passwords not two factors?">
+A factor is a kind of proof: know, have or are. A second password is the same kind, so the same attack takes both: a phishing page asks for both, a leak holds both, a guesser tries both. A real second factor, such as a phone code or a key, is stopped by a different set of attacks.
+</Deeper>
+
+<Deeper title="What is credential stuffing and how do you defend against it?">
+Trying user name and password pairs leaked from other sites, relying on password reuse. OWASP&apos;s defences are multi-factor authentication (the best single one), checking new passwords against breached lists, and slowing and watching repeated failures. No single defence is complete, so they are layered.
+</Deeper>
+
+<Deeper title="Why is HTTP Basic over plain HTTP broken, and what is left when it runs over HTTPS?">
+Base64 is not encryption, so a captured header is the password and can be replayed. Over HTTPS the capture is closed, but the server still receives the real password on every request, a fake site can still collect it, and browsers typically keep resending it on their own, so the server cannot simply end the login. It also cannot ask for a second factor. It suits simple tools and internal APIs, not a public login.
+</Deeper>
+
+<Deeper title="Why must a challenge be single-use, and what if the nonce is predictable or reused?">
+The nonce is what ties an answer to one attempt. If a nonce repeats, an old recorded answer works again. If an attacker can predict the next one, they can obtain the answer in advance (for example by relaying a challenge to alice from a fake page) and use it later. Nonces come from a secure random source, are checked as issued, and are marked spent atomically.
+</Deeper>
+
+<Deeper title="What are AAL2 and AAL3, in plain words?">
+Both need two different factors. AAL2 also requires protection against replay and that the verifier offers at least one phishing-resistant option. AAL3 requires a cryptographic authenticator whose key lives in protected hardware and cannot be copied out, and phishing resistance, and it does not allow syncable authenticators. Per NIST SP 800-63B-4, a biometric alone is not an authenticator.
+</Deeper>
+
+<Deeper title="Is OAuth 2.0 an authentication protocol?">
+No. OAuth 2.0 is a delegation framework: it lets an application obtain limited access on a user&apos;s behalf. An access token says what may be done, not who is present. OpenID Connect adds an ID token, a signed statement of who logged in, and that is what makes &quot;log in with&quot; work.
+</Deeper>
+
+<Deeper title="The login worked and the password was strong. How does an attacker still get in?">
+By attacking what the site remembers. A stolen session cookie or token is used as is, skipping every step of the login. Defences: short lifetimes, HttpOnly and Secure cookies, TLS everywhere, revoking sessions on server, and where possible binding the session to the device. NIST SP 800-63B notes work in this direction (device bound session credentials).
+</Deeper>
+
+<Recap title="What authentication is, on one page">
+
+#### The three questions
+
+- Identification is the claim: I am alice. Authentication proves it. Authorization decides what alice may do.
+- HTTP mirrors this: 401 means not authenticated, 403 means authenticated and refused.
+
+#### Kinds of proof
+
+- Know, have, are. A factor is a kind. Two passwords, or a password and a security question, are one factor.
+- NIST SP 800-63B: claimant, authenticator, verifier. AAL1 one factor, AAL2 two factors and a phishing-resistant option, AAL3 hardware-protected key.
+
+#### The loop
+
+- Claim, challenge, proof, verify, remember.
+- Phishing and credential stuffing hit the proof. Replay hits the check. Theft of the session hits what the site remembers.
+
+#### Techniques
+
+- Authentication: passwords, one-time codes, passkeys, API keys, mutual TLS, OpenID Connect, SAML.
+- Authorization: OAuth 2.0. Remembering: sessions, bearer tokens and JWT.
+
+#### Build and break
+
+- Answer a fresh nonce with HMAC over site, user and nonce. Refuse an unissued or spent nonce before comparing, then compare in constant time.
+- Basic sends base64 of user:password. Over plain HTTP the capture is the password and a replay works. A spent nonce refuses a copy and reveals no password, but a weak secret can still be guessed offline.
+
+</Recap>
+
+</Level>
+
+## What's next
+
+Next is [password login](/learn/computer-science/authentication/passwords/password-login): how real sites store and check a password so that a stolen database does not hand out every account. Until then, one small challenge: write down the three ways you log in to sites most often, and for each one say which factors it uses and which step of the loop an attacker would aim at.

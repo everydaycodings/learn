@@ -1,0 +1,551 @@
+import { SessionScrolly } from "@/components/lesson/session/scrolly"
+import { FlagLab } from "@/components/lesson/session/flags"
+import { SignedLab } from "@/components/lesson/session/signed-lab"
+import { SessionStepper } from "@/components/lesson/session/stepper"
+import { FixationLab } from "@/components/lesson/session/fixation"
+import { ProbeLab } from "@/components/lesson/session/probe"
+import { ScrollyStep } from "@/components/lesson/scrolly"
+import { Predict } from "@/components/lesson/predict"
+import { CodeBlock } from "@/components/lesson/code-block"
+import { Callout } from "@/components/lesson/callout"
+import { Term } from "@/components/lesson/term"
+import { Check } from "@/components/lesson/check"
+import { Deeper } from "@/components/lesson/deeper"
+import { PullQuote } from "@/components/lesson/pull-quote"
+import { Level } from "@/components/lesson/level"
+import { Primer } from "@/components/lesson/primer"
+import { Exercise } from "@/components/lesson/exercise"
+import { ExplainBack } from "@/components/lesson/explain-back"
+import { Recap } from "@/components/lesson/recap"
+
+<Level id="idea">
+
+### A coat check that forgets your face
+
+You hand over your coat and the clerk gives you ticket 4417. Later you show the ticket and get the coat back. The clerk never has to remember you. The ticket is the whole proof.
+
+A website works the same way, and for a good reason. Alice has just logged in to example.com with her password. (The server checked it against a stored hash, as in [the password lesson](/learn/computer-science/authentication/passwords/password-login).) One second later she clicks Inbox. Does the server know it is Alice?
+
+On its own, no. Browsers and servers talk in <Term id="http">HTTP</Term>, and HTTP is built so that every request stands alone. The server answers it and forgets it. The second request carries no trace of the first, so without help it looks like a stranger asking for Alice's inbox.
+
+The help is a <Term id="cookie">cookie</Term>. After the login the server says, in a header line of its response, "please keep this small value and send it back every time". The browser obeys. Here are the two lines, with the id cut short:
+
+```
+Set-Cookie: __Host-sid=2a3540…; Max-Age=28800; Path=/; Secure; HttpOnly; SameSite=Lax
+Cookie: __Host-sid=2a3540…
+```
+
+The first line travels from the server to the browser, once, at login. The second travels from the browser to the server with every later request. A header line is a name, a colon and a value that comes before the page itself. The long string after the equals sign is the cookie's value. The next paragraph says what it is. Everything after the first semicolon is an attribute that tells the browser how to treat the cookie. Level 2 goes through each one.
+
+The value is the <Term id="sessionid">session id</Term>. The server has a table with one row per logged-in browser: this id belongs to alice, was created at this time, was last used at that time. The browser holds the ticket, and the server holds the coat. The picture at the top of the page shows the whole trip. This is what the server calls a <Term id="session">session</Term>.
+
+<PullQuote>The cookie holds no facts about Alice. It holds a long random number, and the server keeps the facts.</PullQuote>
+
+Where the coat check stops being true: a coat-check ticket is a number in a row, and a thief who finds it gets one coat. A session id is a key to the whole account and travels in every request, so it has to be impossible to guess and hard to steal. A real clerk also looks at your face. The server only sees the ticket.
+
+### Why the id is long and random
+
+The id in our example is 32 characters of hex. Hex writes each byte, a number from 0 to 255, as two characters from 0 to 9 and a to f. Two short primers, if bytes and hex are new.
+
+<Primer id="bits-and-bytes" />
+
+<Primer id="hex" />
+
+So 32 hex characters are 16 bytes, which is 128 <Term id="bit">bits</Term>. There are 2 multiplied by itself 128 times possible ids, a number with 39 digits, about 3.4 × 10³⁸. Suppose a billion people are logged in to example.com at this moment. A stranger guesses one id. The chance that it matches any of them is the billion divided by that huge number, about 2.9 in 10³⁰. They would never get one right.
+
+That holds only if the bytes really are random, which means they come from a <Term id="csprng">secure random generator</Term>: the operating system's, reached through `secrets` in Python, `crypto.randomBytes` in Node and so on. Ordinary random functions are built for games and can be predicted from a few outputs. [The secure random lesson](/learn/computer-science/cryptography/keys/secure-random) shows how.
+
+### The ticket is now the whole account
+
+So guessing is hopeless. An attacker goes after the ticket instead. Four ways, each named here and explained properly in level 2:
+
+1. **Steal it with a script.** Cross-site scripting, <Term id="xss">XSS</Term>, is a bug that lets an attacker's script run inside an example.com page, for example through a comment that the page prints without cleaning it. The script can read the cookie and send it away.
+2. **Read it from the network.** On café wifi, a request over plain http is readable by whoever else is on the wifi.
+3. **Make Alice's browser send a request.** Alice opens evil.com. A hidden form on it sends a request to example.com, and her browser attaches the cookie by itself. This is cross-site request forgery, <Term id="csrf">CSRF</Term>.
+4. **Plant a ticket of the attacker's choosing.** The attacker gives Alice a session id they already know. She logs in, and now the attacker's id is Alice's session. This is <Term id="fixation">session fixation</Term>.
+
+The cookie has four locks, called flags, that each close some of these doors. <Term id="httponly">HttpOnly</Term> hides the cookie from scripts. <Term id="secure">Secure</Term> keeps it off plain http. <Term id="samesite">SameSite</Term> decides whether it goes along with requests that start on another site. The <Term id="prefix">__Host- prefix</Term> in the name makes browsers refuse a copy that anyone but example.com itself tries to set.
+
+Before you try the lab, make a guess. The lab starts with no flags except SameSite=Lax. Switch on HttpOnly and Secure and leave the rest.
+
+<Predict
+  answer="3"
+  hint="Go through the six attacks in the lab. For each, ask which of the two flags you just switched on stops it, if any."
+  why={<>Three still work. HttpOnly stops the script that reads the cookie, and Secure stops the café wifi. A script that does not read the cookie but just sends requests still works, a link click from another site still works under Lax, and a sibling site can still plant a cookie because the name has no __Host- prefix. Lax already stops the cross-site form post.</>}
+  choices={[
+    { value: "1", label: "1 of the 6" },
+    { value: "2", label: "2 of the 6" },
+    { value: "3", label: "3 of the 6" },
+    { value: "4", label: "4 of the 6" },
+  ]}
+>
+  Cookie with SameSite=Lax, HttpOnly on, Secure on, no prefix. How many of the six attacks still work?
+</Predict>
+
+Now try every combination. Find the setting where the fewest attacks work, and then read why one still does.
+
+<FlagLab />
+
+Even with everything on, one attack remains: a script running in the page does not need to read the cookie. It sends requests and the browser attaches it. Flags make theft and misuse harder. They do not mend an XSS hole. That has to be fixed in the page itself.
+
+<Check
+  question="The server keeps no facts in the cookie. Which description fits the cookie's job best?"
+  options={[
+    "It holds Alice's name and password",
+    "It holds an unguessable id that points to a row on the server",
+    "It holds an encrypted copy of her inbox",
+    "It tells the browser to remember Alice",
+  ]}
+  whys={[
+    "A password in every request would be stolen with every request. The cookie holds neither the name nor the password.",
+    null,
+    "The inbox is kept on the server. A cookie is limited to a few kilobytes anyway.",
+    "The browser remembers the cookie, but the server is the one that has to recognise Alice, and it does that by looking up the id.",
+  ]}
+  hints={["What does the server do with the value when a request arrives?"]}
+  answer={1}
+>
+  The cookie is a ticket. The row on the server says who it belongs to and since when.
+</Check>
+
+<Check
+  question="Why is a session id of 128 random bits safe to leave in a cookie, even though anyone can see their own?"
+  options={[
+    "Because the browser hides it from the user",
+    "Because nobody can work out someone else's id from their own, and there are too many possible ids to guess",
+    "Because it expires in one second",
+    "Because only Alice's computer can send it",
+  ]}
+  whys={[
+    "Users can read their own cookies in the browser's tools. That is fine: it is their own.",
+    null,
+    "A session lasts minutes or hours. The safety comes from the number of possible ids.",
+    "Anyone who has the id can send it. That is why theft is the real danger.",
+  ]}
+  hints={["Think about the chance of guessing a different id."]}
+  answer={1}
+>
+  Random ids from a secure generator give no hint about each other, and 128 bits means about 3.4 × 10³⁸ choices.
+</Check>
+
+<ExplainBack
+  prompt="In your own words: why does a site need a cookie after login, what is in it, and which attacks can still hurt Alice?"
+  points={[
+    "HTTP forgets every request, so each one must carry something that points to the logged-in session.",
+    "The cookie holds a long random id. The server keeps the row: user, created, last seen.",
+    "The id is a key: theft, network reading, a forged request and a planted id are the dangers.",
+    "HttpOnly, Secure, SameSite and __Host- each close some doors. A script in the page can still act as Alice.",
+  ]}
+>
+  HTTP treats every request alone, so after Alice logs in the server gives her browser a random 128 bit id in a cookie and keeps a row for it: who she is, when the session started and when it was last used. The browser sends the id back each time and the server looks it up. Since the id is a key to her account, attackers try to steal it with a script or from the network, to make her browser send requests with it, or to plant one they know. The flags HttpOnly, Secure, SameSite and the __Host- prefix block most of these, but a script injected into the page can still send requests as Alice.
+</ExplainBack>
+
+</Level>
+
+<Level id="how">
+
+Level 1 in short: HTTP forgets every request, so after login the server sends a random 128 bit id in a cookie and keeps a row for it. The id is the key to the account. HttpOnly, Secure, SameSite and the __Host- prefix close some of the doors an attacker tries.
+
+### One cookie, from login to the end
+
+Scroll along. Each stop shows the real header and the server's table.
+
+<SessionScrolly>
+<ScrollyStep show="forget">
+
+**No cookie, no memory.** Alice's second request is as much a stranger as her first. The server answers 401, which means "I do not know who you are". Every request is its own conversation.
+
+</ScrollyStep>
+<ScrollyStep show="set">
+
+**Set-Cookie, once.** The login succeeds and the server makes a row and an id. It sends the id down in a `Set-Cookie` header. The part before the first semicolon is the name and value. The rest are attributes, which only the browser reads and which are not sent back.
+
+</ScrollyStep>
+<ScrollyStep show="send">
+
+**Cookie, every time.** From now on the browser attaches `Cookie: name=value` to every request that matches the cookie's domain and path, with no code from the page. The server finds the row and moves its last seen time forward.
+
+</ScrollyStep>
+<ScrollyStep show="expire">
+
+**The end.** After 1800 seconds of silence the row is removed and the same id gives a 401. Logging out removes the row sooner and sends a `Set-Cookie` with `Max-Age=0` so that the browser drops its copy too.
+
+</ScrollyStep>
+</SessionScrolly>
+
+<Predict
+  answer="kept"
+  hint="Count the seconds since the last use, and compare with the idle limit of 1800 seconds. The absolute limit is 28800 seconds."
+  why={<>2300 minus 600 is 1700 seconds since the last use. The idle limit is 1800, so the session is kept, and its last seen time moves to 2300. Created is 0, so 2300 seconds are far from the absolute limit.</>}
+  choices={[
+    { value: "kept", label: "Kept" },
+    { value: "expired", label: "Expired" },
+  ]}
+>
+  Alice's session was created at second 0 and last used at second 600. A request with her cookie arrives at second 2300. The idle limit is 1800 seconds. What happens?
+</Predict>
+
+### The attributes, one by one
+
+Every attribute after the first semicolon tells the browser something. The current cookie specification is RFC 6265 from 2011, and its replacement, a draft called 6265bis, adds the parts browsers already use: SameSite and the name prefixes.
+
+<div className="ss-scroll">
+<table className="ss-tbl">
+<caption>Cookie attributes, and what the browser does with each</caption>
+<thead><tr><th scope="col">Attribute</th><th scope="col">What it does</th><th scope="col">If you leave it out</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>HttpOnly</code></th><td>Scripts in the page cannot read the cookie. Requests still carry it.</td><td>Any script can read it with <code>document.cookie</code>.</td></tr>
+<tr><th scope="row"><code>Secure</code></th><td>The browser sends the cookie only over https. Browsers also refuse to set a Secure cookie from a plain http page (localhost is the exception).</td><td>The cookie also travels over http, in clear text.</td></tr>
+<tr><th scope="row"><code>SameSite=Strict</code></th><td>Sent only on requests that start on your own site.</td><td>See the next row.</td></tr>
+<tr><th scope="row"><code>SameSite=Lax</code></th><td>Also sent when a click on a link from another site loads one of your pages, which is a top-level navigation by a safe method (GET). Not sent on a cross-site POST or on pictures and frames.</td><td>Chrome treats a missing value as Lax. Firefox and Safari do not, according to the compatibility tables of MDN and caniuse, so write it yourself.</td></tr>
+<tr><th scope="row"><code>SameSite=None</code></th><td>Sent on every cross-site request. Requires Secure, or the cookie is ignored. Needed for embedded widgets, not for logins.</td><td>-</td></tr>
+<tr><th scope="row"><code>Path=/</code></th><td>Only requests whose path starts with this get the cookie. Not a security boundary, since pages of the same origin can reach each other.</td><td>The path of the page that set it, up to its last slash.</td></tr>
+<tr><th scope="row"><code>Domain=example.com</code></th><td>Also sent to every subdomain of example.com, such as blog.example.com.</td><td>Host-only: sent to the exact host that set it. This is what you want.</td></tr>
+<tr><th scope="row"><code>Max-Age=28800</code></th><td>Keep the cookie 28800 seconds (8 hours). 0 or less deletes it at once. Wins over Expires.</td><td>A session cookie: dropped when the browser closes, though browsers may restore it. The name is a pun and has nothing to do with the server's session.</td></tr>
+<tr><th scope="row"><code>Expires=&lt;date&gt;</code></th><td>The same, as a clock date, which depends on the clocks of both sides. Max-Age is simpler.</td><td>As above.</td></tr>
+</tbody>
+</table>
+</div>
+
+The draft also says browsers ignore a cookie whose name and value together are more than 4096 bytes, and that a lifetime may not be longer than 400 days: a longer one is cut down to 400.
+
+### Site is not the same as origin
+
+SameSite is about <Term id="site">sites</Term>. A site is the registrable domain, such as example.com, without the subdomain or the port. So blog.example.com and www.example.com are the same site, while example.com and evil.com are different. A request from evil.com to example.com is cross-site. A request from blog.example.com to example.com is not, so SameSite does not stop it. Remember this for level 4.
+
+### The prefix and the name
+
+A cookie name that starts with `__Host-` makes the browser check three things before it accepts the cookie: Secure is set, `Path=/` is set, and no `Domain` is set. A cookie that fails any of them is thrown away. The effect is that only the exact host, over https, can ever create it, so a sibling site such as blog.example.com cannot plant a `__Host-sid` of its own. The older `__Secure-` prefix requires only Secure. OWASP recommends `__Host-` for session ids.
+
+<Callout kind="note" title="What the standard says today">
+RFC 6265 is the published standard. Its replacement, draft-ietf-httpbis-rfc6265bis, is at revision 22 (1 December 2025) and was waiting in the RFC Editor queue when this lesson was written, with no RFC number yet. It describes SameSite, the two prefixes, the 400 day limit and the size limits above. Browsers already implement those parts, which is why this lesson uses them.
+</Callout>
+
+### Where the facts live: two designs
+
+There are two ways to make the cookie mean something.
+
+**A server-side session.** The cookie holds only an id, and a table (memory, a database, a cache such as Redis) maps id to user. It works like this:
+
+- The id comes from a secure random generator and has at least 128 bits.
+- There are two clocks. The <Term id="idle">idle timeout</Term> ends the session after a stretch with no requests, and any request restarts it. OWASP gives 15 to 30 minutes for low-risk sites and 2 to 5 minutes for high-value ones. The <Term id="absolute">absolute timeout</Term> ends it a set time after login however busy the user is, and nothing restarts it. OWASP suggests 4 to 8 hours for a full-day office application.
+- At login the server makes a **new** id and destroys any id that came with the request. It does the same whenever the user's rights change, for example on a password change or a switch to an admin role. This is the <Term id="rotation">rotation</Term> that stops fixation.
+- Logout deletes the row on the server. Deleting only the cookie in the browser leaves any copy of the id working.
+- To log out everywhere, delete every row of that user.
+
+**A stateless session.** The cookie holds the facts themselves: user and expiry time, plus a tag so that nobody can change them. The tag is an <Term id="hmac">HMAC</Term>: a keyed hash that only a holder of the server's secret key can make. [The HMAC lesson](/learn/computer-science/cryptography/message-auth/hmac) has the details. The server needs no table: it recomputes the tag and compares. Change alice to bob, or move the expiry, and the tag no longer fits. Try it.
+
+<SignedLab />
+
+What you lose is control. There is no row to delete, so the server cannot end this session before its expiry. Logout can only ask the browser to drop the cookie. A stolen copy keeps working until the time in it runs out, or until you change the key, which logs out every user. A blocklist of banned cookies would work, and it is a table again. The same trade-off, in the form of a token that other services can read, is in [the tokens and JWT lesson](/learn/computer-science/cryptography/protocols/tokens-and-jwt).
+
+<div className="ss-scroll">
+<table className="ss-tbl">
+<caption>The two designs side by side</caption>
+<thead><tr><th scope="col">Property</th><th scope="col">Server-side session</th><th scope="col">Signed cookie</th></tr></thead>
+<tbody>
+<tr><th scope="row">Cookie holds</th><td>A random id</td><td>User, expiry and an HMAC tag</td></tr>
+<tr><th scope="row">The server stores</th><td>A row per session</td><td>Only the key</td></tr>
+<tr><th scope="row">Logout, ban, password change</th><td>Delete the row: effective at once</td><td>Cannot revoke before the expiry</td></tr>
+<tr><th scope="row">Many servers</th><td>They must share the store</td><td>They share the key</td></tr>
+<tr><th scope="row">Size of the cookie</th><td>About 45 bytes (name and value)</td><td>Grows with the data (limit 4096 bytes)</td></tr>
+</tbody>
+</table>
+</div>
+
+For a login, the first design is the safer default.
+
+### The attacks, in more detail
+
+**Session fixation.** The attacker visits example.com and gets an anonymous session id. Then they make Alice's browser use that id: by a cookie set from a sibling subdomain, by a script, or in old sites by a link with the id in the address. Alice logs in. If the server keeps the id and just writes "alice" into the row, the attacker's id is now logged in too, and they never needed her password. The fix is one line: at login, destroy the id that arrived and make a new one. The browser also needs a **new** cookie each time: use `__Host-` so that no sibling can plant one. Level 4 lets you run this attack.
+
+**Theft by script (XSS).** A script in the page can read `document.cookie`. HttpOnly removes that. It does not stop the script from calling the site's own API, and the cookie rides along. The real defence is to escape what you print and set a content security policy, which is outside this lesson.
+
+**Theft on the network.** Over plain http, every header is visible to anyone on the path, including the cookie. Secure makes the browser refuse to send it over http. HTTP Strict Transport Security (HSTS) is a header that tells the browser, for a stated time, to use https only for that site, so later visits cannot be pushed back to http.
+
+**CSRF.** Alice is logged in to example.com. She opens evil.com, which contains a hidden form that posts to example.com/transfer. The browser adds her cookie, so the transfer looks like hers. SameSite=Lax or Strict keeps the cookie off that cross-site POST. OWASP calls SameSite defence in depth, not a replacement for a CSRF token, because a same-site attacker (a sibling subdomain) and some older paths get past it. The token: the server puts a second random value in the session and in each form, and checks it on every request that changes something. A page on another site cannot read it, so it cannot include it. Never change anything on a GET request, since Lax lets a link click through.
+
+<Check
+  question="Alice's session cookie is HttpOnly. An attacker finds an XSS hole and injects a script. Which statement is correct?"
+  options={[
+    "The script cannot do anything as Alice",
+    "The script cannot read the cookie, but it can send requests to example.com that carry it",
+    "The script can read the cookie, since HttpOnly only hides it from other sites",
+    "Secure stops the script",
+  ]}
+  whys={[
+    "The browser attaches the cookie to every request to example.com, whoever started it, including the script's own requests.",
+    null,
+    "HttpOnly hides the cookie from every script in the page, including the page's own.",
+    "Secure is about the network. It does not decide what a script in the page may do.",
+  ]}
+  hints={["Does the script need to see the cookie to use it?"]}
+  answer={1}
+>
+  HttpOnly stops theft of the cookie, not abuse of it while the page is open. Fix the XSS hole itself.
+</Check>
+
+<Check
+  question="Why must a new id be made at login even if the old id looked fine?"
+  options={[
+    "Old ids are too short",
+    "The old id may have been chosen by an attacker, and keeping it would make it Alice's logged-in id",
+    "To make the cookie bigger",
+    "Because the idle clock restarts",
+  ]}
+  whys={[
+    "Length is not the issue: the attacker did not guess the id, they chose it.",
+    null,
+    "Size has nothing to do with it.",
+    "The idle clock restarts on any request. It is unrelated.",
+  ]}
+  hints={["Who could have chosen the id that arrived with the login request?"]}
+  answer={1}
+>
+  If the id stays the same across login, anything the attacker did to learn it before login still works after it.
+</Check>
+
+<Check
+  question="Why does a signed cookie that expires in 8 hours not suit a bank?"
+  options={[
+    "HMAC is too slow",
+    "Nothing on the server can end it before the expiry, so a stolen cookie cannot be cut off",
+    "It cannot hold a user name",
+    "Browsers refuse signed cookies",
+  ]}
+  whys={[
+    "HMAC takes microseconds.",
+    null,
+    "It holds the user name in plain sight, which is fine: the tag stops changes.",
+    "To the browser it is an ordinary cookie.",
+  ]}
+  hints={["What does the server have to look up to say no?"]}
+  answer={1}
+>
+  With no row to delete, revoking needs a blocklist, and a blocklist is a table.
+</Check>
+
+<ExplainBack
+  prompt="In your own words: how do idle and absolute timeouts, a new id at login, and a server-side logout fit together, and what do you give up with a signed cookie?"
+  points={[
+    "Idle ends a quiet session. Absolute ends a busy one. Both are checked on every request on the server.",
+    "A new id at login (and on a change of rights) defeats fixation. The old id is destroyed.",
+    "Logout deletes the row on the server; a copy of the id then does nothing.",
+    "A signed cookie needs no table, but cannot be revoked before its expiry.",
+  ]}
+>
+  The server checks two clocks on every request. If a session has been silent for the idle time, or is older than the absolute time since login, it is over. At login the server destroys whatever id came in and makes a new one, which stops an attacker from planting an id of their own. Logout deletes the row on the server, so a copied id stops working. A signed cookie has no row, so it avoids the table but cannot be revoked before its expiry. The server can only change the key, which signs out everyone.
+</ExplainBack>
+
+</Level>
+
+<Level id="build">
+
+Level 2 in short: the cookie holds an id (or a signed value). The server checks an idle clock and an absolute clock, makes a new id at login, deletes the row at logout, and sends a Set-Cookie header whose attributes say Secure, HttpOnly, SameSite and the __Host- prefix.
+
+### The store, in six small parts
+
+All time here is a number of seconds that the caller passes in, so every result can be repeated. A real server would call a clock. Alice logs in at second 0.
+
+**Part 1: is the session over?** The two clocks again. The session is over when `now - seen` reaches the idle limit, or `now - created` reaches the absolute limit. Take care with the edge: a session last used exactly 1800 seconds ago, with a limit of 1800, is over.
+
+<Exercise data={props.exercises["is-expired"]}>Return true when the idle clock or the absolute clock has reached its limit.</Exercise>
+
+**Part 2: is it even an id?** Before the table sees a value from the outside, check its shape: exactly 32 lowercase hex characters. Empty strings, short strings and odd names are turned away here.
+
+<Exercise data={props.exercises["well-formed"]}>Return true only for 32 lowercase hex characters.</Exercise>
+
+**Part 3: look it up.** The shape check, then the table, then both clocks. A row of `["alice", 0, 600]` is user, created, last seen. The answer is the user, or null. An empty user means "nobody has logged in to this session yet", a real answer that is not the same as "no such session".
+
+<Exercise data={props.exercises["lookup"]}>Return the user for a live id, or null for anything else.</Exercise>
+
+**Part 4: the header.** A name that starts with `__Host-` may only be built if Secure is on, the path is `/` and there is no Domain. Write that rule first.
+
+<Exercise data={props.exercises["host-prefix"]}>Return true when the name and attributes follow the __Host- rules.</Exercise>
+
+Then the header itself: name and value, `Max-Age`, `Path=/`, then each flag that is on.
+
+<Exercise data={props.exercises["set-cookie"]}>Build the Set-Cookie header value.</Exercise>
+
+**Part 5: the whole store.** Lookup with both clocks, rotate (new id, same user, same created), login (destroy the old id, make a new one) and destroy, on a list of operations.
+
+<Exercise data={props.exercises["run-ops"]}>Run the operations and return one result for each.</Exercise>
+
+### See it run
+
+The stepper walks the real listing. Change the gap under it to see where the idle limit bites.
+
+<div className="l-wide">
+  <SessionStepper listings={props.code.session} />
+</div>
+
+### The full listing
+
+<div className="l-wide">
+  <CodeBlock listings={props.code.session} checkedLabel="Run in all five languages with the same output: the two clocks, rotation, login, logout, the header and its refusals" />
+</div>
+
+The output also shows what the store does to the nasty ids: empty, unknown, `constructor` and a short prefix of a real id all give "none". The ids in the output come from a counter that only looks random. The line at the top uses the real generator and prints only its length.
+
+And the stateless version, with an HMAC tag:
+
+<div className="l-wide">
+  <CodeBlock listings={props.code.signed} checkedLabel="Run in all five languages with the same output: sign, then accept, expired, tampered and malformed cookies; HMAC-SHA-256 itself is checked against RFC 4231" />
+</div>
+
+The last line of its output is the point: after "logout" at second 200 the cookie is still accepted, because nothing on the server can say no.
+
+<Callout kind="pitfall" title="Where first implementations go wrong">
+Checking only the idle clock, so a busy session never ends. Resetting `created` when rotating, which has the same effect. Using `>` where `>=` is meant, so a request at the exact limit still gets in. Looking up the id before checking its shape. Deleting the cookie at logout and leaving the row. Keeping the old id at login. Using a normal random function for ids. Forgetting `Path=/` when deleting a cookie, so the browser keeps the old one.
+</Callout>
+
+<Callout kind="security" title="Never put the id where it will be logged">
+Accept the id from the cookie only, never from the address, so that it never lands in a log, a history or a Referer header. Send `Cache-Control: no-store` on pages with private data. In your own logs, write a hash of the id and not the id.
+</Callout>
+
+<Check
+  question="You rotate Alice's id every 20 minutes. Which line is right for the new row?"
+  options={[
+    "created = now, so the new id starts a new 8 hours",
+    "created copied from the old row, so the 8 hours still count from login",
+    "created = 0 for every session",
+    "no created at all",
+  ]}
+  whys={[
+    "Then no session would ever reach the absolute limit if it rotates more often than every 8 hours, and a thief with a rotating id would keep it for ever.",
+    null,
+    "That would make every session look as old as the server.",
+    "Without it there is no absolute limit.",
+  ]}
+  hints={["What is the absolute clock measuring?"]}
+  answer={1}
+>
+  Login starts the absolute clock. Nothing but a new login restarts it.
+</Check>
+
+</Level>
+
+<Level id="expert">
+
+Level 3 in short: a store is a table of id, user, created and last seen, with a shape check, two clocks, a copy of created at rotation, a new row at login, a deleted row at logout, and a Set-Cookie header built under the __Host- rules.
+
+### What real frameworks do
+
+You will not write this store for a job. You will configure one. These are the current defaults, read from each project's own documentation. Defaults change between versions, so check the version you use.
+
+<div className="ss-scroll">
+<table className="ss-tbl ss-fw">
+<caption>Session middleware by ecosystem</caption>
+<thead><tr><th scope="col">Ecosystem</th><th scope="col">Library</th><th scope="col">Cookie defaults</th><th scope="col">What you must do</th></tr></thead>
+<tbody>
+<tr><th scope="row">Node</th><td><a href="https://github.com/expressjs/session" className="u-link">express-session</a></td><td>Name <code>connect.sid</code>. Path <code>/</code>, HttpOnly on, Secure off, SameSite not set. The id is signed with your secret using HMAC-SHA-256.</td><td>Set <code>secure</code> and <code>sameSite</code> yourself. Call <code>req.session.regenerate()</code> at login. Replace the default MemoryStore, which its README says is not for production.</td></tr>
+<tr><th scope="row">Python</th><td><a href="https://docs.djangoproject.com/en/5.2/ref/settings/" className="u-link">Django</a></td><td>Name <code>sessionid</code>. HttpOnly True, Secure False, SameSite Lax. Lifetime 1209600 s (2 weeks). Default store: the database.</td><td>Set <code>SESSION_COOKIE_SECURE</code> to True. Lower <code>SESSION_COOKIE_AGE</code> for anything sensitive.</td></tr>
+<tr><th scope="row">Go</th><td><a href="https://github.com/alexedwards/scs" className="u-link">scs</a></td><td>You set <code>Lifetime</code> and <code>IdleTimeout</code> (its README uses 24 hours and 20 minutes). Its sample header shows Path=/, HttpOnly and SameSite=Lax.</td><td>Call <code>RenewToken</code> before storing the user at login. Set <code>Cookie.Secure</code> in production.</td></tr>
+<tr><th scope="row">Java</th><td><a href="https://docs.spring.io/spring-security/reference/servlet/authentication/session-management.html" className="u-link">Spring Security</a></td><td>The servlet container's own cookie (<code>JSESSIONID</code>). Flags are set in the container.</td><td>Fixation protection is on: by default it changes the session id at login (<code>changeSessionId</code> on Servlet 3.1 and newer). Do not set it to <code>none</code>.</td></tr>
+<tr><th scope="row">PHP</th><td><a href="https://www.php.net/manual/en/session.security.ini.php" className="u-link">Built-in sessions</a></td><td>Set in php.ini.</td><td>The manual calls <code>session.use_strict_mode=1</code> mandatory and says it becomes the default in PHP 8.6.0: it refuses an id the server never made. Also set <code>use_only_cookies</code>, <code>cookie_httponly</code>, <code>cookie_secure</code> and <code>cookie_samesite</code>, and call <code>session_regenerate_id(true)</code> at login.</td></tr>
+</tbody>
+</table>
+</div>
+
+Three patterns repeat. The middleware sets HttpOnly (Express, Django), so you can rely on it, but almost none sets Secure for you, so you add it. And every one of them has a way to renew the id. Spring does it at login by default. In Express, scs and PHP the manuals tell you to call it yourself, so check what your library does and write a test for it.
+
+A checklist for any stack:
+
+1. The cookie is named `__Host-…`, with Secure, HttpOnly, `Path=/`, no Domain, and an explicit SameSite (Lax is a good default, Strict for high-value apps).
+2. The id comes from the library, not from `Math.random`, and has at least 128 bits.
+3. Renew the id at login and on any change of rights.
+4. Idle and absolute timeouts, enforced on the server. NIST SP 800-63B-4, as OWASP quotes it, advises at most 24 hours overall and 1 hour idle for the second of its three assurance levels (AAL2).
+5. Logout deletes the server row. Password change deletes the user's other sessions.
+6. A shared store (database or cache) if there is more than one server.
+7. A CSRF token on every request that changes something, or a framework that does it for you, plus SameSite as a second layer.
+
+### Break it: session fixation
+
+An attacker visits example.com and gets an anonymous id. They plant it in Alice's browser, Alice logs in, and then the attacker sends a request with the id they started with. Run it twice: once with the server keeping the id, and once with a new id at login.
+
+<FixationLab />
+
+Without the new id, the attacker is logged in as Alice without ever knowing her password. With it, the id they planted is gone from the table.
+
+Notice what did **not** help: a longer id, HttpOnly, Secure, a short idle timeout. The attacker did not guess or steal anything. They chose the id.
+
+### Break it: try a "safe" store
+
+Here are five stores that look reasonable and one that is the lesson's. Eight ids go against each: Alice's own, the same after 31 minutes of silence, one used every 20 minutes for 8 hours, the same with a new id every 20 minutes, empty, a prefix of Alice's id, a well-formed id nobody was given, and the word `constructor`.
+
+<ProbeLab />
+
+Look at each flawed store's row and ask which line of its code let the id through. The plain object finds `constructor` because every object already has a property with that name, and it hands back a function where a user should be. The cleanup-job store never looked at the clock. The prefix store treats the empty string as the start of every id, and so returns the first row, which is Alice. The reset store looks right until it rotates. The idle-only store lives for ever for anyone who keeps clicking.
+
+Write your own store and try the same eight ids. The empty id, a very long id and an id with a different case are the three that most hand-written stores get wrong.
+
+<Callout kind="security" title="What delete and rotate do not reach">
+Deleting a row, rotating an id, and ending a session act on the live store. A backup that still holds the row does not change: restoring it brings logged-out sessions back to life, and anyone who reads it holds the ids. Two habits help. Store a hash of the id in the table, so that a copy of the table is not a set of working cookies (the id is 128 random bits, so a plain SHA-256 is enough and no slow hash is needed; OWASP describes this and notes it does not help against a cookie that is already stolen). And after any restore, delete every session that is past its idle or absolute time before the site goes live again. This lesson's store keeps the plain id, which is the weak point to fix in a real one.
+</Callout>
+
+### Interview questions
+
+<Deeper title="Server-side sessions or signed cookies and tokens: how do you choose?">
+Default to server-side sessions for a site with logins: logout, a ban or a password change is a delete and it takes effect at once. Pick a signed cookie or token when you cannot afford a lookup or when several services must read the same identity, and accept that you cannot revoke it before it expires. Keep the expiry short, and add a small server list of revoked ones if you need to cut someone off. This is the trade-off the tokens and JWT lesson develops.
+</Deeper>
+
+<Deeper title="Why make a new session id at login?">
+To stop session fixation. If the id that arrived with the login request is kept, an attacker who gave Alice that id (or got her to use it) is logged in the moment she is. A new id, with the old one destroyed, makes the planted id worthless. The same applies whenever rights change, such as a password change or a switch to an admin role.
+</Deeper>
+
+<Deeper title="HttpOnly is set. Is the site safe from XSS?">
+No. HttpOnly only stops a script from reading the cookie, so the cookie cannot be carried away. A script in the page can still send requests to the site, and the browser attaches the cookie. It can change the user's email or password. The defences against XSS are escaping output, a content security policy, and avoiding unsafe sinks. HttpOnly limits the damage.
+</Deeper>
+
+<Deeper title="Do you still need CSRF tokens if the cookie has SameSite=Lax?">
+Yes, by the OWASP guidance. SameSite=Lax stops cross-site POSTs in modern browsers, but it is defence in depth: it compares sites, so a request from a sibling subdomain is same-site and goes through, a GET that changes something is let through by Lax, and browsers differ in their defaults. A token (the synchronizer pattern: a random value stored in the session and checked on every state-changing request), or Fetch Metadata headers with an Origin check as a fallback, covers what is left.
+</Deeper>
+
+<Deeper title="What do Secure and HSTS each do?">
+Secure tells the browser to send the cookie only over https, so it never crosses plain http. HSTS is a response header that tells the browser, once it has seen it, to use https only for the site for a stated time, so that even a click on an http link is upgraded before any cookie is sent. Secure protects the cookie, HSTS protects the connection that would carry it.
+</Deeper>
+
+<Deeper title="How do you implement 'log out everywhere'?">
+With a server-side store: delete every row whose user is Alice. Run it on a password change and on a request such as "sign me out of all devices". With a signed cookie there is no row, so you need either a per-user counter inside the signed value that the server compares with a stored current value, which is a lookup again, or a new key, which signs out every user.
+</Deeper>
+
+<Deeper title="Why have both an idle and an absolute timeout?">
+The idle timeout protects an abandoned session, such as a public computer left open. The absolute timeout protects against a session that never goes idle, such as a stolen cookie used by a script every few minutes, or a rotating id. Without the absolute limit, a thief who keeps the session busy keeps it alive for ever. Values depend on the risk: OWASP gives 2 to 5 minutes idle for high-value applications and 15 to 30 for low-risk ones, and 4 to 8 hours absolute for an office day.
+</Deeper>
+
+<Deeper title="You run ten servers behind a load balancer. Where do sessions live?">
+In a store they all share, such as a database or a cache like Redis, not in each server's memory. With memory-only sessions, a request that lands on another server finds no row and looks logged out. Sticky routing (the same user to the same server) hides the problem but loses sessions when a server restarts. A signed cookie avoids the shared store by putting the data in the cookie, at the cost of revocation.
+</Deeper>
+
+<Recap title="Sessions and cookies on one page">
+
+#### The idea
+- HTTP forgets each request. After login the server sends a random 128 bit id in a cookie and keeps a row: user, created, last seen.
+- The id is a key. Attackers steal it (script, network), use the browser (CSRF) or plant one (fixation).
+
+#### The cookie
+- <code>Set-Cookie</code> goes down once, <code>Cookie</code> comes back every time.
+- <code>__Host-</code> name, <code>Secure</code>, <code>HttpOnly</code>, <code>Path=/</code>, no <code>Domain</code>, an explicit <code>SameSite</code>, <code>Max-Age</code>.
+- Max-Age=0 deletes. Name and value stay under 4096 bytes, lifetime under 400 days.
+
+#### The store
+- Shape check, row lookup, idle and absolute clocks, both enforced on the server.
+- New id at login and on a change of rights. Rotation copies <code>created</code>. Logout deletes the row. Password change deletes the others.
+
+#### Signed cookies
+- User, expiry and an HMAC tag. No table, no revocation before expiry.
+
+#### Break it
+- A planted id works unless login makes a new one. HttpOnly does not stop a script acting as the user. SameSite does not stop a sibling subdomain.
+- Probe every store with empty, short, unknown, expired, inherited-name and always-busy ids.
+- Backups hold deleted rows: store hashes of ids and purge after a restore.
+
+</Recap>
+
+</Level>
+
+## What's next
+
+Alice's browser now proves who she is with a cookie, but a stolen password still opens the front door. The next lesson, [two-factor codes: how TOTP works](/learn/computer-science/authentication/multi-factor/totp), adds a second proof: the six digits from an authenticator app, made from a secret and the time.
+
+A challenge before you go: extend the store with a limit of three sessions per user, so that a fourth login ends the oldest one. Then ask what happens to the idle clock of the session you ended.

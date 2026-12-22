@@ -1,0 +1,460 @@
+import { LoginBuilder } from "@/components/lesson/login/builder"
+import { LoginScrolly } from "@/components/lesson/login/flow"
+import { LoginStepper, ResetStepper } from "@/components/lesson/login/stepper"
+import { BreakIt } from "@/components/lesson/login/break-it"
+import { ScrollyStep } from "@/components/lesson/scrolly"
+import { Predict } from "@/components/lesson/predict"
+import { CodeBlock } from "@/components/lesson/code-block"
+import { Callout } from "@/components/lesson/callout"
+import { Term } from "@/components/lesson/term"
+import { Check } from "@/components/lesson/check"
+import { Deeper } from "@/components/lesson/deeper"
+import { PullQuote } from "@/components/lesson/pull-quote"
+import { Level } from "@/components/lesson/level"
+import { Primer } from "@/components/lesson/primer"
+import { Exercise } from "@/components/lesson/exercise"
+import { ExplainBack } from "@/components/lesson/explain-back"
+import { Recap } from "@/components/lesson/recap"
+
+<Level id="idea">
+
+### A desk that remembers a fingerprint, never the key
+
+Last lesson, [what authentication is](/learn/computer-science/authentication/auth-basics/what-is-authentication), followed one user, alice at example.com, through the loop every login repeats: she claims a name, proves it, and the site decides. This lesson takes the most common proof, a password, and builds the whole login around it.
+
+A site that keeps your password is a site that loses it. If its database is stolen, every password is read at once. So the site keeps a <Term id="hash">hash</Term> instead: a scramble of the password that is the same every time for the same text, and that nobody can run backwards. At sign-in it scrambles what you typed and compares. If they match, you typed the right thing. The two lessons on [salting](/learn/computer-science/cryptography/hashing/salting) and [password hashing](/learn/computer-science/cryptography/hashing/password-hashing) show how a random <Term id="salt">salt</Term> and a deliberately slow hash make each stolen guess expensive. This lesson does not repeat them. It is about everything around the hash: what to accept, what to keep, what to say, and what happens when a password is forgotten.
+
+The site keeps one line for each user, a <Term id="record">record</Term>. It holds the algorithm, how much work the hash takes (the <Term id="cost">cost</Term>), the salt, and the hash. Hashes and salts are written in hex, so here is that primer if you need it.
+
+<Primer id="hex" />
+
+Type a password below as alice would at sign-up. The page checks it against today's rules, then builds the record from it. Try a short one, then a long plain one, then press **New random salt**.
+
+<LoginBuilder />
+
+Three things to notice. A long phrase is accepted and a short one with a capital, a digit and a symbol is not. The same password gives a different record when the salt changes. And the password is not in the record anywhere.
+
+Today's rules for what to accept come from NIST SP 800-63B-4, the US standard for digital identity, and from the OWASP cheat sheets. They say: at least 15 characters when the password is the only proof, and at least 8 when it is only one of several. Allow at least 64 characters. Check new passwords against a <Term id="blocklist">blocklist</Term> of common and breached ones. Do not demand capitals, digits or symbols. Do not force a change on a timetable. Let people paste, so a password manager works.
+
+That is the first half. The second half is what the site says and does when someone signs in, and there are three rules for it.
+
+- **Say the same thing about every failure.** A wrong password and a name that does not exist get the same words.
+- **Take the same time.** A name that does not exist must cost as much work as one that does.
+- **Make guessing slow.** After a few failures, make the next try wait.
+
+The analogy of a desk that keeps only a fingerprint helps until a reset comes in. When a user forgets, the site cannot read the old password back to them, because it never kept it. It can only let them choose a new one, and that second way in is as dangerous as the first.
+
+<Check
+  question="Alice signs in with a wrong password. Mallory types a name that has no account. What should the page say?"
+  options={[
+    "Alice: wrong password. Mallory: no such user.",
+    "The same sentence for both: wrong user or password.",
+    "Alice: wrong password. Mallory: nothing.",
+  ]}
+  answer={1}
+  whys={[
+    "Different sentences let an attacker try thousands of names and keep the ones that say wrong password. Those are real accounts.",
+    null,
+    "Silence is also an answer, and an attacker can tell it apart from a message.",
+  ]}
+  hints={["Think about what a stranger learns from each reply, not about helping alice."]}
+>
+One sentence for every failure leaks nothing about who has an account. Even a helpful message would help the wrong person.
+</Check>
+
+<Check
+  question="Which of these must a site not require, according to NIST SP 800-63B-4?"
+  options={[
+    "At least 15 characters",
+    "A capital letter, a digit and a symbol",
+    "A check against breached passwords",
+  ]}
+  answer={1}
+  whys={[
+    "A minimum length is required, not forbidden: 15 characters when the password is the only proof.",
+    null,
+    "A blocklist check is required.",
+  ]}
+  hints={["The standard asks for length and a blocklist. It says one old habit does more harm than good."]}
+>
+Rules about character types make people write Tr0ub4dor&3 and not a long phrase. Length and a blocklist do the work.
+</Check>
+
+<ExplainBack
+  prompt="In your own words: what does a site keep for each user, what does it say when a sign-in fails, and why?"
+  points={[
+    "One record per user: algorithm, cost, salt and hash, and never the password.",
+    "The same reply for a wrong password and an unknown name, so an attacker cannot list who has an account.",
+    "The same time too, and slow guessing, so the replies cannot be read another way.",
+    "A reset is a second way in and needs the same care.",
+  ]}
+>
+The site keeps a record of the algorithm, the cost, the salt and the hash for each user, not the password. When a sign-in fails it says the same words whatever was wrong, and takes the same time, so nobody can find out which names exist. It makes repeated guessing slow. A reset has to be as careful, because it is another way to get in.
+</ExplainBack>
+
+</Level>
+
+<Level id="how">
+
+### One sign-up, one sign-in, one forgotten password
+
+Everything below uses alice at example.com and the numbers are computed by the lesson's own code. Scroll through the steps. The figure on the right changes with each one.
+
+<LoginScrolly>
+
+<ScrollyStep show="policy">
+
+**Sign-up.** Four passwords go through the old rule and the current ones. The old rule, a capital and a digit and a symbol, accepts `Tr0ub4dor&3`, which is only 11 characters, and refuses alice's long phrase. The current standard asks for length, a blocklist and nothing about character types, and it counts characters after <Term id="nfc">Unicode normalisation</Term>. That step matters for any password with an accent. The letter é can be one character or an e plus a floating accent, and different devices can send different ones. NIST names the NFC form, which joins them, so the same typing always gives the same bytes. Length is measured in characters, not bytes, and the upper limit is high (this lesson uses 128) so that nobody can make the server hash a megabyte.
+
+<Deeper title="Why not force a password change every 90 days?">
+
+NIST says a verifier must not require periodic changes. People who must change a password pick a small variation of the old one, so a stolen password is guessed again in a few tries. Change a password when there is evidence it leaked, which is what the breach blocklist and monitoring are for.
+
+</Deeper>
+
+</ScrollyStep>
+
+<ScrollyStep show="record">
+
+**Storage.** One line per user: `$pbkdf2-sha256$i=600000$<salt>$<hash>`. The first piece names the algorithm, the second the cost, the third the salt, the last the hash. PBKDF2 here is the slow hash from the password hashing lesson: it runs the password and salt through HMAC-SHA-256 600,000 times, OWASP's current figure for this algorithm. Alice's salt is 16 random bytes, new for her and new again whenever she changes her password. The salt is not secret, so it sits in the record.
+
+</ScrollyStep>
+
+<ScrollyStep show="upgrade">
+
+**Upgrading.** Costs go up over time as computers get faster. Bob signed up years ago, when the cost was 100,000. The record says so, so his sign-in still works. When Bob types the right password, the site has the one thing that can be hashed again: the text he just typed. It makes a new record at today's cost with a fresh salt. The stored hash cannot do this job, because it is a result, not a password. Doing it only after the check has passed matters: before that, the text is just what a stranger typed.
+
+</ScrollyStep>
+
+<ScrollyStep show="step1">
+
+**Sign-in, step 1.** The name arrives. If there is a record for it, use it. If there is not, use a <Term id="dummy">dummy record</Term> that was made at start-up. The next steps then run exactly as before, so a missing name does not take a shortcut.
+
+</ScrollyStep>
+
+<ScrollyStep show="step3">
+
+**Sign-in, step 3.** Hash what was typed, using the cost and salt the record carries. That is the slow part. Then compare the result with the stored hash. The comparison is <Term id="constanttime">constant-time</Term>: it looks at every byte, so how long it takes does not depend on where the first difference sits. The [timing attacks lesson](/learn/computer-science/cryptography/attacks/timing-attacks) shows why an early exit can be measured. It matters little for a salted hash, because every guess changes every byte of the result, so a matching start tells the attacker nothing. It costs nothing, so use it.
+
+</ScrollyStep>
+
+<ScrollyStep show="same">
+
+**Same time.** The table counts the hash iterations a wrong password costs. With a quick exit, a name that does not exist costs nothing. Add a dummy hash and it costs 600,000, and now only an account stored at an old cost stands out: bob costs 100,000, so a client measuring replies finds him. The last column tops him up by the missing 500,000. Now every row is 600,000, whoever is typed. The number of iterations is a stand-in for time. Real replies also differ by network delay, so an attacker repeats the probe many times to average that out. The defence has to be exact, not just close.
+
+<Deeper title="What about an account stored at a higher cost than today's?">
+
+It would take longer than the rest, and that gap would give the account away. Lowering the current cost is the one change this scheme does not handle. Do not lower it. If you must, the dummy has to be made at the highest cost any record has, and the top-up works against that figure.
+
+</Deeper>
+
+</ScrollyStep>
+
+<ScrollyStep show="step5">
+
+**Sign-in, step 5.** Whatever failed, the reply is the same words, and the failure is counted against the name typed, whether or not it exists. If the count is already too high, the site refuses before it hashes anything. That makes a flood of guesses cheap for the server to turn away, and a counter kept only for real names would change its answer for them and not for invented ones, which is another way to learn who exists.
+
+</ScrollyStep>
+
+<ScrollyStep show="limits">
+
+**Slowing the guesses.** Two common ways to limit guessing at one account. A **lockout** refuses all tries for ten minutes after five failures. A **throttle** lets five through and then makes the wait double: 1 second, 2, 4, and so on, up to an hour. The table shows what a patient attacker gets from each, if the site did nothing and they could send ten guesses a second. NIST sets an upper bound: no more than 100 consecutive failures on one account, and a site may choose far fewer. Neither method costs the honest user much, but both can be used against them: failing on purpose keeps alice locked out. That is why OWASP suggests that the forgot-password flow can unlock an account.
+
+<Predict
+  answer="16"
+  hint="The first five come at once. Add up the waits 1, 2, 4, 8 and so on until the total passes an hour (3,600 seconds)."
+  why={<>The sixth guess comes after 1 second, the seventh after 3 seconds in all, then 7, 15, 31, 63 and so on. The 16th comes after 2,047 seconds, about 34 minutes. The 17th would come after 4,095 seconds, so it falls outside the hour. The lockout gets 35 in the same hour, because it allows five tries every ten minutes.</>}
+  choices={[
+    { value: "5", label: "5" },
+    { value: "16", label: "16" },
+    { value: "36001", label: "36,001" },
+  ]}
+>
+With 5 free tries, then waits that double from 1 second, how many guesses does an attacker get at alice in the first hour?
+</Predict>
+
+**Credential stuffing** is the other attack. The pairs come from leaks at other sites, and each is tried once or twice, so no per-account limit ever triggers. A limit per source address helps a little. What stops it is refusing breached passwords at sign-up, which is why the blocklist matters, and a second factor, the subject of a later lesson in this topic.
+
+</ScrollyStep>
+
+<ScrollyStep show="reset">
+
+**Reset.** When alice forgets, the site makes a token: 32 bytes from the operating system's <Term id="csprng">secure random source</Term>, written as 64 hex characters. It emails the token in a link and keeps only its SHA-256 hash, with an expiry time and a used flag. A fast hash is fine here, because the token is random and has no weak guesses to try. When the link comes back, the site hashes what it received and looks that hash up. The figure tries the link six ways. Only the first two work. A used link, a late link, a guessed token and the stored hash typed as a token all fail. Setting the new password follows the same sign-up rules, and signs out every session, so that anyone who had got in is out. The page that asked for the link says the same words whether or not the address has an account.
+
+</ScrollyStep>
+
+</LoginScrolly>
+
+<Check
+  question="Bob has an old account stored at 100,000 iterations. The site adds a dummy hash at 600,000 for unknown names, and does nothing else. What can an attacker still learn?"
+  options={[
+    "Nothing, the unknown names now take as long as everyone",
+    "That bob exists, because his failed sign-in is quicker than an unknown name",
+    "That alice exists, because her sign-in is the slowest",
+  ]}
+  answer={1}
+  whys={[
+    "That is true for alice and for unknown names, but bob's record costs 100,000, so his replies are faster than the rest.",
+    null,
+    "Alice costs 600,000, exactly like an unknown name, so she is hidden.",
+  ]}
+  hints={["Compare three replies: an unknown name, alice at 600,000 and bob at 100,000."]}
+>
+An old, cheap record is the one that stands out. The fix is to top it up to today's cost on every failed attempt and to upgrade it on the next success.
+</Check>
+
+<Check
+  question="A site sends a reset link whose token is stored in the database as typed. A thief reads the table. What can they do?"
+  options={[
+    "Nothing, the links have expired",
+    "Use any unexpired token to reset alice's password",
+    "Only read the hash of alice's password",
+  ]}
+  answer={1}
+  whys={[
+    "Expiry only helps once the time has passed. Within the window the tokens work.",
+    null,
+    "The password hash is another column, and the token gives access without any hash to crack.",
+  ]}
+  hints={["A token is a key. What does a thief do with a table full of keys that still work?"]}
+>
+That is why the table holds only the hash of the token. The thief gets values that are no use as links.
+</Check>
+
+<ExplainBack
+  prompt="In your own words: walk through a sign-in step by step, and say where each of the three leaks (words, time, count) is closed."
+  points={[
+    "Find the record, or use the dummy one for an unknown name.",
+    "Hash the typed password with the record's cost and salt; top up an old, cheap record.",
+    "Compare in constant time; refuse an unknown name only after the work is done.",
+    "One reply for every failure, and the failure is counted for every name typed.",
+  ]}
+>
+The site looks up the record, or takes the dummy one when the name is unknown. It hashes the typed password with the cost and salt in the record, and tops up the work if the record is old. It compares in constant time, and a missing name fails only at this point. Whatever failed, the reply is the same words, and the failure is counted against the name typed, real or not, so a flood of guesses is refused before it costs any hashing.
+</ExplainBack>
+
+</Level>
+
+<Level id="build">
+
+### Build it, one function at a time
+
+Six exercises, each a piece of the login. Hash functions are slow and need a library, so the last exercise uses a small stand-in hash that runs quickly here. The logic is the real thing.
+
+First the smallest piece. Everything that goes wrong in a sign-in has to look alike.
+
+<Exercise data={props.exercises["same-reply"]}>Return welcome when the name exists and the password is right, and the same words, wrong user or password, for every other case.</Exercise>
+
+Next, the sign-up rules. Length and a blocklist, and no rule about character types.
+
+<Exercise data={props.exercises["check-new"]}>Return ok, or the reason: too short under 15 characters, too long over 128, or blocklist.</Exercise>
+
+Now the record. It says what cost it was made at, and the site can read that and decide whether to upgrade it.
+
+<Exercise data={props.exercises["needs-upgrade"]}>Return true when the record uses another algorithm or a cost below the current one.</Exercise>
+
+A failed attempt must take the same time for every name. In iterations, that means the same number.
+
+<Exercise data={props.exercises["work-for"]}>Return how many iterations a failed sign-in spends: today's cost for an unknown name, and the stored cost topped up to today's for a known one.</Exercise>
+
+The reset has its own check, in a fixed order.
+
+<Exercise data={props.exercises["redeem-token"]}>Hash the offered token and compare it with the stored hash, then refuse a used link, then an expired one.</Exercise>
+
+Last, the whole sign-in, with every rule at once.
+
+<Exercise data={props.exercises["login"]}>Return whether the sign-in worked, the message and the work done. An unknown name must use DUMMY and every failure must report the current cost.</Exercise>
+
+### See it run
+
+The first listing is the login. It has three steps, each shown against live values: **register** (sign-up rules and the record), **check** (the sign-in) and **throttle** (failures counted per name). The boxes above the stepper change what it shows.
+
+<div className="l-wide">
+  <LoginStepper listings={props.code.login} />
+</div>
+
+### The full listing
+
+The login is in five languages. It prints the same lines in each, including three attacks on a naive login and what the finished one does about them. The second half of the output is the point: it shows the attacks failing.
+
+<div className="l-wide">
+  <CodeBlock listings={props.code.login} checkedLabel="Run in all five languages: same 18 lines each. PBKDF2 checked against RFC 7914 vectors. Not checked: real network timing." />
+</div>
+
+**Which algorithm, and why this one.** OWASP prefers Argon2id for new systems, then scrypt, then bcrypt for old ones. PBKDF2-HMAC-SHA256 at 600,000 iterations is its choice where FIPS-140 approval is needed. The listings use PBKDF2 because all five languages can run it with their standard tools: Python's hashlib, OpenSSL in C, Node's crypto, Go's crypto/pbkdf2 (which joined the standard library in Go 1.24), and one small, pinned crate in Rust. Go has no scrypt or Argon2 in its standard library, so a Go project reaches for golang.org/x/crypto. Level 4 shows what to use in a real project.
+
+<Callout kind="pitfall" title="Where first implementations go wrong">
+
+Returning early for an unknown name, with its own message. Comparing hashes with `==`. Counting failures only for names that exist. Hashing a dummy at today's cost and forgetting the accounts stored at an older one. Accepting a password of any length, so that one request can hash a megabyte. Upgrading from the stored hash, not from the typed password.
+
+</Callout>
+
+<Callout kind="security" title="Try to beat it before you trust it">
+
+In the listing, the dummy record can never succeed, even if someone types exactly the dummy's password, because the check requires a real record as well as a matching hash. A stolen stored hash typed as a password is refused (the output prints this), because the site hashes whatever is typed and compares. Short and 129-character passwords are refused at sign-up, and the output prints both. This listing leaves out two things a real site needs: Unicode normalisation (Python and Node have it built in, C, Go and Rust need a library) and a sign-in cap on the length of what is typed, so a huge password cannot be sent to be hashed.
+
+</Callout>
+
+Now the reset. The second listing has two steps: **request** (same reply, token emailed once, hash stored) and **redeem** (hash, look up, check used and expiry, set the password, sign everyone out).
+
+<div className="l-wide">
+  <ResetStepper listings={props.code.reset} />
+</div>
+
+<div className="l-wide">
+  <CodeBlock listings={props.code.reset} checkedLabel="Run in all five languages: same 9 lines each. Not checked: real email delivery, or the time an unknown address takes." />
+</div>
+
+<Check
+  question="Why is the reset token stored with a fast hash (SHA-256) but the password with a slow one (PBKDF2)?"
+  options={[
+    "The token is short-lived, so security matters less",
+    "The token is 32 random bytes, with no weak guesses to try, so a fast hash is enough. A password is chosen by a person, and can be guessed",
+    "SHA-256 is stronger than PBKDF2",
+  ]}
+  answer={1}
+  whys={[
+    "A short life helps, but it is not why. A thief with the table could use a stolen unexpired token if it were stored plainly.",
+    null,
+    "PBKDF2-HMAC-SHA256 is built on SHA-256. It is slower on purpose, which only matters when there is something to guess.",
+  ]}
+  hints={["Slow hashes protect values an attacker can guess. Can they guess 256 random bits?"]}
+>
+The slowness exists to punish guessing. A random 256-bit token cannot be guessed at any speed, so a plain hash is enough to keep a stolen table useless.
+</Check>
+
+</Level>
+
+<Level id="expert">
+
+### Using a library, and breaking a naive login
+
+A library gives you the hard, easy-to-get-wrong part: a memory-hard hash, a random salt, a stored string that carries its settings, a verify, and a check for whether the record needs to be made again. It does not give you the rest of this lesson. The dummy hash for unknown names, the equal work for old records, the throttle, the blocklist, the reset and the same-words reply are yours to write, around the library call.
+
+<table className="lg-tbl">
+  <caption>Maintained libraries for Argon2id, the algorithm OWASP prefers (versions as of December 2026)</caption>
+  <thead><tr><th scope="col">Language</th><th scope="col">Library</th><th scope="col">What it gives</th></tr></thead>
+  <tbody>
+    <tr><th scope="row">Python</th><td>argon2-cffi 25.1.0; pwdlib 0.4.2</td><td>hash, verify, check for rehash; pwdlib wraps several algorithms</td></tr>
+    <tr><th scope="row">Node</th><td>argon2 0.45.3 (node-argon2)</td><td>hash and verify with an encoded string; Node itself has pbkdf2 and scrypt</td></tr>
+    <tr><th scope="row">Rust</th><td>argon2 0.6.0 (RustCrypto password-hashes)</td><td>hash and verify through the password-hash traits</td></tr>
+    <tr><th scope="row">Go</th><td>golang.org/x/crypto/argon2 (IDKey)</td><td>the raw key only: you store the parameters in your own record</td></tr>
+    <tr><th scope="row">C</th><td>libsodium: crypto_pwhash_str</td><td>Argon2id by default, a verify function and a needs-rehash function</td></tr>
+  </tbody>
+</table>
+
+This is what a sign-in looks like with one of them. It is not run on this page, because the lesson's checks use only what each language ships with. In Python, with argon2-cffi:
+
+```python
+from argon2 import PasswordHasher
+
+ph = PasswordHasher()
+record = ph.hash(password)               # random salt, parameters and hash in one string
+ph.verify(record, typed)                 # raises an error on a mismatch
+if ph.check_needs_rehash(record):        # settings below today's: hash the typed password again
+    record = ph.hash(typed)
+```
+
+The structure is the one you built: read the settings from the record, verify, and upgrade after a success. Check the library's defaults against OWASP's minimum for Argon2id (19 MiB of memory, 2 passes, 1 lane) rather than assuming them.
+
+### Break a naive login
+
+Below is a naive server with two accounts, alice at today's cost and bob at an old one. Three attacks run against it as you switch on fixes, one at a time.
+
+- Attack 1 reads the words of the reply for three names: alice, bob and a name that does not exist.
+- Attack 2 reads the work each reply cost, as a stand-in for time.
+- Attack 3 tries twelve common passwords on bob, whose password is one of them.
+
+<BreakIt />
+
+Try these in order. Turn on **same message** and attack 1 closes, but attack 2 stays open. Add **dummy hash** and alice is hidden, but bob still stands out, because his replies are quicker. Add **top-up** and attack 2 closes. Only **throttle** stops attack 3, and note that it counts every name typed. The listing from level 3 prints the same results from real code.
+
+<Callout kind="security" title="What the fixes do not do">
+
+Alice's password is a long phrase and attack 3 does not touch it. Bob's is `sunshine`, which a blocklist would have refused at sign-up. Throttling slows guessing at one account but does nothing about credential stuffing, where each account sees one try. A hash cannot rescue a weak password. A second factor, the subject of a later lesson, does.
+
+</Callout>
+
+<PullQuote>A login should answer the same words, in the same time, however it was wrong.</PullQuote>
+
+### Interview questions
+
+<Deeper title="Why must a failed sign-in not say which of the name and the password was wrong?">
+
+Because the difference lets an attacker test names for free and keep the real ones. That list feeds guessing, phishing and credential stuffing. OWASP's example is one sentence for everything: login failed, invalid user ID or password. The status code and the time have to match too.
+
+</Deeper>
+
+<Deeper title="Your sign-up page says this email is already taken. What does that leak, and what do you do?">
+
+It confirms that the address has an account. The fix is the same as for the reset page: say the same thing for every address, such as check your email, then send a message. To a new address it carries the sign-up link, and to an existing one it says an account already exists. The reply on the page then no longer depends on the account.
+
+</Deeper>
+
+<Deeper title="Throttling or lockout? What are the trade-offs?">
+
+Lockout stops guessing and lets an attacker lock out any user by failing on purpose. A growing wait costs the user less, but it is still a delay an attacker can trigger. For both, count per account, because a limit per address is easy to spread across many addresses, and let the forgot-password flow or a trusted device get a real user back in. NIST caps consecutive failures on one account at 100.
+
+</Deeper>
+
+<Deeper title="How do you raise the hash cost without making every user reset?">
+
+Store the cost in each record. When someone signs in with the right password, hash the typed password again at the new cost and replace the record. Accounts that never sign in stay at the old cost. For those, OWASP suggests expiring inactive passwords, or wrapping the old hash in the stronger one now and replacing the wrapper at the next sign-in. The [salting lesson](/learn/computer-science/cryptography/hashing/salting) covers the wrapping trap.
+
+</Deeper>
+
+<Deeper title="Why store a reset token as a hash, and why is a fast hash enough?">
+
+The token is a key to the account for as long as it lives. If the table leaks, plain tokens are working keys. The token is 32 random bytes, so there is nothing to guess and SHA-256 is enough. A person's password is guessable, which is why it needs a slow hash.
+
+</Deeper>
+
+<Deeper title="What should a password reset do to existing sessions?">
+
+OWASP says to ask the user, or do it automatically, to sign out every session after a normal reset. After a suspected compromise, it should also cancel any other outstanding reset links. Otherwise an attacker who got in before the reset stays signed in with the old session.
+
+</Deeper>
+
+<Deeper title="How is credential stuffing different from brute force, and what stops it?">
+
+Brute force guesses many passwords at one account. Credential stuffing tries pairs stolen from other sites, once or twice for each account, so per-account limits never trigger. It succeeds against people who reuse passwords. What helps: refuse breached passwords at sign-up, a second factor, and watching for many accounts failing from one source. OWASP calls a second factor the strongest control.
+
+</Deeper>
+
+<Deeper title="Why might you pick PBKDF2 over Argon2id?">
+
+When a standard requires FIPS-140 approved algorithms, PBKDF2 is the choice that meets it. NIST SP 800-63B-4 accepts it, and OWASP lists 600,000 iterations of HMAC-SHA-256 for it. It is also in every standard library. The price is that it needs little memory, so a graphics card can try many guesses at once. Argon2id wants memory too, which makes that harder. Where you are free to choose, choose Argon2id.
+
+</Deeper>
+
+<Recap title="A password login on one page">
+
+#### Sign-up
+
+- At least 15 characters when the password is the only proof, 8 when it is one of several. Allow at least 64.
+- No composition rules, no timed changes. Check a blocklist. Allow paste. Normalise to NFC.
+
+#### Storage
+
+- One record per user: algorithm, cost, salt, hash. PBKDF2-HMAC-SHA256 at 600,000 iterations is OWASP's figure for it; Argon2id is preferred.
+- On a successful sign-in, hash the typed password again if the record is below today's cost.
+
+#### Sign-in
+
+- Constant-time compare. One reply for every failure. A dummy hash for unknown names, and a top-up for old records, so every failure costs today's cost.
+- Count failures for every name typed. A growing wait or a lockout, and let the forgot-password flow unlock.
+
+#### Reset
+
+- 32 random bytes, emailed once, stored as a hash, used once, short expiry (15 minutes here).
+- Same reply whether or not the address exists. Sign out every session after a reset.
+
+</Recap>
+
+</Level>
+
+## What's next
+
+A login ends with the site knowing who you are for one moment. It must not ask for the password on every click, so it needs a way to remember. The next lesson, [sessions and cookies](/learn/computer-science/authentication/sessions/sessions-and-cookies), is about that memory: what the site hands you after sign-in, how it is stored and how it can be stolen.
+
+One challenge before you go. In the break-it lab, switch on only the throttle. Attack 3 closes, and the other two stay open. Write down what an attacker who gives up guessing can still learn, and which fix takes it away. Then switch the fixes on to check.

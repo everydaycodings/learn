@@ -1,0 +1,58 @@
+{
+  "title": "Spend the same work on every name",
+  "entry": {
+    "ts": "workFor",
+    "python": "work_for"
+  },
+  "hints": [
+    "An unknown name needs a hash at today's cost, so that it takes as long as a real account.",
+    "An account stored at a lower cost would be quicker. Add the missing iterations: current minus stored.",
+    "Never add a negative number: an account above today's cost keeps its own cost. Use max(0, current - stored)."
+  ],
+  "tests": [
+    {
+      "name": "no such user",
+      "args": [
+        null,
+        600000
+      ],
+      "expected": 600000
+    },
+    {
+      "name": "alice, at today's cost",
+      "args": [
+        600000,
+        600000
+      ],
+      "expected": 600000
+    },
+    {
+      "name": "bob, an old account",
+      "args": [
+        100000,
+        600000
+      ],
+      "expected": 600000
+    },
+    {
+      "name": "a record from a higher cost than today's",
+      "args": [
+        900000,
+        600000
+      ],
+      "expected": 900000
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 0,
+      "output": 0,
+      "why": "An unknown name returns at once, so it is much faster than a real one, and the quick answer shows the name does not exist. Spend today's cost on it."
+    },
+    {
+      "test": 2,
+      "output": 100000,
+      "why": "The old account is quicker than the others, so it can be told apart. Top it up to today's cost."
+    }
+  ]
+}

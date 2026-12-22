@@ -1,0 +1,98 @@
+{
+  "title": "verifyCode: a window, and no second use",
+  "entry": {
+    "ts": "verifyCode",
+    "python": "verify_code"
+  },
+  "hints": [
+    "Loop over the steps from here - window to here + window. For each, make the code with hotp and compare it to what was typed.",
+    "A match is not enough. If its step is not greater than lastStep, that code (or a newer one) was already used: remember it was a replay and keep looking, since a later step might still match.",
+    "At the end: return \"replay\" if some step matched only as a replay, otherwise \"wrong\". Return \"accepted\" as soon as a step above lastStep matches."
+  ],
+  "tests": [
+    {
+      "name": "the current step's code, nothing used yet",
+      "args": [
+        "12345678901234567890",
+        "287082",
+        59,
+        0,
+        1
+      ],
+      "expected": "accepted"
+    },
+    {
+      "name": "the same code again after it was used (replay)",
+      "args": [
+        "12345678901234567890",
+        "287082",
+        59,
+        1,
+        1
+      ],
+      "expected": "replay"
+    },
+    {
+      "name": "the code of the step before, window 1 (a slow clock)",
+      "args": [
+        "12345678901234567890",
+        "755224",
+        59,
+        -1,
+        1
+      ],
+      "expected": "accepted"
+    },
+    {
+      "name": "the same code with window 0",
+      "args": [
+        "12345678901234567890",
+        "755224",
+        59,
+        -1,
+        0
+      ],
+      "expected": "wrong"
+    },
+    {
+      "name": "a code from step 3 while the server is in step 1",
+      "args": [
+        "12345678901234567890",
+        "969429",
+        59,
+        -1,
+        1
+      ],
+      "expected": "wrong"
+    },
+    {
+      "name": "the next step's code, after step 1 was used",
+      "args": [
+        "12345678901234567890",
+        "359152",
+        59,
+        1,
+        1
+      ],
+      "expected": "accepted"
+    },
+    {
+      "name": "an older code after a newer one was used",
+      "args": [
+        "12345678901234567890",
+        "755224",
+        59,
+        1,
+        1
+      ],
+      "expected": "replay"
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 1,
+      "output": "accepted",
+      "why": "You accepted any code that matches a step in the window, so a code that was already used works again. Compare the matching step with lastStep and refuse it if it is not newer."
+    }
+  ]
+}

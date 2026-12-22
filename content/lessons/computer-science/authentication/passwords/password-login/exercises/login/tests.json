@@ -1,0 +1,123 @@
+{
+  "title": "A full sign-in that refuses to be probed",
+  "entry": {
+    "ts": "login",
+    "python": "login"
+  },
+  "hints": [
+    "An unknown name should take the same path as a known one: use DUMMY in place of the missing record, then fail at the end.",
+    "Read the cost, salt and hash from the record. A name that does not exist can never succeed, even if the typed password happened to match the dummy.",
+    "Work is the cost spent hashing plus the top-up of CURRENT minus the cost when it is positive, so every attempt reports CURRENT. Reply with the one failure message."
+  ],
+  "tests": [
+    {
+      "name": "alice, right password",
+      "args": [
+        {
+          "alice": "$toy$i=20$9c1f$81b18cfd16b6b98e25bb2240d027a1dfbc93a6da1fe25f37278f5eb37678350d",
+          "bob": "$toy$i=5$3ab8$303a3a1aac15f23a29cb7c62c93e9536eb82386656f586b1f45a80bb8c0d1189"
+        },
+        "alice",
+        "violet-teapot-marsh-47"
+      ],
+      "expected": [
+        true,
+        "welcome",
+        20
+      ]
+    },
+    {
+      "name": "alice, wrong password",
+      "args": [
+        {
+          "alice": "$toy$i=20$9c1f$81b18cfd16b6b98e25bb2240d027a1dfbc93a6da1fe25f37278f5eb37678350d",
+          "bob": "$toy$i=5$3ab8$303a3a1aac15f23a29cb7c62c93e9536eb82386656f586b1f45a80bb8c0d1189"
+        },
+        "alice",
+        "violet-teapot-marsh-48"
+      ],
+      "expected": [
+        false,
+        "wrong user or password",
+        20
+      ]
+    },
+    {
+      "name": "a name that does not exist",
+      "args": [
+        {
+          "alice": "$toy$i=20$9c1f$81b18cfd16b6b98e25bb2240d027a1dfbc93a6da1fe25f37278f5eb37678350d",
+          "bob": "$toy$i=5$3ab8$303a3a1aac15f23a29cb7c62c93e9536eb82386656f586b1f45a80bb8c0d1189"
+        },
+        "nobody",
+        "violet-teapot-marsh-47"
+      ],
+      "expected": [
+        false,
+        "wrong user or password",
+        20
+      ]
+    },
+    {
+      "name": "bob, an old account, wrong password",
+      "args": [
+        {
+          "alice": "$toy$i=20$9c1f$81b18cfd16b6b98e25bb2240d027a1dfbc93a6da1fe25f37278f5eb37678350d",
+          "bob": "$toy$i=5$3ab8$303a3a1aac15f23a29cb7c62c93e9536eb82386656f586b1f45a80bb8c0d1189"
+        },
+        "bob",
+        "nope"
+      ],
+      "expected": [
+        false,
+        "wrong user or password",
+        20
+      ]
+    },
+    {
+      "name": "bob, an old account, right password",
+      "args": [
+        {
+          "alice": "$toy$i=20$9c1f$81b18cfd16b6b98e25bb2240d027a1dfbc93a6da1fe25f37278f5eb37678350d",
+          "bob": "$toy$i=5$3ab8$303a3a1aac15f23a29cb7c62c93e9536eb82386656f586b1f45a80bb8c0d1189"
+        },
+        "bob",
+        "sunshine"
+      ],
+      "expected": [
+        true,
+        "welcome",
+        20
+      ]
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 2,
+      "output": [
+        false,
+        "no such user",
+        0
+      ],
+      "why": "An unknown name leaves early with its own message and no work, so the answer and the time both show that the name does not exist. Use DUMMY, hash anyway, and reply as for a wrong password."
+    },
+    {
+      "test": 1,
+      "output": [
+        false,
+        "wrong password",
+        20
+      ],
+      "why": "A separate message for a wrong password tells the attacker that alice exists. Say wrong user or password for every failure."
+    },
+    {
+      "test": 3,
+      "output": [
+        false,
+        "wrong user or password",
+        5
+      ],
+      "why": "Bob's record is cheaper than today's, so his failed sign-in is quicker than the rest and gives him away. Spend CURRENT minus his cost on top."
+    }
+  ]
+}

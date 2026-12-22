@@ -1,0 +1,74 @@
+{
+  "title": "Build a Set-Cookie header",
+  "entry": {
+    "ts": "setCookie",
+    "python": "set_cookie"
+  },
+  "hints": [
+    "The header is one line: the name and value first, then the attributes, each one after a semicolon and a space.",
+    "Max-Age and Path=/ are always there. Secure, HttpOnly and SameSite appear only when asked for.",
+    "Start with h = name=value; Max-Age=N; Path=/ and then add the flags one at a time with an if for each."
+  ],
+  "tests": [
+    {
+      "name": "name, value and age only",
+      "args": [
+        "sid",
+        "abc123",
+        3600,
+        false,
+        false,
+        ""
+      ],
+      "expected": "sid=abc123; Max-Age=3600; Path=/"
+    },
+    {
+      "name": "the session cookie of this lesson",
+      "args": [
+        "__Host-sid",
+        "2a35404b56616c77828d98a3aeb9c4cf",
+        28800,
+        true,
+        true,
+        "Lax"
+      ],
+      "expected": "__Host-sid=2a35404b56616c77828d98a3aeb9c4cf; Max-Age=28800; Path=/; Secure; HttpOnly; SameSite=Lax"
+    },
+    {
+      "name": "logging out: empty value, Max-Age=0",
+      "args": [
+        "__Host-sid",
+        "",
+        0,
+        true,
+        true,
+        "Lax"
+      ],
+      "expected": "__Host-sid=; Max-Age=0; Path=/; Secure; HttpOnly; SameSite=Lax"
+    },
+    {
+      "name": "Secure and Strict, no HttpOnly",
+      "args": [
+        "sid",
+        "x",
+        60,
+        true,
+        false,
+        "Strict"
+      ],
+      "expected": "sid=x; Max-Age=60; Path=/; Secure; SameSite=Strict"
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 1,
+      "output": "__Host-sid=2a35404b56616c77828d98a3aeb9c4cf;Max-Age=28800;Path=/;Secure;HttpOnly;SameSite=Lax",
+      "why": "The separator is a semicolon and one space, not a semicolon alone. Some browsers still read it, but the header is not in the form the standard describes, and other software that reads it may not."
+    },
+    {
+      "test": 2,
+      "output": "__Host-sid=; Max-Age=0; Secure; HttpOnly; SameSite=Lax",
+      "why": "Path=/ is missing. To remove a cookie, the browser needs the same name and path as when it was set. A __Host- cookie without Path=/ is refused outright."
+    }
+  ]
+}

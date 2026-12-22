@@ -1,0 +1,38 @@
+/* Login lesson. Blue = data (salt, record parts), amber = secret (the password typed, the token). Never rely on colour alone. */
+.lg-rec { display: flex; flex-wrap: wrap; gap: 0.15rem 0; margin: 0; font-size: var(--t-sm); line-height: 1.5; overflow-wrap: anywhere; }
+.lg-rec > span { min-width: 0; }
+.lg-part { display: grid; gap: 0.15rem; padding: 0.4rem 0.6rem; border: 1px solid var(--line-strong); border-radius: var(--r-xs); min-width: 0; }
+.lg-part b { font-size: var(--t-xs); font-weight: 650; color: var(--ink-2); }
+.lg-part .mono { font-size: var(--t-sm); overflow-wrap: anywhere; }
+.lg-parts { display: grid; grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr)); gap: 0.5rem; margin: 0; padding: 0; list-style: none; }
+.lg-salt { color: var(--blue); }
+.lg-secret { color: var(--amber); }
+.lg-tbl { width: 100%; border-collapse: collapse; font-size: var(--t-sm); }
+.lg-tbl caption { text-align: left; padding-bottom: 0.5rem; font-weight: 550; color: var(--ink-2); }
+.lg-tbl :is(th, td) { padding: 0.45rem 0.6rem 0.45rem 0; text-align: left; vertical-align: baseline; border-bottom: 1px solid var(--line); }
+.lg-tbl th { font-weight: 550; color: var(--ink-2); }
+.lg-tbl td.num, .lg-tbl th.num { text-align: right; padding-right: 0; padding-left: 0.6rem; }
+.lg-scroll { overflow-x: auto; min-width: 0; }
+.lg-mark { display: inline-block; justify-self: start; min-width: 4.2rem; padding: 0 0.4rem; border: 1px solid var(--ink-2); border-radius: var(--r-xs); font-size: var(--t-xs); font-weight: 650; text-align: center; }
+.lg-mark[data-on="yes"] { border-color: var(--blue); color: var(--blue); }
+.lg-steps { display: grid; gap: 0.5rem; margin: 0; padding: 0; list-style: none; counter-reset: lg; }
+.lg-steps li { counter-increment: lg; display: grid; grid-template-columns: 1.6rem minmax(0, 1fr); gap: 0.6rem; font-size: var(--t-md); line-height: 1.4; }
+.lg-steps li::before { content: counter(lg); display: grid; place-items: center; width: 1.6rem; height: 1.6rem; border: 1px solid var(--line-strong); border-radius: var(--r-full); font-size: var(--t-xs); font-weight: 650; }
+.lg-steps li[data-on]::before { background: var(--blue); border-color: var(--blue); color: var(--bg); }
+.lg-steps li[data-on] { font-weight: 600; }
+.lg-line { display: grid; grid-template-columns: 6.5rem minmax(0, 1fr); gap: 0.6rem; align-items: baseline; margin: 0; font-size: var(--t-sm); }
+.lg-line > span:first-child { color: var(--ink-2); font-weight: 550; }
+.lg-line .mono { overflow-wrap: anywhere; min-width: 0; }
+.lg-stack { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.9rem; }
+.lg-ctl { display: flex; flex-wrap: wrap; gap: 0.5rem 1.5rem; align-items: end; }
+.lg-ctl .u-field { min-width: min(100%, 12rem); flex: 1 1 12rem; }
+.lg-hero-flow { margin: 0; }
+.lg-hero-cap { display: flex; align-items: flex-start; justify-content: space-between; gap: 0.75rem; }
+.lg-hero-rec { margin: 0.9rem 0 0; padding-top: 0.8rem; border-top: 1px solid var(--line); display: grid; gap: 0.3rem; }
+.lg-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: 0.75rem; }
+.lg-card { display: grid; gap: 0.4rem; align-content: start; padding: 0.8rem; border: 1px solid var(--line-strong); border-radius: var(--r-sm); min-width: 0; }
+.lg-card h4 { margin: 0; font-size: var(--t-md); font-weight: 650; }
+.lg-card ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 0.2rem; font-size: var(--t-sm); }
+.lg-card li { overflow-wrap: anywhere; }
+.lg-toggles { display: flex; flex-wrap: wrap; gap: 0 1.5rem; }
+@media (max-width: 40rem) { .lg-line { grid-template-columns: minmax(0, 1fr); gap: 0.1rem; } }

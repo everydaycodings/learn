@@ -1,0 +1,81 @@
+{
+  "title": "Is the session over?",
+  "entry": {
+    "ts": "isExpired",
+    "python": "is_expired"
+  },
+  "hints": [
+    "There are two clocks. The idle one counts from the last use. The absolute one counts from when the session was created.",
+    "Each clock gives a number of seconds: now minus the time it started. Compare it with its limit.",
+    "In both languages: now - seen >= idle, or now - created >= absolute. Use >= so the limit itself counts as over."
+  ],
+  "tests": [
+    {
+      "name": "ten minutes after login",
+      "args": [
+        0,
+        0,
+        600,
+        1800,
+        28800
+      ],
+      "expected": false
+    },
+    {
+      "name": "1799 s since the last use: still fine",
+      "args": [
+        0,
+        600,
+        2399,
+        1800,
+        28800
+      ],
+      "expected": false
+    },
+    {
+      "name": "exactly 1800 s since the last use",
+      "args": [
+        0,
+        600,
+        2400,
+        1800,
+        28800
+      ],
+      "expected": true
+    },
+    {
+      "name": "busy every 20 minutes, but 8 hours since login",
+      "args": [
+        0,
+        27600,
+        28800,
+        1800,
+        28800
+      ],
+      "expected": true
+    },
+    {
+      "name": "one second before the absolute limit",
+      "args": [
+        0,
+        28000,
+        28799,
+        1800,
+        28800
+      ],
+      "expected": false
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 3,
+      "output": false,
+      "why": "Only the idle clock is checked. A browser that sends a request every 20 minutes never goes idle, so the session would live for ever. The absolute clock counts from the creation time and never restarts."
+    },
+    {
+      "test": 2,
+      "output": false,
+      "why": "The comparison is > and not >=. A session exactly 1800 s old is already over, because the rule is 'fewer than 1800 s since last use'. The off-by-one lets a request at exactly the limit through."
+    }
+  ]
+}

@@ -1,0 +1,64 @@
+/* Authentication lesson. Blue = data, amber = key or secret. Roles are told apart by outline and words, never colour alone. */
+.an-fig { margin: 0; display: grid; gap: 0.75rem; min-width: 0; }
+.lesson .an-loop, .an-loop { margin: 0; padding: 0; }
+.an-loop { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.5rem; margin: 0; padding: 0; list-style: none; counter-reset: an; }
+@media (min-width: 46rem) { .an-loop { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
+.an-st { display: grid; gap: 0.3rem; align-content: start; padding: 0.7rem 0.75rem; min-width: 0; background: var(--surface); border: 1px solid var(--line-strong); border-radius: var(--r-sm); }
+.an-st.is-on { outline: 2.5px solid var(--ink); outline-offset: -1px; background: color-mix(in oklab, var(--blue) 14%, var(--surface)); }
+.an-st.is-off { opacity: 0.45; }
+.an-st-n { display: block; font-size: var(--t-xs); font-weight: 650; color: var(--ink-2); text-transform: uppercase; letter-spacing: 0.04em; }
+.an-st-t { margin: 0; font-size: var(--t-md); font-weight: 650; }
+.an-st-d { margin: 0; font-size: var(--t-sm); color: var(--ink-2); line-height: 1.4; overflow-wrap: anywhere; }
+.an-st-v { margin: 0; font-size: var(--t-sm); overflow-wrap: anywhere; }
+.an-hit { display: block; margin-top: 0.2rem; padding: 0.2rem 0.45rem; font-size: var(--t-xs); font-weight: 600; border: 1.5px dashed var(--ink); border-radius: var(--r-xs); }
+.an-key { color: var(--ink); border-left: 3px solid var(--amber); padding-left: 0.4rem; }
+.lesson .an-split, .lesson .an-loop { margin: 0; padding: 0; list-style: none; }
+.lesson .an-split li, .lesson .an-loop li { margin: 0; }
+.an-split { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.5rem; margin: 0; padding: 0; list-style: none; }
+@media (min-width: 40rem) { .an-split { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.an-split li { display: grid; gap: 0.25rem; align-content: start; padding: 0.75rem; background: var(--surface); border: 1px solid var(--line-strong); border-radius: var(--r-sm); min-width: 0; }
+.an-split b { font-size: var(--t-md); }
+.an-split span { font-size: var(--t-sm); color: var(--ink-2); line-height: 1.4; }
+.an-split .an-code { color: var(--ink); font-weight: 600; }
+.an-hero { margin: 0; }
+.lesson .an-hero-panel { padding: clamp(0.75rem, 2vw, 1.1rem); display: grid; gap: 0.75rem; }
+.an-scene { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 1rem; font-size: var(--t-sm); font-weight: 600; }
+.an-scene svg { flex: none; }
+.an-scene span { display: inline-flex; align-items: center; gap: 0.4rem; }
+
+/* picker and lab */
+.lesson .an-lab { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.1rem; }
+.an-two { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.25rem; }
+@media (min-width: 40rem) { .an-two { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.an-opts { display: grid; gap: 0.15rem; align-content: start; margin: 0; padding: 0; border: 0; min-width: 0; }
+.an-opts legend { padding: 0; margin-bottom: 0.3rem; font-size: var(--t-sm); font-weight: 550; color: var(--ink-2); }
+.an-opts .u-toggle { align-items: flex-start; padding-block: 0.4rem; font-weight: 500; line-height: 1.35; }
+.an-opts .u-toggle input { flex: none; margin-top: 0.1rem; }
+.an-kind { display: inline-block; margin-left: 0.35rem; padding: 0 0.4rem; font-size: var(--t-xs); font-weight: 650; border: 1.5px solid var(--ink-2); border-radius: var(--r-xs); color: var(--ink-2); white-space: nowrap; }
+.an-res { margin: 0; font-size: var(--t-md); line-height: 1.45; }
+.an-scroll { overflow-x: auto; min-width: 0; }
+.an-tbl { width: 100%; border-collapse: collapse; font-size: var(--t-sm); }
+.an-tbl caption { text-align: left; padding-bottom: 0.5rem; font-weight: 550; color: var(--ink-2); }
+.an-tbl :is(th, td) { padding: 0.45rem 0.8rem 0.45rem 0; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); }
+.an-tbl th { font-weight: 600; }
+.an-tbl td.is-yes { font-weight: 650; }
+.an-tbl td.is-no { color: var(--ink-2); }
+.an-seen { margin: 0; padding: 0.6rem 0.75rem; border: 1px solid var(--line-strong); border-radius: var(--r-sm); font-size: var(--t-sm); overflow-wrap: anywhere; background: color-mix(in oklab, var(--blue) 9%, var(--surface)); }
+.an-map { width: 100%; border-collapse: collapse; font-size: var(--t-sm); }
+.an-map :is(th, td) { padding: 0.5rem 0.8rem 0.5rem 0; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); }
+.an-map th { font-weight: 650; white-space: nowrap; }
+.an-map td:nth-child(2) { white-space: nowrap; font-weight: 600; }
+.an-stp { display: grid; gap: 0.5rem; min-width: 0; }
+.an-stp p { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.2rem 0.6rem; margin: 0; font-size: var(--t-sm); }
+.an-stp .mono { overflow-wrap: anywhere; }
+.an-stp-l { min-width: 4.5rem; color: var(--ink-2); font-weight: 550; }
+
+.an-hero .an-scene svg { width: 1.5rem; height: 1.5rem; max-width: 1.5rem; flex: none; }
+.an-mapwrap { overflow-x: auto; min-width: 0; }
+.scr-fig .an-loop { grid-template-columns: minmax(0, 1fr); gap: 0.35rem; }
+.scr-fig .an-st { grid-template-columns: auto minmax(0, 1fr); column-gap: 0.6rem; padding-block: 0.5rem; }
+.scr-fig .an-st > :not(.an-st-n, .an-st-t) { grid-column: 2; }
+.scr-fig .an-st-d { display: none; }
+.scr-fig .an-st.is-on .an-st-d { display: block; }
+.an-st-n { letter-spacing: 0.02em; }
+.an-map { min-width: 38rem; }

@@ -1,0 +1,60 @@
+/* TOTP lesson parts. Blue = data (counters, digests, codes), amber = the shared secret. Every state also has words; nothing relies on colour alone. */
+.tp-fig { margin: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.85rem; min-width: 0; }
+.tp-row { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.35rem; min-width: 0; }
+.tp-lab { margin: 0; font-size: var(--t-sm); font-weight: 550; color: var(--ink-2); }
+.tp-note { margin: 0; font-size: var(--t-sm); color: var(--ink-2); line-height: 1.5; text-wrap: pretty; }
+.tp-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.85rem; min-width: 0; }
+@media (max-width: 40rem) { .tp-two { grid-template-columns: minmax(0, 1fr); } }
+.tp-box { border: 1px solid var(--line-strong); border-radius: var(--r-sm); padding: 0.7rem 0.8rem; display: grid; gap: 0.4rem; min-width: 0; background: var(--surface); }
+.tp-box h4 { margin: 0; font-size: var(--t-sm); font-weight: 650; color: var(--ink-2); }
+
+/* bytes as cells */
+.tp-cells { display: flex; flex-wrap: wrap; gap: 3px; margin: 0; padding: 0; list-style: none; }
+.tp-cells li { min-width: 1.75rem; padding: 0.2rem 0.15rem; text-align: center; font-family: var(--font-mono), ui-monospace, monospace; font-size: var(--t-xs); border: 1px solid color-mix(in oklab, var(--blue) 38%, var(--line)); border-radius: var(--r-xs); background: color-mix(in oklab, var(--blue) 9%, var(--surface)); color: var(--ink); }
+.tp-cells li.is-pick { background: color-mix(in oklab, var(--blue) 38%, var(--surface)); border: 2px solid var(--blue); font-weight: 700; }
+.tp-cells li.is-last { border: 2px dashed var(--ink); }
+.tp-cells li.is-key { background: color-mix(in oklab, var(--amber) 35%, var(--surface)); border-color: var(--amber); }
+
+/* digits of a code */
+.tp-code { display: flex; gap: 0.3rem; margin: 0; padding: 0; list-style: none; }
+.tp-code li { width: 2.1rem; padding: 0.35rem 0; text-align: center; font-family: var(--font-mono), ui-monospace, monospace; font-size: var(--t-2xl); font-weight: 650; line-height: 1; border: 1px solid color-mix(in oklab, var(--blue) 45%, var(--line)); border-radius: var(--r-sm); background: color-mix(in oklab, var(--blue) 12%, var(--surface)); }
+.tp-code--sm li { width: 1.45rem; padding: 0.22rem 0; font-size: var(--t-md); }
+.tp-text { font-family: var(--font-mono), ui-monospace, monospace; font-size: var(--t-sm); overflow-wrap: anywhere; }
+.tp-secret { background: color-mix(in oklab, var(--amber) 22%, var(--surface)); border: 1px solid var(--amber); border-radius: var(--r-xs); padding: 0.1rem 0.35rem; }
+
+/* time bar */
+.tp-bar { position: relative; height: 0.9rem; border: 1px solid var(--line-strong); border-radius: var(--r-xs); background: var(--surface); overflow: hidden; }
+.tp-bar > i { position: absolute; inset: 0 auto 0 0; background: color-mix(in oklab, var(--blue) 40%, var(--surface)); border-right: 2px solid var(--blue); }
+
+/* steps timeline */
+.tp-steps { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 4px; margin: 0; padding: 0; list-style: none; }
+.tp-steps li { display: grid; gap: 0.15rem; justify-items: center; padding: 0.4rem 0.2rem; text-align: center; border: 1px solid var(--line-strong); border-radius: var(--r-xs); background: var(--surface); font-size: var(--t-xs); min-width: 0; }
+.tp-steps li b { font-family: var(--font-mono), ui-monospace, monospace; font-size: var(--t-sm); font-weight: 650; }
+.tp-steps li.is-in { border: 2px solid var(--blue); background: color-mix(in oklab, var(--blue) 14%, var(--surface)); }
+.tp-steps li.is-here { border: 2px solid var(--ink); }
+.tp-steps li.is-used { border-style: dashed; opacity: 0.6; }
+
+/* hero and labs */
+.tp-hero { margin: 0; }
+.lesson .tp-hero-panel { padding: clamp(0.75rem, 2vw, 1.1rem); display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.9rem; }
+.lesson .tp-lab-panel { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.1rem; }
+.tp-ctl { display: flex; flex-wrap: wrap; align-items: end; gap: 0.5rem 1.25rem; }
+.tp-ctl .u-field { flex: 1 1 12rem; }
+.tp-log { margin: 0; padding: 0; list-style: none; display: grid; gap: 0.3rem; font-size: var(--t-sm); line-height: 1.5; }
+.tp-log li { padding-left: 0.9rem; border-left: 2px solid var(--line-strong); }
+.tp-seg { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.tp-tbl { width: 100%; border-collapse: collapse; font-size: var(--t-sm); }
+.tp-tbl :is(th, td) { padding: 0.45rem 0.8rem 0.45rem 0; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); }
+.tp-tbl th { font-weight: 550; color: var(--ink-2); }
+.tp-tbl td:first-child { font-weight: 600; color: var(--ink); }
+.tp-scroll { overflow-x: auto; min-width: 0; }
+
+/* the prose list rules (bullets, spacing between items) must not reach the figures' lists */
+.lesson :is(.tp-code, .tp-cells, .tp-steps, .tp-log) { list-style: none; padding: 0; margin: 0; }
+.lesson :is(.tp-code, .tp-cells, .tp-steps) > li + li { margin-top: 0; }
+.lesson .tp-log > li + li { margin-top: 0; }
+@media (max-width: 40rem) {
+  .tp-steps { gap: 3px; }
+  .tp-steps li { padding: 0.35rem 0.1rem; overflow-wrap: anywhere; }
+  .tp-steps li b { font-size: var(--t-xs); }
+}

@@ -4,6 +4,7 @@ import { subjects } from "@/lib/catalog"
 const ACCENTS: Record<string, readonly [string, string]> = {
   "computer-science": ["#2f5bd3", "#8fb0ff"],
   cryptography: ["#1d4fd8", "#86abff"],
+  authentication: ["#0e7490", "#56c7dc"],
   drm: ["#7a3fd1", "#c4a1ff"],
   networking: ["#0f766e", "#5ad1bf"],
   systems: ["#b45309", "#f5a35c"],

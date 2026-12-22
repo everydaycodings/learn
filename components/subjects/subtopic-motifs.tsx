@@ -443,8 +443,67 @@ function Hidden() {
   )
 }
 
+/** A claim, a proof and a yes: the authentication loop. */
+function AuthBasics() {
+  return (
+    <>
+      {["who?", "proof", "yes"].map((t, i) => (
+        <g key={t} transform={`translate(${30 + i * 82} 56)`}>
+          <rect width="62" height="38" rx="8" className={i === 2 ? "mf-fill" : "mf-cell"} />
+          <text x="31" y="24" textAnchor="middle" className={i === 2 ? "mf-mono mf-on-fill" : "mf-mono"}>{t}</text>
+        </g>
+      ))}
+      <path d="M94 75 H110 M104 70 L110 75 L104 80 M176 75 H192 M186 70 L192 75 L186 80" className="mf-line" />
+    </>
+  )
+}
+
+/** A password field of dots, stored as a hash. */
+function Passwords() {
+  return (
+    <>
+      <rect x="34" y="32" width="212" height="40" rx="8" className="mf-cell" />
+      {Array.from({ length: 8 }, (_, i) => <circle key={i} cx={58 + i * 22} cy="52" r="5" className="mf-fill" />)}
+      <path d="M140 78 V96 M134 90 L140 96 L146 90" className="mf-line" />
+      <text x="140" y="124" textAnchor="middle" className="mf-mono">$scrypt$9f3a…</text>
+    </>
+  )
+}
+
+/** A cookie carried on every request. */
+function Sessions() {
+  return (
+    <>
+      {[0, 1, 2].map((i) => (
+        <g key={i}>
+          <path d={`M40 ${40 + i * 34} H210`} className="mf-line" />
+          <circle cx={64 + i * 50} cy={40 + i * 34} r="11" className="mf-fill mf-pulse" style={{ animationDelay: `${i * 0.3}s` }} />
+        </g>
+      ))}
+      <rect x="216" y="24" width="40" height="100" rx="8" className="mf-cell" />
+    </>
+  )
+}
+
+/** A password and a six-digit code together. */
+function MultiFactor() {
+  return (
+    <>
+      <rect x="30" y="50" width="96" height="50" rx="10" className="mf-cell" />
+      {[0, 1, 2, 3].map((i) => <circle key={i} cx={52 + i * 17} cy="75" r="5" className="mf-fill" />)}
+      <text x="140" y="82" textAnchor="middle" className="mf-mono">+</text>
+      <rect x="154" y="30" width="96" height="90" rx="12" className="mf-cell" />
+      <text x="202" y="82" textAnchor="middle" className="mf-mono">287 082</text>
+    </>
+  )
+}
+
 export const SUBTOPIC_ART: Record<string, () => React.JSX.Element> = {
   foundations: Foundations,
+  "auth-basics": AuthBasics,
+  passwords: Passwords,
+  sessions: Sessions,
+  "multi-factor": MultiFactor,
   hidden: Hidden,
   symmetric: Symmetric,
   protocols: Protocols,

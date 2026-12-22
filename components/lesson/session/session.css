@@ -1,0 +1,63 @@
+/* Sessions and cookies lesson. Blue = data (ids, rows). Amber = the secret (the cookie that is a key to the account). Never colour alone: every state also has words. */
+.ss-hero { margin: 0; }
+.lesson .ss-hero-panel { padding: clamp(0.75rem, 2vw, 1.1rem); display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.9rem; }
+.ss-ends { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.75rem; }
+.ss-end { display: grid; gap: 0.35rem; align-content: start; padding: 0.7rem 0.8rem; border: 1px solid var(--line-strong); border-radius: var(--r-sm); min-width: 0; }
+.ss-end h4 { margin: 0; font-size: var(--t-sm); font-weight: 650; color: var(--ink-2); }
+.ss-end p { margin: 0; font-size: var(--t-sm); overflow-wrap: anywhere; }
+.ss-chip { display: inline-block; padding: 0.2rem 0.5rem; border-radius: var(--r-xs); font-size: var(--t-sm); overflow-wrap: anywhere; }
+.ss-chip--id { border: 2px solid var(--amber); background: color-mix(in oklab, var(--amber) 14%, var(--surface)); }
+.ss-chip--row { border: 1px solid color-mix(in oklab, var(--blue) 45%, var(--line)); background: color-mix(in oklab, var(--blue) 10%, var(--surface)); }
+.ss-empty { color: var(--ink-2); font-style: italic; }
+.ss-msgs { display: grid; gap: 0.5rem; margin: 0; padding: 0; list-style: none; }
+.ss-msgs li { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.15rem; padding: 0.5rem 0.7rem; border: 1px solid var(--line); border-left: 4px solid var(--blue); border-radius: var(--r-sm); transition: opacity 0.4s; }
+.ss-msgs li[data-dir="back"] { border-left-style: double; }
+.ss-msgs li.is-off { opacity: 0.3; }
+.ss-dir { font-size: var(--t-xs); font-weight: 650; color: var(--ink-2); text-transform: none; }
+.ss-msgs .mono { font-size: var(--t-sm); overflow-wrap: anywhere; }
+@media (prefers-reduced-motion: reduce) { .ss-msgs li { transition: none; } }
+
+/* figures */
+.ss-fig { display: grid; gap: 0.7rem; min-width: 0; }
+.ss-box { margin: 0; padding: 0.6rem 0.75rem; border: 1px solid var(--line-strong); border-radius: var(--r-sm); display: grid; gap: 0.2rem; min-width: 0; }
+.ss-box > b { font-size: var(--t-sm); color: var(--ink-2); font-weight: 650; }
+.ss-box .mono { font-size: var(--t-sm); overflow-wrap: anywhere; }
+.ss-box--key { border: 2px solid var(--amber); }
+.ss-tbl { width: 100%; border-collapse: collapse; font-size: var(--t-sm); }
+.ss-tbl caption { text-align: left; padding-bottom: 0.4rem; font-weight: 550; color: var(--ink-2); }
+.ss-tbl :is(th, td) { padding: 0.4rem 0.7rem 0.4rem 0; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
+.ss-tbl th { font-weight: 550; color: var(--ink-2); }
+.ss-tbl td.is-bad { font-weight: 700; }
+.ss-scroll { overflow-x: auto; min-width: 0; }
+.ss-bar { position: relative; height: 1.4rem; border: 1px solid var(--line-strong); border-radius: var(--r-xs); overflow: hidden; }
+.ss-bar > span { position: absolute; top: 0; bottom: 0; background: color-mix(in oklab, var(--blue) 30%, var(--surface)); }
+.ss-bar > i { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--ink); }
+
+/* labs */
+.lesson .ss-lab { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; }
+.ss-two { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.1rem; }
+@media (min-width: 44rem) { .ss-two { grid-template-columns: minmax(0, 15rem) minmax(0, 1fr); } }
+.ss-opts { display: grid; gap: 0.1rem; align-content: start; margin: 0; padding: 0; border: 0; min-width: 0; }
+.ss-opts legend { padding: 0; margin-bottom: 0.3rem; font-size: var(--t-sm); font-weight: 550; color: var(--ink-2); }
+.ss-note { margin: 0; font-size: var(--t-sm); color: var(--ink-2); }
+.ss-head { margin: 0; padding: 0.6rem 0.75rem; border: 2px solid var(--amber); border-radius: var(--r-sm); font-size: var(--t-sm); overflow-wrap: anywhere; }
+.ss-list { display: grid; gap: 0.5rem; margin: 0; padding: 0; list-style: none; }
+.ss-list > li { display: grid; gap: 0.15rem; padding: 0.55rem 0.7rem; border: 1px solid var(--line); border-radius: var(--r-sm); min-width: 0; }
+.ss-list > li > b { font-size: var(--t-md); }
+.ss-list .ss-tag { font-size: var(--t-sm); font-weight: 700; }
+.ss-list .ss-how, .ss-list .ss-why { font-size: var(--t-sm); color: var(--ink-2); }
+.ss-list > li.is-works { border-left: 4px solid var(--ink); }
+.ss-list > li.is-blocked { border-left: 4px double var(--line-strong); }
+.ss-btns { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
+.ss-ctl { display: flex; flex-wrap: wrap; align-items: end; gap: 0.5rem 1rem; }
+.ss-ctl .u-field { flex: 1 1 11rem; }
+.ss-steps { display: grid; gap: 0.5rem; margin: 0; padding: 0; list-style: none; counter-reset: ss; }
+.ss-steps li { display: grid; grid-template-columns: 5.5rem minmax(0, 1fr); gap: 0.6rem; font-size: var(--t-sm); padding-bottom: 0.45rem; border-bottom: 1px solid var(--line); }
+.ss-steps .ss-who { font-weight: 650; color: var(--ink-2); }
+.ss-sig { display: flex; flex-wrap: wrap; gap: 0.25rem 0; margin: 0; font-size: var(--t-sm); overflow-wrap: anywhere; }
+.ss-sig span { padding: 0.15rem 0.4rem; border: 1px solid var(--line-strong); }
+.ss-sig span:first-child { border-radius: var(--r-xs) 0 0 var(--r-xs); }
+.ss-sig span:last-child { border-radius: 0 var(--r-xs) var(--r-xs) 0; max-width: 100%; }
+.ss-sig span.is-changed { border: 2px solid var(--ink); font-weight: 700; }
+.ss-list .ss-tag .ss-why { font-weight: 400; }
+.ss-fw tbody :is(th, td:nth-child(2)) { white-space: nowrap; }

@@ -1,0 +1,250 @@
+{
+  "title": "Look up a session",
+  "entry": {
+    "ts": "lookup",
+    "python": "lookup"
+  },
+  "hints": [
+    "Go through the ways an id can fail: wrong shape, not in the table, idle too long, too old. Each one gives null.",
+    "Check the shape first, with the given helper. Then find the row and take its three values apart.",
+    "Return null if now - seen >= idle or now - created >= absolute. Otherwise return the user. Do not use a test like 'if not user', because an empty user is a real answer."
+  ],
+  "tests": [
+    {
+      "name": "alice, ten minutes after login",
+      "args": [
+        {
+          "2a35404b56616c77828d98a3aeb9c4cf": [
+            "alice",
+            0,
+            0
+          ],
+          "4f5a65707b86919ca7b2bdc8d3dee9f4": [
+            "alice",
+            0,
+            27600
+          ],
+          "747f8a95a0abb6c1ccd7e2edf8030e19": [
+            "",
+            0,
+            0
+          ],
+          "99a4afbac5d0dbe6f1fc07121d28333e": [
+            "bob",
+            100,
+            500
+          ]
+        },
+        "2a35404b56616c77828d98a3aeb9c4cf",
+        600,
+        1800,
+        28800
+      ],
+      "expected": "alice"
+    },
+    {
+      "name": "alice, exactly 1800 s since last use",
+      "args": [
+        {
+          "2a35404b56616c77828d98a3aeb9c4cf": [
+            "alice",
+            0,
+            0
+          ],
+          "4f5a65707b86919ca7b2bdc8d3dee9f4": [
+            "alice",
+            0,
+            27600
+          ],
+          "747f8a95a0abb6c1ccd7e2edf8030e19": [
+            "",
+            0,
+            0
+          ],
+          "99a4afbac5d0dbe6f1fc07121d28333e": [
+            "bob",
+            100,
+            500
+          ]
+        },
+        "2a35404b56616c77828d98a3aeb9c4cf",
+        1800,
+        1800,
+        28800
+      ],
+      "expected": null
+    },
+    {
+      "name": "busy for 8 hours, then one more request",
+      "args": [
+        {
+          "2a35404b56616c77828d98a3aeb9c4cf": [
+            "alice",
+            0,
+            0
+          ],
+          "4f5a65707b86919ca7b2bdc8d3dee9f4": [
+            "alice",
+            0,
+            27600
+          ],
+          "747f8a95a0abb6c1ccd7e2edf8030e19": [
+            "",
+            0,
+            0
+          ],
+          "99a4afbac5d0dbe6f1fc07121d28333e": [
+            "bob",
+            100,
+            500
+          ]
+        },
+        "4f5a65707b86919ca7b2bdc8d3dee9f4",
+        28900,
+        1800,
+        28800
+      ],
+      "expected": null
+    },
+    {
+      "name": "a session nobody logged in to yet",
+      "args": [
+        {
+          "2a35404b56616c77828d98a3aeb9c4cf": [
+            "alice",
+            0,
+            0
+          ],
+          "4f5a65707b86919ca7b2bdc8d3dee9f4": [
+            "alice",
+            0,
+            27600
+          ],
+          "747f8a95a0abb6c1ccd7e2edf8030e19": [
+            "",
+            0,
+            0
+          ],
+          "99a4afbac5d0dbe6f1fc07121d28333e": [
+            "bob",
+            100,
+            500
+          ]
+        },
+        "747f8a95a0abb6c1ccd7e2edf8030e19",
+        10,
+        1800,
+        28800
+      ],
+      "expected": ""
+    },
+    {
+      "name": "empty id",
+      "args": [
+        {
+          "2a35404b56616c77828d98a3aeb9c4cf": [
+            "alice",
+            0,
+            0
+          ],
+          "4f5a65707b86919ca7b2bdc8d3dee9f4": [
+            "alice",
+            0,
+            27600
+          ],
+          "747f8a95a0abb6c1ccd7e2edf8030e19": [
+            "",
+            0,
+            0
+          ],
+          "99a4afbac5d0dbe6f1fc07121d28333e": [
+            "bob",
+            100,
+            500
+          ]
+        },
+        "",
+        10,
+        1800,
+        28800
+      ],
+      "expected": null
+    },
+    {
+      "name": "well-formed but nobody has it",
+      "args": [
+        {
+          "2a35404b56616c77828d98a3aeb9c4cf": [
+            "alice",
+            0,
+            0
+          ],
+          "4f5a65707b86919ca7b2bdc8d3dee9f4": [
+            "alice",
+            0,
+            27600
+          ],
+          "747f8a95a0abb6c1ccd7e2edf8030e19": [
+            "",
+            0,
+            0
+          ],
+          "99a4afbac5d0dbe6f1fc07121d28333e": [
+            "bob",
+            100,
+            500
+          ]
+        },
+        "00000000000000000000000000000000",
+        10,
+        1800,
+        28800
+      ],
+      "expected": null
+    },
+    {
+      "name": "bob, 500 s since last use",
+      "args": [
+        {
+          "2a35404b56616c77828d98a3aeb9c4cf": [
+            "alice",
+            0,
+            0
+          ],
+          "4f5a65707b86919ca7b2bdc8d3dee9f4": [
+            "alice",
+            0,
+            27600
+          ],
+          "747f8a95a0abb6c1ccd7e2edf8030e19": [
+            "",
+            0,
+            0
+          ],
+          "99a4afbac5d0dbe6f1fc07121d28333e": [
+            "bob",
+            100,
+            500
+          ]
+        },
+        "99a4afbac5d0dbe6f1fc07121d28333e",
+        1000,
+        1800,
+        28800
+      ],
+      "expected": "bob"
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 2,
+      "output": "alice",
+      "why": "Only the idle clock was checked. This session was used every 20 minutes for 8 hours, so it is never idle, but its absolute limit has passed."
+    },
+    {
+      "test": 3,
+      "output": null,
+      "why": "An empty user was treated as 'not found'. Here the id is live, but nobody has logged in to it yet, and the caller needs to tell that apart from an unknown id."
+    }
+  ]
+}

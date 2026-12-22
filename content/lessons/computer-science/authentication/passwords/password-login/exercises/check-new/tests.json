@@ -1,0 +1,92 @@
+{
+  "title": "Check a new password",
+  "entry": {
+    "ts": "checkNew",
+    "python": "check_new"
+  },
+  "hints": [
+    "Return a reason string for each way to fail, and ok when none applies. The first check, for length, is done.",
+    "Add the other limit (more than 128 characters) and the blocklist. Compare the lower-case password with the list so that capitals do not help.",
+    "Do not add any rule about capitals, digits or symbols: the current standards say not to. Three ifs and ok, in this order: short, long, blocklist."
+  ],
+  "tests": [
+    {
+      "name": "alice's passphrase",
+      "args": [
+        "violet-teapot-marsh-47"
+      ],
+      "expected": "ok"
+    },
+    {
+      "name": "eleven characters with every kind of symbol",
+      "args": [
+        "Tr0ub4dor&3"
+      ],
+      "expected": "too short"
+    },
+    {
+      "name": "a famous one",
+      "args": [
+        "correct horse battery staple"
+      ],
+      "expected": "blocklist"
+    },
+    {
+      "name": "the same in capitals",
+      "args": [
+        "CORRECT HORSE BATTERY STAPLE"
+      ],
+      "expected": "blocklist"
+    },
+    {
+      "name": "exactly 15 characters, lower case only",
+      "args": [
+        "abcdefghijklmno"
+      ],
+      "expected": "ok"
+    },
+    {
+      "name": "14 characters",
+      "args": [
+        "abcdefghijklmn"
+      ],
+      "expected": "too short"
+    },
+    {
+      "name": "129 characters",
+      "args": [
+        "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      ],
+      "expected": "too long"
+    },
+    {
+      "name": "128 characters",
+      "args": [
+        "yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy"
+      ],
+      "expected": "ok"
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 3,
+      "output": "ok",
+      "why": "The blocklist was not checked, or not in lower case. Compare password.lower() with the list so capitals do not get around it."
+    },
+    {
+      "test": 4,
+      "output": "too short",
+      "why": "A capital and a digit were demanded. The current rules ask for length and a blocklist only, so 15 plain lower-case letters are fine."
+    },
+    {
+      "test": 5,
+      "output": "ok",
+      "why": "The limit is at least 15 characters, so 14 is refused. Check the comparison: under 15, not under 14."
+    },
+    {
+      "test": 6,
+      "output": "ok",
+      "why": "There is no upper limit here, so a megabyte of text would be hashed. Refuse above 128 characters."
+    }
+  ]
+}

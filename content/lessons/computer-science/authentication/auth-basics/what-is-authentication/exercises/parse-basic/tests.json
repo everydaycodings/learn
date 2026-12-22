@@ -1,0 +1,91 @@
+{
+  "title": "Read a Basic header",
+  "entry": {
+    "ts": "parseBasic",
+    "python": "parse_basic"
+  },
+  "hints": [
+    "The header is the word Basic, a space, then base64 of user:password (RFC 7617). Check the start first, then decode what follows.",
+    "Split the decoded text at the first colon only. A user name has no colon, but a password can have any number of them.",
+    "Python: text.split(\":\", 1). TypeScript: use indexOf(\":\") and slice on both sides. Return null or None when the scheme is wrong, the base64 is bad or there is no colon."
+  ],
+  "tests": [
+    {
+      "name": "alice with her password",
+      "args": [
+        "Basic YWxpY2U6bGFudGVybi01ZTdi"
+      ],
+      "expected": [
+        "alice",
+        "lantern-5e7b"
+      ]
+    },
+    {
+      "name": "RFC 7617 example, Aladdin",
+      "args": [
+        "Basic QWxhZGRpbjpvcGVuIHNlc2FtZQ=="
+      ],
+      "expected": [
+        "Aladdin",
+        "open sesame"
+      ]
+    },
+    {
+      "name": "a password that holds colons (alice, a:b:c)",
+      "args": [
+        "Basic YWxpY2U6YTpiOmM="
+      ],
+      "expected": [
+        "alice",
+        "a:b:c"
+      ]
+    },
+    {
+      "name": "another scheme (Token)",
+      "args": [
+        "Token YWxpY2U6bGFudGVybi01ZTdi"
+      ],
+      "expected": null
+    },
+    {
+      "name": "not base64",
+      "args": [
+        "Basic !!!!"
+      ],
+      "expected": null
+    },
+    {
+      "name": "no colon inside (nocolon)",
+      "args": [
+        "Basic bm9jb2xvbg=="
+      ],
+      "expected": null
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 2,
+      "output": [
+        "alice",
+        "a"
+      ],
+      "why": "Splitting at every colon and keeping two parts cuts the password at its first colon. Split once, at the first colon: everything after it is the password."
+    },
+    {
+      "test": 3,
+      "output": [
+        "alice",
+        "lantern-5e7b"
+      ],
+      "why": "The scheme word was never checked, so a Token header was read as Basic. Check that the header starts with Basic and a space."
+    },
+    {
+      "test": 5,
+      "output": [
+        "nocolon",
+        ""
+      ],
+      "why": "With no colon, partition gives an empty password instead of an error, so the header is accepted as user nocolon with an empty password. Refuse a header with no colon."
+    }
+  ]
+}

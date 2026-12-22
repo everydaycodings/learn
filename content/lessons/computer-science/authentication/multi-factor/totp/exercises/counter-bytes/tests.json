@@ -1,0 +1,110 @@
+{
+  "title": "counterBytes: the counter as 8 bytes",
+  "entry": {
+    "ts": "counterBytes",
+    "python": "counter_bytes"
+  },
+  "hints": [
+    "A byte holds 0 to 255. The last byte of a number is the number mod 256. Dividing by 256 (and dropping the rest) moves the next byte into place.",
+    "Do that eight times. Each byte you peel off goes in front of the ones you already have, because the biggest byte comes first.",
+    "A loop of 8: out.unshift(c % 256) in TypeScript (out.insert(0, c % 256) in Python), then c = Math.floor(c / 256) (c //= 256)."
+  ],
+  "tests": [
+    {
+      "name": "zero",
+      "args": [
+        0
+      ],
+      "expected": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "one: only the last byte is set",
+      "args": [
+        1
+      ],
+      "expected": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1
+      ]
+    },
+    {
+      "name": "the step from RFC 6238 time 1111111109",
+      "args": [
+        37037036
+      ],
+      "expected": [
+        0,
+        0,
+        0,
+        0,
+        2,
+        53,
+        35,
+        236
+      ]
+    },
+    {
+      "name": "alice's step, 56666666",
+      "args": [
+        56666666
+      ],
+      "expected": [
+        0,
+        0,
+        0,
+        0,
+        3,
+        96,
+        170,
+        42
+      ]
+    },
+    {
+      "name": "4294967297, which is 2^32 + 1 and does not fit in 32 bits",
+      "args": [
+        4294967297
+      ],
+      "expected": [
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        1
+      ]
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 1,
+      "output": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "why": "The bytes are in the wrong order. HOTP writes the biggest byte first (big-endian), so 1 ends with the 1, not starts with it. Put each new byte in front, not behind."
+    }
+  ]
+}

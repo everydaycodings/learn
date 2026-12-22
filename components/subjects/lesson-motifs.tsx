@@ -497,6 +497,59 @@ function Qkd() {
   )
 }
 
+/** Who you are versus what you may do: one badge, two doors. */
+function WhatIsAuthentication() {
+  return (
+    <>
+      <rect x="30" y="44" width="70" height="62" rx="9" className="mf-fill" />
+      <text x="65" y="80" textAnchor="middle" className="mf-mono mf-on-fill">alice</text>
+      <path d="M108 75 H140 M134 70 L140 75 L134 80" className="mf-line" />
+      <rect x="150" y="26" width="46" height="98" rx="7" className="mf-cell" />
+      <rect x="206" y="26" width="46" height="98" rx="7" className="mf-soft" />
+      <text x="173" y="80" textAnchor="middle" className="mf-mono">in</text>
+      <text x="229" y="80" textAnchor="middle" className="mf-mono">no</text>
+    </>
+  )
+}
+
+/** Many guesses against one login, slowed down. */
+function PasswordLogin() {
+  return (
+    <>
+      {[0, 1, 2, 3, 4].map((i) => <rect key={i} x={28 + i * 26} y={40 + (i % 2) * 14} width="20" height="54" rx="5" className={i === 4 ? "mf-fill" : "mf-soft"} />)}
+      <path d="M168 75 H196 M190 70 L196 75 L190 80" className="mf-line" />
+      <circle cx="226" cy="75" r="26" className="mf-cell" />
+      <path d="M226 59 V75 L238 83" className="mf-stroke" />
+    </>
+  )
+}
+
+/** A session ID on the server, a cookie in the browser. */
+function SessionsAndCookies() {
+  return (
+    <>
+      <circle cx="74" cy="75" r="38" className="mf-cell" />
+      {[[60, 62], [88, 68], [70, 92]].map(([x, y]) => <circle key={x} cx={x} cy={y} r="5" className="mf-fill" />)}
+      <path d="M120 75 H156 M150 70 L156 75 L150 80" className="mf-line" />
+      <rect x="166" y="40" width="90" height="70" rx="8" className="mf-cell" />
+      <text x="211" y="80" textAnchor="middle" className="mf-mono">sid=7Kq…</text>
+    </>
+  )
+}
+
+/** A code that changes every thirty seconds. */
+function Totp() {
+  return (
+    <>
+      <circle cx="70" cy="75" r="40" className="mf-cell" />
+      <path d="M70 75 L70 43" className="mf-stroke" />
+      <path d="M70 35 A40 40 0 0 1 108 63" className="mf-line mf-pulse" />
+      <rect x="128" y="52" width="128" height="46" rx="10" className="mf-fill" />
+      <text x="192" y="81" textAnchor="middle" className="mf-mono mf-on-fill">287 082</text>
+    </>
+  )
+}
+
 export const LESSON_ART: Record<string, () => React.JSX.Element> = {
   "aes-rounds": AesRounds,
   "block-modes": BlockModes,
@@ -505,6 +558,10 @@ export const LESSON_ART: Record<string, () => React.JSX.Element> = {
   "encode-hash-encrypt": EncodeHashEncrypt,
   "one-time-pad": OneTimePad,
   salting: Salting,
+  "what-is-authentication": WhatIsAuthentication,
+  "password-login": PasswordLogin,
+  "sessions-and-cookies": SessionsAndCookies,
+  totp: Totp,
   steganalysis: Steganalysis,
   watermarks: Watermarks,
   "sha3-sponge": Sponge,
