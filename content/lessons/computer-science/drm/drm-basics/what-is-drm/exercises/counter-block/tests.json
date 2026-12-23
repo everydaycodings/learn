@@ -1,0 +1,63 @@
+{
+  "title": "Build one counter block",
+  "entry": {
+    "ts": "counterBlock",
+    "python": "counter_block"
+  },
+  "hints": [
+    "One byte is two hex characters, so 8 bytes are 16 hex characters. The counter goes after the IV.",
+    "Write n in hex and pad it on the left with zeros until it has 16 characters.",
+    "TypeScript: ivHex + n.toString(16).padStart(16, \"0\"). Python: iv_hex + format(n, \"016x\")."
+  ],
+  "tests": [
+    {
+      "name": "block 0 is the IV and eight zero bytes",
+      "args": [
+        "f0e1d2c3b4a59687",
+        0
+      ],
+      "expected": "f0e1d2c3b4a596870000000000000000"
+    },
+    {
+      "name": "block 1",
+      "args": [
+        "f0e1d2c3b4a59687",
+        1
+      ],
+      "expected": "f0e1d2c3b4a596870000000000000001"
+    },
+    {
+      "name": "block 255 fills one byte",
+      "args": [
+        "f0e1d2c3b4a59687",
+        255
+      ],
+      "expected": "f0e1d2c3b4a5968700000000000000ff"
+    },
+    {
+      "name": "block 256 needs a second byte",
+      "args": [
+        "f0e1d2c3b4a59687",
+        256
+      ],
+      "expected": "f0e1d2c3b4a596870000000000000100"
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 1,
+      "output": "f0e1d2c3b4a596871",
+      "why": "The counter is not padded, so the block is too short. It must be exactly 8 bytes, 16 hex characters, so pad on the left with zeros."
+    },
+    {
+      "test": 3,
+      "output": "f0e1d2c3b4a596870001000000000000",
+      "why": "The bytes of the counter are in little-endian order, least significant byte first. Counter mode counts the way a number is written on paper, most significant byte first: 256 is 0000000000000100."
+    },
+    {
+      "test": 1,
+      "output": "f0e1d2c3b4a5968700000001",
+      "why": "The counter is 4 bytes here, so the block is 12 bytes. It must be 8 bytes, 16 hex characters."
+    }
+  ]
+}

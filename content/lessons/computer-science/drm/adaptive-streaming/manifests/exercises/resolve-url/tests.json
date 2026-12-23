@@ -1,0 +1,71 @@
+{
+  "title": "Resolve a relative link against the playlist's address",
+  "entry": {
+    "ts": "resolveUrl",
+    "python": "resolve_url"
+  },
+  "hints": [
+    "A playlist line such as seg_0.m4s is relative: it starts from the folder that holds the playlist. A line that contains :// is already complete.",
+    "Split the base into its start (https://cdn.example.com) and its path. A link that starts with / replaces the whole path. Any other link is added to the folder part of the path, which ends at the last /.",
+    "Then go through the parts split on /. Skip a part that is a single dot, and a part of two dots removes the part before it (but never the empty first part)."
+  ],
+  "tests": [
+    {
+      "name": "a file next to the playlist",
+      "args": [
+        "https://cdn.example.com/lighthouse/hls/v720/index.m3u8",
+        "seg_0.m4s"
+      ],
+      "expected": "https://cdn.example.com/lighthouse/hls/v720/seg_0.m4s"
+    },
+    {
+      "name": "one folder up",
+      "args": [
+        "https://cdn.example.com/lighthouse/hls/v720/index.m3u8",
+        "../v360/index.m3u8"
+      ],
+      "expected": "https://cdn.example.com/lighthouse/hls/v360/index.m3u8"
+    },
+    {
+      "name": "from the root of the site",
+      "args": [
+        "https://cdn.example.com/lighthouse/hls/v720/index.m3u8",
+        "/lighthouse/dash/manifest.mpd"
+      ],
+      "expected": "https://cdn.example.com/lighthouse/dash/manifest.mpd"
+    },
+    {
+      "name": "already complete",
+      "args": [
+        "https://cdn.example.com/lighthouse/hls/v720/index.m3u8",
+        "https://other.example.com/x.m4s"
+      ],
+      "expected": "https://other.example.com/x.m4s"
+    },
+    {
+      "name": "dots in the middle",
+      "args": [
+        "https://cdn.example.com/lighthouse/hls/v720/index.m3u8",
+        "./a/../init.mp4"
+      ],
+      "expected": "https://cdn.example.com/lighthouse/hls/v720/init.mp4"
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 0,
+      "output": "https://cdn.example.com/lighthouse/hls/v720/index.m3u8seg_0.m4s",
+      "why": "The link was added to the end of the playlist's address, file name included. A relative link starts from the folder that holds the playlist, so cut the base at its last slash first."
+    },
+    {
+      "test": 1,
+      "output": "https://cdn.example.com/lighthouse/hls/v720/../v360/index.m3u8",
+      "why": "The ../ was copied into the address. It means go up one folder, so drop the last folder of the base instead of keeping the dots."
+    },
+    {
+      "test": 2,
+      "output": "https://cdn.example.com/lighthouse/hls/v720//lighthouse/dash/manifest.mpd",
+      "why": "A link that starts with / counts from the root of the site, so it replaces the whole path of the base, not only the file name."
+    }
+  ]
+}

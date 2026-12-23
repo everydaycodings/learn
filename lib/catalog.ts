@@ -259,28 +259,69 @@ export const subjects: Subject[] = [
       {
         slug: "drm",
         title: "DRM & Media",
-        blurb: "How streaming services lock video to your screen.",
+        blurb: "How streaming services lock a film to your screen, from the file format to the license server.",
         subtopics: [
+          {
+            slug: "drm-basics",
+            title: "How DRM works",
+            blurb: "The problem DRM tries to solve, and the loop every protected video repeats.",
+            lessons: [
+              L("what-is-drm", "What DRM is, and why it is hard", "Lock a film so only paying viewers can watch it, on a device the viewer owns: content keys, licenses and the module that holds the key.", 50, "2026-12-23", ["python",  "c",  "rust",  "go",  "ts"]),
+            ],
+          },
+          {
+            slug: "adaptive-streaming",
+            title: "Video files and streaming",
+            blurb: "What a video file is made of, and how a player picks the right pieces as your connection changes.",
+            lessons: [
+              L("fragmented-mp4", "Inside an MP4: boxes, tracks and fragments", "Read a video file the way a player does: boxes with a size and a type, the init segment, and the small fragments a stream is cut into.", 50, "2026-12-23", ["python",  "c",  "rust",  "go",  "ts"]),
+              L("manifests", "Reading an HLS and a DASH manifest", "The playlist behind every stream: renditions, segments, how a player switches quality, and where the DRM details hide.", 54, "2026-12-23", ["python",  "c",  "rust",  "go",  "ts"]),
+            ],
+          },
           {
             slug: "cenc",
             title: "Common Encryption (CENC)",
+            blurb: "One encrypted file that every DRM system can play: how the encryption is laid out inside the MP4.",
             lessons: [
-              L("cenc-boxes", "Inside CENC: pssh, tenc and senc", "Walk an MP4 box tree and find the key IDs.", 15, "2026-12-12", ["python", "ts", "go"]),
-              L("cbcs-vs-cenc", "cbcs vs cenc patterns", "Why Apple encrypts 1 block in 10.", 9, "2026-12-05"),
+              L("cenc-boxes", "Inside CENC: pssh, tenc and senc", "Find the key ID, the per-sample IVs and the clear and encrypted byte ranges in an encrypted MP4, then decrypt a sample yourself.", 50, "2026-12-23", ["python",  "c",  "rust",  "go",  "ts"]),
+              L("cbcs-vs-cenc", "cbcs vs cenc: two ways to encrypt a sample", "Counter mode on every byte, or CBC on one block in ten: why both exist and how one file can serve every player.", 50, "2026-12-23", ["python",  "c",  "rust",  "go",  "ts"]),
             ],
           },
           {
             slug: "license-flow",
             title: "License flow",
+            blurb: "How a player gets the key: from the browser API to the server that decides who may watch.",
             lessons: [
-              L("widevine-license", "How a Widevine license is fetched", "Challenge, license server, CDM, and the key that never leaves.", 17, "2026-12-15", ["ts", "python"]),
-              L("eme-api", "The EME API in the browser", "requestMediaKeySystemAccess to playback, call by call.", 13, "2026-11-28", ["ts"]),
+              L("eme-api", "The EME API in the browser", "Encrypted Media Extensions call by call, from requestMediaKeySystemAccess to a playing video, using Clear Key.", 50, "2026-12-23", ["python",  "c",  "rust",  "go",  "ts"]),
+              L("widevine-license", "How a license is fetched", "Challenge, license server and response: the key travels wrapped for one device and never appears in the page.", 50, "2026-12-23", ["python",  "c",  "rust",  "go",  "ts"]),
+              L("license-servers", "Inside a license server", "Who may watch, for how long and on how many screens: entitlement tokens, rental windows, offline licenses and key rotation.", 50, "2026-12-23", ["python",  "c",  "rust",  "go",  "ts"]),
             ],
           },
           {
-            slug: "adaptive-streaming",
-            title: "Adaptive streaming",
-            lessons: [L("manifests", "Reading an HLS and a DASH manifest", "Segments, renditions and where the DRM hides.", 11, "2026-11-18", ["ts", "python"])],
+            slug: "device-trust",
+            title: "Where the key lives",
+            blurb: "How much a device can be trusted to keep a key, and what services do with the answer.",
+            lessons: [
+              L("security-levels", "Security levels and trusted hardware", "Software or a secure chip: Widevine and PlayReady levels, the secure video path, HDCP on the cable, and revoking a broken device.", 50, "2026-12-23", ["python",  "c",  "rust",  "go",  "ts"]),
+              L("drm-systems", "Widevine, PlayReady and FairPlay", "The three big DRM systems compared, and how one service packages one film for all of them.", 50, "2026-12-23", ["python",  "c",  "rust",  "go",  "ts"]),
+            ],
+          },
+          {
+            slug: "beyond-encryption",
+            title: "Beyond encryption",
+            blurb: "What happens when a film leaks anyway, and what DRM cannot do.",
+            lessons: [
+              L("forensic-watermarking", "Forensic watermarking", "Trace a leaked copy back to the account that watched it: invisible marks and A/B segment variants.", 50, "2026-12-23", ["python",  "c",  "rust",  "go",  "ts"]),
+              L("drm-limits", "What DRM cannot do", "The analog hole, anti-circumvention law, accessibility, and the music and books that dropped DRM.", 50, "2026-12-23", ["python",  "c",  "rust",  "go",  "ts"]),
+            ],
+          },
+          {
+            slug: "drm-pipeline",
+            title: "Putting it together",
+            blurb: "Everything so far in one working pipeline.",
+            lessons: [
+              L("protect-a-video", "Protect a video end to end", "Package, encrypt, serve a license and play it in the browser with Clear Key: the whole pipeline in one lesson.", 50, "2026-12-23", ["python",  "c",  "rust",  "go",  "ts"]),
+            ],
           },
         ],
       },

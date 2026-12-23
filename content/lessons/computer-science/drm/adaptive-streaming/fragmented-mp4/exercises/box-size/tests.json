@@ -1,0 +1,260 @@
+{
+  "title": "How big is the box at this position?",
+  "entry": {
+    "ts": "boxSize",
+    "python": "box_size"
+  },
+  "hints": [
+    "Read the size field first. A normal box is just that many bytes, as long as it is at least 8 and fits in what is left (end minus pos).",
+    "Two sizes are special. 0 means the box takes everything that is left in its parent: end - pos. 1 means the real size is a 64-bit number in the 8 bytes after the type, so the header is 16 bytes long. Build it as high * 4294967296 + low.",
+    "Return -1 for each broken case: fewer than 8 bytes left (or fewer than 16 for size 1), a size smaller than the header, a size larger than end - pos."
+  ],
+  "tests": [
+    {
+      "name": "a normal box: 12 bytes, all there",
+      "args": [
+        [
+          0,
+          0,
+          0,
+          12,
+          102,
+          114,
+          101,
+          101,
+          1,
+          2,
+          3,
+          4
+        ],
+        0,
+        12
+      ],
+      "expected": 12
+    },
+    {
+      "name": "the second box, at position 12 of 20",
+      "args": [
+        [
+          0,
+          0,
+          0,
+          12,
+          102,
+          114,
+          101,
+          101,
+          1,
+          2,
+          3,
+          4,
+          0,
+          0,
+          0,
+          8,
+          109,
+          100,
+          97,
+          116
+        ],
+        12,
+        20
+      ],
+      "expected": 8
+    },
+    {
+      "name": "size 0: the box runs to the end, 11 bytes",
+      "args": [
+        [
+          0,
+          0,
+          0,
+          0,
+          109,
+          100,
+          97,
+          116,
+          9,
+          9,
+          9
+        ],
+        0,
+        11
+      ],
+      "expected": 11
+    },
+    {
+      "name": "size 1: the real size, 20, sits in the next 8 bytes",
+      "args": [
+        [
+          0,
+          0,
+          0,
+          1,
+          98,
+          105,
+          103,
+          103,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          20,
+          1,
+          2,
+          3,
+          4
+        ],
+        0,
+        20
+      ],
+      "expected": 20
+    },
+    {
+      "name": "size 4 is smaller than a header",
+      "args": [
+        [
+          0,
+          0,
+          0,
+          4,
+          116,
+          101,
+          115,
+          116
+        ],
+        0,
+        8
+      ],
+      "expected": -1
+    },
+    {
+      "name": "size 100 with 12 bytes in the file",
+      "args": [
+        [
+          0,
+          0,
+          0,
+          100,
+          116,
+          101,
+          115,
+          116,
+          0,
+          0,
+          0,
+          0
+        ],
+        0,
+        12
+      ],
+      "expected": -1
+    },
+    {
+      "name": "only 5 bytes left: not even a header",
+      "args": [
+        [
+          0,
+          0,
+          0,
+          5,
+          65
+        ],
+        0,
+        5
+      ],
+      "expected": -1
+    },
+    {
+      "name": "size 1 but only 12 bytes left for a 16-byte header",
+      "args": [
+        [
+          0,
+          0,
+          0,
+          1,
+          98,
+          105,
+          103,
+          103,
+          0,
+          0,
+          0,
+          0
+        ],
+        0,
+        12
+      ],
+      "expected": -1
+    },
+    {
+      "name": "a real size of 10 inside a 16-byte header",
+      "args": [
+        [
+          0,
+          0,
+          0,
+          1,
+          98,
+          105,
+          103,
+          103,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          10
+        ],
+        0,
+        16
+      ],
+      "expected": -1
+    },
+    {
+      "name": "size 0 with just a header left: 8",
+      "args": [
+        [
+          0,
+          0,
+          0,
+          0,
+          109,
+          100,
+          97,
+          116
+        ],
+        0,
+        8
+      ],
+      "expected": 8
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 2,
+      "output": -1,
+      "why": "You treated a size of 0 as a size of 0, which is smaller than a header, so it came back as -1. A size of 0 is the one case where the box takes everything left in its parent: end - pos."
+    },
+    {
+      "test": 3,
+      "output": -1,
+      "why": "You never looked at a size of 1, so the 1 itself was taken as the size and rejected. A size of 1 is a flag: the real size, 20 here, is a 64-bit number in the 8 bytes after the type, and the header is 16 bytes."
+    },
+    {
+      "test": 4,
+      "output": 4,
+      "why": "You accepted a size of 4. A box is never smaller than its own header, so a size below 8 means the file is damaged. A walker that accepts it moves forward by less than a header, and one that accepts 0 would never move at all."
+    },
+    {
+      "test": 5,
+      "output": 100,
+      "why": "You trusted a size that is larger than what is left. The size is written by whoever made the file, so it can lie: reading that many bytes goes past the end of the data. Compare it with end - pos first."
+    }
+  ]
+}

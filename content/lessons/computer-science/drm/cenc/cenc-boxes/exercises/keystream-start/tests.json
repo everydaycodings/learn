@@ -1,0 +1,120 @@
+{
+  "title": "Where does the keystream continue?",
+  "entry": {
+    "ts": "keystreamStart",
+    "python": "keystream_start"
+  },
+  "hints": [
+    "Clear bytes use no keystream. Only protected bytes do, and they use it one after another across all the subsamples of the sample.",
+    "Add up the protected sizes of the subsamples before subsample k. That is how far into the keystream it starts.",
+    "Block = that total divided by 16, rounded down. Byte = the total modulo 16, which in Python is % and in TypeScript is also %."
+  ],
+  "tests": [
+    {
+      "name": "the first subsample starts at the very beginning",
+      "args": [
+        [
+          [
+            5,
+            21
+          ],
+          [
+            5,
+            19
+          ]
+        ],
+        0
+      ],
+      "expected": [
+        0,
+        0
+      ]
+    },
+    {
+      "name": "the example's second subsample: 21 bytes used, one block and 5 more",
+      "args": [
+        [
+          [
+            5,
+            21
+          ],
+          [
+            5,
+            19
+          ]
+        ],
+        1
+      ],
+      "expected": [
+        1,
+        5
+      ]
+    },
+    {
+      "name": "the third of three: 70 bytes used, 4 blocks and 6 more",
+      "args": [
+        [
+          [
+            5,
+            40
+          ],
+          [
+            5,
+            30
+          ],
+          [
+            5,
+            10
+          ]
+        ],
+        2
+      ],
+      "expected": [
+        4,
+        6
+      ]
+    },
+    {
+      "name": "exactly on a block edge: 32 bytes used",
+      "args": [
+        [
+          [
+            5,
+            16
+          ],
+          [
+            5,
+            16
+          ],
+          [
+            5,
+            9
+          ]
+        ],
+        2
+      ],
+      "expected": [
+        2,
+        0
+      ]
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 1,
+      "output": [
+        1,
+        10
+      ],
+      "why": "The clear bytes were counted as well. They use no keystream, so only the protected bytes before this subsample count."
+    },
+    {
+      "test": 1,
+      "output": [
+        0,
+        0
+      ],
+      "why": "The counter was started over for this subsample, so it begins at block 0, byte 0. In CENC the keystream carries on from where the previous subsample stopped."
+    }
+  ]
+}

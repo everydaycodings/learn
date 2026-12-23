@@ -1,0 +1,87 @@
+{
+  "title": "Pick a rendition from the measured speed",
+  "entry": {
+    "ts": "pickRung",
+    "python": "pick_rung"
+  },
+  "hints": [
+    "The ladder lists bandwidths from lowest to highest. You want the highest one that fits under throughput times margin, and rung 0 if none fits.",
+    "Start with best = 0. Loop over the rungs from the start and set best to this rung's index whenever its bandwidth is at most throughput * margin.",
+    "Return the index of the rung, not its bandwidth."
+  ],
+  "tests": [
+    {
+      "name": "fast line, 20 percent reserve",
+      "args": [
+        [
+          400000,
+          800000,
+          2800000,
+          5000000
+        ],
+        6000000,
+        0.8
+      ],
+      "expected": 2
+    },
+    {
+      "name": "fast line, no reserve",
+      "args": [
+        [
+          400000,
+          800000,
+          2800000,
+          5000000
+        ],
+        6000000,
+        1
+      ],
+      "expected": 3
+    },
+    {
+      "name": "slow line",
+      "args": [
+        [
+          400000,
+          800000,
+          2800000,
+          5000000
+        ],
+        1500000,
+        0.8
+      ],
+      "expected": 1
+    },
+    {
+      "name": "too slow for anything",
+      "args": [
+        [
+          400000,
+          800000,
+          2800000,
+          5000000
+        ],
+        300000,
+        0.8
+      ],
+      "expected": 0
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 0,
+      "output": 3,
+      "why": "The margin was ignored. At 6 Mbit/s the 5 Mbit/s rung fits on paper, but with a 20 percent reserve the line is worth 4.8 Mbit/s, so rung 2 is the safe answer."
+    },
+    {
+      "test": 0,
+      "output": 2800000,
+      "why": "That is the bandwidth, not the rung. The function returns the index of the rung in the ladder."
+    },
+    {
+      "test": 2,
+      "output": 0,
+      "why": "The first rung that fits was returned, which is always the lowest one. Keep going and take the last rung that fits."
+    }
+  ]
+}

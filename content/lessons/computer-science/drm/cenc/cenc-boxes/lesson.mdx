@@ -1,0 +1,438 @@
+import { OneFile } from "@/components/lesson/cencbox/onefile"
+import { CencboxScrolly } from "@/components/lesson/cencbox/scrolly"
+import { CencboxStepper } from "@/components/lesson/cencbox/stepper"
+import { SencLab, CounterLab } from "@/components/lesson/cencbox/labs"
+import { ScrollyStep } from "@/components/lesson/scrolly"
+import { Predict } from "@/components/lesson/predict"
+import { CodeBlock } from "@/components/lesson/code-block"
+import { Callout } from "@/components/lesson/callout"
+import { Term } from "@/components/lesson/term"
+import { Check } from "@/components/lesson/check"
+import { Deeper } from "@/components/lesson/deeper"
+import { PullQuote } from "@/components/lesson/pull-quote"
+import { Level } from "@/components/lesson/level"
+import { Primer } from "@/components/lesson/primer"
+import { Exercise } from "@/components/lesson/exercise"
+import { ExplainBack } from "@/components/lesson/explain-back"
+import { Recap } from "@/components/lesson/recap"
+
+<Level id="idea">
+
+### Three devices, one film
+
+Alice has three devices: a phone, a laptop and a television. She wants to watch "Lighthouse", a short film on stream.example.com. The three devices do not use the same copy protection. Each has its own DRM system, which is the part of the device that receives a key and uses it to unlock video. Their names are Widevine, PlayReady and FairPlay, and which one a device has depends on who made it.
+
+The film is encrypted, and a device can only play it with the right key. If each DRM system needed its own way of scrambling the file, stream.example.com would have to keep three encrypted copies of every film, and its servers around the world (cdn.example.com) would cache three times as much. So the industry agreed on one way to encrypt and describe the file, and let only the key delivery differ. The agreement is called <Term id="cenc">Common Encryption</Term>, CENC for short.
+
+Here is a picture to hold on to. The encrypted film is a locked suitcase, and there are three ticket offices, one per DRM system. Whichever office Alice's device goes to, it gets the key to the same suitcase. The suitcase is not copied for each office. Where the picture stops being true: no office hands over a plain key. The key travels inside a license that only Alice's device can open, as the earlier lesson on [what DRM is](/learn/computer-science/drm/drm-basics/what-is-drm) explains.
+
+### What you need first
+
+A film file is a pile of numbers called bytes. Two short primers, if bytes and hex are new.
+
+<Primer id="bits-and-bytes" />
+
+<Primer id="hex" />
+
+The earlier lesson on [fragmented MP4](/learn/computer-science/drm/adaptive-streaming/fragmented-mp4) showed the file format. A recap that stands alone: an MP4 file is a row of boxes. Each box starts with a size of 4 bytes and a name of 4 letters. The frames of the film, called samples, are packed together inside a box named `mdat`. A box named `moof` in front of them says where each sample starts and how long it is.
+
+CENC does not change that layout. It adds three kinds of box and encrypts the samples in `mdat`. Here is what each box answers.
+
+- **`tenc`** answers: which key? It holds the <Term id="kid">key ID</Term>, a 16-byte label such as `7c745cac571cf7d74128e25c83c9a84e`. The key ID is public. It is the name of a key, not the key. The key comes later, in a <Term id="license">license</Term>.
+- **`pssh`** answers: which DRM system, and what does it need? A box of this kind carries the 16-byte ID of one DRM system. A file can hold one for each system, so the same file works everywhere.
+- **`senc`** answers: how was each sample scrambled? For every sample it holds a value called an <Term id="iv">IV</Term> and the byte ranges that are encrypted.
+
+### One file, many players
+
+Try it. Pick a player, then say whether its license server has sent the key. Watch which box the player reads and what the bytes of the first sample look like.
+
+<OneFile />
+
+Whichever player you pick, the file is the same and the decrypted bytes are the same. The player only chooses which `pssh` box to read. That is what "common" means here.
+
+### Not every byte is encrypted
+
+Look at the cells above. The outlined ones are in the clear and the ones with a thick base are encrypted. Each video frame is cut into pieces called <Term id="nal">NAL units</Term>. Every piece starts with 4 bytes that say how long it is and 1 byte that says what kind of piece it is. Those 5 bytes are left readable. Only the rest of the piece, its payload, is encrypted.
+
+The player can then walk through a frame, find where each piece starts and what it is, without having any key. The example sample is built the same way: two pieces, each with 5 clear bytes and then a protected payload of 21 and 19 bytes. Here the payload is plain text, such as "the lamp turns slowly", so that you can read it once it is decrypted. In a real file it is compressed video.
+
+<PullQuote>One encrypted file, one key ID, and a small box per DRM system. The encryption is shared and only the license differs.</PullQuote>
+
+<Check
+  question="Alice's phone and her television use different DRM systems and play the same file from cdn.example.com. What does each device do differently?"
+  options={[
+    "Each decrypts the samples with a different algorithm",
+    "Each reads the pssh box for its own system and gets the key from its own license server",
+    "Each downloads a different copy of the film",
+    "Each uses a different key ID",
+  ]}
+  whys={[
+    "The algorithm is part of the shared agreement, so it is the same everywhere.",
+    null,
+    "One copy serves all of them. That was the point of agreeing on a common way.",
+    "The key ID is in the tenc box, which is shared. All the devices ask for the same key by the same name.",
+  ]}
+  hints={["What is shared, and what is the one thing that cannot be shared between companies?"]}
+  answer={1}
+>
+  The samples, the key ID and the IVs are the same for everyone. What differs is which DRM system's `pssh` box is read and which license server answers.
+</Check>
+
+<ExplainBack
+  prompt="Explain to a friend how one encrypted film file can be played by three different DRM systems."
+  points={[
+    "The encryption and its description are agreed on in advance, so one file serves everyone",
+    "The file holds a key ID (a public name), never the key",
+    "A pssh box per DRM system says where each system gets the key, from its own license server",
+    "Most of each video piece is encrypted, but a small header is left readable",
+  ]}
+>
+  The film is encrypted once, in a way every DRM system understands. The file names the key it needs with a key ID and carries one small box for each DRM system. A player reads the box for its own system, gets the key from its license server, and decrypts. Parts of each video piece, the length and the header, stay readable so a player can walk through the frames.
+</ExplainBack>
+
+</Level>
+
+<Level id="how">
+
+### Reading the boxes
+
+Now the bytes. Scroll, and the picture on the right follows. The values are the running example: the film "Lighthouse", the key ID `7c745cac571cf7d74128e25c83c9a84e` and a file with three samples. Both the key ID and the key `8a2f2a112c8b2bb32350df1dc6e93ae1` are made up for this course.
+
+<CencboxScrolly>
+<ScrollyStep show="tree">
+
+#### Where the boxes sit
+
+A plain sample entry in the file says `avc1`, which means "this track is H.264 video". In a protected file the entry's name changes to `encv` for video (`enca` for audio). The original name is not lost. A box called `sinf`, protection scheme information, is added inside the entry and holds three things.
+
+- `frma` keeps the original format, `avc1`, so that after decrypting the player knows how to decode.
+- `schm` names the scheme. For Common Encryption's counter mode it says `cenc`.
+- `schi` holds the scheme's information, and for us that is the `tenc` box.
+
+The `pssh` boxes go in the init segment, the `moov` box, or in a media segment, a `moof`. The IVs and ranges go in the `senc` box inside the `moof`'s `traf`, because they change from segment to segment. This arrangement is from the W3C stream format for Common Encryption, which names `encv`, `enca`, `sinf`, `schm` and `tenc`, and from the box layout that ffmpeg writes.
+
+</ScrollyStep>
+<ScrollyStep show="pssh">
+
+#### pssh: which system, which keys
+
+The box begins with its size, 52 bytes here, and its name `pssh`. Then comes one byte of version and 3 bytes of flags. After that, 16 bytes of **system ID**: a number that names one DRM system. The one shown, `1077efec-c0b2-4d02-ace3-3c1e52e2fb4b`, is the common ID of the W3C, which is the one the course's toy system, Clear Key, uses. The IDs of the real systems are published by the DASH-IF and look the same: 16 bytes.
+
+Version 1 of the box then lists the key IDs the system needs: a count (1 here) and that many 16-byte IDs. Last come a size and then a block of **data** that only that system can read. For the W3C common system the size is 0. A system such as Widevine uses the data for its own information, which this lesson does not open.
+
+A manifest can carry the same box as base64 text in a `ContentProtection` element, which the [manifests lesson](/learn/computer-science/drm/adaptive-streaming/manifests) mentioned, so a player may get it before it opens the first segment.
+
+</ScrollyStep>
+<ScrollyStep show="tenc">
+
+#### tenc: the default key
+
+The `tenc` box is 32 bytes. Three fields matter.
+
+- `default_isProtected` is 1 when the track's samples are encrypted.
+- `default_Per_Sample_IV_Size` is 8 here: each sample brings its own 8-byte IV.
+- `default_KID` is the key ID, the same 16 bytes as in the `pssh` box and in a manifest's default key ID.
+
+The word "default" is there because the file may say otherwise for some samples. The W3C stream format says a sample can be tied to its key ID either through this default or through a sample group, and that a sample group can change the encryption state of a sample. The example file does not use one.
+
+</ScrollyStep>
+<ScrollyStep show="senc">
+
+#### senc: the IVs and the ranges
+
+Here are the first 38 bytes of the `senc` box. After its size and name come 4 bytes in which flag 2 is set, meaning that every entry holds subsamples, and then the count of samples: 3.
+
+Each entry starts with the sample's IV, 8 bytes. A <Term id="subsample">subsample</Term> list follows: a count of subsamples (2), and then for each one a clear size of 2 bytes (`BytesOfClearData`) and a protected size of 4 bytes (`BytesOfProtectedData`). Sample 0 is 5 + 21 and 5 + 19. The cells below the table show where those ranges fall in the sample.
+
+The `senc` box does not say how long its IVs are or how long each sample is. The reader takes the IV size from `tenc` and the sample sizes from the segment's `trun` box. That is why a careful reader checks that each entry's ranges add up to its sample, which the build level does.
+
+Two further boxes, <Term id="saiz">saiz and saio</Term>, can point at the same data. `saiz` gives the size of each sample's entry (22 bytes each here) and `saio` gives the offset of the first one. The reader can use either way. ffmpeg writes both next to `senc`, and the offset points at the first IV.
+
+</ScrollyStep>
+<ScrollyStep show="counter">
+
+#### The counter: one stream for the whole sample
+
+The scheme called `cenc` uses AES in <Term id="ctr">counter mode</Term> with a 128-bit key. AES works on blocks of 16 bytes, and the IV is only 8. So the **counter block** is the 8 IV bytes followed by 8 bytes that count blocks, starting at 0. AES encrypts the counter block to make 16 bytes of <Term id="keystream">keystream</Term>. The counter goes up by one for the next 16 bytes, and so on. Each protected byte is XORed with the keystream byte next to it. XOR again with the same keystream and the byte comes back, so encrypting and decrypting are the same step.
+
+The protected bytes of a sample are treated as one long run. The clear bytes use no keystream, and the counter does **not** start again for each subsample. Sample 0 has 21 + 19 = 40 protected bytes, so it uses blocks 0, 1 and 2, and the second subsample starts 5 bytes into block 1. This is what ffmpeg's code does, in one AES-CTR stream per sample.
+
+</ScrollyStep>
+</CencboxScrolly>
+
+<Predict
+  answer="40"
+  hint="Only some bytes are encrypted. Count the protected bytes of both subsamples."
+  why={<>40. The 10 clear bytes use no keystream. Of the other 40, 21 are in the first subsample and 19 in the second. 40 bytes need 3 blocks of keystream, because 40 is more than 32.</>}
+  choices={[
+    { value: "50", label: "50 bytes, the whole sample" },
+    { value: "40", label: "40 bytes, the protected ones" },
+    { value: "21", label: "21 bytes, the first subsample" },
+    { value: "16", label: "16 bytes, one block" },
+  ]}
+>
+  Sample 0 is 50 bytes: 5 clear and 21 protected, then 5 clear and 19 protected. How many bytes of keystream does decrypting it use?
+</Predict>
+
+<Predict
+  answer="1,5"
+  hint="Count only the protected bytes before the second subsample, then split by 16."
+  why={<>Block 1, byte 5. The first subsample used 21 bytes of keystream: a whole block of 16 and 5 more. The 5 clear bytes in between use none. If you counted them you would have said block 1, byte 10, which is wrong.</>}
+  choices={[
+    { value: "0,0", label: "Block 0, byte 0: the counter starts again" },
+    { value: "1,5", label: "Block 1, byte 5" },
+    { value: "1,10", label: "Block 1, byte 10" },
+    { value: "2,0", label: "Block 2, byte 0" },
+  ]}
+>
+  Where in the keystream does the second subsample of sample 0 start?
+</Predict>
+
+<Deeper title="Why are the length and header of each NAL unit left clear?">
+
+A player has to hand each piece to a video decoder, and to do that it must walk through the frame: read a length, skip that many bytes, read the next. If the lengths were encrypted, even that walk would need the key. Leaving the 5 bytes readable keeps the walk free. That is a design reason and a common practice, and the file says exactly what is protected because senc lists every range, so a player never guesses. The standard does not fix which bytes a packager leaves clear. ffmpeg's encryptor leaves the 4-byte length and the 1-byte header, and the example follows it.
+
+The cost: anyone can read the clear parts and the sizes in senc. They show how big each piece of each frame is, which reveals the structure of the video, and the level 4 notes come back to it.
+
+</Deeper>
+
+<Deeper title="What changes with a 16-byte IV?">
+
+`tenc` holds an IV size of 0, 8 or 16, the values ffmpeg's reader accepts (with 0, the box carries one constant IV for the whole track instead, which the next lesson comes back to). With a 16-byte IV, the IV is the whole counter block and the counter counts upward in all 128 bits. With 8 bytes it counts only in the last 8, and carrying never reaches the IV. The lesson's code is checked against Node's own AES-CTR for both sizes and against the NIST test vector for a 16-byte counter. The text of ISO/IEC 23001-7 is not free to read and was not used for this.
+
+</Deeper>
+
+<Check
+  question="Two samples have IVs ending in 68 and 69 and the same key. Why must their IVs differ?"
+  options={[
+    "So that the key ID differs",
+    "So that the two samples are encrypted with different keystreams",
+    "So that the player can tell the samples apart",
+    "Because AES refuses the same IV twice",
+  ]}
+  whys={[
+    "The key ID names the key and does not depend on the IV.",
+    null,
+    "The sample sizes and the order in the file do that. The IV does something else.",
+    "AES does not remember anything. It will happily use the same counter blocks twice, and that is the danger.",
+  ]}
+  hints={["What happens if two samples are XORed with the same keystream?"]}
+  answer={1}
+>
+  With the same key and the same IV the keystream is the same. XOR the two encrypted samples and the keystream cancels, leaving the two clear samples XORed together. The build level has a lab for the related mistake.
+</Check>
+
+<ExplainBack
+  prompt="Say what the pssh, tenc and senc boxes each contain, and how the counter works across a sample's subsamples."
+  points={[
+    "pssh: system ID, key IDs (version 1), and data only that system reads",
+    "tenc: is it protected, IV size, default key ID",
+    "senc: IV and clear/protected sizes for each sample",
+    "One counter per sample that skips clear bytes and does not restart per subsample",
+  ]}
+>
+  `pssh` names a DRM system and carries what that system needs. `tenc` gives the default key ID and the IV size. `senc` gives each sample an IV and a list of clear and protected sizes. To decrypt a sample, build a counter block from the IV and 8 zero bytes, make keystream, and XOR it with the protected bytes in order. The clear bytes are skipped without using keystream, and the counter is never restarted in the middle of a sample.
+</ExplainBack>
+
+</Level>
+
+<Level id="build">
+
+### Step by step
+
+You will read the boxes of the example file and decrypt a sample. Each exercise is one small function, and together they are the whole thing. Each can be done in TypeScript or Python.
+
+First, the start of every box. The size is 4 bytes, biggest part first, and the type is 4 letters.
+
+<Exercise data={props.exercises["box-header"]}>Return the size and the type of the box at the start of the bytes. For the pssh box it is 52 and pssh.</Exercise>
+
+Now `tenc`. You are given its payload: the bytes after the 8-byte header. Count the positions.
+
+<Exercise data={props.exercises["read-tenc"]}>Return whether the track is protected, the IV size and the key ID as hex. For the example it is 1, 8 and the key ID starting 7c745c.</Exercise>
+
+One entry of `senc`, after its IV, is a count and then a list of pairs.
+
+<Exercise data={props.exercises["read-subsamples"]}>Return the subsamples as a list of clear size and protected size. The example's first sample gives 5 and 21, then 5 and 19.</Exercise>
+
+A file you did not make is not to be trusted. The ranges must cover the sample exactly.
+
+<Exercise data={props.exercises["check-subsamples"]}>Return ok when the subsamples add up to the sample size, otherwise the message that says by how much they miss.</Exercise>
+
+Now the counter. This is the exercise that most first versions of a decryptor get wrong.
+
+<Exercise data={props.exercises["keystream-start"]}>Return the block and the byte of the keystream where a subsample starts.</Exercise>
+
+Last, put it together. The keystream is given to you as a list of bytes, so you can see the structure without writing AES.
+
+<Exercise data={props.exercises["decrypt-sample"]}>Decrypt a sample: XOR its protected bytes with the keystream, in order, and leave the clear bytes alone.</Exercise>
+
+### See it run
+
+The listing below makes the counter block, decrypts the first sample of the file with one AES-CTR stream, and reads the text. Switch on the box to restart the counter in every subsample and watch the second range turn to noise.
+
+<div className="l-wide">
+  <CencboxStepper listings={props.code["cenc-decrypt"]} />
+</div>
+
+### The full listings
+
+First the reader of the boxes. It walks the file, prints `pssh`, `sinf` and `senc`, and then turns three damaged `senc` boxes away: one with subsample sizes that do not add up, one read with the wrong IV size, and one with too few entries.
+
+<div className="l-wide">
+  <CodeBlock listings={props.code["cenc-boxes"]} checkedLabel="Run here: the pssh, sinf and senc boxes of the example, and three damaged senc boxes refused" />
+</div>
+
+Then the decryption.
+
+<div className="l-wide">
+  <CodeBlock listings={props.code["cenc-decrypt"]} checkedLabel="Run here: the counter block, the keystream start of each subsample, the decrypted text, and the restarted-counter mistake" />
+</div>
+
+<Callout kind="pitfall" title="Where first implementations go wrong">
+
+Restarting the counter in every subsample. The first range comes out right, so a quick test with one range passes, and the second is noise. Counting the clear bytes when you work out where the keystream continues. Taking the IV size from the wrong place: it is in `tenc`, not in `senc`. Forgetting that a track with no subsample list is encrypted from the first byte to the last, as an audio track is. And the sample sizes: the `senc` box does not hold them, so you have to bring them.
+
+</Callout>
+
+<Callout kind="security" title="A senc box is input from outside">
+
+The sizes in a `senc` box come from a file anyone can edit. In the example, reading 8-byte IVs as 16 gives a subsample size of 4,062,869,512 bytes. A reader that trusts it will read or allocate far past the sample. Check every count and every size against what is left before you use it, as the listing does: the entry count, the room for each IV, the room for the subsamples, and then the sum against the sample size. Refuse the sample when any of these fail. The listings add the sizes in a number wide enough to hold them, because a few 4-byte fields can add up to more than 32 bits.
+
+</Callout>
+
+<Check
+  question="Your decryptor shows the first NAL unit as readable text and the second as noise. Which is the most likely bug?"
+  options={[
+    "The key is wrong",
+    "The IV is wrong",
+    "The counter was restarted for the second subsample",
+    "The clear bytes were encrypted",
+  ]}
+  whys={[
+    "A wrong key would break the first range too, since both ranges use the same key.",
+    "A wrong IV would break the first range too.",
+    null,
+    "The clear bytes are copied unchanged. Encrypting them would damage the length and header, not just the second payload.",
+  ]}
+  hints={["What is the same for both ranges, and what is different about where the second one starts?"]}
+  answer={2}
+>
+  The key and the IV are the same for the whole sample. Only the position in the keystream differs, so a first range that works and a second that does not points at the counter.
+</Check>
+
+</Level>
+
+<Level id="expert">
+
+### Make a protected file yourself
+
+ffmpeg can write and read `cenc` files. It is not a packager for streaming, but it is a handy independent check. This is the command used for this lesson's check, on a tiny synthetic video (a few kilobytes, made with ffmpeg's `testsrc`, never a real film):
+
+```
+ffmpeg -i clear.mp4 -c copy -encryption_scheme cenc-aes-ctr \
+  -encryption_key 8a2f2a112c8b2bb32350df1dc6e93ae1 \
+  -encryption_kid 7c745cac571cf7d74128e25c83c9a84e enc.mp4
+ffmpeg -decryption_key 8a2f2a112c8b2bb32350df1dc6e93ae1 -i enc.mp4 -c copy out.mp4
+```
+
+The second command gives back a file whose video stream is the same as the clear one. Without the key, a decoder prints errors, because it is decoding scrambled bytes. The lesson's code reads the boxes of that same file, decrypts all eight samples, and gets exactly the clear samples. It also encrypts the clear samples again and gets ffmpeg's bytes. What it found there matches the example: a `tenc` with protection on, IV size 8 and the key ID; nine subsamples, each starting with 5 clear bytes; IVs that go up by one per sample; and `saio` pointing at the first IV.
+
+Two limits. The ffmpeg used here (6.1.1) wrote `senc` only for ordinary MP4 files, in the sample table, so the lesson's fragmented example is built by its own code and checked by decrypting it again and comparing with the clear samples. The `senc` bytes have the same layout in a fragment. And details that come from ffmpeg's code, such as the 5 clear bytes and the IV going up by one, are choices of that tool. What a reader needs is that every range is listed, and what security needs is that no IV repeats under one key.
+
+### Break it
+
+Two labs. In the first, damage a `senc` box and read why a strict reader refuses it. Notice that the bytes are the same except for the one change, and that each message names the first thing that cannot be true.
+
+<SencLab />
+
+In the second, decrypt each sample with a counter that restarts in every subsample. The first range always comes out right, which is why this bug survives a quick test.
+
+<CounterLab />
+
+### What CENC does not do
+
+- **No integrity.** Counter mode only XORs. Flip one bit of the ciphertext and the same bit of the plaintext flips, and nothing notices. The lesson's check flips one bit of sample 0 and finds exactly one bit different after decrypting. Common Encryption does not authenticate samples. It is a way of hiding the picture, not of proving the file is unchanged.
+- **IV reuse.** Two samples with the same key and IV give away their XOR. In the check, which encrypts samples 0 and 1 with one IV on purpose, the first protected byte of samples 0 and 1 gives the same value, `1f`, whether you XOR the plain bytes or the encrypted ones. An encryptor must make sure no IV repeats under a key, including across files that share a key.
+- **Structure.** The clear bytes, the sizes in `senc` and the sizes in `trun` show how many pieces each frame has and how big they are.
+- **The key.** Everything here is about the file. Who gets the key, and what stops them from copying it, is the license and the device, in the later lessons.
+
+### Interview questions
+
+<Deeper title="What does Common Encryption standardise, and what does it leave to each DRM system?">
+
+It standardises how samples are encrypted (the scheme, such as `cenc`), how the encryption is described in the file (`sinf`, `tenc`, `senc`, `saiz`, `saio`) and a container for system-specific data (`pssh`). It leaves how a system obtains and protects the key to the system: the license format, the license server and the data inside each `pssh`.
+
+</Deeper>
+
+<Deeper title="What is the difference between the key ID and the key?">
+
+The key ID is a public 16-byte label in `tenc` and in the manifest. The key is a 16-byte AES key that arrives in a license. Knowing the key ID lets a player ask for the key. It does not help unlock anything.
+
+</Deeper>
+
+<Deeper title="What is in a pssh box, and what do version 0 and version 1 differ in?">
+
+Size, type, version and flags, a 16-byte system ID, then in version 1 a count and a list of key IDs, then a data size and the data. Version 0 has no key ID list, so a system has to put what it needs in its data. The W3C common format uses version 1 with the data size 0.
+
+</Deeper>
+
+<Deeper title="Why does CENC keep some bytes of a video sample in the clear?">
+
+So a player can find the boundaries and kinds of the NAL units without the key, and so that the file can state exactly which ranges are protected. The usual choice, also ffmpeg's, is the 4-byte length and the 1 header byte of each NAL unit. The cost is that those bytes and the sizes are visible to anyone.
+
+</Deeper>
+
+<Deeper title="How is the counter block built in the 'cenc' scheme, and does it restart for each subsample?">
+
+With an 8-byte IV it is the IV followed by 8 bytes of block counter that start at 0; with a 16-byte IV the IV is the whole block. It goes up by one per 16 bytes of protected data and does not restart per subsample: the protected ranges of a sample form one run. The clear bytes use none of it.
+
+</Deeper>
+
+<Deeper title="A senc entry's subsamples add up to 49 bytes and the sample is 50. What do you do?">
+
+Refuse the sample. A byte that is neither clear nor protected has no defined treatment, and any guess can output the wrong bytes. Treat it as a damaged or hostile file, which is also why every count and size is checked before it is used.
+
+</Deeper>
+
+<Deeper title="An attacker can edit the encrypted file in transit. What can they do, and what can they not?">
+
+They cannot read the protected bytes without the key. They can flip bits of the protected bytes and the same bits change after decryption, which the player will not notice at this layer. They can also change `senc` and `pssh`, which makes a player fail or fetch from the wrong place. Integrity needs something outside Common Encryption, such as HTTPS and signed manifests.
+
+</Deeper>
+
+<Deeper title="How does a track with no video, such as audio, differ in senc?">
+
+The subsample flag is off, so each entry is just the IV, and the whole sample is encrypted from the first byte to the last. For three samples with 8-byte IVs the box is the 16-byte header and 24 bytes of IVs: 40 bytes in all.
+
+</Deeper>
+
+<Recap title="Common Encryption boxes on one page">
+
+#### The idea
+- One encrypted file for every DRM system. The encryption and its description are shared. Only the license differs.
+- The file carries a key ID, never the key.
+
+#### The boxes
+- `encv` or `enca` replaces `avc1` or similar, with `sinf` inside: `frma` (original format), `schm` (`cenc`), `schi` with `tenc`.
+- `tenc`: protected flag, IV size (8 or 16), default key ID.
+- `pssh`: system ID, key IDs in version 1, data for that system. Common W3C ID `1077efec-c0b2-4d02-ace3-3c1e52e2fb4b`, data size 0.
+- `senc`: IV per sample, and for video a list of (clear 2 bytes, protected 4 bytes) pairs. `saiz` and `saio` can point at the same data.
+
+#### The decryption
+- Counter block: IV, then zeros, then up by one per 16 protected bytes.
+- One stream per sample, clear bytes skipped, counter never restarted per subsample.
+- Check that subsamples add up to the sample before decrypting.
+
+#### The limits
+- No integrity: a flipped bit stays flipped. A reused IV leaks the XOR of two plaintexts.
+- Clear headers and sizes are visible.
+
+</Recap>
+
+</Level>
+
+## What's next
+
+The `cenc` scheme encrypts every protected byte. The next lesson, [cbcs vs cenc](/learn/computer-science/drm/cenc/cbcs-vs-cenc), covers its sibling, `cbcs`, which uses a different AES mode and encrypts only one 16-byte block in ten of the video. You have already met the field it adds: in version 1 of `tenc`, one of the 2 reserved bytes holds its pattern.
+
+One challenge before you go. Take sample 1 of the example, with IV `9f3b7a1c52d0e469` and protected sizes 22 and 20. Before you run the code, work out the block and the byte where its second subsample starts in the keystream. Then check with the decrypt listing.

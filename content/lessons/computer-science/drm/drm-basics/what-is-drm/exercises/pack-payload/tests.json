@@ -1,0 +1,50 @@
+{
+  "title": "Pack the key and the end day for wrapping",
+  "entry": {
+    "ts": "packPayload",
+    "python": "pack_payload"
+  },
+  "hints": [
+    "The rule goes inside the wrapped data, so that changing it breaks the unwrap check. The wrap needs a length that is a multiple of 8 bytes: 16 + 8 = 24.",
+    "Same shape as the counter block: write the day in hex, padded on the left to 16 characters.",
+    "TypeScript: keyHex + endDay.toString(16).padStart(16, \"0\"). Python: key_hex + format(end_day, \"016x\")."
+  ],
+  "tests": [
+    {
+      "name": "the rental that ends on day 7",
+      "args": [
+        "8a2f2a112c8b2bb32350df1dc6e93ae1",
+        7
+      ],
+      "expected": "8a2f2a112c8b2bb32350df1dc6e93ae10000000000000007"
+    },
+    {
+      "name": "day 12 is c in hex",
+      "args": [
+        "8a2f2a112c8b2bb32350df1dc6e93ae1",
+        12
+      ],
+      "expected": "8a2f2a112c8b2bb32350df1dc6e93ae1000000000000000c"
+    },
+    {
+      "name": "day 300",
+      "args": [
+        "8a2f2a112c8b2bb32350df1dc6e93ae1",
+        300
+      ],
+      "expected": "8a2f2a112c8b2bb32350df1dc6e93ae1000000000000012c"
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 0,
+      "output": "8a2f2a112c8b2bb32350df1dc6e93ae17",
+      "why": "The day was written as decimal text, so the payload is 33 characters and not a whole number of bytes. Write it as 8 bytes, 16 hex characters."
+    },
+    {
+      "test": 1,
+      "output": "8a2f2a112c8b2bb32350df1dc6e93ae10000000000000012",
+      "why": "The day was padded as a decimal number. 12 must become 0c in hex, not 12: use hex (x), padded to 16 characters."
+    }
+  ]
+}

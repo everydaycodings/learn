@@ -1,0 +1,85 @@
+{
+  "title": "Refuse subsamples that do not fit the sample",
+  "entry": {
+    "ts": "checkSubsamples",
+    "python": "check_subsamples"
+  },
+  "hints": [
+    "The subsamples must cover the sample exactly: no byte left over and none counted twice. So the total of all the clear and protected sizes must equal the sample size.",
+    "Add clear + protected for every subsample. Compare the total with the sample size.",
+    "If they are equal return \"ok\". If not, return the message with the total first and the sample size second."
+  ],
+  "tests": [
+    {
+      "name": "the example's first sample",
+      "args": [
+        50,
+        [
+          [
+            5,
+            21
+          ],
+          [
+            5,
+            19
+          ]
+        ]
+      ],
+      "expected": "ok"
+    },
+    {
+      "name": "one byte short in the second subsample",
+      "args": [
+        50,
+        [
+          [
+            5,
+            21
+          ],
+          [
+            5,
+            18
+          ]
+        ]
+      ],
+      "expected": "subsamples cover 49 bytes, sample is 50 bytes"
+    },
+    {
+      "name": "a sample longer than its subsamples",
+      "args": [
+        52,
+        [
+          [
+            5,
+            21
+          ],
+          [
+            5,
+            19
+          ]
+        ]
+      ],
+      "expected": "subsamples cover 50 bytes, sample is 52 bytes"
+    },
+    {
+      "name": "no subsamples listed for a 10-byte sample",
+      "args": [
+        10,
+        []
+      ],
+      "expected": "subsamples cover 0 bytes, sample is 10 bytes"
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 0,
+      "output": "subsamples cover 40 bytes, sample is 50 bytes",
+      "why": "Only the protected sizes were added. The clear bytes are part of the sample too, so a total of 40 can never match a sample of 50."
+    },
+    {
+      "test": 2,
+      "output": "ok",
+      "why": "A total that is too small went unnoticed: only a total over the sample size was refused. Subsamples that cover less than the sample leave bytes that are neither clear nor protected, so any difference is an error."
+    }
+  ]
+}

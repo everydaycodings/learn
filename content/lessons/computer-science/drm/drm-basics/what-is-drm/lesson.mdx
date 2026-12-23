@@ -1,0 +1,467 @@
+import { OpenFile } from "@/components/lesson/drmintro/openfile"
+import { DrmScrolly } from "@/components/lesson/drmintro/scrolly"
+import { LoopLab } from "@/components/lesson/drmintro/lab"
+import { DrmStepper } from "@/components/lesson/drmintro/stepper"
+import { LimitsLab } from "@/components/lesson/drmintro/limits"
+import { ScrollyStep } from "@/components/lesson/scrolly"
+import { Predict } from "@/components/lesson/predict"
+import { CodeBlock } from "@/components/lesson/code-block"
+import { Callout } from "@/components/lesson/callout"
+import { Term } from "@/components/lesson/term"
+import { Check } from "@/components/lesson/check"
+import { Deeper } from "@/components/lesson/deeper"
+import { PullQuote } from "@/components/lesson/pull-quote"
+import { Level } from "@/components/lesson/level"
+import { Primer } from "@/components/lesson/primer"
+import { Exercise } from "@/components/lesson/exercise"
+import { ExplainBack } from "@/components/lesson/explain-back"
+import { Recap } from "@/components/lesson/recap"
+
+<Level id="idea">
+
+### Alice presses play
+
+Alice has rented a short film called "Lighthouse" on a streaming site, stream.example.com. She presses play on her phone. The film appears. Her friend Bob has not paid, and when he opens the same film on his TV, it does not play.
+
+The service wants two things at once. Only people who paid may watch, and it has to work on the devices people already own: phones, TVs, laptops. The tools that try to do both are called <Term id="drm">DRM</Term>, short for digital rights management. This lesson builds a small working one, and shows why it can never be perfect.
+
+Lighthouse, its key ID and its key are made up for this course. So are the sites in the examples. Nothing here describes a real service.
+
+### Locking a film is the easy part
+
+A film is a long list of bytes. To lock it, the service scrambles the bytes with a secret number, a key. The scrambling recipe is called AES, the standard one for this job, and the [AES lesson](/learn/computer-science/cryptography/symmetric/aes-rounds) shows how it works inside. All you need here is the idea: the same key that locks the bytes unlocks them, and nothing else does.
+
+A key is 16 bytes. We write bytes in hex, two characters for each byte, so a 16-byte key is 32 characters long.
+
+<Primer id="hex" />
+
+The service picks one key for Lighthouse and locks the whole film with it. This key is called the <Term id="contentkey">content key</Term>. Our film is only 19 bytes long, the text "Lighthouse, frame 1", so you can see what happens. Try three ways of opening it.
+
+<OpenFile />
+
+With the right key the film comes back exactly. With no key, or with a key that is only one digit away, you get noise. There is no half-open film.
+
+The file also carries a short label, the <Term id="keyid">key ID</Term>. It says which key the film needs, and it is not secret. A player reads the key ID, sees it has no key for it, and knows it has to ask for one.
+
+The service locks the film once, and every viewer downloads the same locked file from a cheap, fast server. What differs for each viewer is only whether they get the key.
+
+### The hard part: who holds the key
+
+Think of a library that lends a rare book to be read in its own reading room. The librarian can watch the reader, and the reader cannot take the book out. That is a good lock because the room belongs to the library.
+
+Alice's phone is not the library's room. For the phone to show the film, the phone must be able to unlock it. That means the key has to reach a machine that Alice owns and controls, and she can use that machine without anyone watching. The analogy stops there: a reading room has a librarian, and a phone has nobody.
+
+<PullQuote>The one person who must be able to unlock the film is also the person the lock is meant to stop.</PullQuote>
+
+This is why DRM is different from sending a secret message to a friend. A message is guarded against a stranger, and the key is shared with someone you trust. A film is guarded against the viewer, and the key has to be used on the viewer's own machine. No design makes that perfectly safe. Designs only make it expensive: they hide the key inside a small part of the device, give each device its own secret, and let the service stop serving a device that was broken. Making a copy costs more work, and a service that expects some copies to leak plans for it.
+
+### Four pieces that fit together
+
+1. The **content key** locks the film, once. Only the service has it, and, as we will see, the device while it plays.
+2. The **key ID** labels that key. It sits in the film file for everyone to read.
+3. The <Term id="license">license</Term> is a small message from the service's license server. It carries the content key, locked so that only one device can open it, and the rules, such as the last day the film may play.
+4. The <Term id="cdm">CDM</Term>, the content decryption module, is a part of the device's player that receives the license, unlocks the key, keeps it to itself, decrypts the film and sends the pictures on to the screen. The player app asks the CDM to decrypt and never sees the key.
+
+<Check
+  question="The key ID 7c745cac… is written inside the film file, which anyone can download. Does that give the film away?"
+  options={[
+    "Yes, the key ID is the key",
+    "No, it is only a label that says which key the film needs",
+    "Yes, but only to people with a phone",
+    "No, because the key ID is itself encrypted",
+  ]}
+  whys={[
+    "The key ID and the content key are different things. The key ID names the key, the way a library card number names a person.",
+    null,
+    "The device does not matter. The key ID opens nothing on any device.",
+    "It is stored in the open. It does not need to be secret, because it opens nothing.",
+  ]}
+  hints={["Which of the two values could you safely put on a poster?"]}
+>
+The key ID only tells a player which key to ask for. The content key is the secret, and it never appears in the file.
+</Check>
+
+<Check
+  question="Why does the service lock the film once and give each viewer a different license, instead of locking a separate copy for each viewer?"
+  options={[
+    "AES can only lock a film once",
+    "One locked file can be served to everybody from cheap storage, and the small license is what the service decides per person",
+    "Licenses are bigger than films",
+    "A copy per viewer would be unlocked by the same key anyway",
+  ]}
+  whys={[
+    "AES can lock as many copies as you like. The reason is cost and simplicity.",
+    null,
+    "A license is tiny. In this lesson it is 32 bytes. A film is gigabytes.",
+    "A separate copy per viewer could use separate keys. It would just cost far more storage and delivery.",
+  ]}
+  hints={["Think about a thousand viewers. What would the service have to store for each?"]}
+>
+The heavy part, the film, is shared. The light part, the license, is personal, and it is where the service says yes or no.
+</Check>
+
+<ExplainBack
+  prompt="In your own words: why is it hard to stop the person who is allowed to watch a film from copying it? Name the content key, the key ID, the license and the CDM."
+  points={[
+    "The film is locked once with a content key, and the file carries a key ID that says which key is needed.",
+    "The viewer's own device must decrypt the film, so the key has to reach a machine the viewer controls.",
+    "A license carries the content key locked for one device, with rules. The CDM unlocks it and keeps it away from the player.",
+    "So DRM raises the cost of copying and does not make it impossible.",
+  ]}
+>
+The service locks the film once with a content key and puts a key ID in the file. A viewer's player reads the key ID and asks a license server for a license, which is the content key locked for that one device, plus rules. The CDM in the device unlocks it and decrypts, so the player never holds the key. The difficulty is that the device belongs to the viewer. Whatever it can do, someone who controls it might find a way to do as well. DRM tries to make that expensive, and does not make it impossible.
+</ExplainBack>
+
+</Level>
+
+<Level id="how">
+
+### One request, start to finish
+
+Here is Alice's request, step by step, with the real values from the toy this lesson builds. Scroll through it. The diagram on the right shows where the loop is, and the panel below it shows the numbers.
+
+<DrmScrolly>
+
+<ScrollyStep show="file">
+
+**The file carries a label, not a key.** The service locked the film with the content key and the 8-byte <Term id="iv">IV</Term> (a value stored next to the file, so that the lock is different for each piece). The file on the CDN holds the locked bytes, the IV and the key ID. The content key stays with the service.
+
+</ScrollyStep>
+
+<ScrollyStep show="ask">
+
+**The player asks.** It reads the key ID and sees it has no key for it. It sends a request to the license server, license.example.com: this key ID, this user, this device. The server looks up two things, whether Alice has paid for this film (her <Term id="entitlement">entitlement</Term>), and whether it knows this device.
+
+</ScrollyStep>
+
+<ScrollyStep show="license">
+
+**The server answers with a license.** If both checks pass, the server builds a payload of 24 bytes: the 16-byte content key and the last day the film may play, as 8 bytes. It <Term id="wrap">wraps</Term> the payload with the <Term id="devicekey">device key</Term> of Alice's phone, a secret that only the server and that phone know. The result is 32 bytes: 8 more than it started with, because the wrap adds a check value. Anyone can see these 32 bytes on the network and learn nothing from them.
+
+</ScrollyStep>
+
+<ScrollyStep show="unwrap">
+
+**The CDM unwraps it.** The CDM holds the device key. Unwrapping works the check value out first. If the license was made for another key, or was edited by one byte, the check fails and the CDM refuses. If it passes, the CDM compares today with the last day, and keeps the content key inside itself.
+
+<Predict
+  answer="refused"
+  hint="Which key was used to wrap this license, and which key does Bob's TV have?"
+  why={<>Refused, by the CDM on the TV. The license was wrapped with alice-phone's key. Bob's TV holds a different key, so unwrapping gives a check value that is not the expected one, and the CDM stops.</>}
+  choices={[
+    { value: "plays", label: "It plays, the license is genuine" },
+    { value: "refused", label: "The CDM on the TV refuses it" },
+    { value: "server", label: "The license server refuses it" },
+  ]}
+>
+Alice copies her license to Bob's TV, which has a device key of its own. The TV asks its CDM to open it. What happens?
+</Predict>
+
+</ScrollyStep>
+
+<ScrollyStep show="play">
+
+**The CDM decrypts and the screen shows the film.** The player hands the locked bytes to the CDM, and the CDM hands back pictures. The loop has gone round once. Nothing in the file or on the network has held the content key in the clear.
+
+</ScrollyStep>
+
+</DrmScrolly>
+
+### Try the refusals
+
+Pick who asks. The loop stops at the first thing that fails, and the diagram marks where.
+
+<LoopLab />
+
+Two of these are refused by the server and two by the CDM. The server decides who may have a license at all. The CDM, which sits on the device, decides whether this license is valid here and now. The server cannot enforce a rule on a device that holds the key, so the rule is checked on the device, and that is why that device has to be trusted.
+
+<Deeper title="How does AES key wrap lock a key?">
+
+Key wrap is defined in RFC 3394. It takes a key to lock, in pieces of 8 bytes, and a wrapping key. It starts with a fixed 8-byte check value, A6A6A6A6A6A6A6A6, and runs AES over the check value and one piece at a time, six rounds over all of the pieces, mixing a counter into the check value on the way. What comes out is the pieces, locked, plus a changed check value, which is why the output is 8 bytes longer.
+
+To unwrap, the steps are run backwards. If the key was wrong, or one byte of the license was changed, the check value does not come out as A6A6A6A6A6A6A6A6, and the result is thrown away. That is the whole integrity check: an 8-byte value that must come out right, so a chance of one in 18 quintillion for a random wrong key (2<sup>64</sup>, a number with 20 digits).
+
+The lesson's code is checked against the RFC's own test vector: the key 000102…0e0f wrapping 00112233…eeff gives 1fa68b0a8112b447, aef34bd8fb5a7b82 and 9d3e862371d2cfe5 (three groups of 8 bytes, written one after another).
+
+</Deeper>
+
+### Raising the cost: robustness
+
+In the toy, the device key and the CDM are just values in a program. A real device guards the key more carefully, and how much it guards it is called its <Term id="robustness">robustness</Term>. Three ideas appear again and again.
+
+- **The key sits in the smallest possible place.** The CDM is a small component, separate from the player app, because the player is big, changes often and has bugs. A bug in the player should not hand over the key.
+- **Hardware helps.** Many phones and TVs have a part of the chip that the normal operating system cannot read, called a trusted execution environment. A CDM that runs there, and decrypts straight into the video path, is harder to reach than one running in an ordinary app. A service may allow less on a device without this. A later lesson, [security levels and trusted hardware](/learn/computer-science/drm/device-trust/security-levels), covers how the public documentation describes it.
+- **Each device has its own key.** A key broken on one device opens that device's licenses and no one else's, and the service can refuse to issue licenses to it afterwards.
+
+None of this makes the key secret from the owner for ever. It makes reaching it cost more than the film is worth to most people. This lesson does not describe how the real systems guard their keys. Their inside is each vendor's to publish.
+
+### The analog hole
+
+One gap stays open whatever is done to the key. To be watched, the film must leave the device as light from the screen and sound from the speaker, and light and sound can be recorded. A camera pointed at the screen copies the film with no key at all. The copy is worse than the original and it takes as long as the film does, and that is the whole defence: it is not worth it for most people. This gap is called the <Term id="analog">analog hole</Term>.
+
+<Check
+  question="Mallory has the encrypted film and its key ID but has not paid. Where does the loop stop?"
+  options={[
+    "In the player, before it asks for anything",
+    "At the license server, which does not issue a license",
+    "In the CDM, after the license arrives",
+    "It does not stop, because the key ID is enough",
+  ]}
+  whys={[
+    "The player has no way to know whether the viewer has paid. It asks, and lets the server decide.",
+    null,
+    "No license arrives, so the CDM never has anything to open.",
+    "The key ID only names the key. The server must still hand the key over, and it does not.",
+  ]}
+  hints={["Who keeps the list of who has paid?"]}
+>
+Entitlement lives on the server. No license, nothing for the CDM to unwrap.
+</Check>
+
+<Check
+  question="Alice rented the film until day 7. On day 9 her phone, with the genuine license, still holds a key. What stops the film?"
+  options={[
+    "The license server deletes the license from her phone",
+    "The CDM reads the last day from inside the unwrapped license and refuses",
+    "The film file expires on its own",
+    "Nothing, the key is already known",
+  ]}
+  whys={[
+    "The server cannot reach into the phone. It can only answer requests.",
+    null,
+    "A file has no clock. Only the device can compare today with the last day.",
+    "The CDM keeps the key, and its rule check is the thing that stops it.",
+  ]}
+  hints={["Where is the last day stored, and who can read it?"]}
+>
+The rule travels in the license and is enforced on the device, by the CDM. That is also why the device must be trusted to do it.
+</Check>
+
+<ExplainBack
+  prompt="Walk through the loop for Alice, then say where Mallory (no purchase) and Alice's copied license on Bob's TV are stopped."
+  points={[
+    "Player reads the key ID, asks the license server with the user and the device.",
+    "Server checks entitlement and the device, then wraps the content key and the end day with the device key.",
+    "CDM unwraps (the check fails for a license made for another device), checks the day, decrypts.",
+    "Mallory is stopped at the server, the copied license at the CDM.",
+  ]}
+>
+The player reads the key ID from the file and asks license.example.com. The server checks that Alice has paid and that her phone is known, wraps the content key together with the last day using her phone's device key, and sends the 32 bytes back. The CDM unwraps them, checks the day, and decrypts the film. Mallory is stopped at the server because she has not paid, so no license exists for her. A license copied to Bob's TV is stopped by the CDM, because the wrap check fails with the wrong device key.
+</ExplainBack>
+
+</Level>
+
+<Level id="build">
+
+### Six small functions
+
+The toy has four jobs: a server that decides who gets a license, counter mode that locks and unlocks the film, a payload that holds the key and the last day, and a CDM that applies the rules. Each exercise below is one of the small decisions inside them. They run in this page in TypeScript or Python.
+
+If you came straight here: the content key is 16 bytes, written as 32 hex characters, the key ID is a label for it, a license is the content key locked for one device, and the CDM is the part of the device that unlocks it.
+
+### Step by step
+
+First the server's question: has this user paid for this key ID?
+
+<Exercise data={props.exercises["is-entitled"]}>Return true if the table lists the key ID for the user. A user who is not in the table has paid for nothing.</Exercise>
+
+Now the film itself. The film is locked with <Term id="ctr">counter mode</Term>. AES makes a stream of bytes from a counter, and each byte of the film is XORed with the byte of the stream at the same place. XOR gives 0 when two bits are equal and 1 when they differ, and doing it twice with the same stream gives back what you started with.
+
+<Primer id="xor" />
+
+<Exercise data={props.exercises["xor-stream"]}>Return each byte of the data XORed with the stream byte at the same position.</Exercise>
+
+The stream comes from AES, one 16-byte block at a time. Each block is made from a counter block: the 8-byte IV, then a counter, 8 bytes more, that starts at 0 and goes up by one for each block. The [block modes lesson](/learn/computer-science/cryptography/symmetric/block-modes) has the general picture. A later lesson, on [Common Encryption](/learn/computer-science/drm/cenc/cenc-boxes), uses the same shape again.
+
+<Exercise data={props.exercises["counter-block"]}>Return the counter block as 32 hex characters: the IV, then n as 8 bytes, most significant byte first. For block 1, the counter part is 0000000000000001.</Exercise>
+
+The license carries the content key and the last day. Putting the day inside the wrapped data, and not next to it, means that editing it breaks the check.
+
+<Exercise data={props.exercises["pack-payload"]}>Return the 24-byte payload as hex: the 16-byte content key, then the last day as 8 bytes.</Exercise>
+
+Now the CDM's rule. The film plays on the last day of the rental, and not after.
+
+<Exercise data={props.exercises["can-play"]}>Return true while the license is still running. The last day itself still plays.</Exercise>
+
+Last, put the server's two checks in order. Payment comes first, so a stranger is told nothing about which devices exist.
+
+<Exercise data={props.exercises["license-decision"]}>Return "ok", "not entitled" or "unknown device", checking payment first.</Exercise>
+
+### See it run
+
+The listing below is the whole toy. Step through it. Under the stepper, move the day to see the CDM accept and then refuse.
+
+<div className="l-wide">
+  <DrmStepper listings={props.code["drm-loop"]} />
+</div>
+
+### The full listing
+
+The same program in five languages. It prints the locked film, a license, one film played, four refusals, and then the honest limit: whoever holds the device key can unwrap the license. AES key wrap exists in Python, C (OpenSSL), Rust (the openssl crate) and Node. Go's standard library has none, so the Go listing writes it out in about 25 lines. These are made-up demo keys. Real license formats are different from this one, and some are not public.
+
+<div className="l-wide">
+  <CodeBlock listings={props.code["drm-loop"]} checkedLabel="Run here: the RFC 3394 test vector, the encrypted film, one license, a played film, four refusals and the device-key limit, in all five languages" />
+</div>
+
+<Callout kind="pitfall" title="Where first implementations go wrong">
+
+**Using the same IV twice.** Counter mode makes the same stream for the same key and IV. Lock Lighthouse frame 1 and frame 2 with the same key and IV, XOR the two locked frames, and you get 00 for 18 bytes and then 03, which is the difference between "1" and "2". The stream cancelled out, and the attacker learned how the frames differ. NIST SP 800-38A says counters must be different for every block under one key. Real systems give each piece of the film its own IV, which the [lesson on Common Encryption](/learn/computer-science/drm/cenc/cenc-boxes) covers.
+
+**Believing the film is checked.** Counter mode never says a key is wrong. A wrong key gives noise, as the first figure showed. Only the wrap check in the license catches a wrong device key.
+
+**Putting the rules next to the license.** Anyone who holds the license could change the last day. Inside the wrapped data, a change breaks the check.
+
+</Callout>
+
+<Callout kind="security" title="This is a toy, and it is not protection">
+Everything here runs in one program, so the "CDM" can be read by anyone who can read the program. The device keys sit in a table next to the code. A real CDM runs separated from the player, usually with hardware help. Do not use this toy, or your own variant of it, to protect anything. Use an established DRM system. The next level says how.
+</Callout>
+
+<Check
+  question="The toy locks 19 bytes with counter mode. The last byte of the locked film is changed by one bit. What happens when it is unlocked?"
+  options={[
+    "The CDM refuses, because counter mode checks the data",
+    "Exactly the same bit changes in the unlocked film, and nothing complains",
+    "All 19 bytes become noise",
+    "The film plays but the key changes",
+  ]}
+  whys={[
+    "Counter mode has no check. That is a job for another layer.",
+    null,
+    "Only a wrong key makes all of it noise. A changed bit in the data changes only itself.",
+    "The key does not change with the data.",
+  ]}
+  hints={["The stream does not depend on the data. XOR the changed bit with the same stream."]}
+>
+The stream is the same, so the changed bit passes straight through XOR. Counter mode hides the film. It does not prove the film is unchanged.
+</Check>
+
+</Level>
+
+<Level id="expert">
+
+### What real services use
+
+You do not write a CDM, and you do not invent a license format. In a browser, a page talks to a DRM system through a standard API called Encrypted Media Extensions (EME). The W3C specification says plainly that it does not define a DRM system. It defines how a page finds one and passes licenses to it, and the only system it requires is a simple baseline called Clear Key, which is meant for testing and gives no protection against the viewer. A later lesson, [the EME API in the browser](/learn/computer-science/drm/license-flow/eme-api), walks through it with Clear Key.
+
+In real services the DRM systems are Widevine, PlayReady and FairPlay. Each has its own license format and its own CDM, and the detail inside is each vendor's, and some of it is not public. A [later lesson](/learn/computer-science/drm/device-trust/drm-systems) compares the three. What is shared is the encryption of the film itself: one locked file, with the key ID and the IVs laid out in a standard way, can serve all three. That is Common Encryption, which [a later lesson](/learn/computer-science/drm/cenc/cenc-boxes) opens up.
+
+What you build or buy is the other side: who is entitled (a purchase, a rental, a subscription), what the policy is (rental length, how many screens, which quality for which device), and how your license endpoint is protected from being asked by anyone. A [lesson on license servers](/learn/computer-science/drm/license-flow/license-servers) covers that.
+
+### Break it: what each thing gets
+
+Pick what an attacker holds. Each result is the toy running on it.
+
+<LimitsLab />
+
+Try the first two results first. The film file alone is noise, and the file with a license is still noise, because the license is locked for a device. What opens the film is the device key, and the device key is exactly what a real CDM and real hardware spend their effort protecting. The camera line needs no key at all.
+
+### What each defence adds
+
+<div className="di-scroll">
+<table className="di-tbl">
+<caption>Each defence raises the cost of a copy, and none ends it</caption>
+<thead>
+<tr><th scope="col">Defence</th><th scope="col">What an attacker now needs</th><th scope="col">What it does not stop</th></tr>
+</thead>
+<tbody>
+<tr><th scope="row">Encrypt the film once</th><td>The content key, not just the file</td><td>Anyone who gets the key can open every copy</td></tr>
+<tr><th scope="row">A license per device, wrapped with that device's key</th><td>The key of a device that holds a license</td><td>That device's key opens that device's licenses</td></tr>
+<tr><th scope="row">Keep the key in a CDM, away from the player app</th><td>A way into the CDM, not only the app</td><td>A weakness in the CDM itself</td></tr>
+<tr><th scope="row">Hardware that the normal operating system cannot read</th><td>Access to the hardware</td><td>The screen and speakers</td></tr>
+<tr><th scope="row">Rules: rental windows, limits per device</th><td>A copy made inside the window</td><td>A copy made while it plays</td></tr>
+<tr><th scope="row">Refuse licenses to a broken device</th><td>Another, unbroken device</td><td>Copies already made</td></tr>
+</tbody>
+</table>
+</div>
+
+Two later lessons pick up what comes after: [forensic watermarking](/learn/computer-science/drm/beyond-encryption/forensic-watermarking), which marks each stream so that a leak can be traced to an account, and [what DRM cannot do](/learn/computer-science/drm/beyond-encryption/drm-limits), including the law around it and the times services dropped it. The lesson does not cover how real systems are attacked.
+
+<Callout kind="security" title="Plan for a leak">
+Design as if some device will be broken. Give each device its own key, keep the content keys and device keys out of logs, make licenses short enough that a leak ends, and be able to stop serving a device you know is compromised. A service that relies on the CDM never being broken has no second line.
+</Callout>
+
+### Interview questions
+
+<Deeper title="What is DRM, and how is it different from encrypting a file?">
+
+DRM is the set of tools that let a service control who can play a film and under which rules. Encrypting a file is one part. The difference is who the key is hidden from. With ordinary encryption the key goes to someone you trust. With DRM the key has to be used on the viewer's own device, and the viewer is the one being guarded against. So DRM adds a license server that decides who gets a key, a CDM that uses the key without exposing it, and rules that travel with the license.
+
+</Deeper>
+
+<Deeper title="Why not put the content key in the film file, or in the app?">
+
+Both put the key where the viewer controls it, in the clear. Anyone with the file or the app has the key for everybody, and one leak opens every copy. A license wraps the key for one device, and the server decides each time.
+
+</Deeper>
+
+<Deeper title="What is a key ID, and why is it public?">
+
+A key ID is a 16-byte label for a content key. The file carries it so that a player knows which key to request. It opens nothing, so it can be public. The content key is the secret.
+
+</Deeper>
+
+<Deeper title="What does the CDM do, and why is it separate from the player?">
+
+The CDM receives licenses, unlocks the content key, enforces the rules, and decrypts. It is separate so that the key is held by a small, well-guarded part, and a bug in the large player app cannot hand it over. On devices with hardware support, the CDM can run where the normal operating system cannot read it, and can send decrypted video straight to the screen.
+
+</Deeper>
+
+<Deeper title="Why is a license wrapped with a per-device key?">
+
+So that a license is useless anywhere except the device it was made for, and a broken device exposes only its own licenses. Copying the license to another device fails the unwrap check. The service can also stop issuing licenses to one known-broken device without touching the others.
+
+</Deeper>
+
+<Deeper title="Why is the film encrypted once and not per viewer?">
+
+Cost. One locked file can be stored and delivered from ordinary servers and caches, and the license, 32 bytes in the toy, is where the per-person decision is made. Per-viewer copies would multiply storage and delivery, and would also have to be re-made if a key changed.
+
+</Deeper>
+
+<Deeper title="What does DRM not protect against?">
+
+It does not protect against someone who has broken a device and reads its key, and it does not protect against recording the screen, the analog hole. It also does not make a leak impossible: it makes it cost more, and it lets the service refuse a device that is known to be broken. Services add watermarks to trace leaks to an account, and treat DRM as one layer.
+
+</Deeper>
+
+<Deeper title="What does the W3C Encrypted Media Extensions standard define?">
+
+A browser API that lets a web page find a DRM system, create a session, pass the license request to the page and the license response to the CDM, and give the CDM encrypted media to play. It does not define a DRM system. The only one it requires is Clear Key, a baseline meant for testing, which gives no protection against the viewer.
+
+</Deeper>
+
+<Recap title="DRM on one page">
+
+#### The problem
+
+- The service wants only paying viewers to watch, on devices the viewers own.
+- The viewer's device must decrypt the film, so the key has to reach a machine the viewer controls. No design makes that perfectly safe.
+
+#### The parts
+
+- A content key locks the film, once. A key ID, a public 16-byte label, goes in the file.
+- A license is the content key (and rules) wrapped with one device's key. Here 24 bytes become 32.
+- The CDM unwraps it, checks the rules, decrypts, and keeps the key from the player app.
+
+#### The loop
+
+- Read key ID, ask server, server checks entitlement and device, wraps, CDM unwraps and checks the day, decrypts, screen shows.
+- The server refuses strangers and unknown devices. The CDM refuses licenses made for another device and licenses past their last day.
+
+#### The limits
+
+- Whoever holds a device key can do what its CDM does. Hardware, per-device keys and revocation raise the cost.
+- Counter mode has no check, and an IV must never repeat under one key.
+- The analog hole stays: a camera copies the film with no key.
+- Real systems (Widevine, PlayReady, FairPlay) have their own license formats. This lesson's toy format is invented.
+
+</Recap>
+
+</Level>
+
+## What's next
+
+The film we locked was 19 bytes. A real film is a file with a structure: boxes inside boxes, a header that describes the tracks, and many small fragments, so that a player can start anywhere and switch quality as your connection changes. The next lesson, [Inside an MP4: boxes, tracks and fragments](/learn/computer-science/drm/adaptive-streaming/fragmented-mp4), reads such a file the way a player does, so that you know what is being locked and where the key ID and the IVs will go.
+
+One challenge before you go. Add a third device to the toy with a key of your own, and before you run it, write down what its license will look like: how long, and how it differs from alice-phone's. Then run it.

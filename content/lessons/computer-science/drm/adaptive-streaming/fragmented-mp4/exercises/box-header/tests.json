@@ -1,0 +1,127 @@
+{
+  "title": "Read a box header",
+  "entry": {
+    "ts": "boxHeader",
+    "python": "box_header"
+  },
+  "hints": [
+    "A box header is 8 bytes. The first four are the size, the last four are four letters.",
+    "Big-endian means the first byte is the biggest digit. Multiply by 256 at each step: bytes[0] * 16777216 + bytes[1] * 65536 + bytes[2] * 256 + bytes[3]. Do not use shift operators in TypeScript: they give negative numbers above 2 billion.",
+    "The type is the four bytes at positions 4 to 7 turned into letters: String.fromCharCode(...bytes.slice(4, 8)) in TypeScript, bytes(data[4:8]).decode('latin-1') in Python. Return [size, type]."
+  ],
+  "tests": [
+    {
+      "name": "ftyp: size 28 and the letters f t y p",
+      "args": [
+        [
+          0,
+          0,
+          0,
+          28,
+          102,
+          116,
+          121,
+          112
+        ]
+      ],
+      "expected": [
+        28,
+        "ftyp"
+      ]
+    },
+    {
+      "name": "moov: 752 needs two bytes, 2 and 240",
+      "args": [
+        [
+          0,
+          0,
+          2,
+          240,
+          109,
+          111,
+          111,
+          118
+        ]
+      ],
+      "expected": [
+        752,
+        "moov"
+      ]
+    },
+    {
+      "name": "mdat: 1051 is 4 and 27",
+      "args": [
+        [
+          0,
+          0,
+          4,
+          27,
+          109,
+          100,
+          97,
+          116
+        ]
+      ],
+      "expected": [
+        1051,
+        "mdat"
+      ]
+    },
+    {
+      "name": "a size above 2 billion (first byte 128)",
+      "args": [
+        [
+          128,
+          0,
+          0,
+          0,
+          109,
+          100,
+          97,
+          116
+        ]
+      ],
+      "expected": [
+        2147483648,
+        "mdat"
+      ]
+    },
+    {
+      "name": "size 1 is only a flag; the header reader does not care",
+      "args": [
+        [
+          0,
+          0,
+          0,
+          1,
+          102,
+          114,
+          101,
+          101
+        ]
+      ],
+      "expected": [
+        1,
+        "free"
+      ]
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 0,
+      "output": [
+        469762048,
+        "ftyp"
+      ],
+      "why": "You read the four size bytes with the last byte as the biggest digit. A box size is big-endian: the first byte is the biggest digit, so multiply the first byte by 16777216."
+    },
+    {
+      "test": 3,
+      "output": [
+        0,
+        "mdat"
+      ],
+      "why": "You used only the last two bytes of the size. The size is four bytes: sizes above 65535 (here 2147483648) lose their top bytes, and a box of 70000 bytes would read as 4464."
+    }
+  ]
+}

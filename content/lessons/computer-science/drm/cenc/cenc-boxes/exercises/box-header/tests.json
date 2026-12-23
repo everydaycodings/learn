@@ -1,0 +1,132 @@
+{
+  "title": "Read a box header",
+  "entry": {
+    "ts": "boxHeader",
+    "python": "box_header"
+  },
+  "hints": [
+    "A box starts with 4 bytes of size, written with the big end first, then 4 bytes that are letters. The size counts the whole box, header included.",
+    "Four bytes a, b, c, d make the number a times 2 to the 24, plus b times 2 to the 16, plus c times 256, plus d. In TypeScript use ** for the powers, because << would overflow past 2 to the 31.",
+    "The letters are bytes 4 to 7. String.fromCharCode(...data.slice(4, 8)) in TypeScript, and \"\".join(chr(b) for b in data[4:8]) in Python."
+  ],
+  "tests": [
+    {
+      "name": "a pssh box (size 52)",
+      "args": [
+        [
+          0,
+          0,
+          0,
+          52,
+          112,
+          115,
+          115,
+          104,
+          1,
+          0,
+          0,
+          0
+        ]
+      ],
+      "expected": [
+        52,
+        "pssh"
+      ]
+    },
+    {
+      "name": "the senc box of the example (size 82)",
+      "args": [
+        [
+          0,
+          0,
+          0,
+          82,
+          115,
+          101,
+          110,
+          99,
+          0,
+          0,
+          0,
+          2
+        ]
+      ],
+      "expected": [
+        82,
+        "senc"
+      ]
+    },
+    {
+      "name": "the tenc box (size 32)",
+      "args": [
+        [
+          0,
+          0,
+          0,
+          32,
+          116,
+          101,
+          110,
+          99,
+          0,
+          0,
+          0,
+          0
+        ]
+      ],
+      "expected": [
+        32,
+        "tenc"
+      ]
+    },
+    {
+      "name": "a big mdat: the size needs more than one byte",
+      "args": [
+        [
+          0,
+          0,
+          3,
+          232,
+          109,
+          100,
+          97,
+          116,
+          0,
+          0,
+          0,
+          0
+        ]
+      ],
+      "expected": [
+        1000,
+        "mdat"
+      ]
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 0,
+      "output": [
+        872415232,
+        "pssh"
+      ],
+      "why": "The size was read with the little end first. Box sizes are written big end first: the first byte is the biggest part, as in 0, 0, 0, 52."
+    },
+    {
+      "test": 3,
+      "output": [
+        232,
+        "mdat"
+      ],
+      "why": "Only the last of the four size bytes was used. That works for a box under 256 bytes and breaks for a bigger one such as this mdat. Use all four."
+    },
+    {
+      "test": 0,
+      "output": [
+        "pssh",
+        52
+      ],
+      "why": "The two parts came back in the wrong order. Return the size first, then the four letters."
+    }
+  ]
+}

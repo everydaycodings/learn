@@ -1,0 +1,58 @@
+{
+  "title": "May the CDM play on this day?",
+  "entry": {
+    "ts": "canPlay",
+    "python": "can_play"
+  },
+  "hints": [
+    "The license ends on day endDay. Is today before it, after it, or on it?",
+    "On the end day the film still plays. The day after, it does not.",
+    "TypeScript: today <= endDay. Python: today <= end_day."
+  ],
+  "tests": [
+    {
+      "name": "day 3 of a rental that ends on day 7",
+      "args": [
+        7,
+        3
+      ],
+      "expected": true
+    },
+    {
+      "name": "the end day itself still plays",
+      "args": [
+        7,
+        7
+      ],
+      "expected": true
+    },
+    {
+      "name": "the day after does not",
+      "args": [
+        7,
+        8
+      ],
+      "expected": false
+    },
+    {
+      "name": "day 9",
+      "args": [
+        7,
+        9
+      ],
+      "expected": false
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 1,
+      "output": false,
+      "why": "On the end day this returns false, so the viewer loses the last day. The end day is the last day that plays, so use less than or equal."
+    },
+    {
+      "test": 2,
+      "output": true,
+      "why": "The comparison points the wrong way: this lets an expired license play and refuses a running one. Play while today is not after the end day."
+    }
+  ]
+}

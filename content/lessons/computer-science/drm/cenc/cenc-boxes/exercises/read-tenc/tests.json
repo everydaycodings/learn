@@ -1,0 +1,142 @@
+{
+  "title": "Find the key ID in tenc",
+  "entry": {
+    "ts": "readTenc",
+    "python": "read_tenc"
+  },
+  "hints": [
+    "The payload is 24 bytes: 4 of version and flags, 2 reserved, 1 for the protected flag, 1 for the IV size, then the 16-byte key ID. Count them to get the positions.",
+    "The flag is at position 6 and the IV size at position 7 (counting from 0). The key ID is the 16 bytes from position 8.",
+    "In TypeScript return [p[6], p[7], toHex(p.slice(8, 24))]. In Python return [p[6], p[7], to_hex(p[8:24])]."
+  ],
+  "tests": [
+    {
+      "name": "the example's tenc: protected, 8-byte IVs, the course key ID",
+      "args": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1,
+          8,
+          124,
+          116,
+          92,
+          172,
+          87,
+          28,
+          247,
+          215,
+          65,
+          40,
+          226,
+          92,
+          131,
+          201,
+          168,
+          78
+        ]
+      ],
+      "expected": [
+        1,
+        8,
+        "7c745cac571cf7d74128e25c83c9a84e"
+      ]
+    },
+    {
+      "name": "16-byte IVs and another key ID",
+      "args": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1,
+          16,
+          0,
+          17,
+          34,
+          51,
+          68,
+          85,
+          102,
+          119,
+          136,
+          153,
+          170,
+          187,
+          204,
+          221,
+          238,
+          255
+        ]
+      ],
+      "expected": [
+        1,
+        16,
+        "00112233445566778899aabbccddeeff"
+      ]
+    },
+    {
+      "name": "an unprotected track: flag 0, no IV",
+      "args": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      ],
+      "expected": [
+        0,
+        0,
+        "00000000000000000000000000000000"
+      ]
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 0,
+      "output": [
+        0,
+        0,
+        "7c745cac571cf7d74128e25c83c9a84e"
+      ],
+      "why": "The flag and the IV size are read from positions 4 and 5, which are the reserved bytes. They are at 6 and 7, after the version and flags (4 bytes) and the 2 reserved bytes."
+    },
+    {
+      "test": 0,
+      "output": [
+        1,
+        8,
+        "01087c745cac571cf7d74128e25c83c9"
+      ],
+      "why": "The key ID was cut from the wrong place: it starts at position 8, after the flag and the IV size, not at 6."
+    }
+  ]
+}

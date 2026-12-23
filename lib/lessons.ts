@@ -58,6 +58,10 @@ import { meta as httpauthMeta } from "@/content/lessons/computer-science/authent
 import { meta as magicMeta } from "@/content/lessons/computer-science/authentication/passwordless/magic-links/meta"
 import { meta as passkeyappMeta } from "@/content/lessons/computer-science/authentication/passwordless/passkeys-in-practice/meta"
 import { meta as samlMeta } from "@/content/lessons/computer-science/authentication/sso/saml/meta"
+import { meta as drmintroMeta } from "@/content/lessons/computer-science/drm/drm-basics/what-is-drm/meta"
+import { meta as fmp4Meta } from "@/content/lessons/computer-science/drm/adaptive-streaming/fragmented-mp4/meta"
+import { meta as manifestMeta } from "@/content/lessons/computer-science/drm/adaptive-streaming/manifests/meta"
+import { meta as cencboxMeta } from "@/content/lessons/computer-science/drm/cenc/cenc-boxes/meta"
 import { Nutshell } from "@/components/lesson/aes/nutshell"
 import { ModesHero } from "@/components/lesson/modes/hero"
 import { ChachaHero } from "@/components/lesson/chacha/hero"
@@ -116,6 +120,10 @@ import { HttpauthHero } from "@/components/lesson/httpauth/hero"
 import { MagicHero } from "@/components/lesson/magic/hero"
 import { PasskeyappHero } from "@/components/lesson/passkeyapp/hero"
 import { SamlHero } from "@/components/lesson/saml/hero"
+import { DrmintroHero } from "@/components/lesson/drmintro/hero"
+import { Fmp4Hero } from "@/components/lesson/fmp4/hero"
+import { ManifestHero } from "@/components/lesson/manifest/hero"
+import { CencboxHero } from "@/components/lesson/cencbox/hero"
 
 export type { LessonDef }
 
@@ -467,6 +475,30 @@ export const lessonRegistry: Record<string, LessonDef> = {
     meta: samlMeta,
     Hero: SamlHero,
     load: () => import("@/content/lessons/computer-science/authentication/sso/saml/lesson.mdx"),
+  },
+  "computer-science/drm/drm-basics/what-is-drm": {
+    dir: "content/lessons/computer-science/drm/drm-basics/what-is-drm",
+    meta: drmintroMeta,
+    Hero: DrmintroHero,
+    load: () => import("@/content/lessons/computer-science/drm/drm-basics/what-is-drm/lesson.mdx"),
+  },
+  "computer-science/drm/adaptive-streaming/fragmented-mp4": {
+    dir: "content/lessons/computer-science/drm/adaptive-streaming/fragmented-mp4",
+    meta: fmp4Meta,
+    Hero: Fmp4Hero,
+    load: () => import("@/content/lessons/computer-science/drm/adaptive-streaming/fragmented-mp4/lesson.mdx"),
+  },
+  "computer-science/drm/adaptive-streaming/manifests": {
+    dir: "content/lessons/computer-science/drm/adaptive-streaming/manifests",
+    meta: manifestMeta,
+    Hero: ManifestHero,
+    load: () => import("@/content/lessons/computer-science/drm/adaptive-streaming/manifests/lesson.mdx"),
+  },
+  "computer-science/drm/cenc/cenc-boxes": {
+    dir: "content/lessons/computer-science/drm/cenc/cenc-boxes",
+    meta: cencboxMeta,
+    Hero: CencboxHero,
+    load: () => import("@/content/lessons/computer-science/drm/cenc/cenc-boxes/lesson.mdx"),
   },
 }
 

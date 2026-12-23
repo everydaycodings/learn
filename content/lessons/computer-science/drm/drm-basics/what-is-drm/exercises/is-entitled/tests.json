@@ -1,0 +1,82 @@
+{
+  "title": "Has this user paid for this film?",
+  "entry": {
+    "ts": "isEntitled",
+    "python": "is_entitled"
+  },
+  "hints": [
+    "The table maps a user name to the list of key IDs that user has paid for.",
+    "Look up the user's list, then ask whether the key ID is in it. A user who is not in the table has an empty list.",
+    "TypeScript: (table[user] ?? []).includes(keyId). Python: key_id in table.get(user, [])."
+  ],
+  "tests": [
+    {
+      "name": "alice has paid for Lighthouse",
+      "args": [
+        "alice",
+        "7c745cac571cf7d74128e25c83c9a84e",
+        {
+          "alice": [
+            "7c745cac571cf7d74128e25c83c9a84e"
+          ],
+          "bob": []
+        }
+      ],
+      "expected": true
+    },
+    {
+      "name": "bob has an empty list",
+      "args": [
+        "bob",
+        "7c745cac571cf7d74128e25c83c9a84e",
+        {
+          "alice": [
+            "7c745cac571cf7d74128e25c83c9a84e"
+          ],
+          "bob": []
+        }
+      ],
+      "expected": false
+    },
+    {
+      "name": "mallory is not in the table",
+      "args": [
+        "mallory",
+        "7c745cac571cf7d74128e25c83c9a84e",
+        {
+          "alice": [
+            "7c745cac571cf7d74128e25c83c9a84e"
+          ],
+          "bob": []
+        }
+      ],
+      "expected": false
+    },
+    {
+      "name": "alice, another film",
+      "args": [
+        "alice",
+        "00112233445566778899aabbccddeeff",
+        {
+          "alice": [
+            "7c745cac571cf7d74128e25c83c9a84e"
+          ],
+          "bob": []
+        }
+      ],
+      "expected": false
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 1,
+      "output": true,
+      "why": "This asks whether the user has an account at all. Bob has one, but his list is empty. Look inside the list for the key ID."
+    },
+    {
+      "test": 3,
+      "output": true,
+      "why": "This asks whether the user has paid for anything. Alice has paid for Lighthouse, not for this other film. Check that this key ID is in the list."
+    }
+  ]
+}

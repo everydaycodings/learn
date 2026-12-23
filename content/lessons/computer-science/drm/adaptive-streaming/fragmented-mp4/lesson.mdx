@@ -1,0 +1,404 @@
+import { Explorer } from "@/components/lesson/fmp4/explorer"
+import { Fmp4Scrolly } from "@/components/lesson/fmp4/scrolly"
+import { Fmp4Stepper } from "@/components/lesson/fmp4/stepper"
+import { BreakLab } from "@/components/lesson/fmp4/lab"
+import { ScrollyStep } from "@/components/lesson/scrolly"
+import { Predict } from "@/components/lesson/predict"
+import { CodeBlock } from "@/components/lesson/code-block"
+import { Callout } from "@/components/lesson/callout"
+import { Term } from "@/components/lesson/term"
+import { Check } from "@/components/lesson/check"
+import { Deeper } from "@/components/lesson/deeper"
+import { PullQuote } from "@/components/lesson/pull-quote"
+import { Level } from "@/components/lesson/level"
+import { Primer } from "@/components/lesson/primer"
+import { Exercise } from "@/components/lesson/exercise"
+import { ExplainBack } from "@/components/lesson/explain-back"
+import { Recap } from "@/components/lesson/recap"
+
+<Level id="idea">
+
+### A film is a file of labelled boxes
+
+Alice opens stream.example.com and presses play on the short film *Lighthouse*. (The site, its film and every value in this course are made up.) Her browser does not fetch one huge file and wait. It asks cdn.example.com for a small file first, then for the film in pieces a few seconds long, and it starts playing after the first piece arrives.
+
+Both the small file and the pieces are in a format called MP4. Before we look inside, one distinction. A <Term id="container">container</Term> is a file format that holds the parts of a video and the labels that say which part is which and when it plays. A <Term id="codec">codec</Term> is the method that squeezed the pictures into fewer bytes in the first place. MP4 is a container. H.264 is a codec. The container does not care which codec made the bytes it carries, and this lesson never looks inside them.
+
+Think of a moving box packed with smaller boxes, each with a label on the side saying what it holds and how big it is. That is the right picture for the first half of this lesson. It stops being true in two ways. MP4 boxes sit inside one another, to any depth. And the size is not only on the label: reading the size is how you find the next box at all.
+
+A byte is a number from 0 to 255, and we write bytes in hexadecimal ("hex"): two characters per byte. These two short explainers cover both.
+
+<Primer id="bits-and-bytes" />
+
+<Primer id="hex" />
+
+Every MP4 box begins with eight bytes. The first four are the size of the whole box, header included. The last four are the <Term id="fourcc">type</Term>: four letters that name the kind of box, such as `moov` or `mdat`. After that come the contents.
+
+The four size bytes are one number, written the way we write 752: the biggest digit first (programmers call that <Term id="bigendian">big-endian</Term>). Because a byte holds 256 values, each place is worth 256 times the place to its right. So the bytes `00 00 02 f0` mean 0 × 16,777,216 + 0 × 65,536 + 2 × 256 + 240 = 752. (`f0` is 240 in hex.)
+
+Below is a real file: one second of a test pattern, 64 by 64 pixels, made on this machine for the lesson. Click a box to see its first eight bytes. Open `moov` to see the boxes inside it.
+
+<div className="l-wide">
+  <Explorer />
+</div>
+
+Notice three things. The boxes lie one after another, and each box's start is the previous start plus the previous size. Some boxes (`moov`, `trak`, `moof`) hold only other boxes: a <Term id="container_box">container box</Term>, drawn with a thick outline. The rest hold data. And `mdat`, which holds the compressed pictures, is the biggest box but only one of seven at the top.
+
+<Check
+  question="A box starts at byte 780 and its size field says 124. Where does the next box start?"
+  options={["Byte 124", "Byte 656", "Byte 904", "Byte 780 again"]}
+  answer={2}
+  whys={["124 is how long the box is, not where it ends.", "That would be 780 minus 124. The size is added, not taken away.", null, "That would mean the box has no length, and the reader would never move forward."]}
+  hints={["The size counts the whole box, header included. The box ends where its size runs out."]}
+>
+780 + 124 = 904. In the test clip that is exactly where the `mdat` box begins. Reading an MP4 is this one step, repeated: read a header, add its size to the position, and you are at the next box.
+</Check>
+
+### Why a stream is cut into pieces
+
+The test clip has seven boxes at the top, and they fall into three groups. The first two, `ftyp` and `moov`, are the <Term id="init">init segment</Term>: a file type label and a description of the tracks (the video, and in a real film the sound too). It holds no pictures. Then come two <Term id="media">media segments</Term>. Each is a `moof` box, a short directory of its pictures, followed by an `mdat` box that holds them. A last box, `mfra`, is an optional index for jumping around.
+
+A player downloads the init segment once, then the media segments one by one. Cutting a film this way has three uses, and each is a reason you will meet again in the next lesson. The player can start playing before the whole film is there. It can pick up at any piece, which is how fast-forward and quality switching work. And a live stream can exist at all, because the directory of a piece can be written when that piece is ready, not when the film is finished.
+
+One more fact, for later. When a film is protected, the pictures inside `mdat` are scrambled, but the boxes stay readable, because the player needs them to find the pictures. The boxes that carry the key's label and the details of the scrambling are added to this same structure. The lesson on them is [Common Encryption boxes](/learn/computer-science/drm/cenc/cenc-boxes). Before that, the previous lesson, [What is DRM?](/learn/computer-science/drm/drm-basics/what-is-drm), explained why a key and a license are needed at all: the film is encrypted once with a content key named by a key ID, and a license carries that key to one device's decryption module.
+
+<ExplainBack
+  prompt="Explain to a friend what is inside the file that Alice's browser downloads for Lighthouse, and why it comes in pieces."
+  points={[
+    "A container holds the parts and labels, and a codec made the picture bytes. MP4 is the container.",
+    "Everything is a box: four bytes of size, four letters of type, then contents. Adding the size to the position finds the next box.",
+    "An init segment describes the tracks once. Each media segment has a moof directory and an mdat with its pictures.",
+    "Pieces let playback start early, jump to any place, and work for live video.",
+  ]}
+>
+An MP4 file is a list of boxes. Each begins with its size and a four-letter type, so a reader finds the next box by adding the size to its position. The first piece Alice&apos;s player gets is an init segment, which says what the tracks are. After that come media segments of a few seconds each: a small directory box (moof) that says where each picture is, and a big box (mdat) with the compressed pictures. Cutting the film up lets the player start early, jump around, and follow a live broadcast.
+</ExplainBack>
+
+</Level>
+
+<Level id="how">
+
+### Reading the file box by box
+
+Scroll through the steps. The figure on the side is always the same real clip, and every number in it was read out of the file by the code you will write in the next level.
+
+<Fmp4Scrolly>
+
+<ScrollyStep show="header">
+
+**The header.** A box begins with a 4-byte size and a 4-letter type. The size counts the whole box, so the next box starts at *start + size*. For the first `moof` of the clip that is 780 + 124 = 904.
+
+Two special sizes exist. A size of **1** is a flag: the real size is a 64-bit number in the 8 bytes after the type, which makes the header 16 bytes. It is there for boxes of 4 GB or more. A size of **0** means the box runs to the end of the box that holds it, which for a top-level box is the end of the file.
+
+<Deeper title="Which sizes can a reader trust?">
+
+None of them, until it has checked. The size comes from the file, and the file may be damaged or written to cause trouble. A reader needs three checks, in this order, once it has read the size: there are at least 8 bytes left to hold a header (16 for size 1), the size is at least as big as the header it just read, and the size does not run past the end of the box that holds it. Without the second check, a size of 0 or 4 moves the position by less than a header, and the reader can end up reading the same bytes forever. Without the third, the reader walks off the end of its data. Real players are often more forgiving than this: FFmpeg&apos;s reader, for one, cuts a size that runs past its parent down to fit (in the source: `a.size = FFMIN(a.size, atom.size - total_size)`). A player may do that. A tool that checks files for safety should not.
+
+</Deeper>
+
+</ScrollyStep>
+
+<ScrollyStep show="nest">
+
+**Boxes inside boxes.** The `moov` box is a container: its contents are other boxes, and its own size counts all of them. Each of those can hold more. A `trak` holds a `mdia`, which holds `minf`, which holds `stbl`, and so on. A reader that meets a container simply starts the same walk again, between the end of the header and the end of the box.
+
+<Predict
+  answer="752"
+  hint="Add the sizes of the four boxes inside moov. Then do not forget moov's own header."
+  why={<>The four boxes add up to 108 + 498 + 40 + 98 = 744. Add 8 for the header of moov itself and you get 752, which is exactly the size field of moov.</>}
+  choices={[
+    { value: "744", label: "744, the sum of the four" },
+    { value: "752", label: "752" },
+    { value: "760", label: "760" },
+    { value: "498", label: "498, the biggest one" },
+  ]}
+>
+Inside `moov` the clip has `mvhd` (108 bytes), `trak` (498), `mvex` (40) and `udta` (98). What does the size field of `moov` say?
+</Predict>
+
+</ScrollyStep>
+
+<ScrollyStep show="full">
+
+**Version and flags.** Many boxes, called <Term id="fullbox">full boxes</Term>, begin their contents with one byte of version and three bytes of flags. The version says which layout follows (a box that holds a 64-bit time uses version 1, and one with 32-bit times uses version 0). Each flag that is switched on says that an optional field is present. A reader that ignores the flags will read the wrong bytes.
+
+The table shows three real ones. The `tfhd` of the clip has four flags on: a default duration, a default size, default flags for all its samples, and the default-base-is-moof flag that you will meet two steps on. The `trun` has flags `205`: a data offset, the flags of the first sample, and a size for every sample.
+
+</ScrollyStep>
+
+<ScrollyStep show="plain">
+
+**A plain MP4.** In an ordinary MP4 file, the table of contents lives in `moov`, in a box called `stbl` (the sample table). A <Term id="sample">sample</Term> is one stored unit of a <Term id="track">track</Term>: for video, one picture. The table lists, for every sample, how long it lasts, how big it is and where its bytes start. The pictures all sit in one `mdat`.
+
+That works for a file on a disk. Over a network it has a cost. The player cannot find a single picture until it has read the table, and a film with 172,800 pictures (two hours at 24 per second) needs 172,800 × 4 = 691,200 bytes for the sizes alone. In this clip the table is at the end of the file, where a simple encoder puts it. A tool can move it to the front, for example FFmpeg&apos;s `faststart` flag, but the table still has to be written after the film is finished, so a live stream cannot use it.
+
+</ScrollyStep>
+
+<ScrollyStep show="frag">
+
+**A fragmented MP4.** The same pictures, cut up. The init segment keeps the `moov`, but the sample table is empty, and a small `mvex` box inside it announces that fragments will follow. Each media segment (one <Term id="fragment">fragment</Term>, or a few) brings its own directory: a `moof` box that lists only the samples of the `mdat` right after it.
+
+Each segment of the clip starts with a big first sample (930 bytes, then 354 bytes) followed by small ones (about 30 bytes, and 18 to 28). The big one is a <Term id="keyframe">key frame</Term>: a picture stored whole, which a player can draw without any picture before it. The small ones store only the changes. A player can only begin playing at a key frame, so streams are cut so that every segment starts with one.
+
+</ScrollyStep>
+
+<ScrollyStep show="locate">
+
+**Finding a sample.** Inside the `moof`, a `traf` box (the track fragment) holds a `tfhd` with the defaults, a `tfdt` with the time, and a `trun` that lists the samples. The `trun` gives the size of every sample and one number, the data offset: how many bytes after the start of the `moof` the first sample starts. Each next sample starts right after the one before it. A flag in the `tfhd` (default-base-is-moof) says that this is how offsets are counted.
+
+<Predict
+  answer="1842"
+  hint="The first sample starts at 780 + 132 = 912 and is 930 bytes long. The second starts right after it."
+  why={<>The first sample occupies bytes 912 to 1841. The second starts at 912 + 930 = 1842. That is what ffprobe reports for it too.</>}
+  choices={[
+    { value: "942", label: "942" },
+    { value: "1842", label: "1842" },
+    { value: "1860", label: "1860" },
+    { value: "132", label: "132" },
+  ]}
+>
+The moof starts at byte 780 and the trun says data offset 132. The first sample is 930 bytes. Where does the second sample start?
+</Predict>
+
+</ScrollyStep>
+
+<ScrollyStep show="time">
+
+**Time.** Every duration and every start time in an MP4 is a whole number of <Term id="tick">ticks</Term>. How long a tick is, is set once per track: the <Term id="timescale">timescale</Term> in its `mdhd` box. In the clip it is 10240 ticks per second, and each frame lasts 1024 ticks, which is 100 ms. The `tfdt` of each fragment says when its first sample starts.
+
+Why not just store milliseconds? A frame at 30 pictures per second lasts 33.33 ms, which is not a whole number, but at a timescale of 90000 it is exactly 3000 ticks. Whole numbers of ticks add up without any rounding. Convert to seconds once, at the end.
+
+<Predict
+  answer="5120"
+  hint="The first fragment has 5 frames of 1024 ticks each. The second fragment starts where the first one stops."
+  why={<>5 × 1024 = 5120 ticks, so the second fragment&apos;s tfdt is 5120. At 10240 ticks per second that is half a second, 500 ms.</>}
+  choices={[
+    { value: "1024", label: "1024" },
+    { value: "5120", label: "5120" },
+    { value: "10240", label: "10240" },
+    { value: "500", label: "500" },
+  ]}
+>
+What does the `tfdt` of the second fragment say? (The first one says 0.)
+</Predict>
+
+</ScrollyStep>
+
+</Fmp4Scrolly>
+
+<Check
+  question="In a fragmented MP4, which box says how big each sample of a segment is?"
+  options={["The stsz box inside moov of the init segment", "The trun box inside the moof of that segment", "The header of the mdat box", "The ftyp box"]}
+  answer={1}
+  whys={["That box exists, but in a fragmented file it is empty: the init segment holds no samples.", null, "The mdat header only has its own size and type. It does not know where one sample stops and the next begins.", "ftyp only names the brand of the file."]}
+  hints={["Think of what the moof is for: a small directory placed just before the samples it describes."]}
+>
+The `trun` lists the size of every sample (or leaves it to a default in the `tfhd`). The `mdat` is just the bytes, one sample after another, and without the directory they cannot be cut apart.
+</Check>
+
+<Deeper title="Why does the table in a plain MP4 get so big?">
+
+A plain MP4 has one entry per sample in its size table, and in practice more tables besides: one for durations, one for where the chunks of samples start, one for which samples can be started from. The sizes alone take 4 bytes per picture, so a two-hour film at 24 pictures per second needs 7200 × 24 = 172,800 entries, which is 691,200 bytes, before any other table. The tables are compact in places (a run of equal durations is stored once), but the size table is not. A fragmented file spreads the same information over many `trun` boxes, each small, each available when its own segment is.
+
+</Deeper>
+
+<ExplainBack
+  prompt="Describe how a player finds the second picture of the first fragment of the test clip, and what time that picture shows."
+  points={[
+    "The moof starts at byte 780 and the trun's data offset is 132, so the first sample starts at 912.",
+    "The trun lists the sizes: the first sample is 930 bytes, so the second starts at 912 + 930 = 1842.",
+    "The tfdt (0) plus the first sample's duration (1024 ticks) gives its start: tick 1024.",
+    "The timescale is 10240, so tick 1024 is 100 ms.",
+  ]}
+>
+The moof box starts at byte 780. Its trun says the data offset is 132, so the first sample starts at 780 + 132 = 912. That sample is 930 bytes long, so the second starts at 912 + 930 = 1842 and is 30 bytes long. Its time is the fragment&apos;s tfdt (0) plus the duration of the first sample (1024 ticks), which is tick 1024. With 10240 ticks per second that is 100 milliseconds.
+</ExplainBack>
+
+</Level>
+
+<Level id="build">
+
+### Step by step
+
+You will write six small functions, then read a real listing that puts them together. The exercises run in TypeScript or Python in the page. Each is one idea, and each uses numbers from the test clip, so you can check them against what you have seen.
+
+<Exercise data={props.exercises["box-header"]}>Return the size and the type from the first 8 bytes of a box. For the ftyp box of the clip: 28 and "ftyp".</Exercise>
+
+<Exercise data={props.exercises["box-size"]}>Return how many bytes the box at a position takes, or -1 if its header cannot be right. This is where sizes 0 and 1 and the three safety checks go.</Exercise>
+
+<Exercise data={props.exercises["full-box"]}>Split the first four bytes of a full box&apos;s contents into the version and the flags. The trun of the clip has flags 517 (205 in hex).</Exercise>
+
+<Exercise data={props.exercises["sample-offsets"]}>Return where each sample starts in the file, from the moof&apos;s position, the data offset and the sizes. For the first fragment the first is 912.</Exercise>
+
+<Exercise data={props.exercises["ticks-to-ms"]}>Turn ticks into whole milliseconds. For 5120 ticks at 10240 per second the answer is 500.</Exercise>
+
+<Exercise data={props.exercises["list-boxes"]}>Walk a file with the functions from the earlier exercises, and write "type size" for each box. A broken header ends the walk with "stopped".</Exercise>
+
+### See it run
+
+The listing below does all of this on a small file of 257 bytes: ftyp, a cut-down moov that holds only the timescale, an unknown box called `free`, one fragment of three tiny samples, and their bytes. They are made-up bytes in the real layout, so the whole file fits on the page as hex. Choose a frame to follow, then step through.
+
+<div className="l-wide">
+  <Fmp4Stepper listings={props.code["mp4-walk"]} />
+</div>
+
+### The full listing
+
+The same program in five languages. All five print identical output, and the last lines are the part to read twice: they run the same code on seven damaged copies of the file.
+
+<div className="l-wide">
+  <CodeBlock listings={props.code["mp4-walk"]} checkedLabel="Run in all five languages on the 257-byte toy file, with identical output. The TypeScript reader in this lesson, which gives the same numbers, is checked against ffprobe on a real fragmented MP4 and a plain one." />
+</div>
+
+<Callout kind="pitfall" title="Where first implementations go wrong">
+
+- Reading the size with shifts in a language whose integers are signed 32-bit: a size above 2 billion becomes negative, and multiplying by 256 overflows the same way. Use an unsigned 32-bit type or a wider one (in JavaScript, finish with `>>> 0`).
+- Reading the size in the wrong byte order. The first byte is the biggest digit. A size of 28 read backwards is 469,762,048.
+- Forgetting that the size includes the header, and starting the next box 8 bytes too late.
+- Counting the trun&apos;s data offset from the start of the file or from the start of the mdat. It counts from the start of the moof when the tfhd says default-base-is-moof.
+- Dividing ticks by the timescale before multiplying. In whole numbers, 3000 ÷ 90000 is 0.
+- Forgetting that a size of 0 and a size of 1 are not sizes at all.
+
+</Callout>
+
+<Callout kind="security" title="Every number in the file is a claim">
+
+An MP4 file you did not make can say anything. A size can reach past the end of the file, a sample count can be 4 billion in a box 20 bytes long, and a data offset can point at memory that is not the file. In C, a reader that trusts them reads outside its data. In Rust, Go, Python and TypeScript it panics, throws, or runs out of memory instead. In every language, a walker that accepts a size below 8 can stop moving forward. The listing checks each number against the bytes that exist before it uses it: the header sizes, the sample count against the trun, and the whole run of samples against the file. Do the same for any file parser, in any language.
+
+</Callout>
+
+<Check
+  question="A walker reads a header with a size field of 4. Which of these is the right thing to do?"
+  options={["Move forward 4 bytes and carry on", "Treat it as a size of 8, the smallest box", "Stop and report the file as damaged", "Ignore the box and move to the end of the file"]}
+  answer={2}
+  whys={["That lands in the middle of the header just read, and what follows is garbage.", "Guessing a size means reading bytes the file did not label as that box.", null, "That hides a damaged file from the caller and drops every box after this one."]}
+  hints={["A box cannot be smaller than the header that describes it."]}
+>
+A header is 8 bytes, so no valid box has a size under 8. A size of 4 means the file is damaged or was made to confuse the reader. The safe answer is to stop and say why.
+</Check>
+
+</Level>
+
+<Level id="expert">
+
+### Checking your reader against a real tool
+
+Your own parser is only as good as its checks. The easiest independent check for MP4 is <Term id="ffprobe">ffprobe</Term>, a tool from the FFmpeg project that prints what is in a media file. The `-show_entries packet=...` option prints one line per sample with its time, duration, size and byte position. For the clip in this lesson the first lines are:
+
+```text
+$ ffprobe -v error -show_entries packet=dts,duration,size,pos,flags -of csv=p=0 clip.mp4
+0,1024,930,912,K__
+1024,1024,30,1842,___
+2048,1024,26,1872,___
+```
+
+The columns are the start time in ticks, the duration, the size, the byte position and the flags (K for a key frame). The byte positions 912 and 1842 are the two that you computed by hand in the last level. The reader behind this lesson&apos;s figures matches all ten lines of ffprobe&apos;s output for the clip, in both the fragmented and the plain version, and a script in the repository fails if it does not.
+
+To make a fragmented MP4 of your own from any file, the three flags that matter are these (all are in FFmpeg&apos;s documentation of its mov and mp4 writer):
+
+```text
+ffmpeg -i input.mp4 -c copy -movflags frag_keyframe+empty_moov+default_base_moof output.mp4
+```
+
+`frag_keyframe` starts a new fragment at every video key frame, `empty_moov` writes the init part first, with a sample table that lists nothing (we checked: the `stts` box of the test clip has no entries), and `default_base_moof` is the flag that makes data offsets count from the start of the `moof`. To move a plain file&apos;s table to the front instead, there is `-movflags +faststart`. Streaming systems cut segments with their own packagers, but the boxes they write are the ones you have just read. The browser side of the story is defined by the W3C&apos;s [ISO BMFF Byte Stream Format](https://www.w3.org/TR/mse-byte-stream-format-isobmff/): an initialization segment is one `ftyp` and one `moov` (which must hold an `mvex` box), and a media segment is one `moof` followed by one or more `mdat` boxes. Other boxes (such as `free` or `sidx`) may sit between them and are ignored.
+
+### Break it
+
+Damage the 257-byte toy file and see what a strict reader makes of it. Pick a change, look at the bytes it touches, and read the verdict. Then choose "ftyp size: type your own number" and try 20, 21, 28 and 100 before you read on.
+
+<div className="l-wide">
+  <BreakLab />
+</div>
+
+What the lab shows, in order. A size below 8 or past the end is refused at once. A size of 0 on the first box is not an error, and that is the danger: the box swallows the whole file and the reader finds one box and nothing else. A size of 1 makes the reader take the next 8 bytes as a 64-bit size, and bytes that were never a size are then too big. A box with an unknown type is skipped by its size and costs nothing. And a size of 28 on the first box, 8 more than the toy's real 20, hides the header of the `moov` inside `ftyp`: the reader does not complain, because the very next 8 bytes happen to be a perfectly good header (`trak`), but `moov` is gone from the tree. A wrong size does not always give an error. Sometimes the file just reads as something else.
+
+The same holds for a cut file. A box that stops short is refused, and the boxes before it are still good, which is what a player downloading a segment relies on.
+
+<Callout kind="note" title="Where encryption will sit">
+
+An encrypted stream uses this same structure. The boxes stay readable, which is how a player finds every sample, and the bytes of the samples inside `mdat` are scrambled. The W3C&apos;s [stream format for ISO Common Encryption](https://www.w3.org/TR/eme-stream-mp4/) says where the extra boxes go: `pssh` boxes that carry data for a particular DRM system, a `tenc` box that names the key ID of a track, and `saiz` and `saio` boxes that point at the details for each sample. The next subtopic, [Common Encryption boxes](/learn/computer-science/drm/cenc/cenc-boxes), reads them with the walker you just wrote.
+
+</Callout>
+
+### Interview questions
+
+<Deeper title="What is the difference between a container and a codec?">
+
+A codec compresses pictures or sound into bytes and back, such as H.264 for pictures and AAC for sound. A container, such as MP4, stores those compressed bytes together with the information a player needs: which tracks there are, how long every sample lasts, and where each one is. One container can hold different codecs, and the same codec can sit in different containers. A player needs both: the container to find the samples and a codec to decode them.
+
+</Deeper>
+
+<Deeper title="How does a program read an MP4 file from the beginning?">
+
+It reads the first 8 bytes: a 4-byte big-endian size and a 4-letter type. If the size is 1, the real size is a 64-bit number in the next 8 bytes. If it is 0, the box runs to the end of its parent. Otherwise the size is the whole box, header included. It checks the size against the bytes left, then either steps inside (for a container box such as `moov`, `trak` or `moof`) or skips ahead by the size. Skipping by the size is also how it handles box types it does not know.
+
+</Deeper>
+
+<Deeper title="Why is a plain MP4 with its moov box at the end a problem for streaming, and what are the fixes?">
+
+The sample table is in `moov`, so a player has nothing to play until it has read it. With `moov` at the end of the file, that means reaching the end first. One fix is to move `moov` to the front (FFmpeg&apos;s `faststart`), which helps a file on a server but needs the whole film to exist before the table can be written, so it does not help live video. The other is to fragment: keep a small `moov` with no samples, and put a directory in front of every piece.
+
+</Deeper>
+
+<Deeper title="What is an init segment, what is a media segment, and what does a player need to start in the middle of a film?">
+
+The init segment is the `ftyp` and `moov` boxes (with an `mvex` box inside `moov`): the tracks and their timescales, no pictures. A media segment is a `moof` and the `mdat` it describes. To start in the middle, a player needs the init segment once, then any media segment that begins with a key frame, which is how streams are cut. The segment&apos;s own `tfdt` tells it the time.
+
+</Deeper>
+
+<Deeper title="In a trun, how is the position of a sample worked out, and what does default-base-is-moof mean?">
+
+The `trun` gives a data offset and a size for each sample (or a default size from the `tfhd`). The first sample starts at the base plus the data offset, and each next one starts where the one before it ended. The base is set by the `tfhd`: with the default-base-is-moof flag it is the first byte of the `moof` box, so offsets stay valid if the segment is stored or moved as one piece. Without the flag, older rules apply, and an explicit base offset field may be present. In the test clip the base is the `moof` at byte 780 and the offset is 132, giving 912.
+
+</Deeper>
+
+<Deeper title="Why do MP4 files count time in ticks and not in milliseconds?">
+
+Frame lengths often are not a whole number of milliseconds: 1/30 of a second is 33.33 ms. With a timescale chosen to suit the track, such as 90000 or 10240, every frame lasts a whole number of ticks (3000, or 1024), and times add up exactly with no rounding. Each track has its own timescale, set in its `mdhd` box, so audio at 48000 per second and video at 90000 can each be exact. To compare them, convert to seconds at the end: ticks × 1000 ÷ timescale for milliseconds, multiplying before dividing.
+
+</Deeper>
+
+<Deeper title="You write a parser for MP4 files that users upload. What do you check?">
+
+Every number that comes from the file. The size of each box against the bytes left in its parent, and that it is at least as big as its header. The sizes 0 and 1 handled by their rules, not read as sizes. A cap on nesting depth, so a file cannot make the parser recurse forever. Sample counts compared with the bytes behind them before any loop or allocation, and each sample&apos;s offset and size against the file. 64-bit values against the largest integer your language holds exactly. Unknown box types skipped by size. A walker that stops at the first problem and says why is better than one that guesses. Run it on truncated copies and on files with each byte changed, and expect it to return every time.
+
+</Deeper>
+
+<Deeper title="A player and a validation tool read the same damaged file. Why might one accept it and the other refuse?">
+
+Players want to keep playing, so they are lenient: FFmpeg&apos;s MP4 reader, for one, cuts a size that runs past its parent down to fit instead of refusing. A tool that checks uploads, or a security tool, wants to find damage, so it refuses at the first doubt. Leniency has a cost: two programs that read the same bytes differently can be fooled in different ways, which is how some attacks on file parsers work. The safest design for anything that takes files from strangers is to be strict about what it accepts.
+
+</Deeper>
+
+<Recap title="Inside an MP4 on one page">
+
+#### Boxes
+- A container holds the parts and labels. A codec made the bytes inside.
+- A box is a 4-byte big-endian size (header included), a 4-letter type, then contents.
+- Size 1 means a 64-bit size follows (16-byte header). Size 0 means to the end of the parent.
+- Container boxes (`moov`, `trak`, `moof`) hold only boxes. Full boxes start with a version byte and 3 flag bytes.
+- Unknown types are skipped by size. Never trust a size: check it against what is left.
+
+#### Plain and fragmented
+- Plain MP4: `ftyp`, `mdat`, and a `moov` with a sample table (sizes, times, positions) that may sit at the end.
+- Fragmented: an init segment (`ftyp` and `moov` with `mvex`) and media segments (`moof` and `mdat`).
+- The `moof` holds `mfhd` (sequence), `traf` with `tfhd` (defaults), `tfdt` (start time) and `trun` (the samples).
+
+#### Finding samples and time
+- First sample at the moof&apos;s position plus the data offset; each next one right after the one before.
+- Times are ticks. Seconds are ticks divided by the timescale; do the division last.
+- Test clip: moof at 780, offset 132, first sample at 912, timescale 10240, 5 frames per fragment of 1024 ticks.
+
+#### DRM tie
+- Encryption leaves the boxes readable and scrambles the sample bytes in `mdat`.
+- Key ID and scrambling details live in boxes of this same structure (`tenc`, `pssh`, `saiz`, `saio`).
+
+</Recap>
+
+</Level>
+
+## What's next
+
+Alice&apos;s player now knows what a segment is. It still has to know which segments exist, at what quality, and where to get them. That is the job of a manifest, and the next lesson, [Reading an HLS and a DASH manifest](/learn/computer-science/drm/adaptive-streaming/manifests), reads those playlists: renditions, bitrate ladders, how a player switches quality, and where the DRM details are written.
+
+One challenge before you go. In the lab, set the size of the first box to 100 and write down what you expect: which boxes are lost, and does the reader complain? Then run it, and say why the reader still finds the samples but reports a missing box.

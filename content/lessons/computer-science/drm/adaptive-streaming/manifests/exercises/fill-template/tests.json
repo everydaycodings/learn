@@ -1,0 +1,56 @@
+{
+  "title": "Fill in a DASH segment template",
+  "entry": {
+    "ts": "fillTemplate",
+    "python": "fill_template"
+  },
+  "hints": [
+    "The template holds three names between dollar signs: $RepresentationID$, $Number$ and $Time$. Replace each with its value.",
+    "A name can appear more than once in one template. In TypeScript text.split(name).join(value) replaces every copy. In Python text.replace(name, value) already does.",
+    "Do the three replacements one after the other, turning the numbers into text first."
+  ],
+  "tests": [
+    {
+      "name": "a numbered segment",
+      "args": [
+        "$RepresentationID$/seg_$Number$.m4s",
+        "v360",
+        3,
+        0
+      ],
+      "expected": "v360/seg_3.m4s"
+    },
+    {
+      "name": "a timed segment",
+      "args": [
+        "$RepresentationID$/t$Time$.m4s",
+        "a1",
+        1,
+        288000
+      ],
+      "expected": "a1/t288000.m4s"
+    },
+    {
+      "name": "a name used twice",
+      "args": [
+        "$Number$-$Number$",
+        "x",
+        7,
+        0
+      ],
+      "expected": "7-7"
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 2,
+      "output": "7-$Number$",
+      "why": "Only the first copy of each name was replaced. A template may use a name twice, so replace every copy."
+    },
+    {
+      "test": 0,
+      "output": "$RepresentationID$/seg_3.m4s",
+      "why": "$RepresentationID$ was never replaced, so the address still holds the name. All three names need a value."
+    }
+  ]
+}

@@ -1,0 +1,102 @@
+{
+  "title": "What does the license server answer?",
+  "entry": {
+    "ts": "decide",
+    "python": "decide"
+  },
+  "hints": [
+    "There are three answers. Two are refusals, one after each check.",
+    "Check payment first and return at once if it fails. Then check the device. Only then return ok.",
+    "Two if statements that each return, then return ok at the end."
+  ],
+  "tests": [
+    {
+      "name": "alice on her phone",
+      "args": [
+        "alice",
+        "alice-phone",
+        "7c745cac571cf7d74128e25c83c9a84e",
+        {
+          "alice": [
+            "7c745cac571cf7d74128e25c83c9a84e"
+          ],
+          "bob": []
+        },
+        [
+          "alice-phone",
+          "bob-tv"
+        ]
+      ],
+      "expected": "ok"
+    },
+    {
+      "name": "mallory has not paid",
+      "args": [
+        "mallory",
+        "alice-phone",
+        "7c745cac571cf7d74128e25c83c9a84e",
+        {
+          "alice": [
+            "7c745cac571cf7d74128e25c83c9a84e"
+          ],
+          "bob": []
+        },
+        [
+          "alice-phone",
+          "bob-tv"
+        ]
+      ],
+      "expected": "not entitled"
+    },
+    {
+      "name": "alice on a laptop the server does not know",
+      "args": [
+        "alice",
+        "old-laptop",
+        "7c745cac571cf7d74128e25c83c9a84e",
+        {
+          "alice": [
+            "7c745cac571cf7d74128e25c83c9a84e"
+          ],
+          "bob": []
+        },
+        [
+          "alice-phone",
+          "bob-tv"
+        ]
+      ],
+      "expected": "unknown device"
+    },
+    {
+      "name": "mallory on an unknown device: payment is checked first",
+      "args": [
+        "mallory",
+        "old-laptop",
+        "7c745cac571cf7d74128e25c83c9a84e",
+        {
+          "alice": [
+            "7c745cac571cf7d74128e25c83c9a84e"
+          ],
+          "bob": []
+        },
+        [
+          "alice-phone",
+          "bob-tv"
+        ]
+      ],
+      "expected": "not entitled"
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 2,
+      "output": "ok",
+      "why": "A paying user on an unknown device gets a license. The server has no secret for that device, so it has nothing to wrap the key with. Check the device too."
+    },
+    {
+      "test": 3,
+      "output": "unknown device",
+      "why": "The answer is right for most cases but the checks run in the wrong order. Someone who has not paid should be told that first, before the server says anything about devices."
+    }
+  ]
+}

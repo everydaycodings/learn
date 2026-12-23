@@ -1,0 +1,119 @@
+{
+  "title": "Where does each sample start?",
+  "entry": {
+    "ts": "sampleOffsets",
+    "python": "sample_offsets"
+  },
+  "hints": [
+    "The first sample starts data_offset bytes after the start of the moof box. Each next sample starts right after the one before.",
+    "So: position = moof_start + data_offset for the first sample, then add each sample's size to get the next position.",
+    "Loop over the sizes. Push the current position, then add the size to it. Return the list of positions."
+  ],
+  "tests": [
+    {
+      "name": "first fragment of the test clip: moof at 780, data offset 132",
+      "args": [
+        780,
+        132,
+        [
+          930,
+          30,
+          26,
+          29,
+          28
+        ]
+      ],
+      "expected": [
+        912,
+        1842,
+        1872,
+        1898,
+        1927
+      ]
+    },
+    {
+      "name": "second fragment: moof at 1955, data offset 132",
+      "args": [
+        1955,
+        132,
+        [
+          354,
+          18,
+          27,
+          28,
+          22
+        ]
+      ],
+      "expected": [
+        2087,
+        2441,
+        2459,
+        2486,
+        2514
+      ]
+    },
+    {
+      "name": "the toy fragment: moof at 112, data offset 112",
+      "args": [
+        112,
+        112,
+        [
+          10,
+          11,
+          12
+        ]
+      ],
+      "expected": [
+        224,
+        234,
+        245
+      ]
+    },
+    {
+      "name": "no samples",
+      "args": [
+        100,
+        50,
+        []
+      ],
+      "expected": []
+    },
+    {
+      "name": "one sample",
+      "args": [
+        0,
+        8,
+        [
+          40
+        ]
+      ],
+      "expected": [
+        8
+      ]
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 0,
+      "output": [
+        132,
+        1062,
+        1092,
+        1118,
+        1147
+      ],
+      "why": "You counted the data offset from the start of the file. It is counted from the start of the moof box, so add the position of the moof first."
+    },
+    {
+      "test": 0,
+      "output": [
+        912,
+        912,
+        912,
+        912,
+        912
+      ],
+      "why": "Every sample got the same start. After each sample, move the position forward by that sample's size, so the next one starts where this one ended."
+    }
+  ]
+}

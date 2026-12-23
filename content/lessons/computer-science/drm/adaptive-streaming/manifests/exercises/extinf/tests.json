@@ -1,0 +1,47 @@
+{
+  "title": "EXTINF: read the length of one segment",
+  "entry": {
+    "ts": "extinfSeconds",
+    "python": "extinf_seconds"
+  },
+  "hints": [
+    "The line looks like #EXTINF:6.000,title. The number sits between the colon and the comma. The tag #EXTINF: is 8 characters long.",
+    "Cut off the first 8 characters, then take what is before the comma. In TypeScript line.slice(8).split(\",\")[0], in Python line[8:].split(\",\")[0].",
+    "Turn that text into a decimal number: Number(...) in TypeScript, float(...) in Python. Do not round it."
+  ],
+  "tests": [
+    {
+      "name": "a 6 second segment",
+      "args": [
+        "#EXTINF:6.000,"
+      ],
+      "expected": 6
+    },
+    {
+      "name": "RFC 8216 example: 9.009 seconds",
+      "args": [
+        "#EXTINF:9.009,"
+      ],
+      "expected": 9.009
+    },
+    {
+      "name": "with a title after the comma",
+      "args": [
+        "#EXTINF:7.975,Lighthouse part 2"
+      ],
+      "expected": 7.975
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 1,
+      "output": 9,
+      "why": "The length was rounded down to whole seconds, 9 instead of 9.009. The tag allows decimals, and the lengths add up to the duration of the stream, so keep them."
+    },
+    {
+      "test": 0,
+      "output": 6000,
+      "why": "That is milliseconds. EXTINF is in seconds, with a decimal point."
+    }
+  ]
+}

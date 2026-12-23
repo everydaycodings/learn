@@ -732,6 +732,44 @@ function Saml() {
   )
 }
 
+/** A locked film, a license carrying the key, and the screen that plays it. */
+function WhatIsDrm() {
+  return (
+    <>
+      <Cell x={18} y={50} w={70} h={50} text="film" kind="cell" />
+      <Cell x={105} y={58} w={70} h={34} text="license" kind="fill" />
+      <rect x="192" y="42" width="72" height="66" rx="8" className="mf-soft" />
+      <path d="M218 62 L240 75 L218 88 Z" className="mf-fill" />
+    </>
+  )
+}
+
+/** Nested boxes: ftyp, moov, then moof and mdat pairs. */
+function FragmentedMp4() {
+  return (
+    <>
+      <Cell x={18} y={56} w={42} h={38} text="ftyp" kind="cell" />
+      <Cell x={66} y={56} w={50} h={38} text="moov" kind="soft" />
+      {[0, 1].map((i) => (
+        <g key={i}>
+          <Cell x={122 + i * 72} y={56} w={30} h={38} text="moof" kind="fill" />
+          <rect x={154 + i * 72} y="56" width="36" height="38" rx="5" className="mf-cell" />
+        </g>
+      ))}
+    </>
+  )
+}
+
+/** A playlist with a few lines, one of them the key line. */
+function Manifests() {
+  return (
+    <>
+      <rect x="40" y="24" width="200" height="104" rx="8" className="mf-cell" />
+      {[0, 1, 2, 3].map((i) => <rect key={i} x="56" y={40 + i * 21} width={[150, 110, 168, 130][i]} height="10" rx="4" className={i === 1 ? "mf-fill" : "mf-soft"} />)}
+    </>
+  )
+}
+
 export const LESSON_ART: Record<string, () => React.JSX.Element> = {
   "aes-rounds": AesRounds,
   "block-modes": BlockModes,
@@ -785,6 +823,9 @@ export const LESSON_ART: Record<string, () => React.JSX.Element> = {
   "cbcs-vs-cenc": CbcsVsCenc,
   "widevine-license": Widevine,
   "eme-api": Eme,
+  "what-is-drm": WhatIsDrm,
+  "fragmented-mp4": FragmentedMp4,
+  manifests: Manifests,
   "clock-maths": ClockMaths,
   "modular-inverse": ModularInverse,
 }

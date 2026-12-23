@@ -1,0 +1,133 @@
+{
+  "title": "Read the subsamples of one sample",
+  "entry": {
+    "ts": "readSubsamples",
+    "python": "read_subsamples"
+  },
+  "hints": [
+    "The first 2 bytes are how many subsamples there are. Each subsample after that takes 6 bytes: 2 for the clear size, then 4 for the protected size.",
+    "Subsample k starts at position 2 + 6 * k. The clear size is the number made of the 2 bytes there, and the protected size the number made of the 4 bytes after those.",
+    "Two bytes a, b make a * 256 + b. Four bytes a, b, c, d make a * 2**24 + b * 2**16 + c * 256 + d. Push [clear, protected] for each k."
+  ],
+  "tests": [
+    {
+      "name": "the example's first sample: 5 clear + 21 protected, then 5 + 19",
+      "args": [
+        [
+          0,
+          2,
+          0,
+          5,
+          0,
+          0,
+          0,
+          21,
+          0,
+          5,
+          0,
+          0,
+          0,
+          19
+        ]
+      ],
+      "expected": [
+        [
+          5,
+          21
+        ],
+        [
+          5,
+          19
+        ]
+      ]
+    },
+    {
+      "name": "one subsample whose protected size needs 4 bytes (3000)",
+      "args": [
+        [
+          0,
+          1,
+          0,
+          12,
+          0,
+          0,
+          11,
+          184
+        ]
+      ],
+      "expected": [
+        [
+          12,
+          3000
+        ]
+      ]
+    },
+    {
+      "name": "three subsamples",
+      "args": [
+        [
+          0,
+          3,
+          0,
+          5,
+          0,
+          0,
+          0,
+          40,
+          0,
+          5,
+          0,
+          0,
+          0,
+          30,
+          0,
+          5,
+          0,
+          0,
+          0,
+          10
+        ]
+      ],
+      "expected": [
+        [
+          5,
+          40
+        ],
+        [
+          5,
+          30
+        ],
+        [
+          5,
+          10
+        ]
+      ]
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 1,
+      "output": [
+        [
+          12,
+          0
+        ]
+      ],
+      "why": "The protected size was read from 2 bytes, but it has 4. Here 3000 is stored as 0, 0, 11, 184, and the two bytes read are the zeros, so the size looks like 0."
+    },
+    {
+      "test": 0,
+      "output": [
+        [
+          21,
+          5
+        ],
+        [
+          19,
+          5
+        ]
+      ],
+      "why": "The clear and protected sizes are swapped. The 2-byte clear size comes first, then the 4-byte protected size."
+    }
+  ]
+}

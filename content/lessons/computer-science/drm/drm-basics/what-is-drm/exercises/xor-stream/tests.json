@@ -1,0 +1,96 @@
+{
+  "title": "Lock or unlock bytes with a stream",
+  "entry": {
+    "ts": "xorStream",
+    "python": "xor_stream"
+  },
+  "hints": [
+    "XOR combines two bytes into one. In TypeScript and Python the operator is ^.",
+    "Go through the data with an index, and combine data[i] with stream[i].",
+    "TypeScript: data.map((b, i) => b ^ stream[i]). Python: [b ^ stream[i] for i, b in enumerate(data)]."
+  ],
+  "tests": [
+    {
+      "name": "one byte: 76 (the letter L) with 0x3e",
+      "args": [
+        [
+          76
+        ],
+        [
+          62
+        ]
+      ],
+      "expected": [
+        114
+      ]
+    },
+    {
+      "name": "three bytes",
+      "args": [
+        [
+          76,
+          105,
+          103
+        ],
+        [
+          62,
+          52,
+          196
+        ]
+      ],
+      "expected": [
+        114,
+        93,
+        163
+      ]
+    },
+    {
+      "name": "doing it twice gives the data back",
+      "args": [
+        [
+          114,
+          93,
+          163
+        ],
+        [
+          62,
+          52,
+          196
+        ]
+      ],
+      "expected": [
+        76,
+        105,
+        103
+      ]
+    },
+    {
+      "name": "empty data",
+      "args": [
+        [],
+        []
+      ],
+      "expected": []
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 1,
+      "output": [
+        138,
+        157,
+        299
+      ],
+      "why": "This adds the bytes. Adding cannot be undone by running it again, and the sum can pass 255. Counter mode uses XOR (^)."
+    },
+    {
+      "test": 1,
+      "output": [
+        114,
+        87,
+        89
+      ],
+      "why": "Every byte is combined with the first stream byte. The stream has a different byte for each position, so use the same index for both lists."
+    }
+  ]
+}

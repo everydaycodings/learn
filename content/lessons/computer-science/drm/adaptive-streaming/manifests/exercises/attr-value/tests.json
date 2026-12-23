@@ -1,0 +1,66 @@
+{
+  "title": "Attribute lists: find one value, even with commas inside quotes",
+  "entry": {
+    "ts": "attrValue",
+    "python": "attr_value"
+  },
+  "hints": [
+    "An attribute list is NAME=value pairs separated by commas. A value in double quotes can hold commas, so splitting the whole line on commas is wrong.",
+    "Walk along the list. Find the next =. If the character after it is a double quote, the value runs to the next double quote and the next pair starts two characters later. Otherwise the value runs to the next comma, and the next pair starts one character later.",
+    "Compare the name before the = with the one you want. If it matches, return the value without its quotes. If the list ends first, return an empty string."
+  ],
+  "tests": [
+    {
+      "name": "an unquoted value",
+      "args": [
+        "BANDWIDTH=800000,RESOLUTION=640x360",
+        "RESOLUTION"
+      ],
+      "expected": "640x360"
+    },
+    {
+      "name": "a quoted value with a comma inside",
+      "args": [
+        "BANDWIDTH=400000,CODECS=\"avc1.42c01e,mp4a.40.2\",FRAME-RATE=24.000",
+        "CODECS"
+      ],
+      "expected": "avc1.42c01e,mp4a.40.2"
+    },
+    {
+      "name": "a value after a quoted one",
+      "args": [
+        "BANDWIDTH=400000,CODECS=\"avc1.42c01e,mp4a.40.2\",FRAME-RATE=24.000",
+        "FRAME-RATE"
+      ],
+      "expected": "24.000"
+    },
+    {
+      "name": "a name that is not there",
+      "args": [
+        "BANDWIDTH=1",
+        "RESOLUTION"
+      ],
+      "expected": ""
+    },
+    {
+      "name": "a key line",
+      "args": [
+        "METHOD=SAMPLE-AES,URI=\"skd://7c745cac571cf7d74128e25c83c9a84e\",KEYFORMAT=\"com.apple.streamingkeydelivery\"",
+        "URI"
+      ],
+      "expected": "skd://7c745cac571cf7d74128e25c83c9a84e"
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 1,
+      "output": "avc1.42c01e",
+      "why": "The list was split on every comma, so the quoted value was cut in two at its inner comma and only the first half came back. A comma inside quotes does not end the value."
+    },
+    {
+      "test": 1,
+      "output": "\"avc1.42c01e",
+      "why": "The list was split on every comma, so the quoted value was cut at its inner comma, and the opening quote came back with it. Find the closing quote instead of the next comma when a value starts with a quote."
+    }
+  ]
+}

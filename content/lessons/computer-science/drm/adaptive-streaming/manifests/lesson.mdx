@@ -1,0 +1,575 @@
+import { ManifestScrolly } from "@/components/lesson/manifest/scrolly"
+import { ManifestStepper } from "@/components/lesson/manifest/stepper"
+import { LadderPick } from "@/components/lesson/manifest/ladder"
+import { AbrLab } from "@/components/lesson/manifest/abr-lab"
+import { PlaylistLab } from "@/components/lesson/manifest/break-it"
+import { LadderTable, DrmTable } from "@/components/lesson/manifest/text"
+import { ScrollyStep } from "@/components/lesson/scrolly"
+import { Predict } from "@/components/lesson/predict"
+import { CodeBlock } from "@/components/lesson/code-block"
+import { Callout } from "@/components/lesson/callout"
+import { Term } from "@/components/lesson/term"
+import { Check } from "@/components/lesson/check"
+import { Deeper } from "@/components/lesson/deeper"
+import { PullQuote } from "@/components/lesson/pull-quote"
+import { Level } from "@/components/lesson/level"
+import { Primer } from "@/components/lesson/primer"
+import { Exercise } from "@/components/lesson/exercise"
+import { ExplainBack } from "@/components/lesson/explain-back"
+import { Recap } from "@/components/lesson/recap"
+
+<Level id="idea">
+
+### Alice presses play
+
+Alice opens the short film "Lighthouse" on stream.example.com. The film lasts 48 seconds. Where do its bytes come from, and how does her player know what to ask for?
+
+First a quick recap of the last lesson, [Fragmented MP4](/learn/computer-science/drm/adaptive-streaming/fragmented-mp4). An MP4 file is a tree of boxes, and a streamed film is cut into one small **init segment** (it describes the tracks) followed by many small **media segments**, each holding a few seconds of audio and video. The segments sit on a content server, cdn.example.com. This lesson is about the file that tells the player which segments exist.
+
+Why cut the film at all? Picture the alternative, one file. Alice's line might be fast at the start and slow ten seconds in. A single file has one quality, fixed in advance, and nothing plays until enough of it has arrived. Cut into pieces, the player can start after the first piece and can change its mind before every new piece.
+
+<Primer id="bits-and-bytes" />
+
+Quality costs data. We measure it in <Term id="bitrate">bits per second</Term>: how many bits one second of the stream needs. A million bits per second is written 1 Mbit/s. Eight bits make a byte, so 5 Mbit/s is 625,000 bytes every second, and one 6 second <Term id="segment">segment</Term> at that rate is 3.75 megabytes.
+
+### Four versions of the same film
+
+So the film is stored several times, once at each quality. Each version is a <Term id="rendition">rendition</Term>. The list of renditions, from roughest to sharpest, is the <Term id="ladder">bitrate ladder</Term>. Every rendition is cut at the same moments into 6 second segments, so a player can take segment 3 from one rendition and segment 4 from another. (The numbers below are made up for this course.)
+
+<LadderTable />
+
+One hour at the top rung would be 2.25 gigabytes. At the bottom it is 0.18. The sharper picture costs 12.5 times the data.
+
+### The file that describes it all
+
+Something has to say "these are the four renditions, here are their segments". That is a <Term id="manifest">manifest</Term>: a small text file the player fetches before any video. Two families are in use.
+
+- <Term id="hls">HLS</Term> (HTTP Live Streaming, from Apple) uses many small text files called playlists. One lists the renditions. Each rendition has its own list of segments.
+- <Term id="dash">DASH</Term> (Dynamic Adaptive Streaming over HTTP, an international standard) uses one <Term id="xml">XML</Term> file, the <Term id="mpd">MPD</Term>, that holds everything.
+
+Here is what one rendition looks like in HLS. This is a real line from the Lighthouse file, trimmed to two settings:
+
+```
+#EXT-X-STREAM-INF:BANDWIDTH=800000,RESOLUTION=640x360
+v360/index.m3u8
+```
+
+BANDWIDTH=800000 says this rendition needs 800,000 bits per second. RESOLUTION=640x360 is the picture size in pixels, 640 wide and 360 high. The line after it is the address of this rendition's own playlist. A player reads four such pairs and knows the whole ladder.
+
+### The choice is made every 6 seconds
+
+Before each segment, the player looks at how fast the last one arrived and picks a rung that fits. It keeps some speed in reserve, because the line may get slower. Here the reserve is 20 percent, so the player counts on 80 percent of what it measured. Drag the speed.
+
+<LadderPick />
+
+This is called <Term id="abr">adaptive bitrate</Term> streaming. The idea is the whole of this lesson. The rest is how the files spell it, and how the choice can go wrong.
+
+### One more thing a manifest can say
+
+Lighthouse is locked: its segments are encrypted, scrambled so that only someone holding the right key can play them. The manifest does not hold that key, but it says that the segments are encrypted, names which key they need by its <Term id="kid">key ID</Term>, and says which <Term id="drm">DRM</Term> systems can supply it. The ID `7c745cac571cf7d74128e25c83c9a84e` and the key behind it are made up for this course. You will find the lines that carry this information in level 2 and again in level 4. [What is DRM?](/learn/computer-science/drm/drm-basics/what-is-drm) tells the whole story of key, license and device.
+
+<Check
+  question="Why is Lighthouse stored as many 6 second segments at four qualities?"
+  options={[
+    "Each piece is easier to encrypt",
+    "The player can start after the first segment and change quality between any two segments",
+    "It stops people copying the film",
+    "Browsers cannot open files larger than a few megabytes",
+  ]}
+  answer={1}
+  whys={[
+    "Encryption works on a file of any size, and the cut is not for that.",
+    null,
+    "Copy protection is a separate step. The cut is for starting fast and adapting.",
+    "Browsers open big files. The cut serves the player, not the browser.",
+  ]}
+  hints={["Think about what Alice's player can do after segment 3 that it could not do with one file."]}
+>
+A single file has one quality and nothing plays until a lot of it has arrived. With segments, the player starts after the first one and picks again before every new one.
+</Check>
+
+<ExplainBack
+  prompt="In your own words: what is a manifest, what does it list, and how does the player choose among the renditions?"
+  points={[
+    "A manifest is a small text file listing the renditions and where their segments are.",
+    "A rendition is the whole film at one quality. The ladder is the list of them.",
+    "Before each segment the player picks the highest rung that fits under its measured speed, with some speed kept in reserve.",
+    "HLS uses many small playlists, DASH one XML file, and either may say that the segments are locked.",
+  ]}
+>
+Lighthouse is stored four times, at four qualities, each cut into 6 second segments. A manifest is a small text file that lists those renditions and the address of every segment. Before each segment the player measures how fast the last one arrived and takes the best rung that fits under about 80 percent of that speed. HLS spells this with several small playlists, DASH with one XML file. Either can also say that the segments are locked and which key they need.
+</ExplainBack>
+
+</Level>
+
+<Level id="how">
+
+### Walking through the files
+
+Seven short stops, each showing a real piece of the Lighthouse stream. Scroll and the file on the right changes.
+
+<ManifestScrolly>
+
+<ScrollyStep show="ladder">
+
+**The ladder in numbers.** Four renditions. The table shows what each needs per second, per 6 second segment, and per hour. Everything below describes these four in one file format or the other.
+
+</ScrollyStep>
+
+<ScrollyStep show="master">
+
+**HLS, the master playlist.** The first line, `#EXTM3U`, is how every playlist starts. Each rendition is one pair of lines: `#EXT-X-STREAM-INF:` followed by its settings, then the address of its playlist. The settings are a comma-separated list of NAME=value pairs, an <Term id="attribute">attribute list</Term>:
+
+- `BANDWIDTH` is the rendition's peak rate in bits per second. It is required.
+- `AVERAGE-BANDWIDTH` is the average. It is optional.
+- `RESOLUTION` is the picture size, `FRAME-RATE` the pictures per second.
+- `CODECS` names the video and audio formats, so a player can skip a rendition it cannot decode. Its value is in double quotes **and contains a comma**: `"avc1.42c01e,mp4a.40.2"`.
+
+`EXT-X-INDEPENDENT-SEGMENTS` says every segment can be decoded on its own. The 2026 draft of the standard calls this file a multivariant playlist, and most people still say master.
+
+</ScrollyStep>
+
+<ScrollyStep show="media">
+
+**HLS, a media playlist.** This is the playlist of the 720p rendition, a finished film.
+
+- `EXT-X-TARGETDURATION:6` is the length of the longest segment, in whole seconds.
+- `EXT-X-MEDIA-SEQUENCE:0` is the number of the first segment listed.
+- `EXT-X-MAP` names the init segment, the `ftyp` and `moov` boxes from the last lesson. It has to be fetched first.
+- Each `EXTINF:6.000,` is the length of the segment on the next line.
+- `EXT-X-ENDLIST` says nothing more will be added. This makes it an on-demand film.
+
+The address `seg_0.m4s` is <Term id="relative">relative</Term>: it is read from the folder that holds the playlist.
+
+</ScrollyStep>
+
+<ScrollyStep show="live">
+
+**Live is a window that slides.** A stream that is still being made has no end tag. Its playlist lists only the last few segments. Every 6 seconds the oldest leaves the front, a new one joins the back, and `EXT-X-MEDIA-SEQUENCE` goes up by one for each one removed, so a segment keeps its number. The number never goes down.
+
+A player must keep reloading a live playlist. The standard says to wait at least one target duration after loading a playlist that changed, and half of that when it did not.
+
+</ScrollyStep>
+
+<ScrollyStep show="mpd">
+
+**DASH, the MPD.** One XML file, nested.
+
+- A **Period** is a stretch of the timeline. Lighthouse has one. A film with ads in the middle would have several.
+- An **AdaptationSet** is a group of renditions of one kind that a player may switch between: here the video, and the English audio.
+- A **Representation** is one rendition: an id, a bandwidth, a picture size.
+- A **SegmentTemplate** builds segment addresses from a pattern. In the video, `$Number$` counts segments 1, 2, 3 and `duration="6000"` with `timescale="1000"` means each lasts 6000 thousandths of a second. In the audio, `$Time$` is the start time of each segment, and a **SegmentTimeline** lists them: `t` is where it starts, `d` its length, `r` how many times it repeats after the first. Here r=7 gives 8 segments.
+
+Instead of listing every segment, DASH gives a rule. Shapes like `$Number$` are filled in by the player.
+
+</ScrollyStep>
+
+<ScrollyStep show="urls">
+
+**Links are relative.** Neither format repeats the whole address. A player joins each line to the address of the file it came from. Lines with a scheme such as `https:` or `skd:` are already complete, a line starting with `/` counts from the root of the site, and `../` goes up one folder. The 720p playlist lives at the address in the table caption. In DASH the same rule applies, with the MPD as the starting point (a BaseURL element can change the starting point).
+
+</ScrollyStep>
+
+<ScrollyStep show="drm">
+
+**Where the lock shows.** The amber lines in the earlier files are the answer. HLS puts `EXT-X-KEY` in a media playlist, and may repeat the same information early as `EXT-X-SESSION-KEY` in the master. DASH puts one `ContentProtection` element in each encrypted AdaptationSet. In both, the manifest announces the **kind** of lock and names the key by its ID. The key is not there. Level 4 reads these lines closely.
+
+</ScrollyStep>
+
+</ManifestScrolly>
+
+<Predict
+  answer="b"
+  hint="Start from the folder of the playlist, https://cdn.example.com/lighthouse/hls/v720/, and apply the line."
+  why={<>The playlist is at <code>.../hls/v720/index.m3u8</code>, so its folder is <code>.../hls/v720/</code>. The line <code>../v360/index.m3u8</code> goes up to <code>.../hls/</code> and then down into <code>v360/</code>.</>}
+  choices={[
+    { value: "a", label: "/hls/v720/v360/index.m3u8", mono: true },
+    { value: "b", label: "/hls/v360/index.m3u8", mono: true },
+    { value: "c", label: "/v360/index.m3u8", mono: true },
+  ]}
+>
+Inside the 720p playlist a line says `../v360/index.m3u8`. What address does the player fetch? (Each answer leaves out the start, https://cdn.example.com/lighthouse.)
+</Predict>
+
+<Predict
+  answer="1202"
+  hint="Twelve seconds is two segments of 6 seconds. What happens to the media sequence for each segment that leaves?"
+  why={<>Two segments left the front of the window, and the number goes up by one for each. The first segment now listed is 1202. The newest in the first playlist, 1202, is still there, with 1203 and 1204 added after it.</>}
+  choices={[
+    { value: "1200", label: "1200" },
+    { value: "1201", label: "1201" },
+    { value: "1202", label: "1202" },
+    { value: "1212", label: "1212" },
+  ]}
+>
+The live playlist starts with `EXT-X-MEDIA-SEQUENCE:1200` and lists three segments. After 12 seconds, what does it start with?
+</Predict>
+
+<Deeper title="Why is BANDWIDTH a peak and not an average?">
+
+Video is not steady. A calm scene needs few bits and an explosion needs many, so the rate over a short window moves around the average. The standard defines BANDWIDTH as the peak segment bit rate of the rendition. A player that counts on peaks does not get caught short by a busy scene. AVERAGE-BANDWIDTH, when present, is the mean over the whole rendition. Here the 720p rendition has a peak of 2,800,000 and an average of 2,400,000. A player that compares its measured speed with the average would sometimes find the line too slow in the busy parts.
+
+</Deeper>
+
+<Deeper title="What if the segments are not all the same length?">
+
+HLS says so for every segment: each EXTINF has its own length, and the target duration must be at least the longest, rounded to a whole second. DASH has two ways. A template with a fixed `duration` says all segments are equal, and `$Number$` counts them. A SegmentTimeline lists start times and lengths, so lengths can differ and there can even be gaps, and the address is built from `$Time$` or `$Number$`. An `r` of -1 means "repeat until the end of the period". The lesson's reader does not handle -1.
+
+</Deeper>
+
+### Choosing the quality
+
+Back to Alice. Her line speed is measured while each segment downloads. The player has to decide the next segment from that. A simple rule has three parts:
+
+1. **Estimate.** Take the speed the last segment saw.
+2. **Margin.** Count on only a part of it, say 80 percent, and choose the highest rung at or below that.
+3. **Buffer.** Count how many seconds of video are stored (the <Term id="buffer">buffer</Term>). When fewer than 8 seconds are stored, take the smallest rung, so the buffer can refill.
+
+The player starts with the smallest rung because it has measured nothing yet. A segment takes `bits ÷ speed` seconds to arrive. While it downloads, playback eats the buffer. If the buffer reaches zero before the segment is in, the picture freezes: a <Term id="stall">stall</Term>.
+
+Here is a line that drops. The speed is 6 Mbit/s for three segments, then 1.2 Mbit/s for three, then recovers. Predict first. A naive player counts on 100 percent of the measured speed and has no buffer rule. How long does Lighthouse freeze?
+
+<Predict
+  answer="17.0"
+  hint="At the drop it has just chosen the 5 Mbit/s rung for a line that now carries 1.2. A segment of that rung is 30 megabits."
+  why={<>The segment is 5,000,000 × 6 = 30,000,000 bits. At 1,200,000 bits per second that takes 25 seconds. Only 8 seconds were buffered, so the picture freezes for 25 − 8 = 17.0 seconds.</>}
+  choices={[
+    { value: "0.0", label: "It does not freeze" },
+    { value: "1.6", label: "1.6 seconds" },
+    { value: "17.0", label: "17.0 seconds" },
+    { value: "25.0", label: "25.0 seconds" },
+  ]}
+>
+How many seconds does the naive player freeze, in all?
+</Predict>
+
+Now try the rules. The first line story is the one above. Move the margin down to 80 percent and switch the buffer rule on and see what it costs. Then try the other two stories.
+
+<AbrLab />
+
+Read the numbers. A rule that avoids the freeze on the drop gives up quality when the line is fine. On the steady 4 Mbit/s line the careful settings cost average quality and gain nothing, because nothing went wrong. On the flapping line nothing avoids every freeze, because the player only learns about a drop after choosing. Every real player is a version of this trade-off, with a better estimate of the speed and a smarter rule.
+
+<Check
+  question="In the lab, the careful settings (80 percent margin and the buffer rule) never freeze on the speed-drop story. What do they give up?"
+  options={[
+    "Nothing: they are strictly better",
+    "Average quality: the stream stays lower than the line could carry",
+    "The ability to start playing",
+    "Nothing, but they use more data",
+  ]}
+  answer={1}
+  whys={[
+    "On the steady line they lower the average quality, and no freeze was at risk. That is a real cost.",
+    null,
+    "Playback still starts after the first segment.",
+    "They use less data, since they pick lower rungs.",
+  ]}
+  hints={["Compare the average Mbit/s of the two settings on the steady line."]}
+>
+Caution costs quality. The same settings average 2.2 Mbit/s against 2.5 on the steady line, and 1.4 against 2.85 on the drop.
+</Check>
+
+<ExplainBack
+  prompt="Name the three pieces of the simple quality rule and say what each protects against."
+  points={[
+    "The estimate is the speed the last segment saw.",
+    "The margin counts on less than the estimate, to survive a small drop.",
+    "The buffer rule picks the smallest quality when little video is stored, so playback does not run dry.",
+    "None of them can see a drop coming: no rule avoids every freeze.",
+  ]}
+>
+The player measures how fast the last segment came and takes that as its estimate. It counts on only 80 percent of it, so a small drop does not hurt. If fewer than 8 seconds of video are stored it takes the smallest quality so the buffer can refill. Each piece costs average quality, and none of them can see a sudden drop in advance.
+</ExplainBack>
+
+</Level>
+
+<Level id="build">
+
+### Step by step
+
+You will write six small functions. Together they are the parts of a playlist reader. Each runs in the page, in TypeScript or Python.
+
+First the simplest: read how long a segment lasts.
+
+<Exercise data={props.exercises["extinf"]}>
+Return the length in seconds from a line such as `#EXTINF:6.000,`.
+</Exercise>
+
+Next the attribute list. A beginner reaches for `split(",")`. The test with CODECS will explain why that fails.
+
+<Exercise data={props.exercises["attr-value"]}>
+Return the value of one attribute in a list, without its quotes, keeping any commas inside quotes.
+</Exercise>
+
+Now links. Playlists never repeat the whole address.
+
+<Exercise data={props.exercises["resolve-url"]}>
+Turn a line found in a playlist into the full address, given the playlist's own address.
+</Exercise>
+
+The DASH side starts with templates.
+
+<Exercise data={props.exercises["fill-template"]}>
+Replace the three names in a segment template with their values.
+</Exercise>
+
+<Exercise data={props.exercises["timeline"]}>
+Expand SegmentTimeline entries into the start time of every segment.
+</Exercise>
+
+Last, the player's choice from the previous level.
+
+<Exercise data={props.exercises["pick-rung"]}>
+Return the index of the best rung for a measured speed and a margin.
+</Exercise>
+
+### See it run
+
+This stepper runs the HLS reader on the real Lighthouse files. Change the attribute list or the link in the boxes above the stepper and watch the values change.
+
+<div className="l-wide">
+  <ManifestStepper listings={props.code["hls-parse"]} />
+</div>
+
+### The full HLS reader
+
+Four parts: `attrs`, `resolve`, `master` and `media`. The reader refuses input that does not start with `#EXTM3U`, a rendition without BANDWIDTH, and a media playlist without a target duration. It prints what it finds in the same order in all five languages.
+
+<div className="l-wide">
+  <CodeBlock listings={props.code["hls-parse"]} checkedLabel="Run on the Lighthouse playlists in all five languages; the output is compared with lib/manifest.ts, which is checked against the RFC 8216 section 8 examples and ffmpeg output" />
+</div>
+
+### The DASH reader
+
+DASH is XML. C and Rust have no XML reader in their standard libraries, and the Python and Go ones are large for a lesson of this size, so all five listings use the same small reader. It reads a subset of XML: elements and double-quoted attributes. It remembers each element's parent, which is enough to ask "the Representations of this AdaptationSet". It does not read text, entities, CDATA or namespaces. A real player uses a full XML parser. Python and Go join the links with their own libraries (`urljoin`, `ResolveReference`), and so does TypeScript with `URL`. C and Rust reuse the by-hand function from the HLS reader.
+
+<div className="l-wide">
+  <CodeBlock listings={props.code["dash-parse"]} checkedLabel="Run on the Lighthouse manifest in all five languages; compared with lib/manifest.ts, which is checked against ffmpeg's DASH output and the DASH-IF segment timeline rules" />
+</div>
+
+### The quality rule
+
+The `pick` function is the three-part rule from level 2, and `simulate` replays the speed-drop story. It prints a few single choices and then the two runs.
+
+<div className="l-wide">
+  <CodeBlock listings={props.code["abr-pick"]} checkedLabel="Run in all five languages; the freeze times are compared with lib/manifest.ts, which a hand calculation checks (30 megabits at 1.2 Mbit/s is 25 seconds)" />
+</div>
+
+<Callout kind="pitfall" title="Where first readers go wrong">
+
+- **Splitting on commas.** The attribute `CODECS="avc1.42c01e,mp4a.40.2"` breaks in two, and the video codec comes out without its audio half.
+- **Returning an empty list for a bad file.** An empty file, a web page from a proxy and a playlist with no renditions all look the same. Say which one it was.
+- **Trusting the line ends.** A playlist saved on Windows ends its lines with a carriage return and a line feed. Trim each line, or the address ends in an invisible character.
+- **Adding a link to the playlist's address.** `base + ref` keeps the file name. Cut the base at its last slash first.
+- **Forgetting that `r` counts repeats.** `r="7"` is eight segments.
+- **Copying `../` into the address.** It means go up one folder.
+- **Numbering a live playlist from zero.** A segment's number is the media sequence plus its place in the list.
+
+</Callout>
+
+<Callout kind="security" title="A playlist is input from the network">
+
+Everything in a manifest is text someone else wrote, and the addresses in it can point anywhere. A browser player is limited by the browser's own rules. A server that reads playlists for you, for example one that makes thumbnails or checks streams, is not: a playlist that says `http://169.254.169.254/...` or `file:///etc/passwd` would make it fetch whatever the address names. Allow only the schemes and hosts you expect, and never send your own credentials to an address taken from a playlist. A playlist can also list thousands of segments or nest deeply, so cap what you read.
+
+</Callout>
+
+<Check
+  question="A proxy returns an HTML error page where the master playlist should be. A reader that skips the #EXTM3U check and ignores lines it does not know returns what?"
+  options={[
+    "An error",
+    "An empty list of renditions, as if the stream had none",
+    "One rendition with a bad address",
+    "A crash",
+  ]}
+  answer={1}
+  whys={[
+    "It never checks, so it never complains. That is the problem.",
+    null,
+    "A rendition needs a STREAM-INF line, and an error page has none.",
+    "Ignoring lines it does not know means it runs to the end happily.",
+  ]}
+  hints={["Which lines of an HTML page start with #EXT-X-STREAM-INF?"]}
+>
+No line matches anything, so nothing is collected. The player is left with zero renditions and no hint why. Checking the first line turns that into "not a playlist".
+</Check>
+
+</Level>
+
+<Level id="expert">
+
+### Real players and tools
+
+For real work, use a real player. Safari and Apple's own players read HLS natively. hls.js, Shaka Player and dash.js are open-source players that run in a browser; hls.js reads HLS, dash.js reads DASH, and Shaka Player reads both. They handle what this lesson's readers skip: separate audio and subtitle tracks (`EXT-X-MEDIA` in HLS), byte ranges, splices between programmes (discontinuities in HLS, multiple periods in DASH), live edge timing, errors and retries, and the full XML rules.
+
+ffmpeg writes both formats, and ffprobe reads them. The test data behind this lesson's readers came from ffmpeg: its fragmented-MP4 HLS output (`EXT-X-MAP`, `EXTINF:2.000000,`) and its DASH output (a SegmentTimeline with `r`, and a `$Number%05d$` form that this lesson's reader does not fill in).
+
+Your own reader earns its place in checks: a script that reads every playlist before a release and complains about a missing BANDWIDTH, a segment that is longer than the target duration, or a link that leads nowhere.
+
+### Break it
+
+Two readers of the same master playlist. The first-attempt reader never checks the first line, does not trim line ends, and splits on every comma. The careful reader is the one from level 3. Pick a file and switch between them.
+
+<PlaylistLab />
+
+The sad part is how quietly the first reader fails. It does not crash. It returns codecs that are wrong, addresses that end in an invisible character, or zero renditions. A player built on it behaves oddly and nobody can tell why.
+
+### Where the DRM lines are, exactly
+
+Earlier you saw the amber lines. Now the rules, from the standards.
+
+<DrmTable />
+
+**HLS.** Lighthouse uses the line from Apple's own documentation for FairPlay Streaming (the key URI is made up here):
+
+```
+#EXT-X-KEY:METHOD=SAMPLE-AES,URI="skd://7c745cac571cf7d74128e25c83c9a84e",KEYFORMAT="com.apple.streamingkeydelivery",KEYFORMATVERSIONS="1"
+```
+
+- `METHOD` says how the segments are encrypted. `SAMPLE-AES` encrypts only the audio and video samples, and for fragmented MP4 means the `cbcs` scheme of Common Encryption. `SAMPLE-AES-CTR` is the same idea with the `cenc` scheme. What the two schemes are is the topic of the next lessons.
+- `URI` says how to obtain the key. Here `skd://` is an identifier handed to the platform's FairPlay code, not a web address to download.
+- `KEYFORMAT` says what the key is and how it is represented there. If absent it is `identity`, a plain key file, which is no DRM at all. `KEYFORMATVERSIONS` defaults to 1.
+- The tag applies to the segments that follow it. A key change in the middle of a playlist is a second `EXT-X-KEY`. Several `EXT-X-KEY` tags with different `KEYFORMAT` values may apply to one segment, one per DRM system, and a player ignores the ones it does not know.
+- `EXT-X-SESSION-KEY` carries the same attributes in the master playlist. It may not use METHOD=NONE. It lets the player see, before it opens any media playlist, which key it will need.
+
+**DASH.** Each encrypted AdaptationSet must carry ContentProtection elements.
+
+```xml
+<ContentProtection schemeIdUri="urn:mpeg:dash:mp4protection:2011" value="cbcs" cenc:default_KID="7c745cac-571c-f7d7-4128-e25c83c9a84e"/>
+<ContentProtection schemeIdUri="urn:uuid:edef8ba9-79d6-4ace-a3c8-27dcd51d21ed"/>
+<ContentProtection schemeIdUri="urn:uuid:9a04f079-9840-4286-ab92-e65be0885f95"/>
+```
+
+- The first, with the scheme `urn:mpeg:dash:mp4protection:2011`, says the content is encrypted with Common Encryption and which scheme: `value` names it, either `cenc` or `cbcs`, the two ways of encrypting that the next lessons explain. `cenc:default_KID` is the key ID, written as a UUID with dashes. DASH-IF says it repeats the key ID stored in the `tenc` box, a box inside the init segment. [The next lesson](/learn/computer-science/drm/cenc/cenc-boxes) opens it.
+- Each following element is one DRM system, identified by its <Term id="systemid">system ID</Term> in the form `urn:uuid:` plus the UUID. The IDs below are from the DASH-IF registry. Such an element often carries more inside it (a `cenc:pssh` child, the same data as a `pssh` box in the init segment, which the next lesson describes), which this lesson leaves out.
+
+<div className="mn-scroll">
+  <table className="mn-tbl">
+    <caption>System IDs, from the DASH-IF registry</caption>
+    <thead><tr><th scope="col">System</th><th scope="col">System ID</th></tr></thead>
+    <tbody>
+      <tr><td>Widevine</td><td className="mono">edef8ba9-79d6-4ace-a3c8-27dcd51d21ed</td></tr>
+      <tr><td>PlayReady</td><td className="mono">9a04f079-9840-4286-ab92-e65be0885f95</td></tr>
+      <tr><td>FairPlay</td><td className="mono">94ce86fb-07ff-4f43-adb8-93d2fa968ca2</td></tr>
+      <tr><td>The common ID for any Common Encryption file</td><td className="mono">1077efec-c0b2-4d02-ace3-3c1e52e2fb4b</td></tr>
+      <tr><td>Clear Key, DASH-IF</td><td className="mono">e2719d58-a985-b3c9-781a-b030af78d30e</td></tr>
+    </tbody>
+  </table>
+</div>
+
+DASH-IF adds one rule worth knowing: the common ID in a file says that a stream is Common Encrypted, not that Clear Key is used, so a player must not read it as a signal for Clear Key.
+
+<Callout kind="note" title="What the manifest cannot do">
+
+A manifest holds no key. It holds a key ID, which is not secret: anyone who can read the manifest can read it. It also cannot unlock anything. Deleting the ContentProtection lines or the EXT-X-KEY tag does not make the segments playable: the player then hands encrypted bytes to its decoder, and the picture is noise or an error. The license server decides who gets the key, and the next lessons follow the key from there. The manifest is a signpost, not a gate.
+
+</Callout>
+
+<Check
+  question="A DASH manifest has a ContentProtection element with schemeIdUri=&quot;urn:uuid:edef8ba9-79d6-4ace-a3c8-27dcd51d21ed&quot;. What does it tell the player?"
+  options={[
+    "The key, encoded",
+    "That the content can be unlocked by a DRM system whose ID is that UUID, here Widevine",
+    "That the stream is live",
+    "That the stream is encrypted with AES-128 in CBC mode",
+  ]}
+  answer={1}
+  whys={[
+    "A manifest never holds the key.",
+    null,
+    "Live or on-demand is the MPD's type attribute, not a ContentProtection element.",
+    "The encryption scheme is named by the mp4protection element's value, not by a system element.",
+  ]}
+  hints={["The urn:uuid form identifies a system, not a key."]}
+>
+It names a DRM system by its ID. A player whose DRM system matches asks that system for the license. The key ID and scheme come from the mp4protection element beside it.
+</Check>
+
+### Interview questions
+
+<Deeper title="Why is a stream cut into segments, and how long should they be?">
+
+So the player can start after the first piece, change quality between pieces, and so an ordinary web cache can store each piece as a file. Short segments adapt faster and keep live delay low, but they cost more requests, and every segment starts with a full picture (a keyframe), which compresses worse than pictures that refer back. Long segments compress better but react slowly. Typical streams use a few seconds. The right length is a measured trade-off, not a rule.
+
+</Deeper>
+
+<Deeper title="What is the difference between HLS and DASH?">
+
+HLS is Apple's format, defined in RFC 8216 and a draft successor: many small text playlists, a master playlist for the renditions and one media playlist per rendition. DASH is an international standard: one XML manifest (the MPD) with Period, AdaptationSet and Representation, and segment addresses given by templates, timelines or lists. Both can carry fragmented MP4 segments. The DRM signalling differs in shape, as the table above shows.
+
+</Deeper>
+
+<Deeper title="BANDWIDTH and AVERAGE-BANDWIDTH: which does a player use to choose?">
+
+BANDWIDTH is required and is the peak segment bit rate of the rendition. AVERAGE-BANDWIDTH is optional and is the mean. A player choosing a rung compares its measured speed with BANDWIDTH, since that avoids being caught by a busy scene. The average is useful for estimating total download and for players that adapt more aggressively.
+
+</Deeper>
+
+<Deeper title="How does a player know a stream is live, and what must it do?">
+
+An HLS media playlist without EXT-X-ENDLIST is live. The player must reload it: wait at least one target duration after loading a changed playlist, and half of that if it did not change. Segments leave the front of the window and EXT-X-MEDIA-SEQUENCE goes up by one for each, so segment numbers stay stable. In DASH a live MPD says type="dynamic" and gives an availability start time, and the player computes which segments exist now. This lesson's reader handles only the static case.
+
+</Deeper>
+
+<Deeper title="When do you use $Number$ and when $Time$?">
+
+`$Number$` counts segments from `startNumber`, which defaults to 1. It suits segments of equal length: the number tells you the time. `$Time$` puts the segment's start time into its address. It suits segments of uneven length, and is paired with a SegmentTimeline that lists those start times with t, d and r. If the numbers are wrong, the player asks for files that do not exist. A timeline can also describe a gap, which a number-only template cannot.
+
+</Deeper>
+
+<Deeper title="Where is DRM signalled in HLS and in DASH?">
+
+HLS: EXT-X-KEY in each media playlist, with METHOD (SAMPLE-AES for cbcs, SAMPLE-AES-CTR for cenc), a URI, and a KEYFORMAT naming the DRM system. EXT-X-SESSION-KEY repeats it in the master so the player knows early. DASH: in each encrypted AdaptationSet, one ContentProtection with the mp4protection scheme (value cenc or cbcs, and cenc:default_KID), plus one per DRM system with `urn:uuid:` and its system ID. Neither holds the key: only a key ID and a way to ask for a license.
+
+</Deeper>
+
+<Deeper title="Design a simple adaptive bitrate rule, and say what is wrong with it.">
+
+Estimate the speed from recent downloads, count on a fraction of it, pick the highest rung under that, and fall back to the smallest when the buffer is low. It is wrong whenever the future differs from the past: a drop right after the estimate freezes the picture, and a rise is used one segment late. Too small a margin freezes. Too large a margin wastes the line. A rule that reacts to every wobble flaps between rungs, which looks worse than a lower steady quality, so real players smooth the estimate and avoid switching up too eagerly. The lab shows the trade-off in numbers: on the flapping line the careful settings still freeze for 3.6 seconds.
+
+</Deeper>
+
+<Deeper title="How would you make a playlist reader safe to run on a server?">
+
+Treat every line as hostile. Allow only expected schemes (https), refuse addresses that resolve to private or link-local ranges, never forward credentials to a host named in the playlist, limit the size of the file, the number of segments and the depth of nesting, and set time limits on every request. Check the first line and the required attributes and refuse with a clear reason. Do not follow a link just because the playlist says so: the address in a manifest is as untrusted as a query string.
+
+</Deeper>
+
+<Recap title="Reading a manifest on one page">
+
+#### The idea
+
+- A stream is cut into segments of a few seconds, stored at several qualities (renditions). The list of renditions is the bitrate ladder.
+- A manifest is a small text file that lists renditions and segment addresses. HLS uses a master playlist plus one media playlist per rendition. DASH uses one XML file, the MPD.
+- Before each segment the player takes the highest rung at or under its measured speed times a margin.
+
+#### HLS
+
+- EXT-X-STREAM-INF: BANDWIDTH (required, peak), AVERAGE-BANDWIDTH, RESOLUTION, CODECS (its value is quoted and contains a comma). The next line is the rendition's playlist.
+- Media playlist: EXT-X-TARGETDURATION, EXT-X-MEDIA-SEQUENCE, EXT-X-MAP (init segment), EXTINF per segment, EXT-X-ENDLIST when finished. No end tag means live: reload, and the window slides.
+
+#### DASH
+
+- Period, AdaptationSet, Representation. SegmentTemplate with $Number$ (default start 1) or $Time$. SegmentTimeline entries are t, d, r; r repeats r more times.
+- Links are relative to the manifest, or to a BaseURL.
+
+#### Protection
+
+- HLS: EXT-X-KEY (METHOD SAMPLE-AES or SAMPLE-AES-CTR, URI, KEYFORMAT), EXT-X-SESSION-KEY in the master.
+- DASH: ContentProtection with urn:mpeg:dash:mp4protection:2011 and cenc:default_KID, plus one element per DRM system with its urn:uuid.
+- A manifest names the lock and the key ID. It never holds the key, and removing the lines does not unlock the segments.
+
+#### Careful reading
+
+- Read attribute lists with a loop, not split(","). Check the first line. Trim line ends. Refuse bad input with a reason. Treat every address as untrusted.
+- A quality rule trades average quality for fewer freezes. None avoids every freeze.
+
+</Recap>
+
+</Level>
+
+## What's next
+
+You can now read the file that points at the segments. The next lesson, [Common Encryption boxes](/learn/computer-science/drm/cenc/cenc-boxes), opens the other side: what is inside an encrypted segment and its init segment. The `pssh` box that carries data for each DRM system, the `tenc` box that holds the key ID this lesson only quoted, and the per-sample information that lets one file be locked once and opened by many systems.
+
+One challenge before you go. Take the media playlist of the 720p rendition and write down, before you run any code, the address of its init segment and the media sequence number of its last segment. Then run the HLS reader and compare. After that, change one line of the DASH audio timeline so that it has a gap of 6 seconds between the third and fourth segments, and work out which `t` the fourth entry needs.
+

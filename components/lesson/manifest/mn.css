@@ -1,0 +1,59 @@
+/* Manifests lesson. Blue = data (renditions, segments). Amber marks the lines that carry key information, inside diagrams only, always with a text label too. */
+.mn-strip { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 0.35rem; margin: 0; padding: 0; list-style: none; }
+.mn-col { display: grid; grid-template-rows: 5.5rem auto auto auto; gap: 0.2rem; min-width: 0; padding: 0.3rem 0.15rem; border: 1px solid transparent; border-radius: var(--r-xs); text-align: center; font-size: var(--t-xs); color: var(--ink-2); }
+.mn-col.is-stall { border: 1.5px dashed var(--ink); color: var(--ink); }
+.mn-col.is-off { opacity: 0.28; }
+.mn-barwrap { display: flex; align-items: flex-end; }
+.mn-bar { width: 100%; border: 1.5px solid var(--blue); border-radius: var(--r-xs) var(--r-xs) 0 0; background: color-mix(in oklab, var(--blue) 30%, var(--surface)); }
+.mn-name { font-weight: 600; color: var(--ink); }
+.mn-stalltag { font-weight: 650; color: var(--ink); min-height: 1.1em; }
+.mn-sub { font-variant-numeric: tabular-nums; }
+.mn-hero { margin: 0; }
+.lesson .mn-hero-panel { padding: clamp(0.75rem, 2vw, 1.1rem); display: grid; gap: 0.9rem; min-width: 0; }
+.mn-stripcap { display: flex; flex-wrap: wrap; gap: 0.3rem 1rem; margin: 0; font-size: var(--t-sm); color: var(--ink-2); }
+
+/* line lists: a playlist or manifest with some lines labelled */
+.mn-lines { margin: 0; padding: 0; list-style: none; font-size: var(--t-xs); line-height: 1.5; min-width: 0; }
+.mn-lines li { display: grid; grid-template-columns: 1.6rem minmax(0, 1fr); gap: 0 0.4rem; padding: 0.05rem 0.35rem; border-left: 3px solid transparent; }
+.mn-lines li.is-hl { background: color-mix(in oklab, var(--blue) 10%, transparent); border-left-color: var(--blue); }
+.mn-lines li.is-key { background: color-mix(in oklab, var(--amber) 14%, transparent); border-left-color: var(--amber); }
+.mn-lines li.is-dim { opacity: 0.45; }
+.mn-no { color: var(--ink-2); text-align: right; font-variant-numeric: tabular-nums; }
+.mn-code { overflow-wrap: anywhere; white-space: pre-wrap; }
+.mn-tag { display: inline-block; margin-left: 0.5rem; padding: 0 0.4rem; border: 1px solid var(--line-strong); border-radius: var(--r-xs); font-family: var(--font-sans), system-ui, sans-serif; font-size: var(--t-xs); font-weight: 600; color: var(--ink); }
+.mn-fig { display: grid; gap: 0.6rem; min-width: 0; margin: 0; }
+.mn-split { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; min-width: 0; }
+@media (min-width: 40rem) { .mn-split { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* ladder picker */
+.lesson .mn-pick { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; }
+.mn-rungs { display: grid; gap: 0.45rem; margin: 0; padding: 0; list-style: none; }
+.mn-rung { display: grid; grid-template-columns: 4.25rem minmax(0, 1fr) auto; align-items: center; gap: 0.6rem; padding: 0.35rem 0.5rem; border: 1px solid var(--line); border-radius: var(--r-sm); font-size: var(--t-sm); }
+.mn-rung.is-pick { border: 2px solid var(--blue); background: var(--blue-soft); }
+.mn-rung.is-over { opacity: 0.5; }
+.mn-meter { height: 0.6rem; border-radius: var(--r-xs); background: color-mix(in oklab, var(--blue) 25%, var(--surface)); }
+.mn-meter > i { display: block; height: 100%; border-radius: var(--r-xs); background: var(--blue); }
+.mn-mark { white-space: nowrap; font-weight: 650; }
+
+/* tables and controls */
+.mn-scroll { overflow-x: auto; min-width: 0; }
+.mn-tbl { width: 100%; border-collapse: collapse; font-size: var(--t-sm); }
+.mn-tbl caption { text-align: left; padding-bottom: 0.5rem; font-weight: 550; color: var(--ink-2); }
+.mn-tbl :is(th, td) { padding: 0.4rem 0.8rem 0.4rem 0; text-align: left; vertical-align: baseline; border-bottom: 1px solid var(--line); }
+.mn-tbl th { font-weight: 550; color: var(--ink-2); }
+.mn-tbl td.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.mn-tbl .mono { overflow-wrap: anywhere; }
+.mn-opts { display: grid; gap: 0.15rem; align-content: start; margin: 0; padding: 0; border: 0; min-width: 0; }
+.mn-opts legend { padding: 0; margin-bottom: 0.3rem; font-size: var(--t-sm); font-weight: 550; color: var(--ink-2); }
+.mn-opts .u-toggle { align-items: flex-start; padding-block: 0.4rem; font-weight: 500; line-height: 1.35; }
+.mn-opts .u-toggle input { flex: none; margin-top: 0.1rem; }
+.lesson .mn-lab { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.1rem; }
+.mn-area { width: 100%; min-height: 9rem; padding: 0.6rem 0.75rem; border: 1px solid var(--line-strong); border-radius: var(--r-sm); background: var(--bg); color: var(--ink); font-size: var(--t-sm); line-height: 1.5; resize: vertical; }
+.mn-area:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+.mn-out { display: grid; gap: 0.3rem; margin: 0; padding: 0; list-style: none; font-size: var(--t-sm); }
+.mn-out li { padding: 0.3rem 0; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
+.mn-stp { display: grid; gap: 0.5rem; min-width: 0; }
+.mn-stp p { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.2rem 0.6rem; margin: 0; font-size: var(--t-sm); }
+.mn-stp .mono { overflow-wrap: anywhere; }
+.mn-stp-l { min-width: 4rem; color: var(--ink-2); font-weight: 550; }
+@media (prefers-reduced-motion: no-preference) { .mn-bar { transition: height 0.3s ease; } }

@@ -1,0 +1,247 @@
+{
+  "title": "List the boxes in a file",
+  "entry": {
+    "ts": "listBoxes",
+    "python": "list_boxes"
+  },
+  "hints": [
+    "Start at position 0. At each position ask boxSize how big the box is. Its type is the four letters at pos + 4 (fourcc gives them to you).",
+    "Add \"type size\" to the list, then move forward by size. If boxSize says -1, add \"stopped\" and quit the loop: never move by -1, that would loop forever.",
+    "Loop while pos < bytes.length. Ask boxSize(bytes, pos, bytes.length). If it is below 0, push \"stopped\" and break. Otherwise push fourcc(bytes, pos + 4) + \" \" + size, and add size to pos. In Python the same with append and len(data)."
+  ],
+  "tests": [
+    {
+      "name": "two boxes: free 12 and mdat 8",
+      "args": [
+        [
+          0,
+          0,
+          0,
+          12,
+          102,
+          114,
+          101,
+          101,
+          1,
+          2,
+          3,
+          4,
+          0,
+          0,
+          0,
+          8,
+          109,
+          100,
+          97,
+          116
+        ]
+      ],
+      "expected": [
+        "free 12",
+        "mdat 8"
+      ]
+    },
+    {
+      "name": "empty file",
+      "args": [
+        []
+      ],
+      "expected": []
+    },
+    {
+      "name": "a size of 4 stops the walk",
+      "args": [
+        [
+          0,
+          0,
+          0,
+          12,
+          102,
+          114,
+          101,
+          101,
+          1,
+          2,
+          3,
+          4,
+          0,
+          0,
+          0,
+          4,
+          116,
+          101,
+          115,
+          116
+        ]
+      ],
+      "expected": [
+        "free 12",
+        "stopped"
+      ]
+    },
+    {
+      "name": "3 stray bytes after the last box",
+      "args": [
+        [
+          0,
+          0,
+          0,
+          12,
+          102,
+          114,
+          101,
+          101,
+          1,
+          2,
+          3,
+          4,
+          0,
+          0,
+          0
+        ]
+      ],
+      "expected": [
+        "free 12",
+        "stopped"
+      ]
+    },
+    {
+      "name": "size 0 on the last box takes the rest",
+      "args": [
+        [
+          0,
+          0,
+          0,
+          12,
+          102,
+          114,
+          101,
+          101,
+          1,
+          2,
+          3,
+          4,
+          0,
+          0,
+          0,
+          0,
+          109,
+          100,
+          97,
+          116,
+          1,
+          2
+        ]
+      ],
+      "expected": [
+        "free 12",
+        "mdat 10"
+      ]
+    },
+    {
+      "name": "a size past the end",
+      "args": [
+        [
+          0,
+          0,
+          0,
+          12,
+          102,
+          114,
+          101,
+          101,
+          1,
+          2,
+          3,
+          4,
+          0,
+          0,
+          0,
+          99,
+          109,
+          100,
+          97,
+          116
+        ]
+      ],
+      "expected": [
+        "free 12",
+        "stopped"
+      ]
+    },
+    {
+      "name": "size 1: a 20-byte box with its real size",
+      "args": [
+        [
+          0,
+          0,
+          0,
+          1,
+          98,
+          105,
+          103,
+          103,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          20,
+          1,
+          2,
+          3,
+          4,
+          0,
+          0,
+          0,
+          8,
+          109,
+          100,
+          97,
+          116
+        ]
+      ],
+      "expected": [
+        "bigg 20",
+        "mdat 8"
+      ]
+    },
+    {
+      "name": "only a size of 0, as a header",
+      "args": [
+        [
+          0,
+          0,
+          0,
+          0,
+          109,
+          100,
+          97,
+          116
+        ]
+      ],
+      "expected": [
+        "mdat 8"
+      ]
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 2,
+      "output": [
+        "free 12"
+      ],
+      "why": "Your walk stopped at the broken box but did not say so, so a damaged file looks the same as a short one. Add \"stopped\" before you break."
+    },
+    {
+      "test": 0,
+      "output": [
+        "free 12",
+        "stopped"
+      ],
+      "why": "You moved forward by 8 bytes, the header, instead of by the whole box. The next position then falls in the middle of the first box's contents, and the bytes there are not a header. Move by the box's full size."
+    }
+  ]
+}

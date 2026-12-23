@@ -1,0 +1,84 @@
+{
+  "title": "Version and flags",
+  "entry": {
+    "ts": "versionAndFlags",
+    "python": "version_and_flags"
+  },
+  "hints": [
+    "A full box starts, right after its header, with four bytes: one for the version and three for the flags.",
+    "The version is the first byte on its own. The flags are the other three bytes read as one big-endian number: bytes[1] * 65536 + bytes[2] * 256 + bytes[3].",
+    "Return [version, flags]."
+  ],
+  "tests": [
+    {
+      "name": "trun of the first fragment: version 0, flags 0x205 (517)",
+      "args": [
+        [
+          0,
+          0,
+          2,
+          5
+        ]
+      ],
+      "expected": [
+        0,
+        517
+      ]
+    },
+    {
+      "name": "tfhd: version 0, flags 0x20038 (131128)",
+      "args": [
+        [
+          0,
+          2,
+          0,
+          56
+        ]
+      ],
+      "expected": [
+        0,
+        131128
+      ]
+    },
+    {
+      "name": "tfdt: version 1, no flags",
+      "args": [
+        [
+          1,
+          0,
+          0,
+          0
+        ]
+      ],
+      "expected": [
+        1,
+        0
+      ]
+    },
+    {
+      "name": "version 1 and flags 0xffffff",
+      "args": [
+        [
+          1,
+          255,
+          255,
+          255
+        ]
+      ],
+      "expected": [
+        1,
+        16777215
+      ]
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 2,
+      "output": [
+        1,
+        16777216
+      ],
+      "why": "You read all four bytes as the flags, so the version byte was counted twice: once as the version and once as the top byte of the flags. The flags are only the last three bytes."
+    }
+  ]
+}

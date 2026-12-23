@@ -1,0 +1,100 @@
+{
+  "title": "Expand a SegmentTimeline into start times",
+  "entry": {
+    "ts": "timelineTimes",
+    "python": "timeline_times"
+  },
+  "hints": [
+    "Each entry is [t, d, r]: where it starts (null means right after the entry before), how long each segment lasts, and how many extra times it repeats.",
+    "An entry with r = 2 gives three segments: the first plus two repeats. Add d to the start time after each one.",
+    "Remember where the last entry ended. An entry with t = null starts there."
+  ],
+  "tests": [
+    {
+      "name": "one entry, repeated twice",
+      "args": [
+        [
+          [
+            0,
+            6000,
+            2
+          ]
+        ]
+      ],
+      "expected": [
+        0,
+        6000,
+        12000
+      ]
+    },
+    {
+      "name": "two entries, the second continues the first",
+      "args": [
+        [
+          [
+            0,
+            6000,
+            1
+          ],
+          [
+            null,
+            4000,
+            0
+          ]
+        ]
+      ],
+      "expected": [
+        0,
+        6000,
+        12000
+      ]
+    },
+    {
+      "name": "a gap: the second entry says where it starts",
+      "args": [
+        [
+          [
+            0,
+            6000,
+            0
+          ],
+          [
+            30000,
+            6000,
+            0
+          ]
+        ]
+      ],
+      "expected": [
+        0,
+        30000
+      ]
+    },
+    {
+      "name": "no entries",
+      "args": [
+        []
+      ],
+      "expected": []
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 0,
+      "output": [
+        0,
+        6000
+      ],
+      "why": "One segment is missing: r counts the repeats after the first segment, so an entry with r = 2 holds three segments. Count r + 1."
+    },
+    {
+      "test": 1,
+      "output": [
+        0,
+        6000,
+        0
+      ],
+      "why": "An entry without t started again from zero. It starts where the previous entry ended."
+    }
+  ]
+}

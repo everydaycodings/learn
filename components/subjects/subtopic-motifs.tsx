@@ -557,6 +557,49 @@ function Sso() {
   )
 }
 
+/** A locked film on a screen, with its key held apart. */
+function DrmBasics() {
+  return (
+    <>
+      <rect x="24" y="34" width="150" height="90" rx="8" className="mf-cell" />
+      <path d="M86 62 L118 79 L86 96 Z" className="mf-fill" />
+      <Lock x={196} y={52} scale={0.9} />
+    </>
+  )
+}
+
+/** A device with a chip-like inner box holding the key. */
+function DeviceTrust() {
+  return (
+    <>
+      <rect x="60" y="24" width="160" height="104" rx="12" className="mf-cell" />
+      <rect x="104" y="50" width="72" height="52" rx="6" className="mf-soft" />
+      <circle cx="140" cy="76" r="10" className="mf-fill" />
+      {[0, 1, 2, 3].map((i) => <path key={i} d={`M${112 + i * 18} 102 V114 M${112 + i * 18} 50 V38`} className="mf-line" />)}
+    </>
+  )
+}
+
+/** Frames of a film, one carrying a faint mark. */
+function BeyondEncryption() {
+  return (
+    <>
+      {[0, 1, 2].map((i) => <rect key={i} x={24 + i * 82} y="44" width="70" height="62" rx="6" className={i === 1 ? "mf-soft" : "mf-cell"} />)}
+      <circle cx="129" cy="75" r="9" className="mf-fill mf-pulse" />
+    </>
+  )
+}
+
+/** File, lock, key server and screen in a row. */
+function DrmPipeline() {
+  return (
+    <>
+      {[0, 1, 2, 3].map((i) => <rect key={i} x={16 + i * 66} y="54" width="50" height="44" rx="6" className={i === 1 ? "mf-fill" : "mf-cell"} />)}
+      {[0, 1, 2].map((i) => <Arrow key={i} from={68 + i * 66} to={80 + i * 66} y={76} />)}
+    </>
+  )
+}
+
 export const SUBTOPIC_ART: Record<string, () => React.JSX.Element> = {
   foundations: Foundations,
   "auth-basics": AuthBasics,
@@ -582,6 +625,10 @@ export const SUBTOPIC_ART: Record<string, () => React.JSX.Element> = {
   cenc: Cenc,
   "license-flow": LicenseFlow,
   "adaptive-streaming": AdaptiveStreaming,
+  "drm-basics": DrmBasics,
+  "device-trust": DeviceTrust,
+  "beyond-encryption": BeyondEncryption,
+  "drm-pipeline": DrmPipeline,
   tls: Tls,
   dns: Dns,
   "virtual-memory": VirtualMemory,

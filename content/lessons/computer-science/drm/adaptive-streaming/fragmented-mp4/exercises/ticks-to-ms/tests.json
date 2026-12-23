@@ -1,0 +1,69 @@
+{
+  "title": "Ticks to milliseconds",
+  "entry": {
+    "ts": "ticksToMs",
+    "python": "ticks_to_ms"
+  },
+  "hints": [
+    "The timescale is how many ticks make one second. So ticks / timescale is seconds, and a thousand times that is milliseconds.",
+    "Multiply first, divide last: ticks * 1000 / timescale. Dividing first throws away the fraction of a second.",
+    "Round down to a whole number of milliseconds: Math.floor(ticks * 1000 / timescale) in TypeScript, ticks * 1000 // timescale in Python."
+  ],
+  "tests": [
+    {
+      "name": "5 frames of 1024 ticks at 10240 per second: 500 ms",
+      "args": [
+        5120,
+        10240
+      ],
+      "expected": 500
+    },
+    {
+      "name": "540000 ticks at 90000 per second: 6000 ms",
+      "args": [
+        540000,
+        90000
+      ],
+      "expected": 6000
+    },
+    {
+      "name": "one frame of 3000 ticks at 90000: 33 ms (33.3 rounded down)",
+      "args": [
+        3000,
+        90000
+      ],
+      "expected": 33
+    },
+    {
+      "name": "one AAC frame of 1024 ticks at 48000: 21 ms",
+      "args": [
+        1024,
+        48000
+      ],
+      "expected": 21
+    },
+    {
+      "name": "time zero",
+      "args": [
+        0,
+        90000
+      ],
+      "expected": 0
+    },
+    {
+      "name": "one hour at 90000 per second",
+      "args": [
+        324000000,
+        90000
+      ],
+      "expected": 3600000
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 2,
+      "output": 0,
+      "why": "You divided first. 3000 ticks is a third of a second, and rounding to whole seconds before multiplying throws that third away. Multiply by 1000 first, divide last."
+    }
+  ]
+}
