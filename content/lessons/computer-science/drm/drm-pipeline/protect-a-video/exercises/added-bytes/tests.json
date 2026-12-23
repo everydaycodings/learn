@@ -1,0 +1,54 @@
+{
+  "title": "Added bytes: what protection adds to a segment",
+  "entry": {
+    "ts": "addedBytes",
+    "python": "added_bytes"
+  },
+  "hints": [
+    "Add three boxes: saiz, saio and senc. Each has a fixed part and a part that grows with the number of samples n.",
+    "saiz has one size byte per sample, senc has one 8-byte IV per sample, saio has a single offset whatever n is.",
+    "saiz = 17 + n, saio = 20, senc = 16 + 8 * n. Add the three."
+  ],
+  "tests": [
+    {
+      "name": "the listing's three samples (saiz 20, saio 20, senc 40)",
+      "args": [
+        3
+      ],
+      "expected": 80
+    },
+    {
+      "name": "the clip's 8-sample segments",
+      "args": [
+        8
+      ],
+      "expected": 125
+    },
+    {
+      "name": "one sample",
+      "args": [
+        1
+      ],
+      "expected": 62
+    },
+    {
+      "name": "no samples",
+      "args": [
+        0
+      ],
+      "expected": 53
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 0,
+      "output": 77,
+      "why": "The size bytes of saiz were left out. saiz is 17 bytes plus one byte for every sample, so 3 samples need 20, not 17."
+    },
+    {
+      "test": 1,
+      "output": 80,
+      "why": "Only senc was counted. saiz and saio are boxes in the same traf, and they grow the moof too."
+    }
+  ]
+}

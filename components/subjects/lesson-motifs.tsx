@@ -831,6 +831,20 @@ function DrmLimits() {
   )
 }
 
+/** A film going through lock, license and play. */
+function ProtectAVideo() {
+  return (
+    <>
+      <Cell x={14} y={52} w={60} h={46} text="film" kind="soft" />
+      <Arrow d={right(76, 104, 75)} />
+      <Cell x={108} y={52} w={60} h={46} kind="fill" />
+      <Arrow d={right(170, 198, 75)} />
+      <rect x="202" y="44" width="64" height="62" rx="8" className="mf-cell" />
+      <path d="M226 62 L246 75 L226 88 Z" className="mf-fill" />
+    </>
+  )
+}
+
 export const LESSON_ART: Record<string, () => React.JSX.Element> = {
   "aes-rounds": AesRounds,
   "block-modes": BlockModes,
@@ -892,6 +906,7 @@ export const LESSON_ART: Record<string, () => React.JSX.Element> = {
   "drm-systems": DrmSystems,
   "forensic-watermarking": ForensicWatermarking,
   "drm-limits": DrmLimits,
+  "protect-a-video": ProtectAVideo,
   "clock-maths": ClockMaths,
   "modular-inverse": ModularInverse,
 }

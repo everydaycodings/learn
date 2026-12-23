@@ -1,0 +1,434 @@
+import { PipelineFigure } from "@/components/lesson/protect/pipeline"
+import { ProtectScrolly } from "@/components/lesson/protect/scrolly"
+import { PackageStepper, LicenseStepper } from "@/components/lesson/protect/stepper"
+import { LivePlay } from "@/components/lesson/protect/live"
+import { FaultLab } from "@/components/lesson/protect/faultlab"
+import { ScrollyStep } from "@/components/lesson/scrolly"
+import { Primer } from "@/components/lesson/primer"
+import { Predict } from "@/components/lesson/predict"
+import { CodeBlock } from "@/components/lesson/code-block"
+import { Callout } from "@/components/lesson/callout"
+import { Term } from "@/components/lesson/term"
+import { Check } from "@/components/lesson/check"
+import { Deeper } from "@/components/lesson/deeper"
+import { Level } from "@/components/lesson/level"
+import { Exercise } from "@/components/lesson/exercise"
+import { ExplainBack } from "@/components/lesson/explain-back"
+import { Recap } from "@/components/lesson/recap"
+
+<Level id="idea">
+
+### Six jobs between a test pattern and a picture
+
+Alice presses play on "Lighthouse" and a picture appears. Before the first frame, six small jobs have been done, some of them days earlier, some of them in the last second. This lesson does all six once, on a clip small enough to read.
+
+You have met every job in an earlier lesson. Each is described here in a sentence, so this page stands alone.
+
+- **Package.** A video is cut into short <Term id="segment">segments</Term>, each its own file, so a player can fetch the next while the last plays. The files are made of boxes, labelled chunks with a size and a four-letter name. [Inside an MP4](/learn/computer-science/drm/adaptive-streaming/fragmented-mp4) shows them.
+- **Encrypt.** Every frame is locked with one content key, once, before anyone watches. Each frame also gets its own number, the <Term id="iv">IV</Term>, so that two frames locked with the same key are not scrambled in the same way. [Common Encryption boxes](/learn/computer-science/drm/cenc/cenc-boxes) shows how.
+- **Describe.** The files must say how they were locked and which <Term id="kid">key ID</Term> opens them. A key ID is a name for a key, 16 bytes long.
+- **Announce.** A manifest lists the segments and says where the license server is. [Manifests](/learn/computer-science/drm/adaptive-streaming/manifests) covers the format.
+- **License.** A server checks a <Term id="ticket">ticket</Term>, a short-lived signed note from the film service that says Alice may watch, then hands her browser the key. [Inside a license server](/learn/computer-science/drm/license-flow/license-servers) covers the checks.
+- **Play.** The browser fetches, asks for the key, decrypts and shows. [The EME API](/learn/computer-science/drm/license-flow/eme-api) covers the calls.
+
+The clip is not the film. It is three seconds of a made-up test pattern from the program ffmpeg, in a very small picture, and it is locked with the course's own key ID `7c745cac571cf7d74128e25c83c9a84e` and key `8a2f2a112c8b2bb32350df1dc6e93ae1`. Both were made up for this course.
+
+<Callout kind="security" title="Clear Key protects nothing">
+Everything here uses <Term id="clearkey">Clear Key</Term>, the one key system every browser must offer. (A key system is one vendor&apos;s way of getting keys to a device.) Its license is the key written in plain JSON, so anyone who can see the license has the key. That is the point of it: it lets you build and test the whole pipeline with no vendor. It is for learning and testing. A real service uses a system with a hardware-backed module, which the last level of this lesson says more about.
+</Callout>
+
+### Click through the jobs
+
+Click each job below. The numbers on the right come from the code in this lesson.
+
+<PipelineFigure />
+
+Look at job 2. Locking changes the bytes of the picture and leaves their length alone. The files carry what a player needs to unlock them: a key ID and a number for each frame, never the key. The key travels a different road, from the license server to the browser, and only after the server has checked a ticket.
+
+Two basics help for the rest of the lesson. Keys and IDs are written in hexadecimal, and locking uses the XOR operation.
+
+<Primer id="hex" />
+
+<Primer id="xor" />
+
+The locking is an XOR of each frame with a long stream of bytes. AES, a standard scrambling function, makes the stream from the key and the frame&apos;s IV. This way of using AES is called <Term id="ctr">counter mode</Term>, and it is why a locked frame has the same length as a clear one.
+
+<Check
+  question="A locked segment is copied to a second server. What does a person who steals only that file learn about the key?"
+  options={[
+    "The key, because the pssh box carries it",
+    "Its key ID, which names the key and does not reveal it",
+    "Nothing at all, not even which key is needed",
+  ]}
+  whys={[
+    "A pssh box carries a key ID, the name of a key, and sometimes system data. Never the key, which would unlock the file for anyone.",
+    null,
+    "The file has to say which key it needs, or no player could ask for the right one. That name is public by design.",
+  ]}
+  hints={["Which two things must a file say, so that a player knows what to ask a server for?"]}
+>
+The key ID is a label. Knowing it lets you ask a license server for the key, and the server decides whether you may have it.
+</Check>
+
+<ExplainBack
+  prompt="In your own words: what are the six jobs, and which of them is the first to need the key?"
+  points={[
+    "Package, encrypt, describe, announce, license, play",
+    "The key is needed to encrypt, so the packager has it, and later the license server holds it",
+    "The files carry the key ID and the IVs, never the key",
+    "Clear Key hands over the key in plain JSON, so it protects nothing",
+  ]}
+>
+The clip is cut into segments, every sample is locked with the content key, the files are given boxes that say how and with which key ID, a manifest lists them, a license server hands the key to a viewer with a good ticket, and the browser fetches, decrypts and plays. The packager needs the key first, at the second job. The files never contain it. With Clear Key the license is the key in plain JSON, so the whole system is a test bench, not a lock.
+</ExplainBack>
+
+</Level>
+
+<Level id="how">
+
+### One clip, all the way through
+
+Scroll through the jobs. Each shows the real bytes of the clip: the same code that makes them also checks them.
+
+<ProtectScrolly>
+<ScrollyStep show="package">
+
+**1. Package.** ffmpeg wrote the clip as a fragmented MP4. The first file, the init segment, holds the setup: `ftyp` says what kind of file it is, and `moov` describes the video track. It holds no pictures. Each media segment is a <Term id="moof">moof and mdat</Term>: `moof` lists the samples and their sizes, `mdat` holds their bytes. A sample is one frame. Segment 1 has 8 samples, a second of video at 8 frames a second.
+
+<Predict
+  answer="2382"
+  hint="Add up where the new boxes go, and what happens to the samples."
+  why={<>2382. The mdat is exactly 2077 bytes before and after, because locking does not change a sample&apos;s length. The extra 169 bytes are all in the moof: 125 for the three new boxes <code>saiz</code>, <code>saio</code> and <code>senc</code>, and 44 because this toy writes its own moof, with the flags of every sample spelled out.</>}
+  choices={[
+    { value: "2213", label: "2213: the same size" },
+    { value: "2382", label: "2382: 169 bytes more" },
+    { value: "2437", label: "2437: a 224-byte tag at the end" },
+  ]}
+>
+Segment 1 is 2213 bytes clear. How big is it once locked with &apos;cenc&apos;?
+</Predict>
+
+</ScrollyStep>
+<ScrollyStep show="encrypt">
+
+**2. Encrypt.** For each sample the packager makes a 16-byte block from the sample&apos;s <Term id="iv">IV</Term> (8 bytes, different for every sample) and a counter that starts at zero, encrypts it with AES under the key, and XORs the result into the first 16 bytes of the sample. The counter goes up by one for the next 16 bytes, and so on. Unlocking is the same call. Whoever has the key and the IV can do it, so the IV needs no hiding, only never to repeat under one key.
+
+The first IV is a made-up number and each sample after it gets one more. Sample 8, the first of segment 2, has IV `9f3b7a1c52d0e470`.
+
+</ScrollyStep>
+<ScrollyStep show="boxes">
+
+**3. Describe.** The init segment gets two additions. The sample entry `vp09` is renamed `encv` and a `sinf` box is put inside it, with the real name in `frma`, the scheme `cenc` in `schm`, and in `tenc` the key ID and the IV size (8). A <Term id="pssh">pssh box</Term> is added to `moov`: the system ID of &quot;any player&quot;, our key ID, no more. Each media segment gets `saiz`, `saio` and `senc`, which list the IV of every sample. See the sizes at the right.
+
+These boxes change the size of the moof, and `trun` inside it holds the offset of the first sample from the start of the moof. So the offset must be worked out last. That is the one fiddly thing in packaging.
+
+</ScrollyStep>
+<ScrollyStep show="manifest">
+
+**4. Announce.** The manifest is a DASH file: one video track, three segments of one second named `seg_1.m4s` to `seg_3.m4s`, the codec, and two `ContentProtection` elements. The first, `urn:mpeg:dash:mp4protection:2011` with the value `cenc`, repeats the default key ID, so a player knows before it downloads anything which key it will need. The second names Clear Key by its system ID and gives the license server&apos;s address in `dashif:laurl`.
+
+The key ID now appears in three places: `tenc`, `pssh` and the manifest. They must agree. One of the faults in the last level makes them disagree.
+
+</ScrollyStep>
+<ScrollyStep show="license">
+
+**5. License.** The film service has already checked that Alice rented the film. It gives her page a <Term id="ticket">ticket</Term>: five claims (who, which key ID, which device, when it ends, a unique number) and an HMAC tag. The browser&apos;s Clear Key module writes a request that names the key ID in base64url, and the page sends it with the ticket to the license server.
+
+The server checks the ticket first and reads the request second. Then it checks that the ticket covers the key ID asked for. Only then does it look up the key and answer with a <Term id="jwk">JWK Set</Term>: the key, in base64url, with the key ID as its name.
+
+</ScrollyStep>
+<ScrollyStep show="play">
+
+**6. Play.** The page feeds the video element through <Term id="mse">MSE</Term>. The element finds the `pssh` box in the init segment and fires an `encrypted` event. The page opens a session and the Clear Key module writes the request. After the license arrives the key status becomes usable, and the frames decode. The page never saw the key as a key: it passed a JSON text from the server to the module.
+
+This is the loop of [What is DRM](/learn/computer-science/drm/drm-basics/what-is-drm), and the calls of [The EME API](/learn/computer-science/drm/license-flow/eme-api), now with our own files.
+
+</ScrollyStep>
+</ProtectScrolly>
+
+### Why this scheme, and not the other
+
+There are two Common Encryption schemes: `cenc`, AES in counter mode, and `cbcs`, AES in CBC mode on one block in ten. The W3C stream format note says that content &quot;SHALL be encrypted at the sample level with either the &apos;cenc&apos; (AES-128 CTR) or &apos;cbcs&apos; (AES-128 CBC) encryption schemes&quot;, so both are valid for Clear Key.
+
+This lesson builds **cenc** by default and can build **cbcs** too, and both play. The check: headless Chromium 148 played the clip locked either way with Clear Key, and a frame taken after a seek had identical pixels to the clear clip&apos;s frame. Only Chromium was tried: Firefox and Safari were not run. The page lets you try your own browser with either scheme.
+
+The reasons for cenc here are plain. You can read an IV and a `senc` entry in it, so the boxes in the figures show real per-sample data. And ffmpeg documents its `decryption_key` option for exactly this scheme, so a second program could check our files frame by frame. The earlier lesson on [cbcs](/learn/computer-science/drm/cenc/cbcs-vs-cenc) explains why a real service would choose cbcs: one set of files for Apple, Widevine and PlayReady 4.0 and later. Its manifests in the course use cbcs.
+
+<Deeper title="Why does the toy not leave part of each frame clear?">
+Real packagers often leave a few bytes at the start of each unit of video clear, in the subsamples of [the earlier lesson](/learn/computer-science/drm/cenc/cenc-boxes), so a hardware decoder can read the headers. Which bytes depends on the codec&apos;s rules. This toy locks every frame whole, which Clear Key in Chromium accepts, and does not claim that other key systems would.
+</Deeper>
+
+<Check
+  question="The browser asks the server for a key and the answer is 403. Which job is at fault?"
+  options={[
+    "Package: the segments are damaged",
+    "License: the ticket is good but does not cover the key ID the request asked for",
+    "Encrypt: the IVs repeat",
+  ]}
+  whys={[
+    "Damaged segments do not reach the license server. The browser would stop earlier.",
+    null,
+    "A repeated IV does not change what the server answers. It weakens the locking silently.",
+  ]}
+  hints={["401 means the ticket is no good. 403 means something else."]}
+>
+403 comes after the ticket has passed, so the ticket is good, and the request names a key it does not cover.
+</Check>
+
+<ExplainBack
+  prompt="Why must the moof be built twice, or its size known first?"
+  points={[
+    "saiz, saio and senc are inside the moof, so they change its size",
+    "trun's data offset is measured from the start of the moof, so it depends on that size",
+    "saio's offset to the IVs also counts from the start of the moof",
+  ]}
+>
+`trun` holds the distance from the start of the moof to the first sample, and `saio` the distance to the IVs. Both depend on how big the moof is, and the moof includes the boxes that hold them. So the code writes the moof once to measure it, then again with the right numbers.
+</ExplainBack>
+
+</Level>
+
+<Level id="build">
+
+### Small functions first
+
+Each exercise is one decision the packager or the server makes. Do them in order.
+
+The first is arithmetic with a purpose: how many bytes do the three new boxes add?
+
+<Exercise data={props.exercises["added-bytes"]}>
+Count the bytes <code>saiz</code>, <code>saio</code> and <code>senc</code> add to a segment of n samples with 8-byte IVs.
+</Exercise>
+
+The data offset in `trun` depends on that number.
+
+<Exercise data={props.exercises["data-offset"]}>
+Work out the data offset of the protected segment from the size of the clear moof.
+</Exercise>
+
+Every sample needs an IV that nobody has used before under this key.
+
+<Exercise data={props.exercises["iv-for-sample"]}>
+Add i to the first IV as an 8-byte number that wraps, and return 16 hex digits.
+</Exercise>
+
+The manifest gives a template and the player turns it into addresses.
+
+<Exercise data={props.exercises["segment-url"]}>
+Fill the segment number into the template and join it to the base address.
+</Exercise>
+
+Last, the license server&apos;s order of questions.
+
+<Exercise data={props.exercises["license-status"]}>
+Return the HTTP status for a license request, checking the ticket, then what it covers, then whether the key exists.
+</Exercise>
+
+### Package and lock three samples
+
+The first listing does jobs 2 and 3 on three tiny readable samples, so you can see the bytes. Step through it.
+
+<div className="l-wide">
+  <PackageStepper listings={props.code.package} />
+</div>
+
+### The full listing
+
+<div className="l-wide">
+  <CodeBlock listings={props.code.package} checkedLabel="Output of all five listings compared with each other and with lib/protect.ts. The same code on the whole clip is checked with Node's AES-CTR (cenc) and AES-CBC (cbcs), and, on a machine with ffmpeg, ffmpeg decrypts the file to the clear frames." />
+</div>
+
+### A license server with a gate
+
+The second listing is job 5. It is the Clear Key server of [the EME lesson](/learn/computer-science/drm/license-flow/eme-api) with the ticket of [the license-servers lesson](/learn/computer-science/drm/license-flow/license-servers) in front of it. Change the device in the ticket after it is signed and watch the first step refuse.
+
+<div className="l-wide">
+  <LicenseStepper listings={props.code.license} />
+</div>
+
+<div className="l-wide">
+  <CodeBlock listings={props.code.license} checkedLabel="Output of all five listings compared with each other and with lib/protect.ts's license server, on one good request and ten refused ones." />
+</div>
+
+### Play it
+
+Now the whole pipeline in your browser. The button runs jobs 1 to 4 again from the clear clip, in this page, then runs job 6 against your browser&apos;s Clear Key. The &quot;CDN&quot; is a table in memory, and the license server is the same function the listing mirrors.
+
+<div className="l-wide">
+  <LivePlay />
+</div>
+
+Try the ticket from six minutes ago. The license server refuses, the page does not call `update`, and the video waits for a key that never arrives. That is a refusal doing its job.
+
+<Callout kind="pitfall" title="Where a first pipeline goes wrong">
+**Offsets that were not recomputed.** If trun&apos;s data offset or saio&apos;s IV offset is left at its clear value, the player reads boxes as video. Measure the moof, then write the numbers.
+
+**IVs that start over in each segment.** The IV of sample 0 of every segment looks natural. It repeats under one key, and the lab in the last level shows what that gives away.
+
+**Key IDs that disagree.** If tenc, pssh and the manifest name different key IDs, the player asks for one key and the file needs another. The packager must write one value in all three places, and a test must read them back.
+
+**A license for the wrong key.** A server that answers 200 for any key ID it holds, with no ticket check, hands every key to anyone. Check the ticket first.
+</Callout>
+
+<Check
+  question="The packager gives segment 2 the IV counting from 0 again. Which part of the system notices?"
+  options={[
+    "The browser, which stops with a decode error",
+    "The license server, which refuses the request",
+    "Nothing: playback is normal, and the locking has quietly weakened",
+  ]}
+  whys={[
+    "Decoding works. Each sample still decrypts correctly with the key, whatever IV it carries.",
+    "The server never sees an IV. It sees a ticket and a key ID.",
+    null,
+  ]}
+  hints={["Does the player check that IVs are different?"]}
+>
+Playback is perfect, which is why the fault is dangerous. Two samples under one key and one IV leak the XOR of their contents. Only a check on the packager&apos;s output, like the one that compares all 24 IVs of this clip, can see it.
+</Check>
+
+<Callout kind="security" title="This is a toy">
+The key is a made-up number in the page, the ticket secret is in the code, and the license is plain JSON. None of this protects a film. It teaches the shape of a real pipeline, so that the real parts (a hardware module, a vendor license format, a key provider) have somewhere to fit in.
+</Callout>
+
+</Level>
+
+<Level id="expert">
+
+### What a real pipeline adds
+
+The toy has one key, one key system, one clip of three seconds, and everything in a single page. A real service has the following instead. Each row points to the lesson that covers it.
+
+<div className="pv-scroll">
+<table className="pv-table">
+<thead>
+<tr><th scope="col">The toy</th><th scope="col">A real pipeline</th><th scope="col">Covered in</th></tr>
+</thead>
+<tbody>
+<tr><td>One made-up key for the whole clip</td><td>Keys per quality level and per audio track, changed over time for live streams, made and stored by a key provider, and handed to the packager and the license server in a standard document (CPIX)</td><td><a className="u-link" href="/learn/computer-science/drm/device-trust/drm-systems">Widevine, PlayReady and FairPlay</a> and <a className="u-link" href="/learn/computer-science/drm/license-flow/license-servers">license servers</a></td></tr>
+<tr><td>One key system, Clear Key</td><td>Widevine, PlayReady and FairPlay, each with its own pssh data, license format and license server; one cbcs set of files for most current devices, plus a cenc set for older ones</td><td><a className="u-link" href="/learn/computer-science/drm/device-trust/drm-systems">drm-systems</a> and <a className="u-link" href="/learn/computer-science/drm/cenc/cbcs-vs-cenc">cbcs vs cenc</a></td></tr>
+<tr><td>A software module that holds the key in page-readable JSON</td><td>A module in a trusted hardware environment, security levels, a protected path to the screen, and revocation of broken devices</td><td><a className="u-link" href="/learn/computer-science/drm/device-trust/security-levels">security levels</a></td></tr>
+<tr><td>A license that is the key</td><td>A license wrapped for one device, with rules for rental windows, offline use and screens</td><td><a className="u-link" href="/learn/computer-science/drm/license-flow/widevine-license">how a license is fetched</a></td></tr>
+<tr><td>A 300-second HMAC ticket with a secret in the code</td><td>An entitlement check against real accounts, regions and rentals, with secrets kept out of code and logs</td><td><a className="u-link" href="/learn/computer-science/drm/license-flow/license-servers">license servers</a></td></tr>
+<tr><td>Three segments from a table in memory</td><td>Hours of video, several resolutions, audio and subtitles, files on a CDN that caches the same locked bytes for everyone</td><td><a className="u-link" href="/learn/computer-science/drm/adaptive-streaming/manifests">manifests</a></td></tr>
+<tr><td>Nothing says whose copy a leak is</td><td>A watermark that differs for each viewer, spelled by alternating versions of segments</td><td><a className="u-link" href="/learn/computer-science/drm/beyond-encryption/forensic-watermarking">forensic watermarking</a></td></tr>
+<tr><td>No view of what DRM cannot do</td><td>The analog hole, the law, accessibility, and the day the store closes</td><td><a className="u-link" href="/learn/computer-science/drm/beyond-encryption/drm-limits">what DRM cannot do</a></td></tr>
+</tbody>
+</table>
+</div>
+
+The first row is the one that surprises people. In the toy, the key reaches the packager by typing it in. In a service, it is not typed anywhere: a key provider makes the keys and hands them to the packager and to each license server in a standard document called CPIX (content protection information exchange), described in the [drm-systems lesson](/learn/computer-science/drm/device-trust/drm-systems). Then no single person and no single server needs to hold every key.
+
+### Break it
+
+Choose one fault and read which step notices it first. The steps are the ones a player takes, run by the same code as the listings.
+
+<div className="l-wide">
+  <FaultLab />
+</div>
+
+The first three faults are caught at once, at the server. So is the fifth, the tenc box that names another film&apos;s key ID: the request then carries a key ID the ticket does not cover. The wrong key is the dangerous one: the license is fine, the key status is usable, the picture is noise, and the only clue is a decoder that gives up. And the two silent faults under the lab, a flipped bit and a repeated IV, are not caught by any step of the player. You find them by testing the packager&apos;s output.
+
+<Check
+  question="A server holds the keys for two films. A ticket for film A asks for film B&apos;s key ID, which the server knows. What should it answer?"
+  options={[
+    "200, because the key exists",
+    "403, because the ticket does not cover that key ID",
+    "404, because the ticket does not know that film",
+  ]}
+  whys={[
+    "That hands film B to anyone with any ticket.",
+    null,
+    "404 says the key does not exist, which is not true and tells a caller which key IDs are real.",
+  ]}
+  hints={["Which question is asked first, whether the ticket covers the key or whether the key exists?"]}
+>
+The coverage check comes first and answers 403, so a caller learns nothing about which key IDs the server holds.
+</Check>
+
+### Check a real deployment
+
+You may be asked to review a service that uses DRM, or build one. These questions work without knowing the vendor. For each, ask what happens when the answer is no.
+
+1. **Where do the keys come from, and who can read them?** They should never be in a manifest, page code, a log, or a code repository. Ask what a person with access to the packager could take. See [drm-systems](/learn/computer-science/drm/device-trust/drm-systems).
+2. **Does every quality level have its own key ID, and is the best one given only to devices that can protect it?** One key for everything means one broken device opens everything. See [security levels](/learn/computer-science/drm/device-trust/security-levels).
+3. **Does every license request carry a short-lived ticket tied to a real account, a film and a device?** Is the ticket checked before the request is read, and does it cover only the key IDs of the film? See [license servers](/learn/computer-science/drm/license-flow/license-servers).
+4. **What does one license allow?** For how long, offline or not, on how many screens? What happens when the license server is down at the moment of a renewal?
+5. **Do the key IDs agree in the manifest, the init segment and the pssh, and does no IV repeat under a key?** Is there a test that reads both back from the packager&apos;s real output?
+6. **Which devices play which set of files, and what do the others see?** A device outside the set should get a message, not a spinning wheel. See [cbcs vs cenc](/learn/computer-science/drm/cenc/cbcs-vs-cenc).
+7. **How is a broken device or a leaked key cut off, and what does that not undo?** New licenses can be refused. Licenses already issued, and files already copied, stay. See [what DRM cannot do](/learn/computer-science/drm/beyond-encryption/drm-limits).
+8. **Is there a way to trace a leak to an account, and how fast does it work?** See [forensic watermarking](/learn/computer-science/drm/beyond-encryption/forensic-watermarking).
+9. **Is the whole path tested end to end with a clear test clip, with an independent decoder, and with the bad cases (expired ticket, wrong film, wrong key) as well as the good one?** That is what this lesson&apos;s check does for the toy, and ffmpeg is the independent decoder.
+10. **What does the viewer see when something fails, and what is left to them if the service closes?** Error messages, accessibility of the player, and the length of the promise.
+
+### Use it in real code
+
+Package a real film with a packager built for the job, not with code like this, and use the key system of each device. The toy&apos;s pieces carry over by name: the boxes are the ones you built, the manifest has the same elements, the license request goes to a license server, and the page&apos;s calls are the ones in the log above. What you cannot reuse is the trust: the toy&apos;s key and ticket secret live in the page.
+
+<Callout kind="pitfall" title="One more thing a test will not find">
+Counter mode gives the player no way to see that a locked segment was changed on its way. A changed byte decrypts into one wrong byte and is shown. What protects the segment in transit is the HTTPS connection to the CDN, and what protects the rights is the license. Do not count on the locking to detect tampering.
+</Callout>
+
+### Interview questions
+
+<Deeper title="Walk me through everything that happens between pressing play and the first frame.">
+The page reads the manifest and fetches the init segment and the first media segment, appending them with MSE. The video element finds a pssh box and fires `encrypted`. The page opens a session, calls `generateRequest`, and receives a `message` from the key system with the request. It sends that to the license server with a ticket from the service. The server checks the ticket, the request and what the ticket covers, then returns a license. The page passes it to `session.update`. The module gets the key, the key status becomes usable, and the video element decrypts and decodes the samples.
+</Deeper>
+
+<Deeper title="The key ID appears in tenc, in pssh and in the manifest. Why three places?">
+They are read by different parts. The manifest is read by the player before it downloads anything, to decide whether it can play and which key system to use. The pssh box is read by the browser from the init segment, to fire the event and write the request. The tenc box is read by the decoder side, to pick the key for the samples. A packager must write the same value in all three, and a test should read each back, because a mismatch fails only at playback.
+</Deeper>
+
+<Deeper title="The toy uses cenc. When would you choose cbcs?">
+When you want one set of files for most current devices. cbcs is the scheme Apple devices require, and Widevine and PlayReady 4.0 and later read it too. cenc is still needed for older devices that cannot read cbcs. Both are valid under the W3C stream format note, and Chromium 148 played both with Clear Key in the run for this lesson.
+</Deeper>
+
+<Deeper title="Why does the license server look at the ticket before the request?">
+A request without a good ticket should cost the server nothing and tell the caller nothing. If the server parsed the request first, it would answer the shape of the JSON for anyone, and the order of its answers could show which key IDs exist. After a good ticket, the server checks that the ticket covers every key ID asked for, and only then looks in the key table.
+</Deeper>
+
+<Deeper title="What goes wrong if two samples share an IV?">
+Counter mode makes a keystream from the key and the IV, and XORs it into the sample. Two samples with the same IV got the same keystream, so XORing their locked bytes cancels it and leaves the XOR of the two clear samples. In the lab, the two sides agree at all 64 positions compared, with no key. Video has a lot of structure, so that is a lot to give away.
+</Deeper>
+
+<Deeper title="Counter mode has no integrity check. Where does integrity come from?">
+Not from the locking. A changed bit in the locked segment becomes exactly one changed bit in the picture, as the lab shows. In transit, the HTTPS connection protects the bytes. The license controls who gets the key. DRM protects the key and the rules, and does not promise to detect a tampered stream.
+</Deeper>
+
+<Deeper title="A license request names two key IDs and the server holds only one. What should it send?">
+An error and no key, in this toy 404. A license with only one of the two keys would let playback start and fail later, on a track the viewer cannot see until it breaks. Refuse the whole request and say so, as in the earlier EME lesson&apos;s server.
+</Deeper>
+
+<Deeper title="How would you test this pipeline before launch?">
+Put a clear test clip through staging: package, lock, announce, license and play. Read back the key IDs in all three places and check that no IV repeats. Decrypt the output with a different program from the packager and compare the frames, as ffmpeg does here. Test the bad cases on purpose: expired and edited tickets, a ticket for another film, an unknown key. Then play it on one device of each kind the service supports.
+</Deeper>
+
+<Recap title="Protect a video end to end on one page">
+
+#### The six jobs
+- Package into an init segment and media segments. Encrypt every sample. Describe how with boxes. Announce with a manifest. License. Play.
+- Locking keeps each sample&apos;s size. The mdat does not change size. The moof grows by the new boxes, so offsets are worked out last.
+
+#### What the files carry
+- The key ID (tenc, pssh, the manifest), the IV of each sample (senc), the scheme (schm). Never the key.
+- IVs must not repeat under one key. Counter mode does not notice changed bytes.
+
+#### The license server
+- Ticket first, then the request, then what the ticket covers, then the key. 401, 400, 403, 404.
+- Clear Key answers with the key in plain JSON. It gives no protection and is for learning and testing.
+
+#### What production adds
+- A key provider and CPIX, several key systems, hardware levels, key rotation, a CDN, watermarking and monitoring. Each is a lesson in this topic.
+
+#### Checking
+- Read back the key IDs, check the IVs, decode with a second program, and test the failing cases on purpose.
+
+</Recap>
+
+</Level>
+
+## What's next
+
+This is the last lesson of the DRM and media topic. Back at [the topic page](/learn/computer-science/drm) you can reread any job in its own lesson, now that you have seen them work together. For the ideas under it, the cryptography topic covers [AES and counter mode](/learn/computer-science/cryptography/symmetric/block-modes) and the [HMAC](/learn/computer-science/cryptography/message-auth/hmac) that signs the ticket.
+
+A challenge before you go: add a second key to the pipeline, one for a second, higher quality version of the clip, with its own key ID in tenc, pssh and the manifest. Decide what the ticket must say so that a viewer with the first key cannot get the second, and which of the six jobs has to change.

@@ -1,0 +1,82 @@
+{
+  "title": "The IV of sample number i",
+  "entry": {
+    "ts": "ivForSample",
+    "python": "iv_for_sample"
+  },
+  "hints": [
+    "Treat the 16 hex digits as one big number, add i, and write it back as hex.",
+    "Write it back with leading zeros, always 16 digits, and take the remainder after dividing by 2^64 so it stays 8 bytes.",
+    "Python: format((int(first, 16) + i) % 2**64, '016x'). TypeScript: use BigInt, because 8 bytes do not fit in a number."
+  ],
+  "tests": [
+    {
+      "name": "sample 0 keeps the first IV",
+      "args": [
+        "9f3b7a1c52d0e468",
+        0
+      ],
+      "expected": "9f3b7a1c52d0e468"
+    },
+    {
+      "name": "sample 1",
+      "args": [
+        "9f3b7a1c52d0e468",
+        1
+      ],
+      "expected": "9f3b7a1c52d0e469"
+    },
+    {
+      "name": "sample 8, the first of the second segment",
+      "args": [
+        "9f3b7a1c52d0e468",
+        8
+      ],
+      "expected": "9f3b7a1c52d0e470"
+    },
+    {
+      "name": "a carry into the next byte",
+      "args": [
+        "9f3b7a1c52d0e4ff",
+        1
+      ],
+      "expected": "9f3b7a1c52d0e500"
+    },
+    {
+      "name": "a long carry",
+      "args": [
+        "00000000ffffffff",
+        1
+      ],
+      "expected": "0000000100000000"
+    },
+    {
+      "name": "wraps at 2^64",
+      "args": [
+        "ffffffffffffffff",
+        1
+      ],
+      "expected": "0000000000000000"
+    },
+    {
+      "name": "leading zeros are kept",
+      "args": [
+        "0000000000000001",
+        2
+      ],
+      "expected": "0000000000000003"
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 3,
+      "output": "9f3b7a1c52d0e400",
+      "why": "Only the last byte was added to, so 0xff + 1 gave 0x00 and the carry was lost. The IV now repeats an earlier one."
+    },
+    {
+      "test": 6,
+      "output": "3",
+      "why": "No padding and no wrap: the result is not 8 bytes of hex. Always write 16 digits and wrap at 2^64."
+    }
+  ]
+}

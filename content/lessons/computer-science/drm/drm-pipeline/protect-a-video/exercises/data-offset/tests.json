@@ -1,0 +1,50 @@
+{
+  "title": "trun's data offset after protection",
+  "entry": {
+    "ts": "dataOffset",
+    "python": "data_offset"
+  },
+  "hints": [
+    "The first sample byte is after the whole moof and the 8 bytes of the mdat's own header.",
+    "The moof is now clear_moof plus whatever the protection boxes added.",
+    "clear_moof + added_bytes(n) + 8."
+  ],
+  "tests": [
+    {
+      "name": "the listing: a 120-byte moof, 3 samples",
+      "args": [
+        120,
+        3
+      ],
+      "expected": 208
+    },
+    {
+      "name": "the clip's 8-sample segment: a 180-byte moof before protection",
+      "args": [
+        180,
+        8
+      ],
+      "expected": 313
+    },
+    {
+      "name": "no samples",
+      "args": [
+        100,
+        0
+      ],
+      "expected": 161
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 0,
+      "output": 200,
+      "why": "The 8-byte mdat header was forgotten, so the offset points at the header's last bytes, not at the first sample."
+    },
+    {
+      "test": 0,
+      "output": 128,
+      "why": "The moof's new size was not used. A player would read the 8 bytes of the mdat header and the senc boxes as video."
+    }
+  ]
+}

@@ -70,6 +70,7 @@ import { meta as seclevelMeta } from "@/content/lessons/computer-science/drm/dev
 import { meta as drmsysMeta } from "@/content/lessons/computer-science/drm/device-trust/drm-systems/meta"
 import { meta as fwmarkMeta } from "@/content/lessons/computer-science/drm/beyond-encryption/forensic-watermarking/meta"
 import { meta as drmlimitMeta } from "@/content/lessons/computer-science/drm/beyond-encryption/drm-limits/meta"
+import { meta as protectMeta } from "@/content/lessons/computer-science/drm/drm-pipeline/protect-a-video/meta"
 import { Nutshell } from "@/components/lesson/aes/nutshell"
 import { ModesHero } from "@/components/lesson/modes/hero"
 import { ChachaHero } from "@/components/lesson/chacha/hero"
@@ -140,6 +141,7 @@ import { SeclevelHero } from "@/components/lesson/seclevel/hero"
 import { DrmsysHero } from "@/components/lesson/drmsys/hero"
 import { FwmarkHero } from "@/components/lesson/fwmark/hero"
 import { DrmlimitHero } from "@/components/lesson/drmlimit/hero"
+import { ProtectHero } from "@/components/lesson/protect/hero"
 
 export type { LessonDef }
 
@@ -563,6 +565,12 @@ export const lessonRegistry: Record<string, LessonDef> = {
     meta: drmlimitMeta,
     Hero: DrmlimitHero,
     load: () => import("@/content/lessons/computer-science/drm/beyond-encryption/drm-limits/lesson.mdx"),
+  },
+  "computer-science/drm/drm-pipeline/protect-a-video": {
+    dir: "content/lessons/computer-science/drm/drm-pipeline/protect-a-video",
+    meta: protectMeta,
+    Hero: ProtectHero,
+    load: () => import("@/content/lessons/computer-science/drm/drm-pipeline/protect-a-video/lesson.mdx"),
   },
 }
 

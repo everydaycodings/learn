@@ -320,7 +320,7 @@ export const subjects: Subject[] = [
             title: "Putting it together",
             blurb: "Everything so far in one working pipeline.",
             lessons: [
-              L("protect-a-video", "Protect a video end to end", "Package, encrypt, serve a license and play it in the browser with Clear Key: the whole pipeline in one lesson.", 50, "2026-12-23", ["python",  "c",  "rust",  "go",  "ts"]),
+              L("protect-a-video", "Protect a video end to end", "Package, encrypt, serve a license and play it in the browser with Clear Key: the whole pipeline in one lesson.", 53, "2026-12-23", ["python",  "c",  "rust",  "go",  "ts"]),
             ],
           },
         ],

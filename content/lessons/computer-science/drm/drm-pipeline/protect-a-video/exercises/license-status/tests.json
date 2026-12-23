@@ -1,0 +1,154 @@
+{
+  "title": "The license server's answer",
+  "entry": {
+    "ts": "licenseStatus",
+    "python": "license_status"
+  },
+  "hints": [
+    "Check in this order: the ticket, then what the ticket covers, then whether the key exists. Return at the first problem.",
+    "The ticket covers exactly one key ID. Every requested ID must equal it, not only the first.",
+    "401 if the ticket is not good; 403 if any requested != ticket_kid; 404 if any requested is not in known; else 200."
+  ],
+  "tests": [
+    {
+      "name": "a good ticket for the film",
+      "args": [
+        "good",
+        "aa",
+        [
+          "aa"
+        ],
+        [
+          "aa"
+        ]
+      ],
+      "expected": 200
+    },
+    {
+      "name": "no ticket",
+      "args": [
+        "missing",
+        "aa",
+        [
+          "aa"
+        ],
+        [
+          "aa"
+        ]
+      ],
+      "expected": 401
+    },
+    {
+      "name": "an edited ticket",
+      "args": [
+        "edited",
+        "aa",
+        [
+          "aa"
+        ],
+        [
+          "aa"
+        ]
+      ],
+      "expected": 401
+    },
+    {
+      "name": "an expired ticket",
+      "args": [
+        "expired",
+        "aa",
+        [
+          "aa"
+        ],
+        [
+          "aa"
+        ]
+      ],
+      "expected": 401
+    },
+    {
+      "name": "a ticket for another film",
+      "args": [
+        "good",
+        "bb",
+        [
+          "aa"
+        ],
+        [
+          "aa",
+          "bb"
+        ]
+      ],
+      "expected": 403
+    },
+    {
+      "name": "two keys on a one-film ticket",
+      "args": [
+        "good",
+        "aa",
+        [
+          "aa",
+          "bb"
+        ],
+        [
+          "aa"
+        ]
+      ],
+      "expected": 403
+    },
+    {
+      "name": "a ticket for a key nobody knows",
+      "args": [
+        "good",
+        "bb",
+        [
+          "bb"
+        ],
+        [
+          "aa"
+        ]
+      ],
+      "expected": 404
+    },
+    {
+      "name": "a bad ticket and a bad key: ticket first",
+      "args": [
+        "expired",
+        "bb",
+        [
+          "aa"
+        ],
+        [
+          "aa"
+        ]
+      ],
+      "expected": 401
+    },
+    {
+      "name": "another film's ticket asking for a key the server does not know",
+      "args": [
+        "good",
+        "bb",
+        [
+          "cc"
+        ],
+        [
+          "aa"
+        ]
+      ],
+      "expected": 403
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 5,
+      "output": 404,
+      "why": "Only the first requested ID was compared with the ticket. A ticket for one film must not open a second key just because it comes after the first."
+    },
+    {
+      "test": 8,
+      "output": 404,
+      "why": "The server looked up the key before checking that the ticket covers it. The answer then tells a caller which key IDs exist, even with a ticket for another film: check the ticket's coverage first."
+    }
+  ]
+}

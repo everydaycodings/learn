@@ -1,0 +1,62 @@
+{
+  "title": "From the manifest's template to a segment URL",
+  "entry": {
+    "ts": "segmentUrl",
+    "python": "segment_url"
+  },
+  "hints": [
+    "Two jobs: fill in the number, and join the two parts with a single slash.",
+    "Remove any slashes at the end of the base, then add one, then the filled template.",
+    "Replace every $Number$, not only the first. Python: template.replace('$Number$', str(n)) already replaces all."
+  ],
+  "tests": [
+    {
+      "name": "the clip's first segment",
+      "args": [
+        "https://cdn.example.com/lighthouse-test/",
+        "seg_$Number$.m4s",
+        1
+      ],
+      "expected": "https://cdn.example.com/lighthouse-test/seg_1.m4s"
+    },
+    {
+      "name": "a base without the slash",
+      "args": [
+        "https://cdn.example.com/lighthouse-test",
+        "seg_$Number$.m4s",
+        3
+      ],
+      "expected": "https://cdn.example.com/lighthouse-test/seg_3.m4s"
+    },
+    {
+      "name": "the number twice",
+      "args": [
+        "https://cdn.example.com/a",
+        "$Number$/seg_$Number$.m4s",
+        12
+      ],
+      "expected": "https://cdn.example.com/a/12/seg_12.m4s"
+    },
+    {
+      "name": "no number in the template",
+      "args": [
+        "https://cdn.example.com/a/",
+        "init.mp4",
+        5
+      ],
+      "expected": "https://cdn.example.com/a/init.mp4"
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 0,
+      "output": "https://cdn.example.com/lighthouse-test//seg_1.m4s",
+      "why": "The base already ended with a slash, so there are two. Some CDNs treat // as a different path and answer 404."
+    },
+    {
+      "test": 2,
+      "output": "https://cdn.example.com/a/12/seg_$Number$.m4s",
+      "why": "Only the first $Number$ was replaced. A template may use the number more than once."
+    }
+  ]
+}
