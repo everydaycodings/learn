@@ -683,6 +683,55 @@ function AuthProduction() {
   )
 }
 
+/** A 401 challenge answered by an Authorization line. */
+function HttpAuth() {
+  return (
+    <>
+      <rect x="30" y="34" width="220" height="32" rx="6" className="mf-cell" />
+      <text x="44" y="55" className="mf-mono">401 WWW-Authenticate</text>
+      <rect x="30" y="84" width="220" height="32" rx="6" className="mf-soft" />
+      <text x="44" y="105" className="mf-mono">Authorization: Basic</text>
+    </>
+  )
+}
+
+/** An email holding a one-time link. */
+function MagicLinks() {
+  return (
+    <>
+      <rect x="40" y="36" width="200" height="80" rx="8" className="mf-cell" />
+      <path d="M40 42 L140 88 L240 42" className="mf-line" />
+      <rect x="92" y="94" width="96" height="16" rx="5" className="mf-fill mf-pulse" />
+    </>
+  )
+}
+
+/** A challenge going to a device and a signature coming back. */
+function PasskeysInPractice() {
+  return (
+    <>
+      <rect x="30" y="46" width="78" height="58" rx="8" className="mf-cell" />
+      <rect x="196" y="36" width="54" height="78" rx="10" className="mf-cell" />
+      <circle cx="223" cy="75" r="11" className="mf-fill" />
+      <path d="M112 62 H190 M184 56 L190 62 L184 68" className="mf-line" />
+      <path d="M190 90 H112 M118 84 L112 90 L118 96" className="mf-line" />
+    </>
+  )
+}
+
+/** A signed assertion passed from one box to another. */
+function Saml() {
+  return (
+    <>
+      <rect x="28" y="50" width="60" height="50" rx="8" className="mf-cell" />
+      <rect x="192" y="50" width="60" height="50" rx="8" className="mf-cell" />
+      <rect x="110" y="40" width="60" height="70" rx="6" className="mf-soft" />
+      <text x="140" y="70" textAnchor="middle" className="mf-mono">&lt;/&gt;</text>
+      <circle cx="140" cy="92" r="8" className="mf-fill" />
+    </>
+  )
+}
+
 export const LESSON_ART: Record<string, () => React.JSX.Element> = {
   "aes-rounds": AesRounds,
   "block-modes": BlockModes,
@@ -700,6 +749,10 @@ export const LESSON_ART: Record<string, () => React.JSX.Element> = {
   "remember-me": RememberMe,
   "sms-and-push": SmsAndPush,
   "bearer-tokens": BearerTokens,
+  "http-auth": HttpAuth,
+  "magic-links": MagicLinks,
+  "passkeys-in-practice": PasskeysInPractice,
+  saml: Saml,
   "api-keys": ApiKeys,
   oauth2: Oauth2,
   "openid-connect": OpenidConnect,

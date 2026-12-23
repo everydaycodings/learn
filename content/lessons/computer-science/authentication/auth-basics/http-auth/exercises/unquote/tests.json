@@ -1,0 +1,66 @@
+{
+  "title": "Read a quoted parameter value",
+  "entry": {
+    "ts": "unquote",
+    "python": "unquote"
+  },
+  "hints": [
+    "A quoted value starts and ends with a double quote. A token such as UTF-8 has none, and comes back as it is.",
+    "Inside the quotes, a backslash means: take the next character as it is, and drop the backslash. That is how a quote or a backslash can appear in a value.",
+    "Loop over the characters between the quotes. When you meet a backslash, skip it and add the character after it."
+  ],
+  "tests": [
+    {
+      "name": "a quoted realm",
+      "args": [
+        "\"example.com\""
+      ],
+      "expected": "example.com"
+    },
+    {
+      "name": "a token has no quotes (UTF-8)",
+      "args": [
+        "UTF-8"
+      ],
+      "expected": "UTF-8"
+    },
+    {
+      "name": "RFC 9110 title with escaped quotes",
+      "args": [
+        "\"Login to \\\"apps\\\"\""
+      ],
+      "expected": "Login to \"apps\""
+    },
+    {
+      "name": "an escaped backslash",
+      "args": [
+        "\"a\\\\b\""
+      ],
+      "expected": "a\\b"
+    },
+    {
+      "name": "an empty quoted string",
+      "args": [
+        "\"\""
+      ],
+      "expected": ""
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 2,
+      "output": "Login to \\\"apps\\\"",
+      "why": "The backslashes were kept. In a quoted string a backslash is an escape and is not part of the text: drop it and keep the character after it."
+    },
+    {
+      "test": 1,
+      "output": "TF-",
+      "why": "Quotes were cut off without checking that there were any, so a token lost its first and last letters. Only strip when the value starts and ends with a quote."
+    },
+    {
+      "test": 0,
+      "output": "\"example.com\"",
+      "why": "The value was returned as it came. The quotes are part of the syntax, not of the realm name."
+    }
+  ]
+}

@@ -1,0 +1,66 @@
+{
+  "title": "codeVerdict: five tries, then locked",
+  "entry": {
+    "ts": "codeVerdict",
+    "python": "code_verdict"
+  },
+  "hints": [
+    "Check the lock before anything else: once 5 wrong guesses are used, nothing opens the code.",
+    "If the guess is right and the code is not locked, the answer is \"ok\".",
+    "A wrong guess makes tries + 1. If that reaches 5 say \"wrong, locked\", else say how many are left: 5 - (tries + 1)."
+  ],
+  "tests": [
+    {
+      "name": "first guess is right",
+      "args": [
+        0,
+        true
+      ],
+      "expected": "ok"
+    },
+    {
+      "name": "first guess wrong",
+      "args": [
+        0,
+        false
+      ],
+      "expected": "wrong, 4 left"
+    },
+    {
+      "name": "fourth wrong guess",
+      "args": [
+        3,
+        false
+      ],
+      "expected": "wrong, 1 left"
+    },
+    {
+      "name": "fifth wrong guess",
+      "args": [
+        4,
+        false
+      ],
+      "expected": "wrong, locked"
+    },
+    {
+      "name": "the right code after five wrong ones",
+      "args": [
+        5,
+        true
+      ],
+      "expected": "locked"
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 4,
+      "output": "ok",
+      "why": "The right code was accepted after five wrong guesses. A guesser then needs only to keep going: the lock must come before the comparison."
+    },
+    {
+      "test": 2,
+      "output": "wrong, 2 left",
+      "why": "The guess just made was not counted: it says one try more than are really left. The count goes up before the answer."
+    }
+  ]
+}

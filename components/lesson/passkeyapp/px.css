@@ -1,0 +1,51 @@
+/* Passkeys in a real app. Blue = data (answers, ids). Amber = the key or secret. Never colour alone: every state also has words. */
+.px-hero { margin: 0; }
+.lesson .px-hero-panel { padding: clamp(0.75rem, 2vw, 1.1rem); display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.9rem; }
+.px-ends { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.75rem; }
+.px-end { display: grid; gap: 0.35rem; align-content: start; padding: 0.7rem 0.8rem; border: 1px solid var(--line-strong); border-radius: var(--r-sm); min-width: 0; }
+.px-end h4 { margin: 0; font-size: var(--t-sm); font-weight: 650; color: var(--ink-2); }
+.px-end p { margin: 0; font-size: var(--t-sm); overflow-wrap: anywhere; }
+.px-chip { display: inline-block; padding: 0.2rem 0.5rem; border-radius: var(--r-xs); font-size: var(--t-sm); overflow-wrap: anywhere; }
+.px-chip--key { border: 2px solid var(--amber); background: color-mix(in oklab, var(--amber) 14%, var(--surface)); }
+.px-chip--data { border: 1px solid color-mix(in oklab, var(--blue) 45%, var(--line)); background: color-mix(in oklab, var(--blue) 10%, var(--surface)); }
+.px-empty { color: var(--ink-2); font-style: italic; }
+.px-msgs { display: grid; gap: 0.5rem; margin: 0; padding: 0; list-style: none; }
+.px-msgs li { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.15rem; padding: 0.5rem 0.7rem; border: 1px solid var(--line); border-left: 4px solid var(--blue); border-radius: var(--r-sm); transition: opacity 0.4s; }
+.px-msgs li.is-off { opacity: 0.3; }
+.px-dir { font-size: var(--t-xs); font-weight: 650; color: var(--ink-2); }
+.px-msgs .mono { font-size: var(--t-sm); overflow-wrap: anywhere; }
+@media (prefers-reduced-motion: reduce) { .px-msgs li { transition: none; } }
+
+/* figures */
+.px-fig { display: grid; gap: 0.7rem; min-width: 0; }
+.px-box { margin: 0; padding: 0.6rem 0.75rem; border: 1px solid var(--line-strong); border-radius: var(--r-sm); display: grid; gap: 0.2rem; min-width: 0; }
+.px-box > b { font-size: var(--t-sm); color: var(--ink-2); font-weight: 650; }
+.px-box .mono { font-size: var(--t-sm); overflow-wrap: anywhere; }
+.px-box--key { border: 2px solid var(--amber); }
+.px-pre { margin: 0; font-size: var(--t-sm); white-space: pre-wrap; overflow-wrap: anywhere; }
+.px-tbl { width: 100%; border-collapse: collapse; font-size: var(--t-sm); }
+.px-tbl caption { text-align: left; padding-bottom: 0.4rem; font-weight: 550; color: var(--ink-2); }
+.px-tbl :is(th, td) { padding: 0.4rem 0.7rem 0.4rem 0; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
+.px-tbl th { font-weight: 550; color: var(--ink-2); }
+.px-scroll { overflow-x: auto; min-width: 0; }
+.px-lines { display: grid; gap: 0.25rem; margin: 0; padding: 0; list-style: none; }
+.px-lines li { display: grid; grid-template-columns: 6.5rem 3.2rem minmax(0, 1fr); gap: 0.5rem; font-size: var(--t-sm); padding: 0.3rem 0; border-bottom: 1px solid var(--line); }
+.px-lines li > b { font-weight: 650; color: var(--ink-2); }
+.px-lines li > span:nth-child(2) { font-weight: 700; }
+.px-lines li > span:last-child { overflow-wrap: anywhere; }
+.px-lines li.is-bad { border-left: 4px double var(--line-strong); padding-left: 0.4rem; }
+@media (max-width: 30rem) { .px-lines li { grid-template-columns: 5.5rem 2.6rem minmax(0, 1fr); } }
+.px-segs { display: flex; flex-wrap: wrap; gap: 0.35rem; margin: 0; padding: 0; list-style: none; }
+.px-segs li { display: grid; gap: 0.1rem; padding: 0.4rem 0.55rem; border: 1px solid color-mix(in oklab, var(--blue) 45%, var(--line)); border-radius: var(--r-xs); background: color-mix(in oklab, var(--blue) 8%, var(--surface)); font-size: var(--t-sm); min-width: 0; }
+.px-segs li.is-key { border: 2px solid var(--amber); background: color-mix(in oklab, var(--amber) 12%, var(--surface)); }
+.px-segs li b { font-weight: 650; }
+.px-segs li span { color: var(--ink-2); font-size: var(--t-xs); }
+.px-two { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.75rem; }
+@media (min-width: 40rem) { .px-two { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* labs */
+.lesson .px-lab { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.9rem; }
+.px-opts { display: grid; gap: 0.1rem; align-content: start; margin: 0; padding: 0; border: 0; min-width: 0; }
+.px-opts legend { padding: 0; margin-bottom: 0.3rem; font-size: var(--t-sm); font-weight: 550; color: var(--ink-2); }
+.px-note { margin: 0; font-size: var(--t-sm); color: var(--ink-2); }
+.px-checks { display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: 0 1rem; }

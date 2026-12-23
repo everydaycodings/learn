@@ -1,0 +1,95 @@
+{
+  "title": "Judge a nonce count",
+  "entry": {
+    "ts": "checkNc",
+    "python": "check_nc"
+  },
+  "hints": [
+    "Two questions: is the text a valid count, and is it new? Do the first before the second.",
+    "A valid count is exactly 8 hex digits using 0-9 and a-f, and not zero. int(nc, 16) turns it into a number you can compare with last.",
+    "Return bad for a malformed or zero count. Return ok only when the number is above last, otherwise replay."
+  ],
+  "tests": [
+    {
+      "name": "first request with this nonce",
+      "args": [
+        0,
+        "00000001"
+      ],
+      "expected": "ok"
+    },
+    {
+      "name": "the same count again",
+      "args": [
+        1,
+        "00000001"
+      ],
+      "expected": "replay"
+    },
+    {
+      "name": "the next count",
+      "args": [
+        1,
+        "00000002"
+      ],
+      "expected": "ok"
+    },
+    {
+      "name": "an older count after a newer one",
+      "args": [
+        5,
+        "00000003"
+      ],
+      "expected": "replay"
+    },
+    {
+      "name": "too short",
+      "args": [
+        0,
+        "1"
+      ],
+      "expected": "bad"
+    },
+    {
+      "name": "not hex",
+      "args": [
+        0,
+        "0000000g"
+      ],
+      "expected": "bad"
+    },
+    {
+      "name": "zero",
+      "args": [
+        0,
+        "00000000"
+      ],
+      "expected": "bad"
+    },
+    {
+      "name": "a large count",
+      "args": [
+        255,
+        "000001ff"
+      ],
+      "expected": "ok"
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 3,
+      "output": "ok",
+      "why": "Only an equal count was called a replay, so an older count passed. Counts must keep rising: anything not above the last one accepted is a replay."
+    },
+    {
+      "test": 4,
+      "output": "ok",
+      "why": "The shape of nc was not checked. RFC 7616 wants exactly 8 hex digits; accept only that, and refuse zero."
+    },
+    {
+      "test": 6,
+      "output": "replay",
+      "why": "Zero was not refused as malformed: it fell through to the comparison and was called a replay. Counts start at 00000001, so 00000000 is not a count at all and gets bad."
+    }
+  ]
+}

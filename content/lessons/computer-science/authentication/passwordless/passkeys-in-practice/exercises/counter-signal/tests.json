@@ -1,0 +1,74 @@
+{
+  "title": "counterSignal: is the sign count a warning?",
+  "entry": {
+    "ts": "counterSignal",
+    "python": "counter_signal"
+  },
+  "hints": [
+    "Three answers. Check the special case first, then the comparison.",
+    "Many synced passkeys send 0 every time. If the stored value and the new one are both 0, there is nothing to compare.",
+    "If stored is 0 and got is 0, return \"keeps none\". Otherwise got > stored is \"advanced\" and everything else is \"went back\". Only both-zero is special: 5 then 0 is a drop."
+  ],
+  "tests": [
+    {
+      "name": "normal sign-in: 7 then 8",
+      "args": [
+        7,
+        8
+      ],
+      "expected": "advanced"
+    },
+    {
+      "name": "synced passkey: 0 then 0",
+      "args": [
+        0,
+        0
+      ],
+      "expected": "keeps none"
+    },
+    {
+      "name": "same number twice",
+      "args": [
+        8,
+        8
+      ],
+      "expected": "went back"
+    },
+    {
+      "name": "the counter dropped: 8 then 3",
+      "args": [
+        8,
+        3
+      ],
+      "expected": "went back"
+    },
+    {
+      "name": "a passkey that starts counting: 0 then 5",
+      "args": [
+        0,
+        5
+      ],
+      "expected": "advanced"
+    },
+    {
+      "name": "a passkey that stopped counting: 5 then 0",
+      "args": [
+        5,
+        0
+      ],
+      "expected": "went back"
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 1,
+      "output": "went back",
+      "why": "Both numbers are 0, and that is normal for a synced passkey. It keeps no count, so there is nothing to compare. Return \"keeps none\" before comparing."
+    },
+    {
+      "test": 5,
+      "output": "keeps none",
+      "why": "Only both-zero means the passkey keeps no count. A passkey that reported 5 and now reports 0 went back, and that is the signal worth noting."
+    }
+  ]
+}

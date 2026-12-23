@@ -1,0 +1,86 @@
+{
+  "title": "Is this assertion for us?",
+  "entry": {
+    "ts": "audienceOk",
+    "python": "audience_ok"
+  },
+  "hints": [
+    "An assertion can hold several AudienceRestriction elements, and each one lists one or more audiences.",
+    "Inside one restriction, any one listed audience may be us. Across restrictions, all of them must allow us.",
+    "Return false when there are no restrictions at all: an assertion for nobody in particular is not for us."
+  ],
+  "tests": [
+    {
+      "name": "one restriction naming us",
+      "args": [
+        [
+          [
+            "https://app.example.com/saml/metadata"
+          ]
+        ],
+        "https://app.example.com/saml/metadata"
+      ],
+      "expected": true
+    },
+    {
+      "name": "another app only",
+      "args": [
+        [
+          [
+            "https://wiki.example.com/saml/metadata"
+          ]
+        ],
+        "https://app.example.com/saml/metadata"
+      ],
+      "expected": false
+    },
+    {
+      "name": "us among several audiences in one restriction",
+      "args": [
+        [
+          [
+            "https://wiki.example.com/saml/metadata",
+            "https://app.example.com/saml/metadata"
+          ]
+        ],
+        "https://app.example.com/saml/metadata"
+      ],
+      "expected": true
+    },
+    {
+      "name": "two restrictions, only the first names us",
+      "args": [
+        [
+          [
+            "https://app.example.com/saml/metadata"
+          ],
+          [
+            "https://wiki.example.com/saml/metadata"
+          ]
+        ],
+        "https://app.example.com/saml/metadata"
+      ],
+      "expected": false
+    },
+    {
+      "name": "no restriction at all",
+      "args": [
+        [],
+        "https://app.example.com/saml/metadata"
+      ],
+      "expected": false
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 3,
+      "output": true,
+      "why": "One restriction naming us was enough. Every restriction in the assertion must allow us, because each one narrows who may accept it."
+    },
+    {
+      "test": 4,
+      "output": true,
+      "why": "all() of nothing is true. An assertion with no audience restriction must be refused, not accepted by default."
+    }
+  ]
+}

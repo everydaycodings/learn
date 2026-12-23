@@ -178,6 +178,7 @@ export const subjects: Subject[] = [
             blurb: "What it means to prove who you are, the kinds of proof, and the loop every login repeats.",
             lessons: [
               L("what-is-authentication", "What authentication is: proving who you are", "Authentication proves who you are; authorization decides what you may do. The kinds of proof, and the loop every login repeats, from a door key to a website.", 50, "2026-12-22", ["python", "c", "rust", "go", "ts"]),
+              L("http-auth", "HTTP authentication schemes: Basic, Digest and Bearer", "The standard way a server asks for credentials and a client sends them: the WWW-Authenticate challenge, Basic, Digest and Bearer, and why Basic needs TLS.", 51, "2026-12-23", ["python", "c", "rust", "go", "ts"]),
             ],
           },
           {
@@ -209,6 +210,15 @@ export const subjects: Subject[] = [
             ],
           },
           {
+            slug: "passwordless",
+            title: "Passwordless",
+            blurb: "Signing in with no password at all: a link or code by email, or a passkey on your device.",
+            lessons: [
+              L("magic-links", "Magic links and email codes", "Signing in with a link or code sent by email: random, hashed, single-use tokens, mail scanners that click first, and binding the link to the device that asked.", 50, "2026-12-23", ["python", "c", "rust", "go", "ts"]),
+              L("passkeys-in-practice", "Passkeys in a real app", "WebAuthn from the server's side: challenges, rpId and origin checks, user verification, autofill, discoverable credentials, recovery and passkeys-only accounts.", 54, "2026-12-23", ["python", "c", "rust", "go", "ts"]),
+            ],
+          },
+          {
             slug: "tokens",
             title: "Tokens and API keys",
             blurb: "Proof that travels with every request, for apps, APIs and programs.",
@@ -224,6 +234,14 @@ export const subjects: Subject[] = [
             lessons: [
               L("oauth2", "OAuth 2.0: letting an app act for you", "The authorization code flow with PKCE, step by step: scopes, state, redirects, and the attacks each part was added to stop.", 53, "2026-12-22", ["python", "c", "rust", "go", "ts"]),
               L("openid-connect", "OpenID Connect: logging in with another site", "How \"Sign in with\" works on top of OAuth 2.0: the ID token, its checks, discovery and keys, and the mistakes that let the wrong person in.", 50, "2026-12-22", ["python", "c", "rust", "go", "ts"]),
+            ],
+          },
+          {
+            slug: "sso",
+            title: "Enterprise single sign-on",
+            blurb: "One company login for every work app: SAML, and how it compares with OpenID Connect.",
+            lessons: [
+              L("saml", "SAML and enterprise single sign-on", "How a company's identity provider logs staff into many apps: assertions, XML signatures and the wrapping attacks against them, replay checks, SCIM, and when to choose OIDC instead.", 54, "2026-12-23", ["python", "c", "rust", "go", "ts"]),
             ],
           },
           {

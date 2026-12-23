@@ -1,0 +1,95 @@
+{
+  "title": "Answer a Bearer request",
+  "entry": {
+    "ts": "bearerReply",
+    "python": "bearer_reply"
+  },
+  "hints": [
+    "There are four outcomes: no token, an unknown token, a token without the scope, and success.",
+    "No token: 401 with the bare challenge Bearer realm=\"example.com\" and no error code (RFC 6750 section 3.1). An unknown token adds error=\"invalid_token\". Missing scope is 403 with error=\"insufficient_scope\" and scope=\"...\".",
+    "Check in this order: token is None, token not in TOKENS, scope not in the token's list (split on a space), else 200 with no challenge."
+  ],
+  "tests": [
+    {
+      "name": "no Authorization header",
+      "args": [
+        null,
+        "read"
+      ],
+      "expected": [
+        401,
+        "Bearer realm=\"example.com\""
+      ]
+    },
+    {
+      "name": "a token the server does not know",
+      "args": [
+        "t-nope",
+        "read"
+      ],
+      "expected": [
+        401,
+        "Bearer realm=\"example.com\", error=\"invalid_token\""
+      ]
+    },
+    {
+      "name": "token with the scope",
+      "args": [
+        "t-9c1e",
+        "read"
+      ],
+      "expected": [
+        200,
+        null
+      ]
+    },
+    {
+      "name": "token without the scope",
+      "args": [
+        "t-9c1e",
+        "write"
+      ],
+      "expected": [
+        403,
+        "Bearer realm=\"example.com\", error=\"insufficient_scope\", scope=\"write\""
+      ]
+    },
+    {
+      "name": "token with two scopes",
+      "args": [
+        "t-77a2",
+        "write"
+      ],
+      "expected": [
+        200,
+        null
+      ]
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 0,
+      "output": [
+        401,
+        "Bearer realm=\"example.com\", error=\"invalid_token\""
+      ],
+      "why": "An error code was added when no credentials came. RFC 6750 section 3.1 says the server should not: the client did not try anything that failed."
+    },
+    {
+      "test": 3,
+      "output": [
+        401,
+        "Bearer realm=\"example.com\", error=\"insufficient_scope\", scope=\"write\""
+      ],
+      "why": "Missing scope was answered 401. The server knows who the token stands for and the answer is no: that is 403 with insufficient_scope. A 401 would send the client to log in again for nothing."
+    },
+    {
+      "test": 1,
+      "output": [
+        401,
+        "Bearer realm=\"example.com\", error=\"invalid_request\""
+      ],
+      "why": "A token the server does not know is invalid_token. invalid_request is for a malformed request, such as two ways of sending the token in one request (and answers 400)."
+    }
+  ]
+}

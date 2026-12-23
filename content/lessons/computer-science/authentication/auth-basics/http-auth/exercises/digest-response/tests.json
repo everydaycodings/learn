@@ -1,0 +1,87 @@
+{
+  "title": "Compute a Digest response",
+  "entry": {
+    "ts": "digestResponse",
+    "python": "digest_response"
+  },
+  "hints": [
+    "Two small hashes first. HA1 is the hash of user, realm and password joined with colons. HA2 is the hash of the method and the uri joined with a colon.",
+    "The response is one more hash, over HA1, nonce, nc, cnonce, the word auth, and HA2, in that order, joined with colons.",
+    "Write the three hashes in this order: ha1 = sha256hex(user:realm:password), ha2 = sha256hex(method:uri), then sha256hex of ha1:nonce:nc:cnonce:auth:ha2. In TypeScript use template strings."
+  ],
+  "tests": [
+    {
+      "name": "RFC 7616 section 3.9.1, SHA-256: Mufasa",
+      "args": [
+        "Mufasa",
+        "http-auth@example.org",
+        "Circle of Life",
+        "GET",
+        "/dir/index.html",
+        "7ypf/xlj9XXwfDPEoM4URrv/xwf94BcCAzFZH4GiTo0v",
+        "00000001",
+        "f2/wE4q74E6zIJEtWaHKaf5wv/H5QzzpXusqGemxURZJ"
+      ],
+      "expected": "753927fa0e85d155564e2e272a28d1802ca10daf4496794697cf8db5856cb6c1"
+    },
+    {
+      "name": "alice at example.com, first request",
+      "args": [
+        "alice",
+        "example.com",
+        "lantern-5e7b",
+        "GET",
+        "/reports",
+        "a41f90c3d27b6e58",
+        "00000001",
+        "9c3e51a7"
+      ],
+      "expected": "55b0438db9a332f27cb29bf76e332cbfb7dcad188608551db75adcc0da7b1d38"
+    },
+    {
+      "name": "alice, second request (nc 2)",
+      "args": [
+        "alice",
+        "example.com",
+        "lantern-5e7b",
+        "GET",
+        "/reports",
+        "a41f90c3d27b6e58",
+        "00000002",
+        "9c3e51a7"
+      ],
+      "expected": "41dc8db7e6c096b59612c31ec8b7d35521838cd9cf9f81338a55ba4a82a41f87"
+    },
+    {
+      "name": "alice with a wrong password",
+      "args": [
+        "alice",
+        "example.com",
+        "guess",
+        "GET",
+        "/reports",
+        "a41f90c3d27b6e58",
+        "00000001",
+        "9c3e51a7"
+      ],
+      "expected": "cd15fc7f7133092e9c46c7dcdd3185c87a997a60f27cf8e790ee56f99b4f0394"
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 0,
+      "output": "cf07e45de24050b48b1febee645d661836f9b6cd0f7d1c0899f5fde2c0b5e66f",
+      "why": "HA1 left out the realm. The realm is part of HA1, which is why the same password gives a different HA1 on every site."
+    },
+    {
+      "test": 0,
+      "output": "d0e3e2785f41369a45770f59cf90e18b6a660aa0e8d53bc8dc90893ccf660111",
+      "why": "nc and cnonce are in the wrong order. The six parts go in the fixed order HA1, nonce, nc, cnonce, qop, HA2; any other order is a different hash."
+    },
+    {
+      "test": 0,
+      "output": "5bba19de07f64026eecd665e0f57dc9facc5fc3c1609d6462b5a158613265b90",
+      "why": "The qop word is missing. With qop=auth the hashed string holds nonce, nc, cnonce and then the word auth."
+    }
+  ]
+}

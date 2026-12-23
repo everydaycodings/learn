@@ -1,0 +1,141 @@
+{
+  "title": "findAccount: the credential and the handle must agree",
+  "entry": {
+    "ts": "findAccount",
+    "python": "find_account"
+  },
+  "hints": [
+    "Two things come in: which passkey signed, and who the answer says the user is. Both must point at the same account.",
+    "Find the account that owns the credential id. Then compare the handle in the answer with that account's handle.",
+    "After finding the account by credId, return name only if handle equals acc.handle; otherwise return \"\". A missing handle (null) never matches."
+  ],
+  "tests": [
+    {
+      "name": "Alice's laptop and Alice's handle",
+      "args": [
+        {
+          "alice": {
+            "handle": "c333",
+            "creds": [
+              "98ae",
+              "2119"
+            ]
+          },
+          "bob": {
+            "handle": "b795",
+            "creds": [
+              "b00d"
+            ]
+          }
+        },
+        "98ae",
+        "c333"
+      ],
+      "expected": "alice"
+    },
+    {
+      "name": "Alice's phone passkey",
+      "args": [
+        {
+          "alice": {
+            "handle": "c333",
+            "creds": [
+              "98ae",
+              "2119"
+            ]
+          },
+          "bob": {
+            "handle": "b795",
+            "creds": [
+              "b00d"
+            ]
+          }
+        },
+        "2119",
+        "c333"
+      ],
+      "expected": "alice"
+    },
+    {
+      "name": "Alice's passkey but Bob's handle",
+      "args": [
+        {
+          "alice": {
+            "handle": "c333",
+            "creds": [
+              "98ae",
+              "2119"
+            ]
+          },
+          "bob": {
+            "handle": "b795",
+            "creds": [
+              "b00d"
+            ]
+          }
+        },
+        "98ae",
+        "b795"
+      ],
+      "expected": ""
+    },
+    {
+      "name": "no handle in the answer",
+      "args": [
+        {
+          "alice": {
+            "handle": "c333",
+            "creds": [
+              "98ae",
+              "2119"
+            ]
+          },
+          "bob": {
+            "handle": "b795",
+            "creds": [
+              "b00d"
+            ]
+          }
+        },
+        "98ae",
+        null
+      ],
+      "expected": ""
+    },
+    {
+      "name": "a credential id nobody has",
+      "args": [
+        {
+          "alice": {
+            "handle": "c333",
+            "creds": [
+              "98ae",
+              "2119"
+            ]
+          },
+          "bob": {
+            "handle": "b795",
+            "creds": [
+              "b00d"
+            ]
+          }
+        },
+        "ffff",
+        "c333"
+      ],
+      "expected": ""
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 2,
+      "output": "alice",
+      "why": "You found the account from the credential id and never looked at the handle. Then an answer that claims to be Bob but carries Alice's passkey is treated as Alice. Compare the handle too."
+    },
+    {
+      "test": 4,
+      "output": "alice",
+      "why": "You trusted the handle alone. The handle is data from the client. The credential id picks the key we verify against, so look the account up from it and use the handle only as a second check."
+    }
+  ]
+}

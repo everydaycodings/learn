@@ -20,7 +20,7 @@ import { Recap } from "@/components/lesson/recap"
 
 ### A desk that remembers a fingerprint, never the key
 
-Last lesson, [what authentication is](/learn/computer-science/authentication/auth-basics/what-is-authentication), followed one user, alice at example.com, through the loop every login repeats: she claims a name, proves it, and the site decides. This lesson takes the most common proof, a password, and builds the whole login around it.
+The first lesson of this topic, [what authentication is](/learn/computer-science/authentication/auth-basics/what-is-authentication), followed one user, alice at example.com, through the loop every login repeats: she claims a name, proves it, and the site decides. This lesson takes the most common proof, a password, and builds the whole login around it.
 
 A site that keeps your password is a site that loses it. If its database is stolen, every password is read at once. So the site keeps a <Term id="hash">hash</Term> instead: a scramble of the password that is the same every time for the same text, and that nobody can run backwards. At sign-in it scrambles what you typed and compares. If they match, you typed the right thing. The two lessons on [salting](/learn/computer-science/cryptography/hashing/salting) and [password hashing](/learn/computer-science/cryptography/hashing/password-hashing) show how a random <Term id="salt">salt</Term> and a deliberately slow hash make each stolen guess expensive. This lesson does not repeat them. It is about everything around the hash: what to accept, what to keep, what to say, and what happens when a password is forgotten.
 

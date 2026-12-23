@@ -1,0 +1,349 @@
+import { MagicFlow } from "@/components/lesson/magic/flow"
+import { MagicScrolly } from "@/components/lesson/magic/scrolly"
+import { CodeOdds } from "@/components/lesson/magic/codeodds"
+import { MagicStepper } from "@/components/lesson/magic/stepper"
+import { LinkLab } from "@/components/lesson/magic/lab"
+import { ScrollyStep } from "@/components/lesson/scrolly"
+import { CodeBlock } from "@/components/lesson/code-block"
+import { Callout } from "@/components/lesson/callout"
+import { Term } from "@/components/lesson/term"
+import { Check } from "@/components/lesson/check"
+import { Deeper } from "@/components/lesson/deeper"
+import { PullQuote } from "@/components/lesson/pull-quote"
+import { Predict } from "@/components/lesson/predict"
+import { Level } from "@/components/lesson/level"
+import { Primer } from "@/components/lesson/primer"
+import { Exercise } from "@/components/lesson/exercise"
+import { ExplainBack } from "@/components/lesson/explain-back"
+import { Recap } from "@/components/lesson/recap"
+
+<Level id="idea">
+
+### A ticket posted to a house only Alice can open
+
+Alice has an account at example.com. She has not set a password, because the site does not ask for one. To sign in she types her email address, alice@example.com. A minute later a message arrives with a button, and one press signs her in.
+
+Think of a ticket posted to her home. Only someone who can open her letterbox can use it, so holding it shows she lives there. A <Term id="magiclink">magic link</Term> works the same way: the server posts a ticket to her mailbox and treats anyone who presents it as the owner of that mailbox. The comparison stops where mail stops being private. A letter is read by one set of hands. An email passes through servers, sits in backups, shows up on every device that reads the mailbox, and may be opened first by software.
+
+What the link carries is a <Term id="token">token</Term>: a long random text that the server made for this one request. The token is the secret. Everything else in this lesson is about three questions: how to make it, what to keep, and who may use it.
+
+#### What the server mails and what it keeps
+
+The token is made of 32 random bytes and written in <Term id="hex">hex</Term>, two characters for each byte. That is 64 characters and 256 <Term id="bit">bits</Term>, so there are about 1.2 × 10⁷⁷ possible tokens, a number with 78 digits. Nobody can guess one.
+
+<Primer id="hex" />
+
+The server mails the token but does not keep it. It keeps a <Term id="hash">hash</Term> of it: a fingerprint that the same token always gives and that nobody can turn back into the token. When the link comes back the server hashes what arrived and looks for that fingerprint. The reason is the same as for passwords (see the <a href="/learn/computer-science/authentication/passwords/password-login">password login lesson</a>, which keeps a slow salted hash of a password): a stolen table must not hold anything that can be used. Here it holds fingerprints, and a thief cannot paste a fingerprint into a link.
+
+Two more facts go in the row: when the link dies, and which browser asked for it. Both come back in the next level.
+
+#### Try the whole sign-in
+
+Step through it once. Watch the three places: Alice's browser, her mailbox, and the server's table. The token appears in the mailbox and never in the table.
+
+<div className="l-wide">
+  <MagicFlow />
+</div>
+
+<Check
+  question="Alice's table row says hash de75dba5…, used: no. Can a thief who reads this row sign in as Alice?"
+  options={["Yes, the hash is the link", "No: the link needs the token, and the table has only its hash", "Only if the thief also has her email address"]}
+  answer={1}
+  whys={["The server hashes whatever arrives and compares it with the stored hash. Sending the hash itself would be hashed again and match nothing.", null, "The address does not help. The token, which only the mail holds, is what the server checks."]}
+  hints={["What does the server do with the text it receives?"]}
+>
+The server hashes the text it receives. For a thief to be let in they would need a token whose hash is the stored one, and no one knows a way to find it.
+</Check>
+
+#### What a link really proves
+
+Opening the link proves that someone could read Alice's mailbox at that moment. It does not prove it was Alice, and it says nothing about her laptop. So the sign-in is exactly as strong as the way into the mailbox. If her mailbox has a weak password, so does her account at example.com. The password has not gone. It has moved to a different company.
+
+Two rules follow at once. The link must work only once, because the mail stays behind in the inbox and in backups, and a copy found later must open nothing. And it must work for a short time, here 10 minutes, because anything the mail passes through can be read while it lives.
+
+<ExplainBack
+  prompt="In your own words: what does the server mail, what does it keep, and what does opening the link prove?"
+  points={["It mails a random token and keeps only its hash", "The token is long and random, so it cannot be guessed", "Opening the link proves access to the mailbox, not who sat there", "Single use and short expiry, because mail lingers"]}
+>
+The server makes a long random token, mails it inside a link, and keeps only a hash of it with an end time. When the link comes back it hashes the token and finds the row. Opening the link proves that someone can read Alice's mailbox right now. That is why the link works once and dies in minutes: the mail itself stays around.
+</ExplainBack>
+
+</Level>
+
+<Level id="how">
+
+### Follow one link through the checks
+
+Alice asked for one link at second 0. The figure on the right changes as you read. First, what is mailed and what is kept.
+
+<MagicScrolly>
+<ScrollyStep show="stored">
+
+The mail holds the token. The table holds its <Term id="sha256">SHA-256</Term> hash. SHA-256 is a fast hash: a computer can do billions a second. For a password that would be a flaw, because a person's password is short and guessable, so an attacker can try millions of guesses against a stolen hash. A token is the opposite. It has 256 bits from a <Term id="csprng">secure random generator</Term>, so there is nothing to guess: no list of likely tokens exists, and trying them all is out of reach. A slow hash would only make every sign-in slower.
+
+<Deeper title="Why is a fast hash fine here but not for passwords?">
+A hash protects a stored secret by making each guess cost something. If the secret comes from a small set (common passwords, short codes), an attacker with the hash can test the whole set, so each test must be made slow. If the secret is chosen uniformly from 2²⁵⁶ values, the attacker cannot test the set however fast each test is: even a billion billion tests a second would not get near. The hash is there only so the table is not a list of working tokens. This is the same reasoning as in the <a href="/learn/computer-science/authentication/tokens/api-keys">API keys lesson</a>.
+</Deeper>
+
+</ScrollyStep>
+<ScrollyStep show="life">
+
+The link is tried five ways. The server hashes the token, finds the row, then checks in a fixed order: is it used, has it expired, is it the right browser. A link is dead from the very second its time is up, so at 600 s it is already refused.
+
+Notice the "other browser" row. A link opened in the wrong browser is refused, but it is <em>not</em> marked used. If a refusal used it up, anyone who got hold of the link could lock Alice out of it.
+
+<Predict
+  answer="expired"
+  choices={[{ value: "signed", label: "signed in" }, { value: "expired", label: "expired" }, { value: "used", label: "already used" }]}
+  hint="The link lives for 600 seconds and was made at second 0."
+  why="Exactly 600 seconds after it was made, now >= issued + ttl is true, so the link is already dead. The last second is not free."
+>
+Alice presses the button at exactly 600 s. What does the server say?
+</Predict>
+
+</ScrollyStep>
+<ScrollyStep show="scanner">
+
+Some mail security tools and link previewers open every link in a message before a person does, to check it or make a preview. They send a <Term id="get">GET</Term> request, the kind a browser makes to fetch a page. If your link signs the visitor in on a GET, the first one to fetch it is signed in and the link is used up. Alice then presses it and sees "already used" for a link that was never wrong.
+
+The fix is to let the GET show a page with a button, and to sign in only on a <Term id="post">POST</Term>, the request the button makes. A scanner that only fetches links does not press buttons. Do not make the page press its own button with a script, because some scanners run scripts.
+
+</ScrollyStep>
+<ScrollyStep show="device">
+
+A second question is whose browser is opening the link. When Alice asks, the server sets a <Term id="cookie">cookie</Term> with a random id in her browser and stores that id in the row. When the link comes back, the cookie must match. That is <Term id="binding">binding the link to the device</Term> that asked.
+
+Without it, whoever holds the link gets in. The third column shows an attack: Mallory asks for a link to her own account and sends it to Alice. Alice opens it, her browser is signed in as Mallory, and what Alice saves goes into Mallory's account. With the cookie, her browser has none that matches, so it is refused.
+
+The cost is the second column. If Alice asked on her laptop and opens the mail on her phone, the link is refused. A fair fix is a short code in the mail that she types back in the first browser, which is the next part.
+
+<Callout kind="note" title="What binding does not stop">
+If Mallory asks for a link to <em>Alice's</em> address from Mallory's own browser, the mail goes to Alice and the cookie sits in Mallory's browser. Alice cannot use it, but if she were tricked into forwarding it, Mallory could. And an attacker who controls Alice's mailbox can ask from their own browser. Binding narrows who can use a link. It does not make the mailbox safer.
+</Callout>
+
+</ScrollyStep>
+<ScrollyStep show="next">
+
+Many sites sign people in and send them back to where they were, with an address in the link such as <code>?next=/settings</code>. If the server redirects to whatever it is given, an attacker makes a link on the real site that lands visitors on a lookalike page. That is an <Term id="openredirect">open redirect</Term>.
+
+Accept only a path on your own site: one slash, then not a second slash or a backslash, because browsers read those as the start of another site. Refuse tabs and line breaks too. The URL standard removes ASCII tab and newline characters from an address before reading it, so <code>/(tab)/evil.example</code> becomes <code>//evil.example</code> after your check has passed.
+
+</ScrollyStep>
+</MagicScrolly>
+
+### Codes, which can be guessed
+
+A link has 256 bits. A code is short so that a person can read it off a phone and type it: six digits, a million possibilities. That changes the problem. A thief with the table could try all million, and a guesser at the sign-in page could try them one by one. So a code needs three things: a limit on wrong guesses per code, a limit on how many codes may be sent, and a keyed hash in the table (the build level shows why).
+
+Move the sliders and read the odds.
+
+<div className="l-wide">
+  <CodeOdds />
+</div>
+
+With 6 digits, 5 wrong guesses per code and 3 mails an hour, a guesser's chance is 15 in 1,000,000 an hour, about 1 in 66,667. That looks small, but it never stops: a guesser who keeps going for a day has about 1 in 2,778. So count failures per account, and tell the owner when many codes fail.
+
+<Check
+  question="You add a limit of 5 wrong guesses per sign-in page visitor address. Why is it not enough?"
+  options={["Addresses do not exist on the web", "A guesser changes address, so the account needs its own count", "Five is too many"]}
+  answer={1}
+  whys={["Visitors do have addresses, but nothing ties them to one person.", null, "The number is not the issue: whoever can switch address escapes any per-address count."]}
+  hints={["What can an attacker change that the account cannot?"]}
+>
+A count kept per visitor address can be dodged by changing address. The count must belong to the code and to the account: five wrong guesses lock this code, whoever sent them.
+</Check>
+
+### Same answer for every address
+
+If the form says "no such account" for an unknown address, anyone can test a list of addresses and learn who uses the site. So it answers every address the same way: "If that address has an account, we sent a link." The mail goes out only when there is an account. Time can leak too: sending a mail takes longer than not sending one, so hand the mail to a queue and answer at once.
+
+And there is a limit on sending. Without one, the form is a tool to fill a stranger's inbox. This lesson allows 3 mails an hour per address, and keeps at most 3 live links for an account: a fourth request retires the oldest.
+
+<ExplainBack
+  prompt="Explain to a colleague why a mail scanner can break a magic-link sign-in, and how you would fix it."
+  points={["Scanners open links with GET before the person does", "A GET that signs in lets the scanner use the link up", "A GET shows a page with a button", "Only the POST from the button signs in"]}
+>
+A scanner opens every link in the mail to check it. If opening the link signs in, the scanner uses up the single-use token and Alice sees an error. So opening a link (GET) only shows a page with a button, and only the button (POST) checks the token and signs in.
+</ExplainBack>
+
+</Level>
+
+<Level id="build">
+
+### Step by step
+
+Seven small pieces. The first three are about the table, the next two about the checks, the last two about limits and redirects. Each is checked against the numbers of this lesson. Where an exercise needs a hash, it is given to you.
+
+First: when is a link dead?
+
+<Exercise data={props.exercises["expired"]}>Return true when the link has run out, from the second issued + ttl.</Exercise>
+
+A code is four random bytes turned into six digits. In TypeScript, <code>b[0] &lt;&lt; 24</code> can come out negative, so multiply instead.
+
+<Exercise data={props.exercises["make-code"]}>Combine the four bytes into one number, keep it modulo 1,000,000, and pad with zeros to six digits.</Exercise>
+
+What the server keeps for a link. The token itself never goes in.
+
+<Exercise data={props.exercises["stored-row"]}>Return the address, the hash of the token, the device id and the end time (now + 600).</Exercise>
+
+The checks of the confirm step. Watch the order.
+
+<Exercise data={props.exercises["confirm"]}>Return "ok", or the first reason in the order used, expired, device.</Exercise>
+
+The lock on a code.
+
+<Exercise data={props.exercises["code-verdict"]}>Answer "locked", "ok", "wrong, locked" or how many tries are left.</Exercise>
+
+Then a limit on mail.
+
+<Exercise data={props.exercises["can-send"]}>Allow a send only if fewer than 3 were made in the last 3600 seconds.</Exercise>
+
+And the redirect.
+
+<Exercise data={props.exercises["safe-next"]}>Return the address if it is a path on this site, otherwise "/".</Exercise>
+
+### See it run
+
+Change the token, the browser or the time and watch the same listing react. It makes alice's token, stores a hash, and tries it in several situations. Its first line prints a real token from the secure generator, to show the length.
+
+<div className="l-wide">
+  <MagicStepper listings={props.code["magic-link"]} />
+</div>
+
+### The full listing
+
+<div className="l-wide">
+  <CodeBlock listings={props.code["magic-link"]} checkedLabel="Output compared across all five languages. The SHA-256 is checked against the standard value for abc in the lesson's own code, and the TypeScript run against node:crypto." />
+</div>
+
+### Codes and the other limits
+
+The second listing covers what a link does not need: a six-digit code with a tries limit, a send limit and the <code>next</code> filter. It also shows a stolen table. With a plain SHA-256 of the code, the table gives alice's code after 41,102 guesses, a fraction of a second of work. With a keyed hash (<Term id="hmac">HMAC</Term>), whose key lives in the server's config and not in the table, the same search finds nothing.
+
+<div className="l-wide">
+  <CodeBlock listings={props.code["magic-verify"]} checkedLabel="Output compared across all five languages. The hmac crate, node:crypto, Python's hmac and OpenSSL's HMAC all agree, and the TypeScript HMAC and SHA-256 are checked against RFC 4231 and FIPS 180-4 in the lesson's lib check." />
+</div>
+
+<Callout kind="pitfall" title="Where first implementations go wrong">
+A GET that signs in. A token stored as it is, or logged in a request line. A link that works twice, or never expires. Marking a link used when the wrong browser tries it. Checking the code's tries limit after the comparison. A plain hash of a six-digit code. A <code>next</code> that is only tested to start with a slash. A different answer for an unknown address. Making the token with an ordinary random function.
+</Callout>
+
+<Check
+  question="Two clicks on the same link reach the server at the same instant. The code reads used = false, then sets used = true. What can go wrong?"
+  options={["Nothing: one runs first", "Both read false before either writes, so both sign in", "The token is hashed twice"]}
+  answer={1}
+  whys={["Two requests can run at the same time on different threads or servers.", null, "The hashing is not the problem. The gap between reading and writing is."]}
+  hints={["Think of two people reading the same unused ticket before either stamps it."]}
+>
+Reading and then writing leaves a gap. The fix is a single update in the database: set used = true where the row is still unused, and sign in only if it changed one row.
+</Check>
+
+<Callout kind="security" title="Write this for learning, not for production">
+Use this code to understand the parts. In production use a maintained library or your sign-in provider, and keep your effort for what surrounds it: the mail delivery, the mailbox strength, the limits and the alerts. The next level lists what to check in a library.
+</Callout>
+
+</Level>
+
+<Level id="expert">
+
+### Use it in real code
+
+When you meet a magic-link feature in a library or a provider, do not trust the name. Read it against this list.
+
+<ul>
+<li>The token comes from a secure random generator and has plenty of bits. This lesson uses 256.</li>
+<li>Only a hash is stored, and a GET never signs in.</li>
+<li>The link works once, ends in minutes, and the "used" mark is one atomic update.</li>
+<li>A wrong browser or a wrong code does not use the link up, but wrong codes are counted.</li>
+<li>The form answers every address the same way, has a send limit per address, and any <code>next</code> is a path on your site.</li>
+<li>The mail is sent from a queue, and the user can see where mail has gone (a sign-in notice).</li>
+</ul>
+
+### Break it
+
+Here are five ways a link gets opened. Two switches decide how the server was written. Start with the scanner and turn "GET signs in" off, then try each scene with the link tied to the browser and not.
+
+<div className="l-wide">
+  <LinkLab />
+</div>
+
+Three things to see. A GET that signs in is the one switch that breaks a scene Alice did nothing wrong in. Tying to the browser stops the mailbox reader and Mallory's link, and it also refuses Alice on her phone. And neither switch helps when the attacker <em>is</em> in the mailbox and asks for the link from their own browser. That last one is the next section.
+
+### Email is only as strong as the mailbox
+
+Whoever controls Alice's mailbox can ask for a link and read it. Phishing her mailbox password, a reused leaked password, a SIM swap that resets mailbox access, a forwarding rule added quietly: each gives that person her account here too. Binding does not help, because the attacker asks from their own browser.
+
+NIST addresses this in SP 800-63B-4, its final guidance on authentication. In section 3.1.3.1 on out-of-band authenticators it says: "Email SHALL NOT be used for out-of-band authentication because it may be vulnerable to:" and lists access using only a password, interception in transit or at intermediate mail servers, and rerouting attacks such as those caused by DNS spoofing. A note in the same section says that confirmation codes sent to validate email addresses, or issued as recovery codes, are not authentication processes and are not affected by the prohibition. Its account recovery section (4.2) lets a user keep recovery addresses, email among them, and sends an issued recovery code to the one the user picks. A code sent by email must stop working within 24 hours. The same section says that account recovery shall cause a notification to the subscriber.
+
+Read what that means. A product that must meet NIST's authenticator rules cannot count an emailed link or code as an authenticator. Many ordinary sites do not have to meet them, and magic links are a practical choice for them. But the reasoning is for everyone: if you rely on email, protect the mailbox (or the user's way into it), tell users when a sign-in or recovery happens, and offer a stronger factor. The <a href="/learn/computer-science/authentication/multi-factor/sms-and-push">SMS and push lesson</a> showed the same shape: a channel you do not control is only as good as its weakest link.
+
+<Callout kind="note" title="Where passkeys come in">
+A passkey signs in with a key that stays on the user's device and never travels in mail, so a stolen mailbox does not give the account. The next lesson builds a server for them.
+</Callout>
+
+### Interview questions
+
+<Deeper title="The link is single-use, so why hash the token in the table at all?">
+Because the table can leak while links are still live. Within ten minutes a thief with plain tokens could sign in as anyone who asked for a link. With hashes, the thief holds fingerprints that cannot be pasted into a link. It costs one hash on each request.
+</Deeper>
+
+<Deeper title="Why is SHA-256 acceptable here when it is not for passwords?">
+The token has 256 bits from a secure random generator, so there is no small set of likely values to try, and no hash speed changes that. A password comes from a small, predictable set, which is why a stolen hash can be attacked, and why a slow salted hash is needed. If the secret is short, as with a six-digit code, a plain hash is cracked in under a second from a stolen table, so use HMAC with a key that is not in the table.
+</Deeper>
+
+<Deeper title="Users say 'link already used' although they clicked once. What do you check?">
+Whether the link signs in on a GET. A mail scanner or previewer fetched it first. Fix: the GET shows a page with a button, and the POST signs in. Also check that the page does not submit itself with a script, and that a refused attempt does not mark the link used.
+</Deeper>
+
+<Deeper title="What does tying the link to the browser stop, and what does it not?">
+It stops a link opened somewhere else from signing that place in: a mailbox reader on another computer, or Mallory's link opened by Alice. It does not stop someone who asks for a link to a mailbox they control from their own browser, and it refuses legitimate cross-device use. For that, give the user a code to type back in the first browser, with a tries limit.
+</Deeper>
+
+<Deeper title="How do you stop the form from revealing which addresses have accounts?">
+Give one answer for every address, put the mail on a queue so the time is the same, and apply the send limit to the address whether or not it exists. Make the sign-up form do the same thing (confirm by mail) or accept that it must say "taken".
+</Deeper>
+
+<Deeper title="A six-digit code has a million values. How do you make it safe enough?">
+Limit wrong guesses per code (five), send limits per address (three an hour), expiry (ten minutes), and a keyed hash in the table. The chance of a guesser winning is then about 15 in 1,000,000 an hour. Count failures per account and alert the owner, because slow guessing never stops on its own.
+</Deeper>
+
+<Deeper title="What does NIST SP 800-63B-4 say about email?">
+That email SHALL NOT be used for out-of-band authentication, because of access using only a password, interception in transit or at intermediate mail servers, and rerouting attacks such as DNS spoofing. Confirmation codes that validate an email address, and recovery codes, are not authentication and are not affected, and recovery must notify the user.
+</Deeper>
+
+<Deeper title="How do you handle the next parameter safely?">
+Treat it as untrusted. Accept only a path on your own site: it starts with one slash, the next character is not a slash or a backslash, and there are no control characters (browsers remove tabs and line breaks from an address before reading it). Otherwise go to the home page. A server-side name or id that maps to a page is even better.
+</Deeper>
+
+<Recap title="Magic links and email codes on one page">
+
+#### The token
+- 32 bytes from a secure random generator: 256 bits, 64 hex characters
+- Mail the token, keep only its SHA-256 hash. A fast hash is right because the token cannot be guessed
+- Single use, set by one atomic update. Ten minutes at most, dead from the end second
+- At most 3 live links per account. Send limit per address. Same answer for every address
+
+#### The click
+- A GET shows a page with a button. Only the POST signs in, because scanners open links
+- A wrong browser or a wrong code is refused and does not use the link up
+- Bind the link to the browser with a cookie set when it was requested. The cost is cross-device sign-in, so offer a typed code
+
+#### Codes
+- Six digits are a million values: limit wrong guesses per code, limit sends, expire quickly
+- Keep an HMAC with a key outside the table, not a plain hash
+- 5 guesses and 3 mails an hour is about 1 in 66,667 an hour. Alert on repeated failures
+
+#### Around it
+- next is a path on your site: one slash, not a slash or backslash next, no control characters
+- The account is only as strong as the mailbox. NIST SP 800-63B-4: email SHALL NOT be used for out-of-band authentication
+- Notify users when they sign in or recover. Offer a stronger factor
+
+</Recap>
+
+</Level>
+
+## What's next
+
+A magic link makes the mailbox the key. The next lesson, [Passkeys in a real app](/learn/computer-science/authentication/passwordless/passkeys-in-practice), builds the server side of a sign-in where the key stays on the user's device and nothing travels in mail.
+
+A challenge before you go: add a notice to the listing. When a link is used from a browser the account has never used before, mail the owner and say which browser, and see which of the situations in the listing would trigger it.

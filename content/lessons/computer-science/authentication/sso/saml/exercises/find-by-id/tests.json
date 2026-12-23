@@ -1,0 +1,76 @@
+{
+  "title": "Find the one element with this ID",
+  "entry": {
+    "ts": "findById",
+    "python": "find_by_id"
+  },
+  "hints": [
+    "A signature names an element by its ID, so the app must find that element in the document.",
+    "If two elements have the same ID, a verifier and an app can pick different ones. That is a wrapping attack.",
+    "Count the matches. Return the index only when there is exactly one, and -1 otherwise."
+  ],
+  "tests": [
+    {
+      "name": "one match, in the middle",
+      "args": [
+        [
+          "_b30c77",
+          "_a81c05",
+          "_5c77e0"
+        ],
+        "_a81c05"
+      ],
+      "expected": 1
+    },
+    {
+      "name": "the first of three",
+      "args": [
+        [
+          "_a81c05",
+          "_b30c77",
+          "_5c77e0"
+        ],
+        "_a81c05"
+      ],
+      "expected": 0
+    },
+    {
+      "name": "no element has it",
+      "args": [
+        [
+          "_b30c77",
+          "_a81c05"
+        ],
+        "_zzzzzz"
+      ],
+      "expected": -1
+    },
+    {
+      "name": "the same ID twice",
+      "args": [
+        [
+          "_b30c77",
+          "_a81c05",
+          "_a81c05"
+        ],
+        "_a81c05"
+      ],
+      "expected": -1
+    },
+    {
+      "name": "an empty document",
+      "args": [
+        [],
+        "_a81c05"
+      ],
+      "expected": -1
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 3,
+      "output": 1,
+      "why": "It found the first element with the ID and stopped. With two matches the verifier may hash one and the app read the other. Refuse when the ID is not unique."
+    }
+  ]
+}

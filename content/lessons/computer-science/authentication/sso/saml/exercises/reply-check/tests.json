@@ -1,0 +1,72 @@
+{
+  "title": "Did we ask for this response?",
+  "entry": {
+    "ts": "replyCheck",
+    "python": "reply_check"
+  },
+  "hints": [
+    "In a login that the app started, the response carries InResponseTo: the ID of the AuthnRequest the app sent.",
+    "The ID must be one of the requests still waiting for an answer. Any other ID means nobody here asked.",
+    "A response with no InResponseTo is an IdP-initiated login. Allow it only when the app has switched those on."
+  ],
+  "tests": [
+    {
+      "name": "answers our pending request",
+      "args": [
+        "_9d2e41",
+        [
+          "_9d2e41"
+        ],
+        false
+      ],
+      "expected": "ok"
+    },
+    {
+      "name": "answers a request we never sent",
+      "args": [
+        "_c5510e",
+        [
+          "_9d2e41"
+        ],
+        false
+      ],
+      "expected": "unknown request"
+    },
+    {
+      "name": "answers a request that was already answered",
+      "args": [
+        "_9d2e41",
+        [],
+        false
+      ],
+      "expected": "unknown request"
+    },
+    {
+      "name": "no request, IdP-initiated logins off",
+      "args": [
+        null,
+        [
+          "_9d2e41"
+        ],
+        false
+      ],
+      "expected": "unsolicited"
+    },
+    {
+      "name": "no request, IdP-initiated logins on",
+      "args": [
+        null,
+        [],
+        true
+      ],
+      "expected": "ok"
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 3,
+      "output": "ok",
+      "why": "A response with no InResponseTo was accepted although IdP-initiated logins are off. Anyone who can post a genuine assertion to the app, for example one made for their own account, could then log a browser in as them."
+    }
+  ]
+}

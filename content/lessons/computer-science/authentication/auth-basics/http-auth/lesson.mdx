@@ -1,0 +1,367 @@
+import { ExchangeFigure } from "@/components/lesson/httpauth/exchange"
+import { HttpauthScrolly } from "@/components/lesson/httpauth/scrolly"
+import { DigestStepper } from "@/components/lesson/httpauth/stepper"
+import { HttpLab } from "@/components/lesson/httpauth/lab"
+import { ScrollyStep } from "@/components/lesson/scrolly"
+import { Predict } from "@/components/lesson/predict"
+import { CodeBlock } from "@/components/lesson/code-block"
+import { Callout } from "@/components/lesson/callout"
+import { Term } from "@/components/lesson/term"
+import { Check } from "@/components/lesson/check"
+import { Deeper } from "@/components/lesson/deeper"
+import { PullQuote } from "@/components/lesson/pull-quote"
+import { Level } from "@/components/lesson/level"
+import { Exercise } from "@/components/lesson/exercise"
+import { ExplainBack } from "@/components/lesson/explain-back"
+import { Recap } from "@/components/lesson/recap"
+
+<Level id="idea">
+
+### A door with a sign on it
+
+Picture a locked side door of a library. A sign on it says: "Show a member card, or say the night code." alice walks up with her card. The sign did two jobs. It told her what the door accepts, and it left the choice to her.
+
+HTTP, the language of browsers and web servers, has exactly this built in. It is called the HTTP authentication framework, and it is defined in RFC 9110 (the standard for HTTP). A request goes out. If the server wants proof first, it answers with a **401** and a list of the proofs it accepts. The client picks one and asks again with the proof attached.
+
+The analogy stops in one place. A door lets alice in once. A server has no memory of her between two requests, so in this framework the proof is sent again with every request, for as long as she keeps using the site. That one fact causes most of what follows.
+
+The [previous lesson](/learn/computer-science/authentication/auth-basics/what-is-authentication) showed one case in its last level: alice sends an `Authorization: Basic` header with her password in <Term id="base64">base64</Term>, and anyone who copies it holds the password. This lesson is about the frame around that header, and about two other proofs that fit the same frame: Digest and Bearer.
+
+### One request, one answer
+
+Here is the whole exchange. alice&apos;s client can send nothing, a wrong password or the right one, and ask for a page that she may read or one that only admins may open. Try all six.
+
+<ExchangeFigure />
+
+Three words come out of that figure.
+
+A <Term id="challenge">challenge</Term> is the server&apos;s question. It sits in a header called `WWW-Authenticate` and it starts with the name of a <Term id="scheme">scheme</Term>, such as `Basic` or `Digest`. After the name come <Term id="authparam">parameters</Term> written as `name=value`. One parameter you will see everywhere is the <Term id="realm">realm</Term>: a label for the area the login is for. A server may list several challenges, and the client chooses.
+
+The client answers in a header called `Authorization`. It starts with the scheme it chose and then gives the proof in that scheme&apos;s format.
+
+And there are three status codes to keep apart. **401** means the request did not bring credentials the server accepts, and the server must say how to try again, so a 401 always carries `WWW-Authenticate`. **403** means the server knows who you are and the answer is no, so a new challenge would not help. **407** is the same as 401 but from a proxy (a server that passes requests on): it uses `Proxy-Authenticate` and `Proxy-Authorization`, with the same grammar.
+
+### Three answers to the same question
+
+The framework itself says nothing about passwords. It is a slot, and each scheme fills it.
+
+- **Basic** answers with the user name and password, written as base64. It is the oldest and simplest.
+- **Digest** answers with a hash, a fingerprint made from the password and some one-time values, so that the password itself is never sent.
+- **Bearer** answers with a token, a secret string that alice was given earlier. Whoever holds it is let in, like cash.
+
+The next level opens each one up. For now, one thing to carry with you: none of them is safe on a plain, unencrypted connection, and each one leaks something different when something goes wrong.
+
+<Check
+  question="alice sends a request with no Authorization header to a page that needs a login. What must the server's answer contain?"
+  options={["A session cookie, so she can log in", "Status 401 and a WWW-Authenticate header with at least one challenge", "Status 403, because she is not allowed"]}
+  answer={1}
+  whys={["Cookies come after a login, and this framework does not use them.", null, "403 is for someone the server knows and refuses. Here the server does not know her yet."]}
+  hints={["Which header tells the client what to do next?"]}
+>
+RFC 9110 requires a challenge on every 401, because without it the client would not know how to try again. A 403 is a different answer: the server knows who is asking and the answer is no.
+</Check>
+
+<ExplainBack
+  prompt="In your own words: what happens between a client and a server when a page needs a login, and what is the difference between 401 and 403?"
+  points={["The client asks, the server answers 401 with WWW-Authenticate listing challenges", "A challenge is a scheme name and parameters such as realm", "The client picks a scheme and repeats the request with an Authorization header", "401 means not accepted, try again with proof; 403 means known and refused", "The proof is sent again with every request"]}
+>
+The client asks for a page. If it needs proof, the server answers 401 and a WWW-Authenticate header that lists the schemes it accepts, each with parameters such as the realm. The client picks one, builds an Authorization header in that scheme&apos;s format and asks again. If the proof is good the page comes back. 401 means the server does not accept who you are and tells you how to try again. 403 means it knows you and says no, so trying a new proof does not help. Because the server remembers nothing between requests, the proof goes with every request.
+</ExplainBack>
+
+</Level>
+
+<Level id="how">
+
+### Reading a challenge, then three answers
+
+<HttpauthScrolly>
+
+<ScrollyStep show="challenge">
+
+**A header that holds a list.** Here is a challenge header as example.com could send it:
+
+`Bearer realm="example.com", Basic realm="example.com, staff", charset="UTF-8"`
+
+Reading it takes three rules. Commas separate things, except inside a <Term id="quoted">quoted string</Term>, so the comma in `"example.com, staff"` is part of the realm. A piece shaped `name=value` is a parameter of the challenge before it. A piece that starts with a word and then a space (or only a word) starts a new challenge. So the header above holds two challenges: Bearer with one parameter, and Basic with two. (A challenge may also be a single run of base64-like characters in place of parameters, called <Term id="token68">token68</Term>. You will meet it with other schemes.)
+
+Scheme names and parameter names do not care about capitals. A quoted value may hold a backslash followed by a character, and then that character is plain text: this is how a quote mark gets into a value.
+
+<Predict
+  answer="2"
+  hint="Count the scheme words that start a piece, not the commas."
+  choices={[{ value: "1", label: "1" }, { value: "2", label: "2" }, { value: "3", label: "3" }]}
+  why={<>Bearer and Basic. The commas outside quotes cut the header into three pieces: <code>Bearer realm=...</code>, <code>Basic realm=...</code> and <code>charset=...</code>. Only the first two start with a scheme word. The third is a parameter and belongs to Basic, and the comma inside the realm never cut anything.</>}
+>
+How many challenges are in the header above?
+</Predict>
+
+When a server offers several schemes, the client picks the most secure one it understands. RFC 9110 adds a warning from experience: many clients fail on a challenge that holds a scheme they do not know, so list well-supported schemes such as Basic first.
+
+</ScrollyStep>
+
+<ScrollyStep show="basic">
+
+**Basic.** The client writes the user name, one colon and the password, turns those bytes into base64 and sends the result after the word Basic. RFC 7617 defines it. The server reads it back by splitting at the first colon, which is why a user name may not contain one. (The previous lesson built that parser and showed what a copy of the header gives away.)
+
+The server may add `charset="UTF-8"` to the challenge. That asks the client to turn the text into bytes as UTF-8, after normalising it so that one letter has one spelling (called NFC). Without it, the two sides may not agree on the bytes for a letter such as é, and the login fails.
+
+Base64 hides nothing, so Basic is safe only on top of <Term id="tls">TLS</Term>, and then on every request, because the header is sent again each time. There is a second cost. RFC 9110 lets a client reuse the same credentials for every request in the same realm, for a period that depends on the scheme and the client&apos;s settings. The standard defines no message that makes a client forget them, so a server cannot simply log a Basic user out. Sites work around it, for example by answering 401 to the stored credentials so that the browser asks again, and what happens then depends on the client.
+
+</ScrollyStep>
+
+<ScrollyStep show="digest">
+
+**Digest.** The idea: prove you know the password without sending it. RFC 7616 does this with a <Term id="hash">hash</Term>, a fingerprint that cannot be turned back into its text. Two small hashes first. **HA1** hashes the user, the realm and the password. **HA2** hashes the method and the page being asked for. The <Term id="ha1">HA1</Term> line in the figure is amber because it is the secret.
+
+Then the response is the hash of HA1, a <Term id="nonce">nonce</Term> the server chose, a counter <Term id="nc">nc</Term>, a <Term id="cnonce">cnonce</Term> the client chose, the word `auth` and HA2. All of it is joined with colons. Each ingredient has a job. The nonce makes the response belong to one challenge. The cnonce lets the client vary the input, so a hostile server cannot choose a nonce that makes the client give something useful away. The count rises with every request on one nonce, so the server can spot a <Term id="replay">replay</Term>. HA2 ties the response to one method and page.
+
+RFC 7616 added SHA-256 to the older MD5. MD5 is still in the standard for old clients and is marked NOT RECOMMENDED. A server that supports both lists both as separate challenges, strongest first. A client can also hide the user name by sending the hash of `user:realm` instead.
+
+<Predict
+  answer="refused"
+  hint="The response is correct. Is the count?"
+  choices={[{ value: "accepted", label: "Accepted: the response is right" }, { value: "refused", label: "Refused: it is a replay" }]}
+  why={<>The server has already accepted nc=00000001 on this nonce. A count that does not rise means the request is a copy, so the answer is 401 even though the response is correct.</>}
+>
+A thief copies alice&apos;s Digest request exactly (nc=00000001) and sends it again on the same nonce. What does the server do?
+</Predict>
+
+</ScrollyStep>
+
+<ScrollyStep show="bearer">
+
+**Bearer.** The client sends `Authorization: Bearer ` and then a token. RFC 6750 defines it for OAuth, but the header works for any token. A <Term id="bearer">bearer token</Term> proves nothing about who holds it: whoever bears it is let in. (How tokens are made, expire and get refreshed is the subject of the [bearer tokens lesson](/learn/computer-science/authentication/tokens/bearer-tokens).)
+
+What makes the scheme useful to program against is that its failures are precise. The server answers in `WWW-Authenticate: Bearer` and may add `error`. With no token at all, the answer is a plain 401 and **no** error code, because nothing has failed yet. An unknown, expired or revoked token is 401 with `error="invalid_token"`, and the client may fetch a new token and retry. A token that is genuine but lacks the needed <Term id="scope">scope</Term> is 403 with `error="insufficient_scope"` and the scope that is needed. A malformed request is 400 with `error="invalid_request"`.
+
+<Predict
+  answer="403"
+  hint="The token is genuine. What does 401 ask the client to do?"
+  choices={[{ value: "401", label: "401" }, { value: "403", label: "403" }, { value: "400", label: "400" }]}
+  why={<>The token is real and the server knows what it allows. A new login would not help, so 403 with insufficient_scope. 401 would send the client round the login loop for nothing.</>}
+>
+alice&apos;s token t-9c1e grants only the scope read. She asks for something that needs write. Which status?
+</Predict>
+
+A token never belongs in a URL. Request lines end up in server logs, browser history and Referer headers. RFC 6750 allows a query parameter, and the later RFC 9700 says clients must not use it.
+
+</ScrollyStep>
+
+</HttpauthScrolly>
+
+<Check
+  question="A Digest server stores HA1 for alice and never her password. What does that mean for a stolen copy of its table?"
+  options={["Nothing: HA1 is a hash, so it is safe", "The thief can build valid responses and log in to this site, without knowing the password", "The thief can read the password from HA1"]}
+  answer={1}
+  whys={["HA1 is a hash, but the response is made from HA1, not from the password.", null, "A hash cannot be reversed, but the thief does not need the password for this site."]}
+  hints={["Look at what the response is made from."]}
+>
+The response uses HA1 and never the password, so HA1 is everything a thief needs for this realm. RFC 7616 section 5.2 says the password file has to be protected as if it held plain passwords. The realm inside HA1 does keep the same value from working on other sites, though a thief can still try to guess the password from it.
+</Check>
+
+<ExplainBack
+  prompt="Put Basic, Digest and Bearer side by side: what does the client send, and what does a copy of one request give a thief on a plain connection?"
+  points={["Basic: the password in base64, so a copy is the password", "Digest: a hash from HA1, nonce, count and cnonce; the password stays off the wire and a copy cannot be sent again", "Bearer: a token, and a copy works until the token expires", "Digest still lets a thief test password guesses offline from a copy", "All three need TLS"]}
+>
+Basic sends the user name and password as base64, so a copy is the password and it can be sent again. Digest sends a response hash built from HA1, the server&apos;s nonce, a rising count and the client&apos;s own cnonce. The password does not travel and the same request cannot be sent twice, but a thief can test guesses offline against the copy. Bearer sends a token, and a copy works until the token expires or is revoked. All three should run over TLS.
+</ExplainBack>
+
+</Level>
+
+<Level id="build">
+
+### Four pieces, then a whole Digest login
+
+Build the parts in the order a request meets them. First, read a header. A quoted value arrives with its quotes and escapes, so the first exercise takes them off.
+
+<Exercise data={props.exercises["unquote"]}>
+Turn an auth-param value into its text: remove the quotes and the backslash of each escape, and leave a plain word alone.
+</Exercise>
+
+Now the whole header. The cutting at commas outside quotes is given to you. Your job is the part that matters: telling a parameter from the start of a new challenge.
+
+<Exercise data={props.exercises["parse-challenges"]}>
+Read a WWW-Authenticate value into a list of [scheme, parameters] pairs, one for each challenge.
+</Exercise>
+
+Next, Digest. The test uses the example from RFC 7616 section 3.9.1: the user Mufasa, the password &quot;Circle of Life&quot;, SHA-256, and the response the RFC prints. Your function must reproduce it exactly.
+
+<Exercise data={props.exercises["digest-response"]}>
+Compute the Digest response for qop=auth with SHA-256 from the user, realm, password, method, page, nonce, count and cnonce.
+</Exercise>
+
+A Digest server must also refuse copies. It remembers the highest count it accepted for each nonce.
+
+<Exercise data={props.exercises["check-nc"]}>
+Judge a nonce count: refuse one that is not 8 lower-case hex digits or is zero, call a count that does not rise a replay, and accept the rest.
+</Exercise>
+
+Last, the server side of Bearer. The statuses and error codes are small and they are the part clients program against.
+
+<Exercise data={props.exercises["bearer-reply"]}>
+Answer a Bearer request: 401 with a plain challenge when no token came, 401 with invalid_token for an unknown token, 403 with insufficient_scope when the scope is missing, else 200.
+</Exercise>
+
+### See it run
+
+This is the listing for Digest, step by step. Change alice&apos;s password or the count under the stepper and read what the server does.
+
+<div className="l-wide">
+  <DigestStepper listings={props.code.digest} />
+</div>
+
+### The full listing
+
+<div className="l-wide">
+  <CodeBlock listings={props.code.digest} checkedLabel="Run in all five languages: the RFC 7616 section 3.9.1 SHA-256 and MD5 responses for Mufasa, alice's response, an accepted request, a replay, a wrong password, a junk count that spends nothing, an unknown nonce, and a login with HA1 alone" />
+</div>
+
+Read the first two lines of the output. They are the published values from the RFC for the same inputs, in SHA-256 and in MD5. The last line is the reason Digest is hard to run safely: with HA1 alone, the server says 200.
+
+<Callout kind="pitfall" title="Where first Digest implementations go wrong">
+The parts of the hashed text must be in the fixed order, with the counts written as exactly 8 hex digits. Counting a request before its response is checked lets a stranger spend alice&apos;s counts: one junk request with nc=ffffffff would make every honest request after it look like a replay. The nonce must come from a secure random source: one a thief can predict lets her collect responses in advance.
+</Callout>
+
+<Callout kind="security" title="HA1 is a password">
+A Digest server has to keep HA1, and HA1 is a single fast hash with no salt of its own. Treat that table like a table of plain passwords: encrypt it at rest, limit who can read it, and never log it. A server that holds a slow salted hash of the password, as the [password login lesson](/learn/computer-science/authentication/passwords/password-login) builds, cannot check a Digest response at all, because the client&apos;s hash has to match what is stored exactly.
+</Callout>
+
+<Check
+  question="A server counts alice's nonce count as soon as a request arrives, before checking the response. A stranger sends one request with nc=ffffffff and a junk response. What happens next?"
+  options={["Nothing: the junk is refused and alice carries on", "Every later request by alice on that nonce is called a replay", "The server locks alice's account"]}
+  answer={1}
+  whys={["The junk response is refused, but the count was already moved up.", null, "Nothing here locks an account. The effect is on the count."]}
+  hints={["What is the highest count on record after the stranger's request?"]}
+>
+The highest count on record is now ffffffff, and alice&apos;s counts (1, 2, 3 ...) are all below it. The listing records a count only after the response checks out, which is why its stranger line is refused and alice carries on.
+</Check>
+
+</Level>
+
+<Level id="expert">
+
+### Which scheme, where
+
+Most websites do not use any of these for people. A website keeps a login form on a page, checks the password there and hands the browser a session cookie, or uses a passkey. The reasons are in the next lessons. HTTP authentication is for programs and for simple tools, and for each of those the choice is short.
+
+<table className="ha-tbl">
+  <caption>Where each scheme fits</caption>
+  <thead><tr><th scope="col">Situation</th><th scope="col">Use</th><th scope="col">Why</th></tr></thead>
+  <tbody>
+    <tr><th scope="row">A script calls an internal service over TLS</th><td>Basic, or Bearer</td><td>Simple, every client supports it. Keep the secret out of logs and scripts in plain view.</td></tr>
+    <tr><th scope="row">A program calls an API for a user</th><td>Bearer</td><td>A short-lived token, scoped, with precise error replies.</td></tr>
+    <tr><th scope="row">A person logs in to a website</th><td>A form and a session, or a passkey</td><td>The site controls the page, the password hash and a second factor. No pop-up login box.</td></tr>
+    <tr><th scope="row">An old device that only speaks Digest</th><td>Digest, with SHA-256 if the device supports it, over TLS if at all possible</td><td>Keeps the password off an unencrypted wire. Guard the stored HA1.</td></tr>
+  </tbody>
+</table>
+
+Here is why Digest, which was meant to replace Basic, mostly did not catch on for people. The server must keep HA1, so a stolen table logs in without cracking anything, and the hash cannot be slow or salted because the client has to compute exactly the stored value. There is no room for a second factor, the browser shows its own login box, which the site cannot style, and the way a Digest server proves itself to the client (an <code>rspauth</code> value in its reply) shows only that it knows HA1, which anyone with a stolen table knows too. Once TLS protects the wire, most of what Digest added is gone, and a login form with a session offers more.
+
+### The tools you will meet
+
+The command-line tool curl speaks all three. With `--user` alone it sends Basic. Its help text describes the others:
+
+```
+curl --user alice:lantern-5e7b https://example.com/reports
+curl --digest --user alice:lantern-5e7b https://example.com/reports
+curl --oauth2-bearer t-9c1e https://api.example.com/files
+curl --anyauth --user alice:lantern-5e7b https://example.com/reports
+```
+
+The last line is the framework at work. `--anyauth` makes curl do a first request, read the challenges and use the most secure scheme the server offers, at the price of one extra round trip. That is the same pick-the-strongest rule the listing below implements.
+
+### The framework listing
+
+This listing is what a client and a Bearer-protected API need around the schemes: read a challenge with several schemes and a quoted comma, pick one, and answer a Bearer request with the right status and error. It also refuses a token in the URL, as RFC 9700 asks of clients.
+
+<div className="l-wide">
+  <CodeBlock listings={props.code["basic-auth"]} checkedLabel="Run in all five languages: a two-scheme challenge read with a comma inside a quoted realm, the scheme picked with and without a token, and six Bearer replies: no credentials, unknown token, expired token, missing scope, a good token, and a token in the URL" />
+</div>
+
+Notice two lines in the output. With no credentials, the answer has no error code. And the token in the URL is refused with 400, though the token itself is valid.
+
+### Break it
+
+An attacker gets hold of something that belongs to alice. Choose how she sends her credentials, and then what the attacker reaches: one copied request, the server&apos;s stored data, or its access log. Every cell is run, not described.
+
+<HttpLab />
+
+Read the table, not only the case you picked. Only the first row loses to a copied request, and only Digest loses to a stolen table. Only a token in the URL loses to a log. That is why the three schemes need three different kinds of care: encryption on the wire for Basic, a guarded table for Digest, and a header and not a URL for Bearer.
+
+<Deeper title="A copied Digest request holds no password. Can a thief still learn it?">
+Yes, if the password is weak. The thief has the user, the realm, the nonce, the count, the cnonce and the response, and nothing else is secret, so she can try guesses offline: compute the response for each word of a list and compare. This lesson&apos;s checks do it with a list of six common passwords against two copies. <code>sunshine1</code> is found at once, and <code>lantern-5e7b</code> is not on the list. Six words is a toy list; real ones have billions. RFC 7616 section 5.10 describes a worse form: a thief who can pick the nonce can compute the responses for a whole dictionary in advance. The defence is a password that is long and random, TLS under the whole thing, and a client that varies the input with its own cnonce.
+</Deeper>
+
+<Deeper title="Why can the lab show Basic with a slow hash, but not Digest?">
+Because Basic sends the password, the server can hash it any way it likes before comparing: a slow salted hash that costs a thief time on every guess. Digest sends a response, built from HA1, so the server needs HA1 itself to rebuild it. Anything slower or salted than the plain hash would not match what the client computed.
+</Deeper>
+
+### Interview questions
+
+<Deeper title="What does a server send with a 401, and what does the client do?">
+A WWW-Authenticate header with at least one challenge: a scheme name and parameters such as realm. The client picks a scheme it understands, preferring the most secure, builds an Authorization header in that scheme&apos;s format and repeats the request. If the proof is good it gets the page. RFC 9110 section 11.
+</Deeper>
+
+<Deeper title="What is the difference between 401, 403 and 407?">
+401 means the server does not accept the caller and says how to try again (with WWW-Authenticate). 403 means it knows the caller and refuses, so another login would not help. 407 is a proxy asking for proof, with Proxy-Authenticate and Proxy-Authorization carrying the same grammar. A server may also answer 404 in place of 403 to hide that a page exists.
+</Deeper>
+
+<Deeper title="Why is Basic only safe with TLS, and what does TLS not fix?">
+Base64 is an encoding, so a copied header is the password. TLS closes the capture on the network. It does not stop a fake site that asks for the password, it does not keep the password away from the server and its logs (it arrives in the clear there on every request), and it does not give the server a way to end a login, since browsers keep sending the cached credentials.
+</Deeper>
+
+<Deeper title="How does Digest keep the password off the wire, and what does it cost?">
+The client sends a hash made from HA1, the server&apos;s nonce, a rising count and its own cnonce, so the password is not in it and a copy cannot be sent again once the count has been used. The cost: the server must store HA1, which is as good as the password for that realm, and cannot use a slow salted hash. A copied request also allows offline guessing. RFC 7616 calls MD5 NOT RECOMMENDED and prefers SHA-256.
+</Deeper>
+
+<Deeper title="What are the nonce, the cnonce and nc for?">
+The nonce is the server&apos;s one-time value, so a response belongs to one challenge. The cnonce is the client&apos;s own value, so a hostile server cannot pick a nonce that makes the client reveal something useful. nc counts requests on one nonce, so a server that remembers the highest count can refuse a copy.
+</Deeper>
+
+<Deeper title="A client sends a valid token that lacks a scope. What does the server answer, and why not 401?">
+403 with <code>WWW-Authenticate: Bearer error=&quot;insufficient_scope&quot;</code> and the scope needed. The server knows what the token allows and the answer is no. A 401 would tell the client to authenticate again, which would change nothing. With no token the answer is a 401 with no error code, and with an unknown or expired token it is 401 with invalid_token. RFC 6750 section 3.1.
+</Deeper>
+
+<Deeper title="Why must an access token never go in a URL?">
+The request line, including the query, is in the default nginx and Apache access logs (their combined formats record it), in browser history and in the Referer header of the next click. A token in an Authorization header is in none of those by default. RFC 6750 allows the query form and RFC 9700 says clients must not use it.
+</Deeper>
+
+<Deeper title="How does a user log out of HTTP Basic?">
+Not in a standard way. RFC 9110 lets a client reuse credentials for a realm, and it defines no message that makes a client forget them. A server can answer 401 to the cached credentials so the client asks again, and what happens then depends on the client. A session cookie, which the server can delete, is why websites prefer a login form.
+</Deeper>
+
+<Recap title="HTTP authentication on one page">
+
+#### The framework
+
+- A 401 carries WWW-Authenticate with one or more challenges: a scheme and parameters such as realm. The client answers with an Authorization header.
+- 401 means not accepted, say how to retry. 403 means known and refused. 407 is the proxy version of 401.
+- Read a challenge list by splitting at commas outside quotes. name=value belongs to the challenge before it. A scheme word starts a new one.
+
+#### Basic (RFC 7617)
+
+- base64 of user-id, a colon and the password, split at the first colon. charset=&quot;UTF-8&quot; asks for NFC text as UTF-8.
+- Only encoding: needs TLS on every request. Browsers cache it per realm, so logout is awkward.
+
+#### Digest (RFC 7616)
+
+- response = H(HA1:nonce:nc:cnonce:qop:HA2). HA1 = H(user:realm:password), HA2 = H(method:uri).
+- Count rises per nonce and is recorded after a valid response. SHA-256, not MD5. userhash hides the name.
+- The server must store HA1, which is password-equivalent: guard it, and no slow salted hash is possible.
+
+#### Bearer (RFC 6750)
+
+- Authorization: Bearer token. No token: 401 and no error. invalid_token: 401. insufficient_scope: 403 with the scope. invalid_request: 400.
+- Never in a URL: logs, history and Referer keep it.
+
+#### Choosing
+
+- Scripts and APIs: Basic over TLS or Bearer. People on websites: a form and a session, or a passkey.
+
+</Recap>
+
+</Level>
+
+## What's next
+
+Next is [password login](/learn/computer-science/authentication/passwords/password-login): how a site stores and checks a password so that a stolen database does not hand out every account, which is what Basic and Digest cannot offer. Until then, one small challenge: write the WWW-Authenticate header an API at api.example.com would send for a request without a token, offering Bearer with the scope read and Basic as a fallback, and say which of the two a client holding a token should pick.

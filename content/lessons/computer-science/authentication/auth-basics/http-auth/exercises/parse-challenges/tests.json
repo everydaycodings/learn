@@ -1,0 +1,173 @@
+{
+  "title": "Read a WWW-Authenticate header",
+  "entry": {
+    "ts": "parseChallenges",
+    "python": "parse_challenges"
+  },
+  "hints": [
+    "Cut the header at the commas outside quotes (split_list does that). Each piece is either name=value, or the start of a new challenge.",
+    "A piece belongs to the last challenge when the text before its first equals sign has no space in it. Otherwise it starts a challenge: the word before the first space is the scheme.",
+    "A challenge piece can carry its first parameter after the scheme, as in Basic realm=\"x\". Split that off and store it too. Use unquote on every value and lower-case every name."
+  ],
+  "tests": [
+    {
+      "name": "RFC 9110 example: two challenges, an escape, an extra parameter",
+      "args": [
+        "Basic realm=\"simple\", Newauth realm=\"apps\", type=1, title=\"Login to \\\"apps\\\"\""
+      ],
+      "expected": [
+        [
+          "Basic",
+          {
+            "realm": "simple"
+          }
+        ],
+        [
+          "Newauth",
+          {
+            "realm": "apps",
+            "type": "1",
+            "title": "Login to \"apps\""
+          }
+        ]
+      ]
+    },
+    {
+      "name": "Digest then Basic, as example.com sends them",
+      "args": [
+        "Digest realm=\"example.com\", qop=\"auth\", algorithm=SHA-256, nonce=\"a41f90c3d27b6e58\", Basic realm=\"example.com\", charset=\"UTF-8\""
+      ],
+      "expected": [
+        [
+          "Digest",
+          {
+            "realm": "example.com",
+            "qop": "auth",
+            "algorithm": "SHA-256",
+            "nonce": "a41f90c3d27b6e58"
+          }
+        ],
+        [
+          "Basic",
+          {
+            "realm": "example.com",
+            "charset": "UTF-8"
+          }
+        ]
+      ]
+    },
+    {
+      "name": "a comma inside a quoted realm",
+      "args": [
+        "Bearer realm=\"example.com\", Basic realm=\"example.com, staff\", charset=\"UTF-8\""
+      ],
+      "expected": [
+        [
+          "Bearer",
+          {
+            "realm": "example.com"
+          }
+        ],
+        [
+          "Basic",
+          {
+            "realm": "example.com, staff",
+            "charset": "UTF-8"
+          }
+        ]
+      ]
+    },
+    {
+      "name": "a scheme with no parameters",
+      "args": [
+        "Bearer"
+      ],
+      "expected": [
+        [
+          "Bearer",
+          {}
+        ]
+      ]
+    },
+    {
+      "name": "a name in capitals, spaces around the equals sign",
+      "args": [
+        "Basic Realm = \"example.com\""
+      ],
+      "expected": [
+        [
+          "Basic",
+          {
+            "realm": "example.com"
+          }
+        ]
+      ]
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 1,
+      "output": [
+        [
+          "Digest",
+          {
+            "realm": "\"example.com\"",
+            "qop": "\"auth\"",
+            "algorithm": "SHA-256",
+            "nonce": "\"a41f90c3d27b6e58\""
+          }
+        ],
+        [
+          "Basic",
+          {
+            "realm": "\"example.com\"",
+            "charset": "\"UTF-8\""
+          }
+        ]
+      ],
+      "why": "The values still have their quotes. Run every value through unquote before storing it."
+    },
+    {
+      "test": 1,
+      "output": [
+        [
+          "Digest",
+          {}
+        ],
+        [
+          "qop=\"auth\"",
+          {}
+        ],
+        [
+          "algorithm=SHA-256",
+          {}
+        ],
+        [
+          "nonce=\"a41f90c3d27b6e58\"",
+          {}
+        ],
+        [
+          "Basic",
+          {}
+        ],
+        [
+          "charset=\"UTF-8\"",
+          {}
+        ]
+      ],
+      "why": "Every piece was treated as a new challenge, so realm and nonce became schemes. A piece such as nonce=\"...\" has no space before its equals sign and belongs to the challenge before it."
+    },
+    {
+      "test": 4,
+      "output": [
+        [
+          "Basic",
+          {
+            "Realm": "example.com"
+          }
+        ]
+      ],
+      "why": "Parameter names are case-insensitive (RFC 9110 section 11.2). Lower-case the name before storing it, so Realm and realm are the same key."
+    }
+  ]
+}

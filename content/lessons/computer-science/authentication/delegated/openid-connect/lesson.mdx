@@ -477,6 +477,6 @@ It solves the same problem with signed XML assertions, mostly for company single
 
 ## What's next
 
-Alice can now sign in with example.com and printshop knows exactly what it checked. The next subtopic is the end-to-end implementation, starting with [designing auth for a real app](/learn/computer-science/authentication/end-to-end/auth-design), then building production authentication in a backend with a real library, from the sign-up form to cookies, sessions, sign-in with another provider, logout and the tests that prove it. Everything in this topic goes into that build.
+Alice can now sign in with example.com and printshop knows exactly what it checked. Many companies do the same for their staff with an older standard, and the next lesson, [SAML and enterprise single sign-on](/learn/computer-science/authentication/sso/saml), shows how it works, how its XML signatures are attacked, and when to choose OpenID Connect instead. After it comes the end-to-end implementation, starting with [designing auth for a real app](/learn/computer-science/authentication/end-to-end/auth-design), then building production authentication in a backend with a real library, from the sign-up form to cookies, sessions, sign-in with another provider, logout and the tests that prove it. Everything in this topic goes into that build.
 
 A challenge before you go: add a second algorithm to the validator, RS256, with its own key list per provider. Then make sure a token that says RS256 is refused by a provider configured for ES256, and the other way around.

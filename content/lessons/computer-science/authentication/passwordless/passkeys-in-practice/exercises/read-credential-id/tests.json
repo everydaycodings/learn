@@ -1,0 +1,35 @@
+{
+  "title": "readCredentialId: find the id inside authenticator data",
+  "entry": {
+    "ts": "readCredentialId",
+    "python": "read_credential_id"
+  },
+  "hints": [
+    "Count the fields: rpIdHash 32 bytes, flags 1, counter 4, AAGUID 16. That is 53 bytes. The length comes next.",
+    "The length is two bytes, big-endian: the first byte times 256 plus the second. It sits at positions 53 and 54, and the id starts at 55.",
+    "length = b[53] * 256 + b[54], then take b[55 : 55 + length]. Ids are not always 16 bytes long."
+  ],
+  "tests": [
+    {
+      "name": "a 16-byte id (Alice's laptop)",
+      "args": [
+        "a379a6f6eeafb9a55e378c118034e2751e682fab9f2d30ab13d2125586ce1947450000000000000000000000000000000000000000001098ae178307cf96da4d8b9b83d8a0d77ba501020326200121582060fed4ba255a9d31c961eb74c6356d68c049b8923b61fa6ce669622e60f29fb62258207903fe1008b8bc99a41ae9e95628bc64f2f1b20c2d7e9f5177a3c294d4462299"
+      ],
+      "expected": "98ae178307cf96da4d8b9b83d8a0d77b"
+    },
+    {
+      "name": "a 32-byte id (a longer one)",
+      "args": [
+        "a379a6f6eeafb9a55e378c118034e2751e682fab9f2d30ab13d2125586ce19475d000000000000000000000000000000000000000000204d85c19e96dad75717b9d41b227f9db9c7c711f865fb1f303bcdb684a1057e7ba501020326200121582078e5d7ab7643e980345c1378cc0c2ae8696340f3839aea8655d134c8f646c3852258202955cd5d192342eb38c07682c84583abbe283cc60767bf590860d0c5add55789"
+      ],
+      "expected": "4d85c19e96dad75717b9d41b227f9db9c7c711f865fb1f303bcdb684a1057e7b"
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 1,
+      "output": "4d85c19e96dad75717b9d41b227f9db9",
+      "why": "You assumed every id is 16 bytes. The length is stored in the two bytes before the id, and this one says 32. Read it."
+    }
+  ]
+}

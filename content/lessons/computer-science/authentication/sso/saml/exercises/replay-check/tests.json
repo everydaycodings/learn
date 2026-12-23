@@ -1,0 +1,63 @@
+{
+  "title": "Have we seen this assertion before?",
+  "entry": {
+    "ts": "replayCheck",
+    "python": "replay_check"
+  },
+  "hints": [
+    "Keep the ID of every assertion the app accepts. A second assertion with the same ID is a replay.",
+    "The list cannot grow forever. Each entry has a time after which the assertion would fail its time check anyway.",
+    "An ID is a replay only while its entry is still there: the forget-time must be later than now."
+  ],
+  "tests": [
+    {
+      "name": "never seen",
+      "args": [
+        {},
+        "_a81c05",
+        1700000010
+      ],
+      "expected": "new"
+    },
+    {
+      "name": "used a moment ago",
+      "args": [
+        {
+          "_a81c05": 1700000270
+        },
+        "_a81c05",
+        1700000010
+      ],
+      "expected": "replay"
+    },
+    {
+      "name": "another ID in the list",
+      "args": [
+        {
+          "_5c77e0": 1700000270
+        },
+        "_a81c05",
+        1700000010
+      ],
+      "expected": "new"
+    },
+    {
+      "name": "used, and now past its forget time",
+      "args": [
+        {
+          "_a81c05": 1700000270
+        },
+        "_a81c05",
+        1700000270
+      ],
+      "expected": "new"
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 3,
+      "output": "replay",
+      "why": "This entry is past its forget time, so the assertion is no longer good anyway. Treating the entry as live means it can never be removed, and the list grows for ever. Compare the forget time with now."
+    }
+  ]
+}

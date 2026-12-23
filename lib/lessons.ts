@@ -54,6 +54,10 @@ import { meta as oidcMeta } from "@/content/lessons/computer-science/authenticat
 import { meta as authplanMeta } from "@/content/lessons/computer-science/authentication/end-to-end/auth-design/meta"
 import { meta as authbuildMeta } from "@/content/lessons/computer-science/authentication/end-to-end/auth-build/meta"
 import { meta as authprodMeta } from "@/content/lessons/computer-science/authentication/end-to-end/auth-production/meta"
+import { meta as httpauthMeta } from "@/content/lessons/computer-science/authentication/auth-basics/http-auth/meta"
+import { meta as magicMeta } from "@/content/lessons/computer-science/authentication/passwordless/magic-links/meta"
+import { meta as passkeyappMeta } from "@/content/lessons/computer-science/authentication/passwordless/passkeys-in-practice/meta"
+import { meta as samlMeta } from "@/content/lessons/computer-science/authentication/sso/saml/meta"
 import { Nutshell } from "@/components/lesson/aes/nutshell"
 import { ModesHero } from "@/components/lesson/modes/hero"
 import { ChachaHero } from "@/components/lesson/chacha/hero"
@@ -108,6 +112,10 @@ import { OidcHero } from "@/components/lesson/oidc/hero"
 import { AuthplanHero } from "@/components/lesson/authplan/hero"
 import { AuthbuildHero } from "@/components/lesson/authbuild/hero"
 import { AuthprodHero } from "@/components/lesson/authprod/hero"
+import { HttpauthHero } from "@/components/lesson/httpauth/hero"
+import { MagicHero } from "@/components/lesson/magic/hero"
+import { PasskeyappHero } from "@/components/lesson/passkeyapp/hero"
+import { SamlHero } from "@/components/lesson/saml/hero"
 
 export type { LessonDef }
 
@@ -435,6 +443,30 @@ export const lessonRegistry: Record<string, LessonDef> = {
     meta: authprodMeta,
     Hero: AuthprodHero,
     load: () => import("@/content/lessons/computer-science/authentication/end-to-end/auth-production/lesson.mdx"),
+  },
+  "computer-science/authentication/auth-basics/http-auth": {
+    dir: "content/lessons/computer-science/authentication/auth-basics/http-auth",
+    meta: httpauthMeta,
+    Hero: HttpauthHero,
+    load: () => import("@/content/lessons/computer-science/authentication/auth-basics/http-auth/lesson.mdx"),
+  },
+  "computer-science/authentication/passwordless/magic-links": {
+    dir: "content/lessons/computer-science/authentication/passwordless/magic-links",
+    meta: magicMeta,
+    Hero: MagicHero,
+    load: () => import("@/content/lessons/computer-science/authentication/passwordless/magic-links/lesson.mdx"),
+  },
+  "computer-science/authentication/passwordless/passkeys-in-practice": {
+    dir: "content/lessons/computer-science/authentication/passwordless/passkeys-in-practice",
+    meta: passkeyappMeta,
+    Hero: PasskeyappHero,
+    load: () => import("@/content/lessons/computer-science/authentication/passwordless/passkeys-in-practice/lesson.mdx"),
+  },
+  "computer-science/authentication/sso/saml": {
+    dir: "content/lessons/computer-science/authentication/sso/saml",
+    meta: samlMeta,
+    Hero: SamlHero,
+    load: () => import("@/content/lessons/computer-science/authentication/sso/saml/lesson.mdx"),
   },
 }
 

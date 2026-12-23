@@ -1,0 +1,429 @@
+import { SamlScrolly } from "@/components/lesson/saml/scrolly"
+import { AssertLab } from "@/components/lesson/saml/assertlab"
+import { WrapLab } from "@/components/lesson/saml/wraplab"
+import { SamlStepper } from "@/components/lesson/saml/stepper"
+import { BreakLab } from "@/components/lesson/saml/breaklab"
+import { ScrollyStep } from "@/components/lesson/scrolly"
+import { Predict } from "@/components/lesson/predict"
+import { CodeBlock } from "@/components/lesson/code-block"
+import { Callout } from "@/components/lesson/callout"
+import { Term } from "@/components/lesson/term"
+import { Check } from "@/components/lesson/check"
+import { Deeper } from "@/components/lesson/deeper"
+import { PullQuote } from "@/components/lesson/pull-quote"
+import { Level } from "@/components/lesson/level"
+import { Exercise } from "@/components/lesson/exercise"
+import { ExplainBack } from "@/components/lesson/explain-back"
+import { Recap } from "@/components/lesson/recap"
+
+<Level id="idea">
+
+### One badge desk for the whole building
+
+Picture an office building with a front desk and forty doors. You do not show your passport at each door. You show it once at the desk, and the desk hands you a stamped day pass with your name, today's date and the doors it is good for. Each door has a guard who knows what the desk's stamp looks like. The guard checks the stamp, the date and whether the pass is for this door, and lets you in.
+
+That is <Term id="sso">single sign-on</Term> at a company. The desk is the <Term id="idp">identity provider</Term> (IdP). Alice's company runs one at login.example.com. The doors are apps: app.example.com, a wiki, a payroll site. Each is a <Term id="sp">service provider</Term> (SP). Alice signs in once, with her password and a second factor, and every app lets her in without ever seeing either.
+
+The standard behind most company sign-in is <Term id="saml">SAML</Term> 2.0. The day pass is called an <Term id="assertion">assertion</Term>: a signed statement that says who signed in, for which app, and for how long.
+
+Where the story stops being true: a real guard keeps the pass. In SAML the pass is carried by Alice&apos;s own browser, which the app does not control. Anything the browser carries can be changed on the way, so the guard (the app) trusts the stamp, which is a digital signature, and nothing else.
+
+This lesson shows how that signed note is checked and how it goes wrong. It uses a simplified model of SAML, one element per line, so that every step fits on a screen. Real SAML is <Term id="xml">XML</Term>, and the model leaves out its namespaces and encodings. Real apps must use a maintained SAML library. The model is for understanding, not for production.
+
+### The assertion, and what the app does with it
+
+Here is what Alice&apos;s company login sends to app.example.com. Each line is one element, indented under the element that holds it. Read it from the top.
+
+<AssertLab />
+
+The assertion says: the issuer is login.example.com, the subject (<Term id="nameid">NameID</Term>) is alice@example.com, it is written for the audience app.example.com, it may be delivered only to the address app.example.com/saml/acs, it is good for four minutes, and it answers request _9d2e41. The line marked as the signature is the company login&apos;s seal over all of that.
+
+Try each button. Delivered as it is, all eleven checks pass. Change one letter and the seal no longer fits. Send it to the wrong app and the seal still fits, because the identity provider really did sign it, but the audience is wrong. Hold it for ten minutes and it has expired. Send a copy and the app has already used it.
+
+Notice that the checks are about different things. The seal says who made the note and that it is unchanged. The audience, time and request checks say whether this note, made by the right party, is right for this app, now, for this login. The signature alone is never enough.
+
+<Check
+  question="You send the assertion that the company login made for the wiki to app.example.com, unchanged. Which check refuses it?"
+  options={[
+    "The signature: the document was edited",
+    "The audience: it was written for another app",
+    "The time: it is too old",
+    "None: a genuine signature is always enough",
+  ]}
+  whys={[
+    "Nothing was edited, so the signature fits.",
+    null,
+    "It was made a moment ago.",
+    "A genuine signature proves who made it. It does not say it was made for this app.",
+  ]}
+  hints={["Which line of the assertion says which app it is written for?"]}
+  answer={1}
+>
+  The signature is genuine, so only the audience can tell that this note was written for another app.
+</Check>
+
+<Check
+  question="Why does Alice&apos;s password never reach app.example.com?"
+  options={[
+    "The app encrypts it first",
+    "She types it at the identity provider, and the app only receives a signed assertion",
+    "The browser hides it",
+  ]}
+  whys={[
+    "The app never gets it to encrypt.",
+    null,
+    "The browser sends it, but only to the identity provider's own page.",
+  ]}
+  hints={["Where does Alice type her password in the hero at the top?"]}
+  answer={1}
+>
+  The app has no password to store or leak. It gets a signed note about the result of the login.
+</Check>
+
+<ExplainBack
+  prompt="In your own words: what is an identity provider, what does the app receive from it, and why is the signature not the only thing the app checks?"
+  points={[
+    "One identity provider signs people in, and many apps trust it.",
+    "The app receives a signed assertion, carried by the user's browser.",
+    "The signature shows who made the note and that it is unchanged.",
+    "The app also checks audience, times, the request and whether it was used before.",
+  ]}
+>
+  Alice&apos;s company runs one identity provider. When she opens an app, the app sends her there, she signs in once, and the provider sends back a signed assertion: alice@example.com signed in, for this app, for four minutes, answering this request. The app checks the signature to know the note is genuine and unchanged. It then checks the audience, the times, that it asked for this login and that the note has not been used, because a genuine note can still be the wrong one.
+</ExplainBack>
+
+</Level>
+
+<Level id="how">
+
+### One login, in both directions
+
+Scroll through. Each stop adds one idea, and the figure changes with the text.
+
+<SamlScrolly>
+
+<ScrollyStep show="flow">
+
+Most logins start at the app. This is the <b>SP-initiated</b> flow of the SAML Web Browser SSO profile. The app builds an <Term id="authnrequest">AuthnRequest</Term>: a small document with a fresh ID, the app&apos;s <Term id="entityid">entity ID</Term> and the address where the answer should go (the <Term id="acs">ACS URL</Term>). It remembers the ID for this browser, then sends Alice to the identity provider with a redirect that carries the request in the URL. The request is compressed with DEFLATE, base64 encoded and URL encoded (the HTTP-Redirect <Term id="binding">binding</Term> of the standard).
+
+After Alice signs in, the identity provider answers with a web page holding a form. The form posts the response, base64 encoded, to the ACS URL, and a few lines of script submit it. This is the HTTP-POST binding. The response reaches the app through Alice&apos;s browser. The standard says an assertion delivered by POST must be signed.
+
+A second value travels both ways: <Term id="relaystate">RelayState</Term>, usually the page Alice wanted. The standard limits it to 80 bytes and says it should be integrity protected, but it is not signed in the usual flow, so it is input from the user. Use it only when it is a path on your own site.
+
+<Predict
+  answer="after"
+  hint="The app only needs the request ID to compare with. When can it delete it?"
+  why="A request is answered once. Deleting it when the first good response arrives means a copy of that response no longer matches any request."
+  choices={[
+    { value: "never", label: "Never: keep it for ever" },
+    { value: "after", label: "As soon as the first good response for it has been accepted" },
+    { value: "before", label: "Before the user even comes back" },
+  ]}
+>
+When should the app forget the request ID _9d2e41?
+</Predict>
+
+</ScrollyStep>
+
+<ScrollyStep show="idp">
+
+The second flow starts at the identity provider. Alice opens her company portal, sees a tile for the app, and clicks it. The provider sends an <b>unsolicited</b> response: an assertion for an app that never asked. The standard says it must not contain InResponseTo, because there is no request to answer.
+
+That is convenient, and it is riskier. The app cannot tell which browser asked for this login, or whether any did. An attacker with an account of his own at the same company can take the genuine response made for his own login and push it into Alice&apos;s browser, and she ends up logged in as him. That is login CSRF, and the SP-initiated flow stops it with the saved request. OWASP&apos;s SAML cheat sheet advises preferring SP-initiated logins, and when you must accept IdP-initiated ones, keeping replay detection and a fixed list of allowed RelayState values.
+
+A sound default is to leave IdP-initiated logins off.
+
+</ScrollyStep>
+
+<ScrollyStep show="assertion">
+
+Now the assertion itself, field by field. The model keeps the names of the real elements. Three rules from the standard&apos;s Web Browser SSO profile are worth remembering. The SubjectConfirmationData of a bearer assertion must hold a Recipient (the ACS URL) and a NotOnOrAfter. When the response answers a request, InResponseTo must equal the request&apos;s ID. And the assertion must carry an AudienceRestriction that names the app.
+
+<Term id="audience">Audience</Term>, <Term id="recipient">Recipient</Term> and <Term id="inresponseto">InResponseTo</Term> each answer a different question: who was it written for, where was it sent, and which login does it answer. NotOnOrAfter means <i>the first moment it is no longer good</i>: a time equal to it is already too late.
+
+</ScrollyStep>
+
+<ScrollyStep show="meta">
+
+How does the app know the identity provider&apos;s signing key, and how does the provider know where to post? They swap <Term id="metadata">metadata</Term> once, when someone sets up the connection. The provider&apos;s file holds its entity ID, the address for requests and its public certificate. The app&apos;s file holds its entity ID and its ACS URL.
+
+From then on the app takes the key only from that file, never from a key the document carries. The certificate is a public key, so it may be shared freely. Certificates expire, so identity providers publish a new one next to the old one before they switch. An app that pinned one certificate and never reloads its metadata will fail on the day of the switch.
+
+</ScrollyStep>
+
+<ScrollyStep show="sig">
+
+Now the signature, an <Term id="xmldsig">XML signature</Term>. It is built in four steps. First write the assertion as exact text (<Term id="c14n">canonicalization</Term>). Second, take a <Term id="digest">digest</Term> of that text. Third, write a small note, SignedInfo, that names the element by its ID and holds the digest. Fourth, sign that note. The Signature element then sits inside the assertion it signs, which is why it is called an <Term id="enveloped">enveloped signature</Term>, and it is left out of its own digest.
+
+Canonicalization is the hard part. The same XML can be written many ways: attributes in another order, different spacing, other quote marks, other prefixes for the same namespace. All of them mean the same thing but have different bytes, and a digest is only useful over exact bytes. So both sides first rewrite the element in one fixed way. The model&apos;s version is simple: attributes in order, the indent counted from the element. Real canonicalization has many more rules, and mistakes in it are one reason signature code in libraries has been fragile.
+
+Real SAML signs with the identity provider&apos;s private key (RSA or ECDSA), and the app checks with the public certificate. The model signs with an HMAC and a key written in the listing, so that it runs in five languages with no key files. With an HMAC the app could forge as well as check, which real SAML does not allow.
+
+</ScrollyStep>
+
+<ScrollyStep show="wrap">
+
+A signature names its element by ID. It does not say <i>where</i> the element is. That is the opening for a <Term id="xsw">signature wrapping</Term> (XSW) attack. Mallory has a normal account at the same company, so he can get a genuine assertion for himself. He builds a new document. In it he moves his genuine assertion to a harmless place, an extension element, and he puts a made-up assertion for alice, with role admin, where the app will look. It has no signature.
+
+The signature check looks up the ID, finds Mallory&apos;s genuine assertion, and passes: the digest fits, the key fits. The app, in another piece of code, reads &quot;the first assertion&quot;, and finds the made-up one. Two parts of the program looked at two different elements, and the signature never covered what was read.
+
+This is not a rare bug. The 2012 paper &quot;On Breaking SAML: Be Whoever You Want to Be&quot; (Somorovsky and others, USENIX Security) tested 14 SAML frameworks and found 11 of them vulnerable to wrapping attacks. Variants have come back since: ruby-saml had a critical authentication bypass of this kind fixed in 2024 (CVE-2024-45409), and more parser differences in 2025 (CVE-2025-25291 and CVE-2025-25292).
+
+</ScrollyStep>
+
+<ScrollyStep show="replay">
+
+Last, replay. Everything in a genuine response is genuine, so a copy of it passes every check on the document. The copy must be stopped by state the app keeps. For a login the app started, forgetting the request after the first answer is enough: the copy&apos;s InResponseTo matches nothing. For an IdP-initiated login there is no request, so the app keeps a list of assertion IDs it accepted. The standard says it must, for as long as the assertion could still be delivered. After the time has passed the ID can be dropped, because the time check refuses the assertion anyway.
+
+Times need slack: the app&apos;s clock and the provider&apos;s differ by a little. The model allows 30 seconds each way. The slack must stay small, because it extends how long a captured assertion works.
+
+</ScrollyStep>
+
+<ScrollyStep show="checks">
+
+Put it together. The app runs the checks in a fixed order and stops at the first failure. Cheap shape checks come first (a well-formed document, no repeated IDs, one assertion in the right place), then the signature, and only then the claims, because nothing inside the document is believed before the signature fits. The state checks (request, used IDs) come last, and the app records the request and the ID only when everything has passed. If it recorded them earlier, an attacker could use up IDs with forged documents.
+
+</ScrollyStep>
+
+</SamlScrolly>
+
+### Break the reading, not the signature
+
+Here are two forged documents and three ways of reading them. First try the careless app: it checks the signature of the ID it finds and reads the first assertion. Then switch to the careful reader. Watch which assertion each one believes.
+
+<WrapLab />
+
+Three readers, three results. The careless one signs in alice with role admin. The one that reads only the covered assertion signs in Mallory as himself for the first document, which is harmless but still shows that the document is wrong. The safe one refuses the document, because a response holding two assertions, or two elements with the same ID, is not what an identity provider sends for a web login.
+
+<Check
+  question="Which rule would have stopped the wrapping attack even if the signature check were perfect?"
+  options={[
+    "Use a longer key",
+    "Read only the element the signature covers, found by its ID, and refuse repeated IDs",
+    "Check the time window twice",
+    "Encrypt the document in the browser",
+  ]}
+  whys={[
+    "The key was never attacked. The signature on Mallory's own assertion is genuine.",
+    null,
+    "Times are not what wrapping uses.",
+    "The browser is the attacker's own machine.",
+  ]}
+  hints={["What did the signature check and the app each look at?"]}
+  answer={1}
+>
+  The attack works because the check and the app look at different elements. Tying the two together by reading only what was verified closes it.
+</Check>
+
+<Deeper title="A name that is read in two ways: comment injection">
+In February 2018 Duo Security published a different bug with the same root. XML allows comments, and canonicalization normally leaves comments out when it makes the digest, so adding a comment to a signed document changes nothing for the signature. An attacker registers at the identity provider with an address they own, such as user@user.com.evil.com, and gets a genuine signed assertion for it. They then insert a comment into the name, between user@user.com and .evil.com. The signature still fits, because the digest ignores comments. But libraries whose XML parsers returned only the first piece of text in the element read the name as user@user.com, so one user could become another. It was assigned CVEs across several libraries, including python-saml (CVE-2017-11427) and Shibboleth&apos;s OpenSAML C++ (CVE-2018-0489).
+
+Defences: use a library fixed since then, read the whole text of an element and not the first piece, and treat a NameID that contains markup or an unexpected shape as invalid.
+</Deeper>
+
+<Check
+  question="IdP-initiated login is off. A genuine response, with no InResponseTo, arrives at the ACS URL. What does the app do?"
+  options={[
+    "Accepts it, because the signature fits",
+    "Refuses it, because it does not answer a request this browser's session made",
+    "Accepts it once, then refuses copies",
+  ]}
+  whys={[
+    "A signature fitting is only the start.",
+    null,
+    "With the feature off, even the first copy is refused.",
+  ]}
+  hints={["What did the app store when it sent Alice away?"]}
+  answer={1}
+>
+  There is no saved request to match, so the response is unsolicited and refused, which is what stops an attacker pushing his own login into Alice&apos;s browser.
+</Check>
+
+<ExplainBack
+  prompt="Explain a signature wrapping attack, and the rule that stops it, without notes."
+  points={[
+    "The signature names an element by ID, not by position.",
+    "Mallory moves his genuine signed assertion aside and puts a made-up one where the app reads.",
+    "The check verifies one element and the app reads another.",
+    "The app must read only the element the signature covers, refuse repeated IDs and extra assertions, and use a maintained library.",
+  ]}
+>
+  A SAML signature says &quot;the element with this ID is unchanged&quot;. Mallory keeps his own genuine signed assertion in the document, moved somewhere harmless, and adds a made-up assertion for alice where the app looks first. The signature check finds his assertion by ID and passes. The app reads the first assertion and signs in alice as an admin. The fix is to tie the two together: find the signed element by ID, refuse a document with a repeated ID or with more than one assertion, and read nothing outside the element that was verified.
+</ExplainBack>
+
+</Level>
+
+<Level id="build">
+
+### Build the checks, one at a time
+
+Each exercise is one function from the verifier. They run in your browser, in TypeScript or Python.
+
+<Exercise data={props.exercises["find-by-id"]}>Return the index of the element with this ID, or -1 unless exactly one has it.</Exercise>
+
+A lookup that stops at the first match is the quiet cause of wrapping: the verifier and the app can then land on different elements. Insist on exactly one.
+
+<Exercise data={props.exercises["canonical"]}>Return the text a signature covers for the element that starts at a given line.</Exercise>
+
+<Exercise data={props.exercises["time-window"]}>Return ok, not yet valid or expired, with slack in both directions.</Exercise>
+
+<Exercise data={props.exercises["audience-ok"]}>True when the assertion names us.</Exercise>
+
+In SAML core, several AudienceRestriction elements in one assertion are all evaluated, and the audiences inside one restriction are alternatives. Each restriction must allow you.
+
+<Exercise data={props.exercises["reply-check"]}>Say whether a response answers a login we started.</Exercise>
+
+<Exercise data={props.exercises["replay-check"]}>Say whether an assertion ID was already used.</Exercise>
+
+### See it run
+
+Step through the listing. It parses the document, writes the canonical text, takes the digest, signs, issues the response and runs the checks. Change the name below to alter the document after it was signed, and watch the signature step.
+
+<div className="l-wide">
+  <SamlStepper listings={props.code["saml-verify"]} />
+</div>
+
+### The full listing
+
+<div className="l-wide">
+  <CodeBlock listings={props.code["saml-verify"]} checkedLabel="Run in all five languages: the same 14 lines are printed by each, including SHA-256 and HMAC-SHA-256 results that the library check compares with NIST and RFC 4231 values." />
+</div>
+
+<Callout kind="pitfall" title="Where first implementations go wrong">
+Looking up the signed element by an ID that is not unique. Reading the assertion by its tag name (&quot;the first Assertion&quot;) instead of by the signature&apos;s reference. Checking the signature, and then reading values from the Response around it, which the signature may not cover. Forgetting the audience, because the signature &quot;passed&quot;. Recording a used ID before the checks have finished. And treating clock slack as free: every second of slack is a second longer that a stolen assertion works.
+</Callout>
+
+<Callout kind="security" title="This listing is a model">
+Real SAML is namespaced XML with real canonicalization, RSA or ECDSA signatures and certificates, and many optional parts. This listing shows the order of the checks and where they go wrong. It is not a SAML library, and parsing real XML safely brings its own problems, such as external entities. In an app, use a maintained SAML library and keep it up to date.
+</Callout>
+
+<Check
+  question="Why must the app record the assertion ID in its list only after every check has passed?"
+  options={[
+    "So the list stays sorted",
+    "So a forged document cannot use up IDs, and so a refused document leaves no trace",
+    "Because the ID is not known before",
+  ]}
+  whys={[
+    "Order of the list does not matter.",
+    null,
+    "The ID is in the document from the start.",
+  ]}
+  hints={["What could an attacker do by sending documents that fail halfway?"]}
+  answer={1}
+>
+  Only an accepted login should change the app&apos;s state. Otherwise an attacker who knows an ID could get it recorded and block the real user.
+</Check>
+
+</Level>
+
+<Level id="expert">
+
+### Use it and break it
+
+The listing below adds the safe verifier&apos;s output for the attacks of this lesson. Each attack is built from genuine documents and the safe verifier refuses it at a named check. The first line shows why wrapping works at all: the signed assertion has the same digest after it is moved.
+
+<div className="l-wide">
+  <CodeBlock listings={props.code["saml-attacks"]} checkedLabel="Run in all five languages. The same 12 lines are printed by each, including the 10 refusals, each at the named check." />
+</div>
+
+### Break the app yourself
+
+Choose how careless the app is. Then read down the list of attacks and see which get in. Try every profile.
+
+<BreakLab />
+
+Some patterns to notice. Reading the first assertion lets two attacks in at once. Skipping the signature lets in the edited name, and skipping the audience lets in a genuine assertion made for another app. Skipping InResponseTo alone is not enough for a replay of a login the app started, because the list of used IDs catches it, and the other way round. Two checks that overlap are not wasted. If one is missing or broken, the other still stops the copy. Only the profile that skips both lets it in.
+
+### Libraries: use one, and read its advisories
+
+In an app, use a maintained SAML library or a gateway that does it for you, and treat an update of it like a security fix. The OpenSAML library under Shibboleth and Spring Security, python3-saml, node-saml, ruby-saml and crewjam/saml in Go are examples; look at each one&apos;s release page and advisories yourself before you pick, because this page cannot tell you how current they are. The ruby-saml bugs above are a reminder that mature libraries have had signature bypasses too.
+
+Configuration checklist, from the lesson in one place:
+
+- Load the identity provider&apos;s metadata and take its signing certificate only from there. Ignore keys that the document carries. Plan for certificate rotation by reloading metadata on a schedule.
+- Accept one issuer, one audience (your entity ID) and your own ACS URL, with a strict equality check. Require signed assertions.
+- Prefer SP-initiated logins. Keep IdP-initiated logins off unless a customer needs them, and then keep the used-ID list and a fixed landing page.
+- Keep the request ID per browser session, delete it when answered. Keep used assertion IDs until they expire.
+- Keep time slack small. Match accounts on the NameID the provider keeps stable, not on a display name.
+- Allow only paths on your own site as RelayState.
+- Test your integration with forged documents: a wrapped one, a repeated ID, a changed name, another app&apos;s audience, a copy, an expired one.
+
+Encrypted assertions are a layer on top: the identity provider can encrypt the assertion for the app&apos;s public key so that the browser that carries it cannot read it. It protects privacy, not authenticity. The signature is still what the app trusts, and you should still keep the signing and encryption keys separate.
+
+### After the login: SCIM
+
+SAML only logs people in. It says nothing about creating Alice&apos;s account in advance, or what happens when she leaves. Many apps create the account at first login, and then nothing removes it. <Term id="scim">SCIM</Term> 2.0 (RFC 7643 for the data, RFC 7644 for the protocol) fills that gap. It is a REST API the app offers to the identity provider: POST to create a user, PATCH to change one (for example setting the user&apos;s active flag to false), DELETE to remove one. After a successful DELETE the app must answer 404 for that user.
+
+Deprovisioning is the point. When Alice leaves, the company switches her off at the identity provider, and SCIM tells every app. SAML alone leaves her existing sessions open until they expire, so keep app sessions short, and end them when SCIM deactivates her.
+
+### SAML or OpenID Connect?
+
+<a href="/learn/computer-science/authentication/delegated/openid-connect">OpenID Connect</a> solves the same problem with a signed JSON token, in short: the app sends the user to the provider, gets back an ID token and checks its signature, issuer, audience, expiry and nonce. It is simpler to implement, because a JSON Web Token is small and signing it involves no canonicalization, and it works naturally from mobile apps and single-page apps.
+
+Choose OpenID Connect for a new app and for your own users. Choose SAML when a customer&apos;s identity provider requires it, which is common in large companies with older systems. Many identity platforms speak both, so one provider can serve OpenID Connect to new apps and SAML to old ones. Either way, the habits of this lesson hold: check who it is for, when, and for which login, and use a library.
+
+### Interview questions
+
+<Deeper title="Walk me through an SP-initiated SAML login.">
+The app creates an AuthnRequest with a fresh ID, remembers the ID for this browser, and redirects to the identity provider&apos;s single sign-on address with the request (deflated and base64 encoded) and a RelayState. The user signs in. The identity provider returns a form that posts a SAMLResponse to the app&apos;s ACS URL. The app checks the signature, issuer, audience, Recipient, time window and InResponseTo against its saved request, makes sure the assertion ID is new, and starts its own session.
+</Deeper>
+
+<Deeper title="What is the difference between SP-initiated and IdP-initiated login, and which would you allow?">
+In SP-initiated the app asks, so the response carries InResponseTo and the app can tie it to the browser. IdP-initiated has no request, so no InResponseTo, which makes login CSRF possible. Prefer SP-initiated, leave IdP-initiated off unless needed, and then add a used-ID list and a fixed landing page.
+</Deeper>
+
+<Deeper title="What does the signature in a SAML assertion cover, and what does it not cover?">
+The element named by its Reference URI, with the transforms applied: an enveloped signature, so its own element is left out, and exclusive canonicalization. It does not cover other elements of the document, such as an unsigned Response around a signed assertion, the RelayState, or anything outside the referenced ID. The app must therefore read only the covered element.
+</Deeper>
+
+<Deeper title="Explain signature wrapping and the defence.">
+The signature identifies an element by ID, not by position. The attacker moves a genuine signed element elsewhere and puts a forged one where the app reads, so verification passes on one element while the app reads another. Defence: take values only from the element the signature verified, look it up by ID and refuse duplicate IDs, refuse extra assertions, keep the validated tree and not a second parse, and use an up-to-date maintained library.
+</Deeper>
+
+<Deeper title="What are Audience, Recipient and InResponseTo each for?">
+Audience says which app the assertion is written for, so one app cannot replay another app&apos;s assertion. Recipient says which endpoint it may be delivered to, so an app with a different ACS URL (a staging copy, say) cannot use it. InResponseTo says which request it answers, so it is tied to a login this browser started.
+</Deeper>
+
+<Deeper title="How do you stop replay of an assertion?">
+Short NotOnOrAfter; forget the request ID when it is answered; keep the IDs of accepted assertions until they would expire anyway (the standard requires it); and drop them after. Check the ID only after the other checks pass.
+</Deeper>
+
+<Deeper title="What is comment injection in NameID, and why did signatures not catch it?">
+Canonicalization normally ignores comments, so a comment inside the NameID does not change the digest. Some libraries then read only the first text node and saw a shorter name than the one the identity provider signed. The fix is to read the full text of the element, and the lesson is that the signature protects bytes, not what a particular parser makes of them.
+</Deeper>
+
+<Deeper title="SAML or OpenID Connect for a new product?">
+OpenID Connect for new apps and mobile or single-page clients: JSON, simpler signing, a clear ID token. Add SAML for enterprise customers who require it, and use one identity layer that offers both. Use SCIM to provision and, above all, deprovision accounts, because neither protocol does it.
+</Deeper>
+
+<Recap title="SAML on one page">
+
+#### The idea
+- A company identity provider logs staff in to many apps. The app gets a signed assertion through the user&apos;s browser and never sees the password.
+- A signature proves who made the note. Audience, Recipient, times, InResponseTo and a used-ID list say whether it is right for this app, now, for this login.
+
+#### The flows
+- SP-initiated: AuthnRequest by redirect, response posted to the ACS URL, RelayState as a hint. IdP-initiated: no request. Leave it off unless needed.
+
+#### The signature
+- Canonical text, digest, SignedInfo, signature value. The Signature sits inside the element it signs and names it by ID.
+- Wrapping: the check and the app look at different elements. Read only the covered element, refuse repeated IDs and extra assertions.
+- Comment injection: read the whole text of NameID.
+
+#### State
+- Forget a request when it is answered. Keep used assertion IDs until they expire. Record only after every check passes.
+
+#### In practice
+- Use a maintained library and update it. Take keys only from metadata. Test with forged documents.
+- SCIM provisions and deprovisions. For new apps, prefer OpenID Connect.
+
+</Recap>
+
+</Level>
+
+## What's next
+
+Alice can now sign in through her company&apos;s identity provider, and the app knows what it checked. The next subtopic puts everything in this topic together: [designing authentication for a real app](/learn/computer-science/authentication/end-to-end/auth-design), which turns these choices (passwords, sessions, passkeys, tokens and single sign-on) into one design with a threat list.
+
+A challenge before you go: add one more attack to the lab, a response whose assertion is signed correctly but whose Response has the wrong Destination, and decide which check should refuse it and why the signed assertion alone does not settle it.

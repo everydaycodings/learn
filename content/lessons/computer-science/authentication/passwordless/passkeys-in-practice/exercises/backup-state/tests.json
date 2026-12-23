@@ -1,0 +1,61 @@
+{
+  "title": "backupState: what the BE and BS bits say",
+  "entry": {
+    "ts": "backupState",
+    "python": "backup_state"
+  },
+  "hints": [
+    "The flags byte has BE at bit 3 (value 8) and BS at bit 4 (value 16). Shift right and keep one bit with & 1.",
+    "There are four pairs of bits. BE 0 and BS 1 is the one that cannot be true.",
+    "if bs and not be: return \"impossible\". Otherwise BE decides between device-bound and the two synced answers, and BS picks which."
+  ],
+  "tests": [
+    {
+      "name": "laptop key: UP, UV, nothing else",
+      "args": [
+        5
+      ],
+      "expected": "device-bound"
+    },
+    {
+      "name": "a phone passkey that is synced: 0x1d",
+      "args": [
+        29
+      ],
+      "expected": "synced"
+    },
+    {
+      "name": "can be backed up, not yet (0x0d)",
+      "args": [
+        13
+      ],
+      "expected": "can sync, not yet"
+    },
+    {
+      "name": "backed up without being eligible (0x15)",
+      "args": [
+        21
+      ],
+      "expected": "impossible"
+    },
+    {
+      "name": "registration flags 0x5d: UP, UV, BE, BS, AT",
+      "args": [
+        93
+      ],
+      "expected": "synced"
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 3,
+      "output": "device-bound",
+      "why": "You returned an answer for BS 1 and BE 0. That pair cannot happen: BS says the passkey is backed up now, and BE says it was never allowed to be. Refuse it."
+    },
+    {
+      "test": 2,
+      "output": "device-bound",
+      "why": "BS alone is not enough. BE says a passkey can be backed up, BS says it is backed up now. BE 1 and BS 0 is a passkey that could sync but has not."
+    }
+  ]
+}

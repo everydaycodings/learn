@@ -1,0 +1,82 @@
+{
+  "title": "Canonical text: what the signature covers",
+  "entry": {
+    "ts": "canonical",
+    "python": "canonical"
+  },
+  "hints": [
+    "The element is its first line plus every following line that is indented further than it. Stop at the first line that is not.",
+    "The signature sits inside the element it signs, so it cannot be part of what it signs. Skip the Signature line.",
+    "Remove the first line's indent from every line, so that moving the element deeper changes nothing."
+  ],
+  "tests": [
+    {
+      "name": "the assertion, with its signature inside",
+      "args": [
+        [
+          "Response ID=_b30c77",
+          "  Assertion ID=_a81c05",
+          "    Signature Reference=_a81c05 Digest=aa SignatureValue=bb",
+          "    Subject NameID=alice@example.com",
+          "      SubjectConfirmationData Recipient=https://app.example.com/saml/acs",
+          "    Audience Value=https://app.example.com/saml/metadata"
+        ],
+        1
+      ],
+      "expected": "Assertion ID=_a81c05\n  Subject NameID=alice@example.com\n    SubjectConfirmationData Recipient=https://app.example.com/saml/acs\n  Audience Value=https://app.example.com/saml/metadata"
+    },
+    {
+      "name": "the same assertion one level deeper gives the same text",
+      "args": [
+        [
+          "Response ID=_b30c77",
+          "  Extensions",
+          "    Assertion ID=_a81c05",
+          "      Signature Reference=_a81c05 Digest=aa SignatureValue=bb",
+          "      Subject NameID=alice@example.com",
+          "        SubjectConfirmationData Recipient=https://app.example.com/saml/acs",
+          "      Audience Value=https://app.example.com/saml/metadata"
+        ],
+        2
+      ],
+      "expected": "Assertion ID=_a81c05\n  Subject NameID=alice@example.com\n    SubjectConfirmationData Recipient=https://app.example.com/saml/acs\n  Audience Value=https://app.example.com/saml/metadata"
+    },
+    {
+      "name": "stops before a sibling",
+      "args": [
+        [
+          "Assertion ID=_a81c05",
+          "  Subject NameID=alice@example.com",
+          "Assertion ID=_evil01",
+          "  Subject NameID=bob@example.com"
+        ],
+        0
+      ],
+      "expected": "Assertion ID=_a81c05\n  Subject NameID=alice@example.com"
+    },
+    {
+      "name": "a one-line element",
+      "args": [
+        [
+          "Response ID=_b30c77",
+          "  Audience Value=https://app.example.com/saml/metadata",
+          "  Attribute Name=role Value=editor"
+        ],
+        1
+      ],
+      "expected": "Audience Value=https://app.example.com/saml/metadata"
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 0,
+      "output": "Assertion ID=_a81c05\n  Signature Reference=_a81c05 Digest=aa SignatureValue=bb\n  Subject NameID=alice@example.com\n    SubjectConfirmationData Recipient=https://app.example.com/saml/acs\n  Audience Value=https://app.example.com/saml/metadata",
+      "why": "The Signature line is in the covered text. A signature cannot cover itself: its own value is not known until after the text is hashed. Leave it out."
+    },
+    {
+      "test": 1,
+      "output": "    Assertion ID=_a81c05\n      Subject NameID=alice@example.com\n        SubjectConfirmationData Recipient=https://app.example.com/saml/acs\n      Audience Value=https://app.example.com/saml/metadata",
+      "why": "The lines keep their indent, so the same assertion one level deeper gives different text and a different digest. Remove the first line's indent from every line."
+    }
+  ]
+}

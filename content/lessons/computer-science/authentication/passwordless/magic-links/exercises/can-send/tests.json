@@ -1,0 +1,81 @@
+{
+  "title": "canSend: at most three mails an hour",
+  "entry": {
+    "ts": "canSend",
+    "python": "can_send"
+  },
+  "hints": [
+    "Keep only the sends where now - t is less than 3600.",
+    "Count them. Fewer than 3 means one more is allowed.",
+    "Return the number of recent sends is less than 3."
+  ],
+  "tests": [
+    {
+      "name": "nothing sent yet",
+      "args": [
+        [],
+        0
+      ],
+      "expected": true
+    },
+    {
+      "name": "two sent",
+      "args": [
+        [
+          0,
+          10
+        ],
+        20
+      ],
+      "expected": true
+    },
+    {
+      "name": "three sent in the hour",
+      "args": [
+        [
+          0,
+          10,
+          20
+        ],
+        30
+      ],
+      "expected": false
+    },
+    {
+      "name": "the oldest has just left the window",
+      "args": [
+        [
+          0,
+          10,
+          20
+        ],
+        3600
+      ],
+      "expected": true
+    },
+    {
+      "name": "three, but all old",
+      "args": [
+        [
+          0,
+          10,
+          20
+        ],
+        7200
+      ],
+      "expected": true
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 4,
+      "output": false,
+      "why": "Every send ever made was counted, so after three mails the address is blocked for good. Count only the last hour."
+    },
+    {
+      "test": 3,
+      "output": false,
+      "why": "The mail sent exactly 3600 seconds ago was still counted. Use < so it leaves the window at that second."
+    }
+  ]
+}

@@ -1,0 +1,55 @@
+/* HTTP authentication lesson. Blue = data, amber = key or secret. Roles are told apart by outline and words, never colour alone. */
+.ha-fig { margin: 0; display: grid; gap: 0.75rem; min-width: 0; }
+.lesson .ha-flow { margin: 0; padding: 0; list-style: none; }
+.ha-flow { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.4rem; }
+.lesson .ha-flow li { margin: 0; }
+.ha-row { display: grid; gap: 0.2rem; padding: 0.55rem 0.75rem; min-width: 0; background: var(--surface); border: 1px solid var(--line-strong); border-radius: var(--r-sm); }
+.ha-row.is-on { outline: 2.5px solid var(--ink); outline-offset: -1px; background: color-mix(in oklab, var(--blue) 14%, var(--surface)); }
+.ha-row.is-off { opacity: 0.5; }
+.ha-who { font-size: var(--t-xs); font-weight: 650; color: var(--ink-2); text-transform: uppercase; letter-spacing: 0.04em; }
+.ha-line { margin: 0; font-size: var(--t-sm); overflow-wrap: anywhere; }
+.ha-line b { font-weight: 650; }
+.ha-key { border-left: 3px solid var(--amber); padding-left: 0.4rem; }
+.ha-hero { margin: 0; }
+.lesson .ha-hero-panel { padding: clamp(0.75rem, 2vw, 1.1rem); display: grid; gap: 0.75rem; }
+.ha-scene { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 1rem; font-size: var(--t-sm); font-weight: 600; }
+.ha-scene span { display: inline-flex; align-items: center; gap: 0.4rem; }
+.ha-scene svg { width: 1.5rem; height: 1.5rem; max-width: 1.5rem; flex: none; }
+
+/* controls and results */
+.lesson .ha-panel { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.1rem; }
+.ha-two { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.25rem; }
+@media (min-width: 40rem) { .ha-two { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.ha-opts { display: grid; gap: 0.15rem; align-content: start; margin: 0; padding: 0; border: 0; min-width: 0; }
+.ha-opts legend { padding: 0; margin-bottom: 0.3rem; font-size: var(--t-sm); font-weight: 550; color: var(--ink-2); }
+.ha-opts .u-toggle { align-items: flex-start; padding-block: 0.4rem; font-weight: 500; line-height: 1.35; }
+.ha-opts .u-toggle input { flex: none; margin-top: 0.1rem; }
+.ha-msg { margin: 0; padding: 0.6rem 0.75rem; display: grid; gap: 0.15rem; border: 1px solid var(--line-strong); border-radius: var(--r-sm); font-size: var(--t-sm); overflow-wrap: anywhere; background: color-mix(in oklab, var(--blue) 9%, var(--surface)); }
+.ha-msg > span { display: block; }
+.ha-msg .ha-st { font-weight: 650; }
+.ha-res { margin: 0; font-size: var(--t-md); line-height: 1.45; }
+.ha-scroll { overflow-x: auto; min-width: 0; }
+.ha-tbl { width: 100%; border-collapse: collapse; font-size: var(--t-sm); }
+.ha-tbl caption { text-align: left; padding-bottom: 0.5rem; font-weight: 550; color: var(--ink-2); }
+.ha-tbl :is(th, td) { padding: 0.45rem 0.8rem 0.45rem 0; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); }
+.ha-tbl th { font-weight: 600; }
+.ha-tbl td.is-yes { font-weight: 650; }
+.ha-tbl td.is-no { color: var(--ink-2); }
+
+/* challenge parse figure */
+.ha-cards { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.5rem; }
+.ha-card { display: grid; gap: 0.25rem; padding: 0.6rem 0.75rem; min-width: 0; background: var(--surface); border: 1px solid var(--line-strong); border-radius: var(--r-sm); }
+.ha-card b { font-size: var(--t-md); }
+.ha-card span { font-size: var(--t-sm); overflow-wrap: anywhere; }
+.ha-raw { margin: 0; font-size: var(--t-sm); overflow-wrap: anywhere; }
+
+/* stepper */
+.ha-stp { display: grid; gap: 0.5rem; min-width: 0; }
+.ha-stp p { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.2rem 0.6rem; margin: 0; font-size: var(--t-sm); }
+.ha-stp .mono { overflow-wrap: anywhere; }
+.ha-stp-l { min-width: 5.5rem; color: var(--ink-2); font-weight: 550; }
+.scr-fig .ha-fig { gap: 0.6rem; }
+.ha-glance { display: grid; gap: 0.4rem; margin: 0; min-width: 0; }
+.ha-glance > div { display: grid; gap: 0.1rem; padding-block: 0.35rem; border-top: 1px solid var(--line); }
+.ha-glance dt { font-size: var(--t-xs); font-weight: 650; color: var(--ink-2); text-transform: uppercase; letter-spacing: 0.04em; }
+.ha-glance dd { margin: 0; font-size: var(--t-sm); overflow-wrap: anywhere; }

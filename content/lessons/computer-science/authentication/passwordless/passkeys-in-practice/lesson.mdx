@@ -1,0 +1,521 @@
+import { PasskeyScrolly } from "@/components/lesson/passkeyapp/scrolly"
+import { RpIdFigure } from "@/components/lesson/passkeyapp/rpid"
+import { FlowStepper } from "@/components/lesson/passkeyapp/stepper"
+import { BreakLab } from "@/components/lesson/passkeyapp/lab"
+import { ScrollyStep } from "@/components/lesson/scrolly"
+import { Predict } from "@/components/lesson/predict"
+import { CodeBlock } from "@/components/lesson/code-block"
+import { Callout } from "@/components/lesson/callout"
+import { Term } from "@/components/lesson/term"
+import { Check } from "@/components/lesson/check"
+import { Deeper } from "@/components/lesson/deeper"
+import { PullQuote } from "@/components/lesson/pull-quote"
+import { Level } from "@/components/lesson/level"
+import { Primer } from "@/components/lesson/primer"
+import { Exercise } from "@/components/lesson/exercise"
+import { ExplainBack } from "@/components/lesson/explain-back"
+import { Recap } from "@/components/lesson/recap"
+
+<Level id="idea">
+
+### Alice taps her fingerprint, and the server does its homework
+
+Alice opens login.example.com. Her laptop asks for her fingerprint, she touches the sensor, and she is signed in. There is no password. To her it takes a second.
+
+Behind that tap, the server at example.com does a careful piece of work. It sends a challenge, receives an answer, and runs a list of checks before it believes the answer. This lesson is about those checks and about everything around them: what the server stores, which pages may use a passkey, what happens when Alice loses her laptop.
+
+The signature itself is covered elsewhere. In [Passkeys: logging in without a password](/learn/computer-science/cryptography/protocols/passkeys), the device signs a fresh challenge from the site with a private key, the site checks the signature with the matching public key, and a signature made for a fake site does not fit the real one. Here we take that for granted and build the server around it.
+
+A <Term id="passkey">passkey</Term> is used through a browser feature called WebAuthn. The site that relies on the passkey, here example.com, is called the <Term id="rp">relying party</Term>. Everything WebAuthn does happens in one of two **ceremonies**:
+
+- **Registration** happens once for each passkey. The server sends options and a one-time <Term id="challenge">challenge</Term>. The laptop makes a brand new key pair for example.com and returns the public half. The server checks the answer and stores a record.
+- **Sign-in** happens every time. The server sends a new challenge. The laptop signs data that contains it. The server checks the answer and, if it is good, starts a session. (What a session is: [sessions and cookies](/learn/computer-science/authentication/sessions/sessions-and-cookies).)
+
+The loop is the same challenge and response you met in [what is authentication](/learn/computer-science/authentication/auth-basics/what-is-authentication). What is new is that the browser and the device add facts that the server can check and a fake site cannot forge: which page asked, which site the passkey belongs to, and whether a person was really there.
+
+### What the server keeps
+
+After registration the server holds a small record for each passkey. It holds no secret.
+
+- The <Term id="credid">credential id</Term>, a short random id that names this passkey.
+- The public key.
+- The <Term id="counter">signature counter</Term>, the last value the device reported.
+- Flags that say whether the passkey may be synced to other devices (<Term id="be">BE and BS</Term>) and whether a fingerprint or PIN was checked at registration.
+- Hints about how to reach the device, called transports.
+
+The account itself carries a <Term id="handle">user handle</Term>: 64 random bytes that the passkey stores and returns at every sign-in. It must not be Alice's email address or name, because it is kept on her device. If example.com is robbed, the thief gets public keys, which cannot sign anything.
+
+<Primer id="hex" />
+
+Ids and handles are bytes, and the figures below show them in hex, a few characters at a time. WebAuthn itself writes bytes in a form called <Term id="base64url">base64url</Term>, which uses letters, digits, a minus and an underscore, so a 32-byte challenge becomes 43 characters.
+
+### Which pages may use a passkey?
+
+A page has an <Term id="origin">origin</Term>: its scheme, host and port, such as <code>https://login.example.com</code>. A passkey has an <Term id="rpid">RP ID</Term>: a domain name, such as <code>example.com</code>, with no scheme and no port. The browser lets a page use a passkey only when the page&apos;s host is the RP ID or a subdomain of it. Pick an RP ID below and watch which pages may use Alice&apos;s passkey.
+
+<RpIdFigure />
+
+With <code>example.com</code>, the sign-in page and the app both work, and so does the blog. With <code>login.example.com</code>, only the sign-in page does. The third choice shows a rule that stops a whole class of mistakes: <code>com</code> is a name that anyone can register under, so a browser refuses it as an RP ID. (The same list of such names appears in [the CSRF lesson](/learn/computer-science/authentication/sessions/csrf), where it decides what counts as one site.)
+
+Look at the last two rows. A page on <code>notexample.com</code> and a page on <code>login.example.com.evil.test</code> contain the text example.com, and neither belongs to it. The match is by whole labels, the pieces between dots.
+
+The choice of RP ID is hard to change. A passkey made for example.com does not work for any other RP ID. Most sites use their main domain.
+
+<Check
+  question="Alice's passkey has the RP ID login.example.com. Can a page on app.example.com use it?"
+  options={[
+    "Yes, both are under example.com",
+    "No, app.example.com is not login.example.com or a subdomain of it",
+    "Yes, but only after she types her password",
+  ]}
+  answer={1}
+  whys={[
+    "Sharing a parent domain is not enough. The RP ID is login.example.com, so only that host and its subdomains qualify.",
+    null,
+    "No password is involved. The browser refuses before any prompt.",
+  ]}
+  hints={["Which hosts end with .login.example.com, or are login.example.com itself?"]}
+>
+The RP ID is the rule. A narrower RP ID than the main domain keeps the passkey to one part of the site. Make it narrow only when you want that.
+</Check>
+
+<ExplainBack
+  prompt="In your own words: what happens at registration and at sign-in, what does the server store, and what does the RP ID decide?"
+  points={[
+    "Both ceremonies start with a one-time challenge from the server, and the server checks the answer.",
+    "The server stores a public key, a credential id, a counter and flags, never a secret.",
+    "The RP ID is the site's name; a page may use the passkey only if its host is that domain or below it.",
+  ]}
+>
+Registration makes a new key pair on Alice's device for example.com. The server sends a challenge and options, the device returns the public key, and the server checks the answer and stores a record: the credential id, the public key, a counter and some flags. Sign-in is the same loop with a new challenge each time: the device signs, the server checks. A leaked database holds only public keys. The RP ID is the domain the passkey belongs to, and a page may use it only if its host is that domain or a subdomain of it.
+</ExplainBack>
+
+</Level>
+
+<Level id="how">
+
+### The server's side, one field at a time
+
+<PasskeyScrolly>
+
+<ScrollyStep show="options">
+
+#### Registration starts with options
+
+The server starts by sending a set of options. Each field closes one door.
+
+The <code>challenge</code> is random and is used once. The standard asks for at least 16 bytes; we use 32. The <code>rp</code> field names the site. The <code>user</code> field carries the <Term id="handle">user handle</Term>, a random id for the account, plus a name that is only shown on screen. The handle is an opaque string of at most 64 bytes and must not hold personal data. It also should not be the same for every account.
+
+<code>pubKeyCredParams</code> lists the signature algorithms we can check: -7 is ES256, the signature used in this lesson, and -257 is RS256. The numbers come from a registry called COSE. <code>excludeCredentials</code> lists the passkeys Alice already has here, so her laptop will not make a second one. <code>residentKey: required</code> asks for a <Term id="discoverable">discoverable credential</Term>, one the device can find without help from the server, which lets sign-in start with no username. <code>userVerification: required</code> asks the device to check a fingerprint, face or PIN. <code>attestation: none</code> says we do not care which device model made the key.
+
+<Predict
+  answer="exclude"
+  hint="One field is a list of passkeys that already exist."
+  why={<>excludeCredentials. The browser asks the device whether it already holds one of the listed credential ids, and refuses to make a second one on that device. The other fields describe the new passkey. They do not list old ones.</>}
+  choices={[
+    { value: "challenge", label: "challenge" },
+    { value: "exclude", label: "excludeCredentials" },
+    { value: "rp", label: "rp.id" },
+  ]}
+>
+Which field keeps Alice from registering the same laptop twice?
+</Predict>
+
+</ScrollyStep>
+
+<ScrollyStep show="response">
+
+#### What comes back: authenticator data
+
+The device answers with <Term id="authdata">authenticator data</Term>, the bytes it builds and signs. At registration it holds seven parts. The first three are in every answer: a 32-byte hash, a flags byte, and a 4-byte counter. Then comes the new passkey: 16 bytes that name the device model (the AAGUID, which we ignore), the length of the credential id in two bytes, the id, and the public key in <Term id="cose">COSE</Term> form.
+
+The first 32 bytes are the SHA-256 hash of the RP ID, not of the page address. The flags byte says what happened: one bit says a person was present (UP), one says they were verified (UV), one says the answer holds the new key (AT), and two are the <Term id="be">BE and BS</Term> bits. Alice&apos;s laptop sends 0x45: UP, UV and AT. Here the public key is 77 bytes in COSE form. It holds the point&apos;s x and y numbers as two separate 32-byte fields. To check signatures the server joins them into the usual 65-byte form: a marker byte 04, then x, then y.
+
+The browser also sends the <Term id="clientdata">client data JSON</Term>, a short text that holds the type (<code>webauthn.create</code>), the challenge and the origin.
+
+<Predict
+  answer="example.com"
+  hint="The hash is of the RP ID the passkey was made with."
+  why={<>SHA-256 of example.com. Alice is on login.example.com, but her passkey's RP ID is example.com, and that is what the device hashes. The page address goes in the client data, as the origin.</>}
+  choices={[
+    { value: "example.com", label: "SHA-256 of example.com" },
+    { value: "login.example.com", label: "SHA-256 of login.example.com" },
+    { value: "origin", label: "SHA-256 of https://login.example.com" },
+  ]}
+>
+Alice is on https://login.example.com and her passkey's RP ID is example.com. What are the first 32 bytes of the answer?
+</Predict>
+
+</ScrollyStep>
+
+<ScrollyStep show="regchecks">
+
+#### The checks on a registration
+
+The server checks the answer before it stores anything. The order follows the W3C standard (section 7.1), with the parts a server can do.
+
+The type must be <code>webauthn.create</code>, so a sign-in answer cannot register a key. The challenge must be one we issued to this browser, unused and recent. The origin must be one of ours, compared as whole text. The RP ID hash must be the hash of our own RP ID. Presence and verification must be set, since we asked. BS may be set only when BE is. The public key must use an algorithm we offered. The credential id must be at most 1023 bytes and new to the whole site.
+
+That last check closes a quiet attack. Without it, someone who learns Alice&apos;s credential id and public key could register them as a second account of their own, and a site that then replaced the first record could sign Alice into the wrong account.
+
+If all pass, the server stores the record: id, public key, counter, whether it can be backed up and whether it is, and the transports the browser reported.
+
+<Deeper title="Why attestation none, and what is attestation?">
+
+Attestation is a statement from the device maker, signed with a key the maker holds, that says what kind of device made the key. A site that checks it can, for example, accept only security keys of one model. To check it, the site must keep a list of trusted maker certificates up to date, and the standard says the site should decide whether to trust each statement. The default is <code>none</code>, which means the browser may drop the statement. It also spares users a prompt about sharing device information.
+
+Most sites have no reason to restrict device models, so they ask for none and never read the AAGUID. The standard also notes that an attestation statement on its own does not prove much unless you trust where it came from. Ask for it only when a rule of yours needs it, such as a company that allows only company-issued keys.
+
+</Deeper>
+
+</ScrollyStep>
+
+<ScrollyStep show="start">
+
+#### Two ways to start a sign-in
+
+A sign-in can begin in two ways. In the first, Alice types her username. The server knows who she is, looks up her passkeys and sends their ids in <code>allowCredentials</code>. The answer may or may not carry the user handle. If it does, it must equal the account&apos;s handle.
+
+In the second, she types nothing. The server sends an empty <code>allowCredentials</code>. The device finds a passkey for example.com on its own, which is why registration asked for a discoverable credential. The answer must now carry the user handle, because the server learns the account from it. This is the path that makes a passkey-only account feel like magic: one button, no username.
+
+In both cases the server then checks that the credential id belongs to that account.
+
+#### Autofill
+
+A sign-in page can offer passkeys without a button. The username box gets <code>autocomplete="username webauthn"</code>, and the page calls <code>navigator.credentials.get</code> with <code>mediation: "conditional"</code> as soon as it loads. The request stays quiet until Alice clicks into the box, where the browser lists her passkeys next to saved passwords. She picks one and is signed in. One page then serves people with passkeys and people with only passwords.
+
+<Predict
+  answer="handle"
+  hint="With no username, how does the server learn whose passkey it is?"
+  why={<>The user handle. The device returns the handle it stored at registration, and the server finds the account from it. With a username, the server already knows the account and the handle is only a second check.</>}
+  choices={[
+    { value: "handle", label: "A user handle in the answer" },
+    { value: "none", label: "Nothing: the credential id is enough" },
+    { value: "email", label: "The email address, stored in the passkey" },
+  ]}
+>
+allowCredentials is empty. What must the answer carry so the server can find the account?
+</Predict>
+
+</ScrollyStep>
+
+<ScrollyStep show="assert">
+
+#### The checks on a sign-in
+
+This is the list for a sign-in (section 7.2 of the standard), as the server runs it.
+
+First, which passkey and which account: the credential id finds the stored key, and the user handle must belong to the same account. Then the client data: the type must be <code>webauthn.get</code>, the challenge must be one we issued to this browser and must be unused and under two minutes old, and the origin must be on our list. Then the authenticator data: the RP ID hash must match, the user must be present, and the user must be verified because we asked. Then the <Term id="be">BE bit</Term> must equal the stored one. Last, the signature: the stored public key must verify a signature over the authenticator data followed by the SHA-256 of the client data JSON, as exact bytes.
+
+Notice what each check stops. A copied answer is stopped by the challenge. An answer made on the wrong page is stopped by the origin. An answer for another site is stopped by the RP ID hash. An answer where nobody scanned a finger is stopped by UV. A forged answer is stopped by the signature. No single check does it all.
+
+<Predict
+  answer="challenge"
+  hint="The recorded answer has the right origin, the right hash and a good signature."
+  why={<>The challenge. A recording of Alice's real answer passes every other check, since it was made honestly. Its challenge has been used, and the server refuses a challenge a second time.</>}
+  choices={[
+    { value: "origin", label: "The origin check" },
+    { value: "challenge", label: "The challenge, used once" },
+    { value: "signature", label: "The signature check" },
+  ]}
+>
+Someone records Alice's real answer from the network and sends it again later. Which check refuses it?
+</Predict>
+
+</ScrollyStep>
+
+<ScrollyStep show="counter">
+
+#### The counter is a hint
+
+A device raises a counter each time it signs and sends it in the authenticator data. If a passkey were copied to a second device, both copies would count on their own, and one of them would soon send a number the server has already seen. So the server compares the new counter with the stored one.
+
+The standard is careful about what a bad result means. If either number is not zero, a new value that is less than or equal to the stored one is &quot;a signal, but not proof&quot; of a clone. It can also mean a faulty device, or two answers handled out of order. The standard leaves the reaction to the site: reject, accept, or take it into a risk score.
+
+A counter of zero both times is normal for a passkey that keeps no counter: the standard says such a device leaves it at zero. Many synced passkeys do this, since the private key lives on several devices at once. That is why a rule of &quot;reject if the counter did not go up&quot; locks out real users.
+
+Our policy in this lesson: accept the sign-in, flag it, tell Alice, and keep the highest value seen. A stricter site might refuse a device-bound key (BE 0) whose counter goes back.
+
+<Predict
+  answer="flag"
+  hint="The standard calls it a signal, not proof."
+  why={<>Accept and flag. The signature was valid, so someone holds a copy of the key or the device made a mistake. Refusing would lock out a real user over a hint. Flagging lets you look, tell Alice and decide.</>}
+  choices={[
+    { value: "reject", label: "Reject: the key was cloned" },
+    { value: "flag", label: "Accept, flag it, and keep the highest value" },
+    { value: "ignore", label: "Accept and say nothing" },
+  ]}
+>
+The stored counter is 8 and the signed answer says 3. What does our server do?
+</Predict>
+
+<Deeper title="What if example.com has more than one domain?">
+
+By default a passkey works only on the RP ID and its subdomains. A company with example.com, example.co.uk and example.de cannot share one passkey across them. The standard has an opt-in called related origins (section 5.11). The site chooses one RP ID, say example.com, and publishes a JSON document at <code>https://example.com/.well-known/webauthn</code> that lists the other origins, in a list called <code>origins</code>. A browser fetches it and, if the page&apos;s origin is listed, allows the passkey there. Browsers limit how many different site names they will accept in the list, so it suits a handful of brand domains and not hundreds.
+
+</Deeper>
+
+</ScrollyStep>
+
+</PasskeyScrolly>
+
+<Check
+  question="The server requires user verification. Alice's device sends flags with UP set and UV not set. What happens?"
+  options={[
+    "The server accepts: the signature is valid",
+    "The server refuses: someone touched the device, but nothing checked who they were",
+    "The server asks for the password",
+  ]}
+  answer={1}
+  whys={[
+    "A valid signature only proves the key was used. UV says whether a fingerprint, face or PIN was checked, and we asked for that.",
+    null,
+    "The sign-in is simply refused. A fallback to a password would undo what the passkey gives.",
+  ]}
+  hints={["What does UP say, and what does UV say?"]}
+>
+UP is user presence: a touch. UV is user verification: a check of who it was. We required UV in the options, so the answer must have it. The standard says to check UV when, and only when, you required it.
+</Check>
+
+<ExplainBack
+  prompt="In your own words: walk through the checks on a sign-in answer, and say what the counter can and cannot tell you."
+  points={[
+    "Find the passkey and account (credential id and user handle), then the challenge, the origin, the RP ID hash, the flags, the signature.",
+    "Each check stops a different problem: replay, wrong page, wrong site, no person, forged signature.",
+    "A counter that does not rise is a signal, not proof. Many synced passkeys always send 0.",
+  ]}
+>
+The credential id finds the stored public key and the user handle must belong to the same account. The type must be a sign-in. The challenge must be one we issued, unused and recent. The origin must be on our list and the RP ID hash must match ours. User presence and, since we asked, user verification must be set. The signature must verify over the authenticator data and the hash of the client data. The counter should rise, but when it does not, that is only a hint of a copy, and passkeys that keep no counter send 0 every time.
+</ExplainBack>
+
+</Level>
+
+<Level id="build">
+
+### Step by step
+
+Five small functions, each one a rule you have just seen. They add up to the server.
+
+<Exercise data={props.exercises["backup-state"]}>Say what the BE and BS bits of the flags byte mean: device-bound, can sync, synced, or impossible.</Exercise>
+
+<Exercise data={props.exercises["counter-signal"]}>Compare the stored counter with the received one, with the special case for passkeys that keep none.</Exercise>
+
+<Exercise data={props.exercises["rp-id-allows"]}>Decide whether a page on a host may use a passkey with a given RP ID, by whole labels, and refuse a public suffix.</Exercise>
+
+<Exercise data={props.exercises["read-credential-id"]}>Cut the credential id out of registration authenticator data, using the length stored just before it.</Exercise>
+
+<Exercise data={props.exercises["find-account"]}>Find the account from the credential id, and accept only when the user handle in the answer belongs to the same account.</Exercise>
+
+### See it run
+
+The first listing is the sign-in check. It holds Alice&apos;s laptop and phone passkeys and Bob&apos;s laptop, a table of the challenges it issued, and one real answer signed with Alice&apos;s laptop key. (The key is the P-256 test key from RFC 6979 and is public. Never use it for anything real.) It prints each check of the genuine answer, then fifteen more cases. Change what goes wrong with Alice&apos;s sign-in and step through.
+
+<div className="l-wide">
+  <FlowStepper listings={props.code["webauthn-flow"]} />
+</div>
+
+### The full sign-in listing
+
+<div className="l-wide">
+  <CodeBlock listings={props.code["webauthn-flow"]} checkedLabel="Output compared across all five languages. The signatures are real P-256 ECDSA; the lesson's lib check also verifies them with node:crypto and checks the W3C Level 3 test vector 16.2." />
+</div>
+
+Read the last lines of the output. A replayed answer is refused because its challenge is burned. A lookalike origin and an origin on app.example.com are refused although the RP ID is right. An answer carrying Bob&apos;s handle with Alice&apos;s passkey is refused. A counter that went back is accepted and flagged, and a synced passkey that sends 0 twice is accepted without a flag. Truncated authenticator data and empty client data are refused, not crashed on.
+
+### The registration and account listing
+
+The second listing is the other half: build the options, check a registration response, store the record, and keep the account from locking itself. The response is built the way a browser builds it. Because we asked for attestation none, there is no attestation signature to check, and this listing needs only SHA-256.
+
+<div className="l-wide">
+  <CodeBlock listings={props.code["passkey-app"]} checkedLabel="Output compared across all five languages. The registration layout is the one in the W3C Level 3 test vector 16.2, which the lesson's lib check reads with the same rules." />
+</div>
+
+The COSE key reader accepts one exact layout and refuses everything else. Real code uses a CBOR library, since CBOR has many shapes this reader does not know.
+
+<Callout kind="pitfall" title="Where first implementations go wrong">
+- Matching the origin with <code>startsWith</code>, <code>endsWith</code> or <code>includes</code>. Use a list and compare the whole text.
+- Leaving a challenge alive after a failed attempt. Burn it on first sight.
+- Finding the account from the user handle alone. The handle comes from the client. The credential id picks the key that is checked, so find the account from it and use the handle as a second check.
+- Indexing the authenticator data before checking its length, or trusting the length field inside it. Check both.
+- Checking only that the signature is valid. The signature covers whatever the device signed, including a wrong origin or a wrong RP ID. The other checks decide whether it is the right thing.
+- Rejecting every counter that does not rise. Many synced passkeys send 0 every time.
+- Making the user handle from the email address. Handles must hold no personal data, and an email can change.
+</Callout>
+
+<Callout kind="security" title="Treat the answer as untrusted input">
+Everything in the answer comes from a browser, and a browser can be a script. The client data, the authenticator data and the user handle are all bytes someone chose. Only the signature, made with a key you stored, tells you the device made the bytes, and only your own table of challenges tells you they are fresh.
+</Callout>
+
+<Check
+  question="A server stores each challenge with the session that asked for it. A sign-in answer arrives with a challenge we issued, but to a different session. What should it do?"
+  options={[
+    "Accept: the challenge is genuine",
+    "Refuse: the challenge was issued to another browser",
+    "Issue a new challenge and accept this one anyway",
+  ]}
+  answer={1}
+  whys={[
+    "A genuine challenge is not enough. Binding it to the session means an attacker cannot take a challenge from their own page and send it for Alice's sign-in.",
+    null,
+    "Accepting any answer defeats the purpose of the challenge.",
+  ]}
+  hints={["What does tying the challenge to a session add?"]}
+>
+The listing prints <code>issued to another session</code> for this case. The challenge belongs to the browser that asked, so an answer that arrives on another session does not count.
+</Check>
+
+</Level>
+
+<Level id="expert">
+
+### In real code
+
+In production you do not hand-write these checks. A maintained library does the parsing, the CBOR, the COSE keys and the attestation formats, and you give it what you expect. For Node, SimpleWebAuthn is one such library, with functions to make options and to verify a registration or a sign-in.
+
+```ts
+import { verifyAuthenticationResponse } from "@simplewebauthn/server"
+
+const result = await verifyAuthenticationResponse({
+  response,                                   // what the browser sent
+  expectedChallenge: stored.challenge,        // the one we issued to this session
+  expectedOrigin: ["https://login.example.com"],
+  expectedRPID: "example.com",
+  // ...and the stored credential: its public key and counter
+})
+```
+
+The three <code>expected</code> values are the same three things this lesson checked by hand: the challenge, the origin list and the RP ID. Libraries exist for other languages as well, for example for Python, Go and Rust. Check each one&apos;s documentation for how it handles the user handle, the counter and user verification, because those are policy and the defaults differ.
+
+Do read what the library leaves to you. It will not know which account the user handle belongs to, whether to burn the challenge, what to do when the counter goes back, or how to recover a lost account.
+
+### Synced and device-bound passkeys
+
+A passkey is **device-bound** when its private key never leaves one device, such as a security key. It is **synced** when a provider copies it to the user&apos;s other devices. The BE flag says which kind it is, and BS says whether it is backed up now.
+
+<table className="px-tbl">
+  <caption>Two kinds of passkey</caption>
+  <thead><tr><th scope="col">About</th><th scope="col">Device-bound (BE 0)</th><th scope="col">Synced (BE 1)</th></tr></thead>
+  <tbody>
+    <tr><th scope="row">Lose the device</th><td>The passkey is gone</td><td>It comes back on a new device</td></tr>
+    <tr><th scope="row">Counter</th><td>Often counts</td><td>Many keep none and send 0</td></tr>
+    <tr><th scope="row">Who could copy the key</th><td>Nobody, if the device protects it</td><td>Anyone who gets into the sync account</td></tr>
+    <tr><th scope="row">NIST SP 800-63B-4</th><td>Can meet the non-exportable key rule of AAL3 (its other rules still apply)</td><td>Can be used at AAL2, but syncing breaks the non-exportable key rule of AAL3</td></tr>
+  </tbody>
+</table>
+
+The standard suggests storing the latest BE and BS with the account. It also says that when BE is 0, the key does not survive losing the device, so the site should ask for another passkey or keep a recovery path. A site that sells to businesses may want to require device-bound keys for some users. A consumer site will usually accept both.
+
+### Recovery: the weakest door
+
+Alice drops her laptop in a river. What lets her back in? Whatever answers that question is the real strength of her account, because an attacker can use it too.
+
+<table className="px-tbl">
+  <caption>What can sign Alice in again</caption>
+  <thead><tr><th scope="col">Method</th><th scope="col">Good for</th><th scope="col">Watch out</th></tr></thead>
+  <tbody>
+    <tr><th scope="row">A second passkey on another device</th><td>The best recovery: as strong as the first</td><td>People register only one unless you ask</td></tr>
+    <tr><th scope="row">Recovery codes</th><td>Offline, work with nothing else</td><td>80 random bits each, hashed, used once, and Alice must store them somewhere safe</td></tr>
+    <tr><th scope="row">A synced passkey</th><td>Comes back on a new device by itself</td><td>Only as safe as the sync account</td></tr>
+    <tr><th scope="row">An email link</th><td>Everyone has email</td><td>Anyone who controls the inbox controls the account. See <a href="/learn/computer-science/authentication/passwordless/magic-links">magic links</a></td></tr>
+    <tr><th scope="row">A text message</th><td>Familiar</td><td>SIM swaps and fake pages. See <a href="/learn/computer-science/authentication/multi-factor/sms-and-push">text codes and push</a></td></tr>
+    <tr><th scope="row">Security questions</th><td>Nothing</td><td>The answers can be looked up. Do not use them</td></tr>
+  </tbody>
+</table>
+
+If an email link or a text can reset a passkey account, an attacker needs only the email or the number, and the passkey&apos;s resistance to phishing no longer protects the account. Where you keep such a path, slow it down: wait a day, tell Alice on every device and address, and let her cancel. Ask her to register a second passkey right after she regains access. The listing above refuses to remove her only passkey unless a recovery code remains.
+
+### Passkeys-only accounts
+
+An account with no password at all has one large advantage: nothing to phish, reuse or leak in a form that can be replayed. It also has risks to plan for.
+
+- **One way in.** Lose every device and every sync account, and the account is lost. Ask for a second passkey and recovery codes at registration.
+- **A borrowed computer.** Alice cannot sign in on a friend&apos;s laptop with a passkey on her phone unless the browser can use her phone nearby. Browsers support this by scanning a code, but not everywhere, so plan a way for her to get in.
+- **The sync account is now the account.** For synced passkeys, whoever breaks into the sync account has every passkey in it.
+- **Recovery is the target.** Attackers go where the path is weakest, which is the reset flow, so spend your care there.
+- **Old browsers.** Not every browser supports every feature, such as autofill. Test for it and keep a simple button as well.
+
+A common middle path: offer passkeys first, keep an existing method for people who cannot use one, and move to passkey-only for new accounts once recovery is solid.
+
+### Break it
+
+Pick one change to Alice&apos;s sign-in, then switch off the server&apos;s checks one at a time. With every check on, each attack should be refused. Then find the one check each attack needs.
+
+<div className="l-wide">
+  <BreakLab />
+</div>
+
+Try three things. The replay needs the challenge check and nothing else: switch it off, and the same answer is accepted a second time, with only the counter noting that the number did not go up. The lookalike origin and the wrong RP ID hash need their own checks, and the signature check does not help, because the device honestly signed what it was given. The answer with Bob&apos;s handle needs the handle check. Only the signed-with-another-key attack needs the signature check.
+
+No single check covers everything, so a server runs them all.
+
+### Interview questions
+
+<Deeper title="What does a server store when a user registers a passkey?">
+A credential record: the credential id, the public key, the signature counter, the flags (whether it can be backed up, whether it is, and whether the user was verified), and the transports. The account holds a random user handle. No secret is stored, so a database leak gives an attacker nothing to sign in with.
+</Deeper>
+
+<Deeper title="What is the difference between the RP ID and the origin, and why check both?">
+The origin is the exact page: scheme, host and port. The RP ID is a domain, and many origins can share one, such as login.example.com and app.example.com under example.com. The device hashes the RP ID into the authenticator data, and the browser writes the origin into the client data. The standard says to validate the origin because the RP ID alone does not say which page asked, and an unexpected origin could be a page you did not mean to allow. Compare the origin as whole text against a list.
+</Deeper>
+
+<Deeper title="Why should the user handle be random rather than the user's email?">
+The handle is stored inside the passkey and returned at every sign-in, so it must hold no personal data. The standard forbids a name or email there. It also should differ between accounts, because a constant handle stops one authenticator from holding passkeys for two accounts. An email can change, and a handle must not. A random 64-byte value has none of these problems.
+</Deeper>
+
+<Deeper title="Which check stops a replayed sign-in, and what does the server have to remember?">
+The challenge, used once. The server keeps a table of challenges it issued, each tied to a session and an expiry, and marks one used when it first sees it, even if a later check fails. A recorded answer carries a used challenge and is refused. The server must also refuse a challenge it never issued or one issued to another session.
+</Deeper>
+
+<Deeper title="How do you treat the signature counter?">
+Store the last value. If both the stored and the received value are zero, the passkey keeps no counter, which is normal for many synced passkeys: do nothing. If the received value is higher, store it. If it is not higher, the standard calls it a signal, not proof, of a clone, a fault or a race. Decide a policy: accept and flag, ask for more proof, or refuse for device-bound keys. Keep the highest value seen so a lower one cannot be written back.
+</Deeper>
+
+<Deeper title="How do you find the account when sign-in starts with no username?">
+The registration asks for a discoverable credential, so the device stores the user handle. At sign-in the options hold an empty allowCredentials list. The answer returns the credential id and the user handle. The server finds the credential by id, finds the account that owns it, and checks that the handle equals that account&apos;s handle. A missing handle fails in this flow.
+</Deeper>
+
+<Deeper title="Why do most sites use attestation none?">
+Attestation tells you which model of device made the key. To use it you must keep trusted maker certificates current and decide what to trust. The standard makes none the default and notes that without trust in the statement it proves little. Most sites do not need to restrict device models, so they ask for none and skip the work and the prompt it can cause.
+</Deeper>
+
+<Deeper title="What could go wrong with a passkeys-only account?">
+Loss: with one passkey and no recovery, losing the device locks the account. The fix is a second passkey and recovery codes. Recovery as the weak link: an email link or a text that resets the account sets the account&apos;s real strength, so slow and announce it. A synced passkey is only as safe as its sync account. And browser support differs, so keep a plain button and test autofill.
+</Deeper>
+
+<Recap title="Passkeys in a real app on one page">
+
+#### The two ceremonies
+
+- Registration: send options with a one-time challenge. The device makes a key pair. Check the answer, then store the record.
+- Sign-in: send a new challenge. The device signs. Check the answer, then start a session.
+- Store the public key, credential id, counter, flags and transports. Store no secret.
+
+#### Registration options
+
+- A random challenge of at least 16 bytes, the RP ID, a random user handle of at most 64 bytes with no personal data.
+- pubKeyCredParams, excludeCredentials, residentKey required, userVerification required, attestation none.
+
+#### The checks on an answer
+
+- Credential id and user handle must belong to the same account.
+- The type, then a challenge issued to this session, unused and recent. Burn it on first sight.
+- The origin, as whole text against your list. The RP ID hash. Presence, then verification if you required it. BE equal to the stored one.
+- The signature over the authenticator data followed by the SHA-256 of the client data.
+- The counter is a signal. Zero and zero is normal. A drop is flagged, not proof.
+
+#### Around the code
+
+- RP ID: the domain, whole labels, never a public suffix. Hard to change later.
+- Autofill: autocomplete="username webauthn" and mediation conditional.
+- Synced passkeys recover on their own and are as safe as the sync account. Device-bound ones are stricter.
+- Recovery is the weakest door: a second passkey and recovery codes first, then slow, announced fallbacks. Never remove the last way in.
+
+</Recap>
+
+</Level>
+
+## What's next
+
+Alice is signed in. The next lesson, [bearer tokens](/learn/computer-science/authentication/tokens/bearer-tokens), looks at what her browser or app sends on every request afterwards: a short-lived access token in an <code>Authorization: Bearer</code> header, and a longer-lived refresh token that is swapped for new ones with theft detection. A passkey proves who Alice is once. A token carries that fact into every later call.
+
+A challenge before you go: add a second policy to the sign-in check. Count how many flagged counter drops each account has seen in the last week, and ask for a second factor from a device-bound key after three. What would you do with a flag on a synced passkey, whose counter is 0 and never drops?

@@ -1,0 +1,62 @@
+{
+  "title": "makeCode: four bytes to six digits",
+  "entry": {
+    "ts": "makeCode",
+    "python": "make_code"
+  },
+  "hints": [
+    "Four bytes in base 256 make one number: the first is worth 256 x 256 x 256, the second 256 x 256, the third 256, the last 1.",
+    "In TypeScript avoid b[0] << 24: it can turn negative. Multiply by 16777216 instead.",
+    "Return String(n % 1000000).padStart(6, \"0\"), where n is the number from the bytes."
+  ],
+  "tests": [
+    {
+      "name": "alice's code",
+      "args": [
+        [
+          26,
+          43,
+          60,
+          77
+        ]
+      ],
+      "expected": "041101"
+    },
+    {
+      "name": "small number needs leading zeros",
+      "args": [
+        [
+          0,
+          0,
+          0,
+          7
+        ]
+      ],
+      "expected": "000007"
+    },
+    {
+      "name": "all bytes at 255",
+      "args": [
+        [
+          255,
+          255,
+          255,
+          255
+        ]
+      ],
+      "expected": "967295"
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 1,
+      "output": "7",
+      "why": "No leading zeros: a code that starts with 0 shows up with five digits and a person types it wrong. Pad to six."
+    },
+    {
+      "test": 0,
+      "output": "000206",
+      "why": "The bytes were added, not combined by place value, so only 4 x 255 = 1020 different codes were possible. Each byte is worth 256 times the one after it."
+    }
+  ]
+}

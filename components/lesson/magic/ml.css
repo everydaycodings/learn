@@ -1,0 +1,56 @@
+/* Magic links lesson. Blue = data (hash, rows). Amber = the secret token. Never colour alone: every part is also named in words. */
+.ml-hero { margin: 0; }
+.lesson .ml-hero-panel { padding: clamp(0.75rem, 2vw, 1.1rem); display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.9rem; }
+.ml-ends { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.75rem; }
+.ml-end { display: grid; gap: 0.35rem; align-content: start; padding: 0.7rem 0.8rem; border: 1px solid var(--line-strong); border-radius: var(--r-sm); min-width: 0; }
+.ml-end h4 { margin: 0; font-size: var(--t-sm); font-weight: 650; color: var(--ink-2); }
+.ml-end p { margin: 0; font-size: var(--t-sm); overflow-wrap: anywhere; }
+.ml-empty { color: var(--ink-2); font-style: italic; }
+.ml-msgs { display: grid; gap: 0.5rem; margin: 0; padding: 0; list-style: none; }
+.ml-msgs li { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.15rem; padding: 0.5rem 0.7rem; border: 1px solid var(--line); border-left: 4px solid var(--blue); border-radius: var(--r-sm); transition: opacity 0.4s; }
+.ml-msgs li.is-off { opacity: 0.3; }
+.ml-dir { font-size: var(--t-xs); font-weight: 650; color: var(--ink-2); }
+.ml-msgs .mono { font-size: var(--t-sm); overflow-wrap: anywhere; }
+@media (prefers-reduced-motion: reduce) { .ml-msgs li { transition: none; } }
+
+/* figures */
+.ml-fig { display: grid; gap: 0.7rem; min-width: 0; }
+.ml-box { margin: 0; padding: 0.6rem 0.75rem; border: 1px solid var(--line-strong); border-radius: var(--r-sm); display: grid; gap: 0.2rem; min-width: 0; }
+.ml-box > b { font-size: var(--t-sm); color: var(--ink-2); font-weight: 650; }
+.ml-box .mono { font-size: var(--t-sm); overflow-wrap: anywhere; }
+.ml-box--key { border: 2px solid var(--amber); }
+.ml-tbl { width: 100%; border-collapse: collapse; font-size: var(--t-sm); }
+.ml-tbl caption { text-align: left; padding-bottom: 0.4rem; font-weight: 550; color: var(--ink-2); }
+.ml-tbl :is(th, td) { padding: 0.4rem 0.7rem 0.4rem 0; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
+.ml-tbl th { font-weight: 550; color: var(--ink-2); }
+.ml-tbl td.is-bad { font-weight: 700; }
+.ml-scroll { overflow-x: auto; min-width: 0; }
+.ml-note { margin: 0; font-size: var(--t-sm); color: var(--ink-2); }
+.ml-btns { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
+.ml-ctl { display: flex; flex-wrap: wrap; align-items: end; gap: 0.5rem 1rem; }
+.ml-ctl .u-field { flex: 1 1 11rem; }
+.ml-opts { display: grid; gap: 0.1rem; align-content: start; margin: 0; padding: 0; border: 0; min-width: 0; }
+.ml-opts legend { padding: 0; margin-bottom: 0.3rem; font-size: var(--t-sm); font-weight: 550; color: var(--ink-2); }
+
+/* the builder and the labs */
+.lesson .ml-lab { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; }
+.ml-two { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.1rem; }
+@media (min-width: 44rem) { .ml-two { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
+.ml-file { margin: 0; padding: 0.6rem 0.75rem; border: 1px solid var(--line-strong); border-radius: var(--r-sm); font-size: var(--t-sm); overflow-wrap: anywhere; white-space: pre-wrap; display: grid; gap: 0.15rem; }
+.ml-file > span { display: block; }
+.ml-file > span.is-hit { border-left: 4px solid var(--ink); padding-left: 0.4rem; font-weight: 700; }
+.ml-list { display: grid; gap: 0.5rem; margin: 0; padding: 0; list-style: none; }
+.ml-list > li { display: grid; gap: 0.15rem; padding: 0.55rem 0.7rem; border: 1px solid var(--line); border-radius: var(--r-sm); min-width: 0; font-size: var(--t-sm); overflow-wrap: anywhere; }
+.ml-list > li > b { font-size: var(--t-md); }
+.ml-list > li.is-works { border-left: 4px solid var(--ink); }
+.ml-list > li.is-blocked { border-left: 4px double var(--line-strong); }
+
+
+/* the flow figure */
+.ml-stage { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.75rem; }
+@media (min-width: 44rem) { .ml-stage { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.ml-token { font-weight: 650; border-left: 4px solid var(--amber); padding-left: 0.4rem; }
+.ml-hash { border-left: 4px solid var(--blue); padding-left: 0.4rem; }
+.ml-compare { width: 100%; }
+.ml-log { display: grid; gap: 0.4rem; margin: 0; padding: 0; list-style: none; }
+.ml-log > li { padding: 0.45rem 0.7rem; border: 1px solid var(--line); border-left: 4px solid var(--blue); border-radius: var(--r-sm); font-size: var(--t-sm); overflow-wrap: anywhere; }

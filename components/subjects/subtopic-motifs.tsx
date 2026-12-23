@@ -534,6 +534,29 @@ function EndToEnd() {
   )
 }
 
+/** An envelope whose letter is a link, beside a fingerprint-style key. */
+function Passwordless() {
+  return (
+    <>
+      <rect x="30" y="44" width="110" height="66" rx="8" className="mf-cell" />
+      <path d="M30 50 L85 84 L140 50" className="mf-line" />
+      <circle cx="200" cy="77" r="32" className="mf-soft" />
+      <path d="M186 77 a14 14 0 0 1 28 0 M193 77 a7 7 0 0 1 14 0 M200 77 V96" className="mf-stroke" />
+    </>
+  )
+}
+
+/** One sign-in hub fanning out to several apps. */
+function Sso() {
+  return (
+    <>
+      <rect x="28" y="55" width="70" height="40" rx="8" className="mf-fill" />
+      {[0, 1, 2].map((i) => <rect key={i} x="186" y={26 + i * 36} width="66" height="26" rx="6" className="mf-cell" />)}
+      <path d="M98 75 L186 39 M98 75 H186 M98 75 L186 111" className="mf-line" />
+    </>
+  )
+}
+
 export const SUBTOPIC_ART: Record<string, () => React.JSX.Element> = {
   foundations: Foundations,
   "auth-basics": AuthBasics,
@@ -543,6 +566,8 @@ export const SUBTOPIC_ART: Record<string, () => React.JSX.Element> = {
   tokens: Tokens,
   delegated: Delegated,
   "end-to-end": EndToEnd,
+  passwordless: Passwordless,
+  sso: Sso,
   hidden: Hidden,
   symmetric: Symmetric,
   protocols: Protocols,

@@ -1,0 +1,57 @@
+{
+  "title": "expired: is a link past its time?",
+  "entry": {
+    "ts": "expired",
+    "python": "expired"
+  },
+  "hints": [
+    "A link lives for ttl seconds after it was issued. What second does it stop working?",
+    "Work out issued + ttl, then compare it with now.",
+    "Return now >= issued + ttl. At that second the link is already dead."
+  ],
+  "tests": [
+    {
+      "name": "one second before the end",
+      "args": [
+        0,
+        599,
+        600
+      ],
+      "expected": false
+    },
+    {
+      "name": "exactly at the end",
+      "args": [
+        0,
+        600,
+        600
+      ],
+      "expected": true
+    },
+    {
+      "name": "long after",
+      "args": [
+        100,
+        800,
+        600
+      ],
+      "expected": true
+    },
+    {
+      "name": "just issued",
+      "args": [
+        50,
+        50,
+        600
+      ],
+      "expected": false
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 1,
+      "output": false,
+      "why": "The link was still accepted at the exact second its time ran out. Compare with >= so the last second is not free."
+    }
+  ]
+}

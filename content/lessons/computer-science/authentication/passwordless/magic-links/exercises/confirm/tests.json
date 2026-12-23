@@ -1,0 +1,78 @@
+{
+  "title": "confirm: which check says no first",
+  "entry": {
+    "ts": "confirm",
+    "python": "confirm"
+  },
+  "hints": [
+    "Three reasons to refuse, checked in a fixed order. Each is a short if.",
+    "used first, then expired (now >= expires), then device.",
+    "if row.used return \"used\"; if now >= row.expires return \"expired\"; if row.device !== device return \"device\"; else \"ok\"."
+  ],
+  "tests": [
+    {
+      "name": "fresh link, same browser",
+      "args": [
+        {
+          "used": false,
+          "expires": 600,
+          "device": "d-4f2a"
+        },
+        "d-4f2a",
+        30
+      ],
+      "expected": "ok"
+    },
+    {
+      "name": "already clicked",
+      "args": [
+        {
+          "used": true,
+          "expires": 600,
+          "device": "d-4f2a"
+        },
+        "d-4f2a",
+        31
+      ],
+      "expected": "used"
+    },
+    {
+      "name": "too late",
+      "args": [
+        {
+          "used": false,
+          "expires": 600,
+          "device": "d-4f2a"
+        },
+        "d-4f2a",
+        600
+      ],
+      "expected": "expired"
+    },
+    {
+      "name": "another browser",
+      "args": [
+        {
+          "used": false,
+          "expires": 600,
+          "device": "d-4f2a"
+        },
+        "d-9b11",
+        30
+      ],
+      "expected": "device"
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 3,
+      "output": "ok",
+      "why": "The browser was never compared, so a link opened anywhere signs in. Add the device check."
+    },
+    {
+      "test": 2,
+      "output": "ok",
+      "why": "At the second the link ends it was still accepted. Use >= so the end second is already too late."
+    }
+  ]
+}

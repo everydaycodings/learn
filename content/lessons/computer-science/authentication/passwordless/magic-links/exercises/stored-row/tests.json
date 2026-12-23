@@ -1,0 +1,66 @@
+{
+  "title": "storedRow: keep the hash, not the token",
+  "entry": {
+    "ts": "storedRow",
+    "python": "stored_row"
+  },
+  "hints": [
+    "The row has four pieces in this order: address, hash of the token, device, end time.",
+    "The token is the secret. Only its hash goes in the row.",
+    "Return [email, sha256Hex(token), device, now + 600]."
+  ],
+  "tests": [
+    {
+      "name": "alice's first link",
+      "args": [
+        "alice@example.com",
+        "405d7a97b4d1ee0b2845627f9cb9d6f3102d4a6784a1bedbf815324f6c89a6c3",
+        "d-4f2a",
+        0
+      ],
+      "expected": [
+        "alice@example.com",
+        "de75dba55c4a656eed045e4dc377d537027c8222b4bc6e7e5cc46185e9014448",
+        "d-4f2a",
+        600
+      ]
+    },
+    {
+      "name": "alice, later, another browser",
+      "args": [
+        "alice@example.com",
+        "abababababababababababababababababababababababababababababababab",
+        "d-9b11",
+        100
+      ],
+      "expected": [
+        "alice@example.com",
+        "271a413bd339c5709fdceaec41f14f11e9fbfb5042d72d331c65f32b284cd09a",
+        "d-9b11",
+        700
+      ]
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 0,
+      "output": [
+        "alice@example.com",
+        "405d7a97b4d1ee0b2845627f9cb9d6f3102d4a6784a1bedbf815324f6c89a6c3",
+        "d-4f2a",
+        600
+      ],
+      "why": "The token itself was stored. Anyone who reads the table can sign in as alice with it. Store sha256_hex(token)."
+    },
+    {
+      "test": 1,
+      "output": [
+        "alice@example.com",
+        "271a413bd339c5709fdceaec41f14f11e9fbfb5042d72d331c65f32b284cd09a",
+        "d-9b11",
+        100
+      ],
+      "why": "The end time is the issue time, so the link is dead the second it is made. Add the 600 seconds."
+    }
+  ]
+}

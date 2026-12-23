@@ -1,0 +1,82 @@
+{
+  "title": "rpIdAllows: which pages may use this passkey",
+  "entry": {
+    "ts": "rpIdAllows",
+    "python": "rp_id_allows"
+  },
+  "hints": [
+    "The RP ID is a domain, and the page's host must be that domain or live under it.",
+    "Matching by text is not matching by labels. \"notexample.com\" ends with \"example.com\" but is a different domain.",
+    "Return false for an empty rpId or one in SUFFIXES. Then: host == rpId, or host ends with \".\" plus rpId (the dot is what makes it whole labels)."
+  ],
+  "tests": [
+    {
+      "name": "the site itself",
+      "args": [
+        "example.com",
+        "example.com"
+      ],
+      "expected": true
+    },
+    {
+      "name": "a subdomain of the RP ID",
+      "args": [
+        "example.com",
+        "login.example.com"
+      ],
+      "expected": true
+    },
+    {
+      "name": "another subdomain, narrower RP ID",
+      "args": [
+        "login.example.com",
+        "app.example.com"
+      ],
+      "expected": false
+    },
+    {
+      "name": "a name that only ends the same way",
+      "args": [
+        "example.com",
+        "notexample.com"
+      ],
+      "expected": false
+    },
+    {
+      "name": "the lookalike with our name in front",
+      "args": [
+        "example.com",
+        "login.example.com.evil.test"
+      ],
+      "expected": false
+    },
+    {
+      "name": "a public suffix is never an RP ID",
+      "args": [
+        "com",
+        "example.com"
+      ],
+      "expected": false
+    },
+    {
+      "name": "co.uk is a public suffix too",
+      "args": [
+        "co.uk",
+        "shop.co.uk"
+      ],
+      "expected": false
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 3,
+      "output": true,
+      "why": "endsWith(\"example.com\") is also true for notexample.com, a different domain. Put a dot in front of the RP ID so the match is on whole labels."
+    },
+    {
+      "test": 5,
+      "output": true,
+      "why": "com is a public suffix: anyone can register under it. A passkey with RP ID com would work for every .com site. Refuse RP IDs that are on the list."
+    }
+  ]
+}

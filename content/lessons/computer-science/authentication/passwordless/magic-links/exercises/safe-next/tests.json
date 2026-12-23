@@ -1,0 +1,75 @@
+{
+  "title": "safeNext: stay on this site",
+  "entry": {
+    "ts": "safeNext",
+    "python": "safe_next"
+  },
+  "hints": [
+    "A good address begins with exactly one slash. What can follow it that turns it into another site?",
+    "// and /\\ are read by browsers as \"another site\". Tabs and line breaks are removed by browsers, so /(tab)/evil.example becomes //evil.example.",
+    "Return \"/\" if the first character is not a slash, if the second is a slash or backslash, or if any character has code below 32. Else return next."
+  ],
+  "tests": [
+    {
+      "name": "a path",
+      "args": [
+        "/settings"
+      ],
+      "expected": "/settings"
+    },
+    {
+      "name": "a path with a query",
+      "args": [
+        "/a?b=1"
+      ],
+      "expected": "/a?b=1"
+    },
+    {
+      "name": "another site",
+      "args": [
+        "https://evil.example/"
+      ],
+      "expected": "/"
+    },
+    {
+      "name": "two slashes",
+      "args": [
+        "//evil.example"
+      ],
+      "expected": "/"
+    },
+    {
+      "name": "slash then backslash",
+      "args": [
+        "/\\evil.example"
+      ],
+      "expected": "/"
+    },
+    {
+      "name": "slash, tab, slash",
+      "args": [
+        "/\t/evil.example"
+      ],
+      "expected": "/"
+    },
+    {
+      "name": "empty",
+      "args": [
+        ""
+      ],
+      "expected": "/"
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 3,
+      "output": "//evil.example",
+      "why": "Only the first character was checked, so //evil.example passed. Browsers read two slashes as the start of another site."
+    },
+    {
+      "test": 5,
+      "output": "/\t/evil.example",
+      "why": "Control characters were allowed. A browser deletes the tab, so /(tab)/evil.example becomes //evil.example after your check has passed."
+    }
+  ]
+}

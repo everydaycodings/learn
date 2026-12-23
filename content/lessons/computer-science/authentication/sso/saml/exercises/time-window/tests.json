@@ -1,0 +1,86 @@
+{
+  "title": "Is the assertion good right now?",
+  "entry": {
+    "ts": "timeWindow",
+    "python": "time_window"
+  },
+  "hints": [
+    "The assertion is good from NotBefore up to, but not including, NotOnOrAfter.",
+    "Two clocks never agree exactly. Let the arrival time be skew seconds early or late and still pass.",
+    "Not yet valid when notBefore is later than now + skew. Expired when now - skew has reached notOnOrAfter."
+  ],
+  "tests": [
+    {
+      "name": "in the middle of the window",
+      "args": [
+        1699999940,
+        1700000240,
+        1700000005,
+        30
+      ],
+      "expected": "ok"
+    },
+    {
+      "name": "the very moment NotOnOrAfter is reached, no slack",
+      "args": [
+        1700000240,
+        1700000540,
+        1700000540,
+        0
+      ],
+      "expected": "expired"
+    },
+    {
+      "name": "29 seconds past the end, inside the slack",
+      "args": [
+        1699999940,
+        1700000240,
+        1700000269,
+        30
+      ],
+      "expected": "ok"
+    },
+    {
+      "name": "30 seconds past the end, slack used up",
+      "args": [
+        1699999940,
+        1700000240,
+        1700000270,
+        30
+      ],
+      "expected": "expired"
+    },
+    {
+      "name": "20 seconds before the start, inside the slack",
+      "args": [
+        1700000000,
+        1700000240,
+        1699999980,
+        30
+      ],
+      "expected": "ok"
+    },
+    {
+      "name": "31 seconds before the start",
+      "args": [
+        1700000000,
+        1700000240,
+        1699999969,
+        30
+      ],
+      "expected": "not yet valid"
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 2,
+      "output": "expired",
+      "why": "The slack is not applied. A server clock a few seconds fast would refuse every good login at the end of the window, and one a few seconds slow would refuse them at the start."
+    },
+    {
+      "test": 1,
+      "output": "ok",
+      "why": "NotOnOrAfter is the first moment the assertion is no longer good, so a time equal to it is already expired. Use >=, not >."
+    }
+  ]
+}
