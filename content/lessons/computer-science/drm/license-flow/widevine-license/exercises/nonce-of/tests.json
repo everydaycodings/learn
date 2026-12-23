@@ -1,0 +1,40 @@
+{
+  "title": "Cut the nonce out of a request",
+  "entry": {
+    "ts": "nonceOf",
+    "python": "nonce_of"
+  },
+  "hints": [
+    "One byte is two hex characters. The key ID takes the first 16 bytes, which is 32 characters.",
+    "The nonce is the next 16 bytes: characters 32 up to, not including, 64.",
+    "TypeScript: requestHex.slice(32, 64). Python: request_hex[32:64]."
+  ],
+  "tests": [
+    {
+      "name": "Alice's request, nonce 654e2c87...",
+      "args": [
+        "7c745cac571cf7d74128e25c83c9a84e654e2c87d7820cbeb1b5b550f4316654616c6963652d3031913261f47f4c240d1190aaca915550f99f593fff68e0d3ca924aadb091dddd1bd505761f668f76f21a52fb7eff1ff0aca2555e1b236e584b7178d4df54d5bf33bb266290184cba185c485ef072f16c976eb00d73db728db133cfe4a3e5746f076d95c3366e5bdd492f8d237da7527d474eafc679ba2bdd183972e8ea4c15350ab993584579e29c54ad5b401b9c9d76a1fe8f23aa6dacd39e549a610c53a125386a33babf67aa18ab32a416cf759b3f044ad6623264d819cb2385a7518b704e0b"
+      ],
+      "expected": "654e2c87d7820cbeb1b5b550f4316654"
+    },
+    {
+      "name": "a second request has another nonce",
+      "args": [
+        "7c745cac571cf7d74128e25c83c9a84ee889d30b85421e8cc830d15f3b5008c1626f6274762d3031bc108dc8fe610f3479eeda1447db19f4f4a70d56c6d97fe206f1619395affb89cd59e1bae731bbd52d266a72c75ea342314843b4997d0645d6ec29813c43be7a12982931a1b1c1c5f181180f266d65f680c3e0ca268519ed07aa85515ea2a9d3ba13266345bceee3cdf0832c10226d43d9fa327be1d8e701768b70c30575f50c0b46e790ffc908ec0db6326807537fcab4794b166e7328399b2cbfc463bd82072566c77a705f8623d3f8c8b281ac53db8f6936a240a1c3d8f8ac4a8a7ab19d02"
+      ],
+      "expected": "e889d30b85421e8cc830d15f3b5008c1"
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 0,
+      "output": "7c745cac571cf7d74128e25c83c9a84e",
+      "why": "That is the key ID, the first 16 bytes. The nonce comes right after it."
+    },
+    {
+      "test": 0,
+      "output": "4128e25c83c9a84e",
+      "why": "The offsets are in bytes, but a string counts hex characters, two per byte. Multiply the byte offsets by 2."
+    }
+  ]
+}

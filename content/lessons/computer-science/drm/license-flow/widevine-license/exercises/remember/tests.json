@@ -1,0 +1,86 @@
+{
+  "title": "Remember a nonce only when accepted",
+  "entry": {
+    "ts": "remember",
+    "python": "remember"
+  },
+  "hints": [
+    "Two conditions: the request was accepted, and the nonce is new.",
+    "If either fails, return the list unchanged.",
+    "TypeScript: accepted && !seen.includes(nonce) ? [...seen, nonce] : seen. Python: seen + [nonce] if accepted and nonce not in seen else seen."
+  ],
+  "tests": [
+    {
+      "name": "an accepted request adds its nonce",
+      "args": [
+        [
+          "n0"
+        ],
+        "n1",
+        true
+      ],
+      "expected": [
+        "n0",
+        "n1"
+      ]
+    },
+    {
+      "name": "a refused request adds nothing",
+      "args": [
+        [
+          "n0"
+        ],
+        "n1",
+        false
+      ],
+      "expected": [
+        "n0"
+      ]
+    },
+    {
+      "name": "an accepted nonce already in the list is not added twice",
+      "args": [
+        [
+          "n0",
+          "n1"
+        ],
+        "n1",
+        true
+      ],
+      "expected": [
+        "n0",
+        "n1"
+      ]
+    },
+    {
+      "name": "first request ever",
+      "args": [
+        [],
+        "n1",
+        true
+      ],
+      "expected": [
+        "n1"
+      ]
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 1,
+      "output": [
+        "n0",
+        "n1"
+      ],
+      "why": "The nonce is added even though the request was refused. A stranger could then use up nonces by sending bad requests, and a real device's request would be called a replay."
+    },
+    {
+      "test": 2,
+      "output": [
+        "n0",
+        "n1",
+        "n1"
+      ],
+      "why": "The nonce is added a second time. The list should hold each nonce once."
+    }
+  ]
+}

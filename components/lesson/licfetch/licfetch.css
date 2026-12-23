@@ -1,0 +1,85 @@
+/* License fetch lesson. Blue = data, amber = key or secret, red = locked data; each is also named in text or told apart by outline. */
+.lf-flow { min-width: 0; container-type: inline-size; }
+.lf-flow .lf-svg { display: block; width: 100%; height: auto; overflow: visible; }
+.lf-flow .lf-tall { display: none; max-width: 22rem; margin-inline: auto; }
+@container (max-width: 36rem) { .lf-flow .lf-wide { display: none; } .lf-flow .lf-tall { display: block; } }
+.lf-flow-note { margin: 0.6rem 0 0; }
+
+.lf-svg text { font-family: inherit; fill: var(--ink); }
+.lf-svg .lf-title { font-size: 15px; font-weight: 650; }
+.lf-svg .lf-sub { font-size: 12.5px; fill: var(--ink-2); }
+.lf-svg .lf-small { font-size: 12.5px; font-weight: 600; fill: var(--ink-2); }
+.lf-phone { fill: none; stroke: var(--line-strong); stroke-width: 1.25; stroke-dasharray: 6 4; }
+.lf-box rect { fill: var(--surface); stroke: var(--line-strong); stroke-width: 1.25; }
+.lf-box--key rect { fill: color-mix(in oklab, var(--amber) 16%, var(--surface)); stroke: color-mix(in oklab, var(--amber) 60%, var(--line)); }
+.lf-box--data rect { fill: color-mix(in oklab, var(--blue) 12%, var(--surface)); stroke: color-mix(in oklab, var(--blue) 50%, var(--line)); }
+.lf-box, .lf-arrow { opacity: 0.5; transition: opacity 0.25s; }
+.lf-box.is-done, .lf-box.is-on, .lf-arrow.is-done, .lf-arrow.is-on { opacity: 1; }
+.lf-box.is-on rect { stroke: var(--ink); stroke-width: 3; }
+.lf-line { fill: none; stroke: var(--ink-2); stroke-width: 2; }
+.lf-head { fill: var(--ink-2); }
+.lf-arrow.is-on .lf-line { stroke: var(--ink); stroke-width: 3.5; }
+.lf-arrow.is-on .lf-head { fill: var(--ink); }
+.lf-badge { fill: var(--surface); stroke: var(--ink-2); stroke-width: 1.25; }
+.lf-svg .lf-badge-n { font-size: 11.5px; font-weight: 700; }
+.lf-arrow.is-on .lf-badge { stroke: var(--ink); stroke-width: 2.5; }
+@media (prefers-reduced-motion: reduce) { .lf-box, .lf-arrow { transition: none; } }
+
+.lf-hero { margin: 0; }
+.lesson .lf-hero-panel { padding: clamp(0.75rem, 2vw, 1.1rem); }
+
+.lf-fig { display: grid; gap: 0.75rem; min-width: 0; }
+.lf-fig .u-cap { margin: 0; }
+
+.lf-fields { display: grid; gap: 0.35rem; margin: 0; padding: 0; list-style: none; min-width: 0; }
+.lf-field { display: grid; grid-template-columns: minmax(0, 9rem) minmax(0, 1fr); gap: 0.1rem 0.75rem; align-items: baseline; padding: 0.45rem 0.6rem; border: 1px solid var(--line); border-left-width: 4px; border-radius: var(--r-sm); font-size: var(--t-sm); min-width: 0; }
+.lf-field[data-tone="data"] { border-left-color: color-mix(in oklab, var(--blue) 60%, var(--line)); }
+.lf-field[data-tone="locked"] { border-left-color: color-mix(in oklab, var(--red) 65%, var(--line)); border-left-style: dashed; background: color-mix(in oklab, var(--red) 8%, var(--surface)); }
+.lf-field.is-on { border-color: var(--ink); }
+.lf-fname { font-weight: 600; }
+.lf-fsize { color: var(--ink-2); }
+.lf-fbar { grid-column: 1 / -1; display: block; height: 0.35rem; border-radius: var(--r-xs); background: color-mix(in oklab, var(--ink) 8%, transparent); }
+.lf-fbar > span { display: block; height: 100%; border-radius: var(--r-xs); background: color-mix(in oklab, var(--blue) 60%, var(--surface)); }
+.lf-field[data-tone="locked"] .lf-fbar > span { background: color-mix(in oklab, var(--red) 60%, var(--surface)); }
+.lf-fhex { grid-column: 1 / -1; overflow-wrap: anywhere; color: var(--ink-2); }
+
+.lf-checks { display: grid; gap: 0.5rem; margin: 0; padding: 0; list-style: none; min-width: 0; }
+.lf-checks li { display: grid; grid-template-columns: 1.75rem minmax(0, 1fr); gap: 0.6rem; align-items: start; font-size: var(--t-sm); }
+.lf-cn { display: grid; place-items: center; width: 1.6rem; height: 1.6rem; border: 1px solid var(--line-strong); border-radius: var(--r-full); font-weight: 650; }
+.lf-cb { display: grid; gap: 0.15rem; min-width: 0; }
+.lf-where { color: var(--ink-2); font-weight: 450; }
+.lf-stops { color: var(--ink-2); }
+
+.lf-chain { display: grid; gap: 0.4rem; margin: 0; padding: 0; list-style: none; min-width: 0; }
+.lf-chain li:not(.lf-link) { display: grid; gap: 0.15rem; padding: 0.55rem 0.7rem; border: 1px solid var(--line-strong); border-radius: var(--r-sm); font-size: var(--t-sm); min-width: 0; }
+.lf-chain .mono { overflow-wrap: anywhere; color: var(--ink-2); }
+.lf-chain .lf-link { text-align: center; color: var(--ink-2); font-size: var(--t-sm); font-weight: 600; }
+.lf-chain .u-cap { margin: 0; }
+
+.lf-sealed { display: grid; gap: 0.2rem; margin: 0; padding: 0.5rem 0.7rem; list-style: none; border: 1px dashed color-mix(in oklab, var(--red) 65%, var(--line)); border-radius: var(--r-sm); background: color-mix(in oklab, var(--red) 8%, var(--surface)); font-size: var(--t-sm); }
+.lf-sealed li { display: flex; justify-content: space-between; gap: 0.75rem; min-width: 0; }
+
+.lf-rows { display: grid; gap: 0.35rem; margin: 0; padding: 0; list-style: none; min-width: 0; }
+.lf-rows li { display: grid; grid-template-columns: minmax(0, 9.5rem) minmax(0, 1fr); gap: 0.2rem 0.75rem; align-items: baseline; font-size: var(--t-sm); }
+.lf-rows .lf-l { font-weight: 550; color: var(--ink-2); }
+.lf-rows .mono { overflow-wrap: anywhere; min-width: 0; }
+.lf-rows .lf-key { color: var(--amber-ink); }
+.lf-rows .lf-locked { color: var(--red-ink, var(--ink)); }
+@media (max-width: 30rem) { .lf-rows li { grid-template-columns: minmax(0, 1fr); } .lf-field { grid-template-columns: minmax(0, 1fr); } }
+
+.lf-ctl { display: flex; flex-wrap: wrap; gap: 0.75rem 1.5rem; align-items: end; margin-bottom: 0.75rem; }
+
+.lf-wire, .lf-lab { display: grid; gap: 0.8rem; min-width: 0; }
+.lf-tabs { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.lf-tabs .u-btn-quiet[aria-pressed="true"] { border-color: var(--ink); font-weight: 650; }
+.lf-dump { margin: 0; padding: 0.7rem 0.85rem; border: 1px solid var(--line); border-radius: var(--r-sm); font-size: var(--t-xs); line-height: 1.6; overflow-x: auto; max-width: 100%; }
+
+.lf-labgrid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.75rem; }
+@media (min-width: 48rem) { .lf-labgrid { grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); } }
+.lf-what { margin: 0; font-size: var(--t-sm); color: var(--ink-2); }
+.lf-table { width: 100%; border-collapse: collapse; font-size: var(--t-xs); display: block; overflow-x: auto; max-width: 100%; }
+.lf-table caption { text-align: left; margin-bottom: 0.4rem; display: block; }
+.lf-table th, .lf-table td { padding: 0.35rem 0.5rem; border-bottom: 1px solid var(--line); text-align: center; vertical-align: top; }
+.lf-table thead th { font-weight: 600; color: var(--ink-2); }
+.lf-table tbody th { text-align: left; font-weight: 550; min-width: 11rem; }
+.lf-chain li, .lf-sealed li, .lf-fields li, .lf-checks li { list-style: none; }

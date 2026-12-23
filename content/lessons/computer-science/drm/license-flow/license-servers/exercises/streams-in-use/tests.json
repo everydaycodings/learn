@@ -1,0 +1,71 @@
+{
+  "title": "How many other screens are streaming?",
+  "entry": {
+    "ts": "streamsInUse",
+    "python": "streams_in_use"
+  },
+  "hints": [
+    "sessions maps each device to the second of its last heartbeat. A stream counts while its last heartbeat is less than 120 seconds old.",
+    "The device that is asking never counts against itself: a renewal is not a new stream.",
+    "Count the devices other than device whose now - last is below 120."
+  ],
+  "tests": [
+    {
+      "name": "two active, one silent for 120 s",
+      "args": [
+        {
+          "phone": 1798000000,
+          "tv": 1798000060,
+          "tablet": 1798000030
+        },
+        "pc",
+        1798000120
+      ],
+      "expected": 2
+    },
+    {
+      "name": "a heartbeat 119 s old still counts",
+      "args": [
+        {
+          "phone": 1798000000
+        },
+        "pc",
+        1798000119
+      ],
+      "expected": 1
+    },
+    {
+      "name": "the asking device is not counted",
+      "args": [
+        {
+          "phone": 1798000000,
+          "pc": 1798000000
+        },
+        "pc",
+        1798000010
+      ],
+      "expected": 1
+    },
+    {
+      "name": "nothing streaming",
+      "args": [
+        {},
+        "pc",
+        1798000000
+      ],
+      "expected": 0
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 0,
+      "output": 3,
+      "why": "This counts every device that ever asked. The tablet has been silent for 120 seconds, so it should not count. Compare now - last with 120."
+    },
+    {
+      "test": 2,
+      "output": 2,
+      "why": "This counts the asking device too. A renewal from the pc would then look like a second stream and could be refused. Leave out the device that is asking."
+    }
+  ]
+}

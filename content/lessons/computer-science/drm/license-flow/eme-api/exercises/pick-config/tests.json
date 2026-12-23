@@ -1,0 +1,128 @@
+{
+  "title": "Which configuration does requestMediaKeySystemAccess pick?",
+  "entry": {
+    "ts": "pickConfig",
+    "python": "pick_config"
+  },
+  "hints": [
+    "Go through the candidates in order and return the first one that works. If none does, return -1.",
+    "A candidate fails if it lists initDataTypes and none is supported, if both capability lists are empty, or if a non-empty list has no supported content type.",
+    "In a capability list one supported content type is enough, so use some / any, not every / all."
+  ],
+  "tests": [
+    {
+      "name": "the first candidate asks for H.264, which the toy key system does not list: the second wins",
+      "args": [
+        [
+          {
+            "initDataTypes": [
+              "cenc"
+            ],
+            "videoCapabilities": [
+              {
+                "contentType": "video/mp4; codecs=\"avc1.64001f\""
+              }
+            ]
+          },
+          {
+            "initDataTypes": [
+              "cenc"
+            ],
+            "videoCapabilities": [
+              {
+                "contentType": "video/mp4; codecs=\"vp09.00.10.08\""
+              }
+            ]
+          }
+        ]
+      ],
+      "expected": 1
+    },
+    {
+      "name": "one list with a supported and an unsupported type: one is enough",
+      "args": [
+        [
+          {
+            "initDataTypes": [
+              "cenc"
+            ],
+            "videoCapabilities": [
+              {
+                "contentType": "video/mp4; codecs=\"avc1.64001f\""
+              },
+              {
+                "contentType": "video/mp4; codecs=\"vp09.00.10.08\""
+              }
+            ]
+          }
+        ]
+      ],
+      "expected": 0
+    },
+    {
+      "name": "an initDataType the toy key system does not list",
+      "args": [
+        [
+          {
+            "initDataTypes": [
+              "sinf"
+            ],
+            "videoCapabilities": [
+              {
+                "contentType": "video/webm; codecs=\"vp9\""
+              }
+            ]
+          }
+        ]
+      ],
+      "expected": -1
+    },
+    {
+      "name": "no capabilities at all",
+      "args": [
+        [
+          {
+            "initDataTypes": [
+              "cenc"
+            ]
+          }
+        ]
+      ],
+      "expected": -1
+    },
+    {
+      "name": "no initDataTypes listed: no limit",
+      "args": [
+        [
+          {
+            "videoCapabilities": [
+              {
+                "contentType": "video/webm; codecs=\"vp9\""
+              }
+            ]
+          }
+        ]
+      ],
+      "expected": 0
+    },
+    {
+      "name": "no candidates",
+      "args": [
+        []
+      ],
+      "expected": -1
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 1,
+      "output": -1,
+      "why": "Every content type in the list had to be supported. The list is a set of choices, and one supported type is enough, so use some (any) instead of every (all)."
+    },
+    {
+      "test": 3,
+      "output": 0,
+      "why": "A candidate with no capabilities passed, because empty lists have nothing to fail. The spec says a configuration with both lists empty is not supported."
+    }
+  ]
+}

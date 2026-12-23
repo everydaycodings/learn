@@ -1,0 +1,76 @@
+{
+  "title": "How long does the license last?",
+  "entry": {
+    "ts": "licenseSeconds",
+    "python": "license_seconds"
+  },
+  "hints": [
+    "Work out the seconds of rental left first. If the film has not started, a stream starts the 48 hours now. If it has, left = firstPlay + 48 h - now.",
+    "A stream license is capped at 6 hours (21600 s). A download is not capped, but if the film has not started it lasts until the 30 days run out.",
+    "Offline and not started: rentedAt + 30*86400 - now. Offline and started: left. Stream: Math.min(21600, left)."
+  ],
+  "tests": [
+    {
+      "name": "stream, not started",
+      "args": [
+        1797913600,
+        null,
+        1798000000,
+        false
+      ],
+      "expected": 21600
+    },
+    {
+      "name": "stream, 1 s of rental left",
+      "args": [
+        1797740800,
+        1797827201,
+        1798000000,
+        false
+      ],
+      "expected": 1
+    },
+    {
+      "name": "stream, 10 hours of rental left",
+      "args": [
+        1797740800,
+        1797863200,
+        1798000000,
+        false
+      ],
+      "expected": 21600
+    },
+    {
+      "name": "download, rented 10 days ago, not started",
+      "args": [
+        1797136000,
+        null,
+        1798000000,
+        true
+      ],
+      "expected": 1728000
+    },
+    {
+      "name": "download, started 1 hour ago",
+      "args": [
+        1797913600,
+        1797996400,
+        1798000000,
+        true
+      ],
+      "expected": 169200
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 1,
+      "output": 21600,
+      "why": "A license must not outlast the rental. One second of rental is left, so the license can last one second, not six hours."
+    },
+    {
+      "test": 3,
+      "output": 172800,
+      "why": "For a download that has not started, the 48 hours are not counted yet: the player counts them from its first play. The license itself has to last until the 30-day start window ends."
+    }
+  ]
+}

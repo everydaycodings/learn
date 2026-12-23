@@ -1,0 +1,67 @@
+{
+  "title": "Build the Clear Key license",
+  "entry": {
+    "ts": "buildLicense",
+    "python": "build_license"
+  },
+  "hints": [
+    "Each entry is an object with kty \"oct\", then k (the content key) and kid (the key ID), both in base64url. The whole thing is {\"keys\": [...], \"type\": ...}.",
+    "Look the key ID up in KEYS. If it is missing for any ID, return the text \"unknown-kid\" and nothing else.",
+    "k is b64urlOfHex(KEYS[kid]) and kid is b64urlOfHex(kid). Use JSON.stringify in TypeScript and json.dumps with separators (\",\", \":\") in Python."
+  ],
+  "tests": [
+    {
+      "name": "the film's key, temporary",
+      "args": [
+        [
+          "7c745cac571cf7d74128e25c83c9a84e"
+        ],
+        "temporary"
+      ],
+      "expected": "{\"keys\":[{\"kty\":\"oct\",\"k\":\"ii8qESyLK7MjUN8dxuk64Q\",\"kid\":\"fHRcrFcc99dBKOJcg8moTg\"}],\"type\":\"temporary\"}"
+    },
+    {
+      "name": "a persistent-license request",
+      "args": [
+        [
+          "7c745cac571cf7d74128e25c83c9a84e"
+        ],
+        "persistent-license"
+      ],
+      "expected": "{\"keys\":[{\"kty\":\"oct\",\"k\":\"ii8qESyLK7MjUN8dxuk64Q\",\"kid\":\"fHRcrFcc99dBKOJcg8moTg\"}],\"type\":\"persistent-license\"}"
+    },
+    {
+      "name": "an unknown key ID",
+      "args": [
+        [
+          "00112233445566778899aabbccddeeff"
+        ],
+        "temporary"
+      ],
+      "expected": "unknown-kid"
+    },
+    {
+      "name": "the film's key and an unknown one",
+      "args": [
+        [
+          "7c745cac571cf7d74128e25c83c9a84e",
+          "00112233445566778899aabbccddeeff"
+        ],
+        "temporary"
+      ],
+      "expected": "unknown-kid"
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 3,
+      "output": "{\"keys\":[{\"kty\":\"oct\",\"k\":\"ii8qESyLK7MjUN8dxuk64Q\",\"kid\":\"fHRcrFcc99dBKOJcg8moTg\"}],\"type\":\"temporary\"}",
+      "why": "The unknown key ID was skipped, so the answer is a license for part of the request. The player asked for both keys and would find out only when the second one is missing. Refuse the whole request."
+    },
+    {
+      "test": 0,
+      "output": "{\"keys\":[{\"kty\":\"oct\",\"k\":\"OGEyZjJhMTEyYzhiMmJiMzIzNTBkZjFkYzZlOTNhZTE\",\"kid\":\"fHRcrFcc99dBKOJcg8moTg\"}],\"type\":\"temporary\"}",
+      "why": "The key was encoded as its 32 hex characters, not as its 16 bytes, so k is 43 characters long and the browser would refuse it. Turn the hex into bytes first."
+    }
+  ]
+}

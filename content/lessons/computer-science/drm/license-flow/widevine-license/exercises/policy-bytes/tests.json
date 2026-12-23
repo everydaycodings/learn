@@ -1,0 +1,59 @@
+{
+  "title": "Write the policy day as four bytes",
+  "entry": {
+    "ts": "policyBytes",
+    "python": "policy_bytes"
+  },
+  "hints": [
+    "Four bytes are eight hex characters. The day goes at the right end, with zeros in front.",
+    "Write day in hex (base 16) and pad it on the left with zeros until it has 8 characters.",
+    "TypeScript: day.toString(16).padStart(8, \"0\"). Python: format(day, \"08x\")."
+  ],
+  "tests": [
+    {
+      "name": "day 7, the end of Alice's rental",
+      "args": [
+        7
+      ],
+      "expected": "00000007"
+    },
+    {
+      "name": "day 0",
+      "args": [
+        0
+      ],
+      "expected": "00000000"
+    },
+    {
+      "name": "day 255 fills one byte",
+      "args": [
+        255
+      ],
+      "expected": "000000ff"
+    },
+    {
+      "name": "day 300 needs a second byte",
+      "args": [
+        300
+      ],
+      "expected": "0000012c"
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 0,
+      "output": "7",
+      "why": "The result is not padded, so it is one character instead of eight. The CDM reads exactly four bytes, so pad on the left with zeros to 8 hex characters."
+    },
+    {
+      "test": 3,
+      "output": "2c010000",
+      "why": "The bytes are in the wrong order (least significant first). The toy writes the most significant byte first, the way a number is written on paper: 300 is 0000012c."
+    },
+    {
+      "test": 2,
+      "output": "00000255",
+      "why": "These are decimal digits, not hex. 255 is ff in hex, so the last two characters must be ff."
+    }
+  ]
+}

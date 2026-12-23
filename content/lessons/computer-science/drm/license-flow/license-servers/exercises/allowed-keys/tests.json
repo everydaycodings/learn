@@ -1,0 +1,80 @@
+{
+  "title": "Which keys go into the license?",
+  "entry": {
+    "ts": "allowedKeys",
+    "python": "allowed_keys"
+  },
+  "hints": [
+    "The viewer asks for tracks: \"sd\" (with the audio) and \"hd\". The device says its level, \"L1\" (hardware-backed) or \"L3\" (software).",
+    "Only L1 devices get the \"hd\" key. A software device still gets the others, and the request is not refused.",
+    "Keep every wanted track except \"hd\" when the level is not \"L1\"."
+  ],
+  "tests": [
+    {
+      "name": "phone asks for both",
+      "args": [
+        "L1",
+        [
+          "sd",
+          "hd"
+        ]
+      ],
+      "expected": [
+        "sd",
+        "hd"
+      ]
+    },
+    {
+      "name": "laptop asks for both and gets standard definition",
+      "args": [
+        "L3",
+        [
+          "sd",
+          "hd"
+        ]
+      ],
+      "expected": [
+        "sd"
+      ]
+    },
+    {
+      "name": "laptop asks only for hd",
+      "args": [
+        "L3",
+        [
+          "hd"
+        ]
+      ],
+      "expected": []
+    },
+    {
+      "name": "order is kept",
+      "args": [
+        "L1",
+        [
+          "hd",
+          "sd"
+        ]
+      ],
+      "expected": [
+        "hd",
+        "sd"
+      ]
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 1,
+      "output": [
+        "sd",
+        "hd"
+      ],
+      "why": "Everyone gets everything. The laptop decodes in software, so it must not receive the hd key."
+    },
+    {
+      "test": 1,
+      "output": [],
+      "why": "This refuses the whole request. A software device should still get the keys it may have, so keep the others and drop only \"hd\"."
+    }
+  ]
+}

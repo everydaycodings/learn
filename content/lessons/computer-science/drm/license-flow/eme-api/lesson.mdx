@@ -1,0 +1,531 @@
+import { Walk } from "@/components/lesson/emeapi/walk"
+import { EmeapiScrolly } from "@/components/lesson/emeapi/scrolly"
+import { EmeapiStepper } from "@/components/lesson/emeapi/stepper"
+import { OrderLab } from "@/components/lesson/emeapi/orderlab"
+import { LiveDemo } from "@/components/lesson/emeapi/live"
+import { ServerLab } from "@/components/lesson/emeapi/serverlab"
+import { ScrollyStep } from "@/components/lesson/scrolly"
+import { Predict } from "@/components/lesson/predict"
+import { CodeBlock } from "@/components/lesson/code-block"
+import { Callout } from "@/components/lesson/callout"
+import { Term } from "@/components/lesson/term"
+import { Check } from "@/components/lesson/check"
+import { Deeper } from "@/components/lesson/deeper"
+import { PullQuote } from "@/components/lesson/pull-quote"
+import { Level } from "@/components/lesson/level"
+import { Primer } from "@/components/lesson/primer"
+import { Exercise } from "@/components/lesson/exercise"
+import { ExplainBack } from "@/components/lesson/explain-back"
+import { Recap } from "@/components/lesson/recap"
+
+<Level id="idea">
+
+### A courier who cannot open the envelopes
+
+Alice opens stream.example.com in her browser and presses play on "Lighthouse". Earlier lessons showed what is waiting for her. The film sits on cdn.example.com as locked segments, as the lesson on [fragmented MP4](/learn/computer-science/drm/adaptive-streaming/fragmented-mp4) described. Every segment is locked with one content key, and the file carries only that key's label, the <Term id="kid">key ID</Term> `7c745cac571cf7d74128e25c83c9a84e`. The key itself is `8a2f2a112c8b2bb32350df1dc6e93ae1`. Both values are made up for this course. The lesson on [what DRM is](/learn/computer-science/drm/drm-basics/what-is-drm) explained why the key must reach a device its owner controls, and how a license does it.
+
+Now zoom in on the page Alice is looking at. It is JavaScript sent by stream.example.com, running inside her browser. That program has three small jobs, and none of them is decrypting.
+
+1. **Feed the video.** It fetches locked segments from cdn.example.com and hands them to the video element. The browser feature for this is called <Term id="mse">Media Source Extensions</Term>, MSE for short.
+2. **Ask for a key.** When the video finds locked data, the browser tells the page which key it needs. The page passes that on to the DRM system built into the browser, and gets back a request message. The browser feature for this is called <Term id="eme">Encrypted Media Extensions</Term>, EME for short. This lesson is about EME.
+3. **Carry the mail.** It sends the request message to license.example.com, and hands the answer, the license, back to the DRM system.
+
+Think of the page as a courier. It carries sealed envelopes between the player and the license office. It never opens them. The DRM system inside the browser, called the <Term id="cdm">CDM</Term> (content decryption module), seals and opens them. Where the picture stops being true: the courier is only blind when the DRM system seals its envelopes. With the demo system we use here, <Term id="clearkey">Clear Key</Term>, the envelopes are not sealed at all, and the courier can read everything.
+
+### What you need first
+
+Key IDs are written in hex, two characters per byte.
+
+<Primer id="hex" />
+
+Three more words, each used a lot below. <Term id="json">JSON</Term> is a way to write lists and named values as plain text. A <Term id="promise">promise</Term> is a value that arrives later: EME calls return promises, and the word `await` pauses the page code until one is ready. And an event is a notice from the browser: the page gives the browser a function, and the browser calls it when the thing happens.
+
+### One playback, call by call
+
+Below are all ten steps of one playback, with the real bytes of this lesson's demo clip. Step through them with the button. Some steps are calls the page makes, some are events the browser announces, and one is the trip to the license server. Do not try to remember the names yet: level 2 takes every call in turn.
+
+<Walk />
+
+Watch step 8. The request goes out as 54 bytes of text, and the license comes back as 103 bytes of text. The page does not make either one: it only moves them.
+
+<PullQuote>With a real DRM system the page carries messages it cannot read. The key never passes through the page.</PullQuote>
+
+<Callout kind="security" title="Clear Key gives no protection">
+Clear Key is the one key system every browser must support, so it runs anywhere and a lesson can use it. Its license is the plain key written as text, and that license travels through the page's JavaScript and over the network. Anyone who opens the developer tools can read it. Use it to learn, to test a player, and for content nobody needs to protect. With Widevine or PlayReady the page code is the same, except for the name of the key system and the bytes in the middle, and the bytes are sealed so that only the CDM can open them.
+</Callout>
+
+<Check
+  question="The browser gives the page a request message for the license server. What should the page do with it?"
+  options={[
+    "Read the key out of it and give it to the video",
+    "Send it to the license server, and pass the answer to the DRM system",
+    "Decrypt the next segment with it",
+    "Keep it, because only the browser sends mail",
+  ]}
+  whys={[
+    "The message contains no key. It is a request for one, and with real DRM systems the page cannot read it anyway.",
+    null,
+    "The message is not a key, and the page does not decrypt anything. The DRM system inside the browser does.",
+    "The browser does not send it. The page does, because only the page knows the address of the license server.",
+  ]}
+  hints={["What is the page's job in the courier picture?"]}
+  answer={1}
+>
+The page forwards the message without needing to understand it, then gives the answer back with `session.update`. The next lesson, on the [Widevine license](/learn/computer-science/drm/license-flow/widevine-license), looks at what the opaque bytes are.
+</Check>
+
+<ExplainBack
+  prompt="Explain to a friend what a web page does, and does not do, when it plays an encrypted video."
+  points={[
+    "It feeds locked segments to the video element (MSE) and passes messages between the DRM system and a license server (EME)",
+    "It never decrypts the video, and with Widevine or PlayReady it never sees the key",
+    "The key ID is public, the key arrives in a license",
+    "Clear Key puts the plain key in the license, so it protects nothing",
+  ]}
+>
+The page is a courier. It fetches locked segments and hands them to the video. When the browser says the video needs a key, the page passes the request to the DRM system, sends the request message to the license server, and passes the license back. The DRM system inside the browser holds the key and does the decrypting. With real DRM the page cannot read the messages. With Clear Key it can, so Clear Key protects nothing.
+</ExplainBack>
+
+</Level>
+
+<Level id="how">
+
+### The calls, in order
+
+Here is the same playback, one call at a time. On the right, the real values from the demo clip: a 2 second test pattern, locked with the course key. Each step says which section of the W3C spec defines the call, so you can check it.
+
+<EmeapiScrolly>
+
+<ScrollyStep show="mse">
+
+**Before any key: Media Source Extensions in one paragraph.** The page makes a `MediaSource` object, points the video at it with `video.src = URL.createObjectURL(mediaSource)`, and waits for a `sourceopen` event. Then it makes a source buffer with `mediaSource.addSourceBuffer(type)`, where the type names the container and codec, here `video/mp4; codecs="vp09.00.10.08"`. From then on, every segment the page fetches goes in with `sourceBuffer.appendBuffer(bytes)`. The page picks which segment to fetch, which is how it switches between bitrates, as the lesson on [manifests](/learn/computer-science/drm/adaptive-streaming/manifests) described. The segments are still locked. The video cannot show them without a key.
+
+</ScrollyStep>
+
+<ScrollyStep show="access">
+
+**1. Ask which DRM system is there.** `navigator.requestMediaKeySystemAccess(keySystem, configs)` takes the name of a <Term id="keysystem">key system</Term> and a list of candidate configurations (section 3.2). Names are reverse-domain strings: `org.w3.clearkey` for Clear Key, `com.widevine.alpha` for Widevine, `com.microsoft.playready` for PlayReady. The browser tests the candidates in order and resolves with the first it can satisfy, or rejects with `NotSupportedError` if none. What the page learns is in `access.getConfiguration()`.
+
+A candidate configuration has these members (section 3.3, and 3.4 for capabilities):
+
+<table className="ea-table">
+<thead><tr><th>Member</th><th>What it asks</th></tr></thead>
+<tbody>
+<tr><td><code>initDataTypes</code></td><td>Which kinds of initialization data the page will pass, such as <code>cenc</code> or <code>keyids</code>. If it is set, one must be supported.</td></tr>
+<tr><td><code>videoCapabilities</code>, <code>audioCapabilities</code></td><td>A list of <code>contentType</code> strings (container and codec), each with an optional <code>robustness</code>. At least one list must be non-empty.</td></tr>
+<tr><td><code><Term id="robustness">robustness</Term></code></td><td>How well the DRM system must protect the content. The values belong to each system, and Clear Key accepts only the empty string.</td></tr>
+<tr><td><code>distinctiveIdentifier</code>, <code>persistentState</code></td><td><code>required</code>, <code>optional</code> or <code>not-allowed</code>. The default is <code>optional</code>. They say whether the CDM may use a device identifier, and whether it may keep data.</td></tr>
+<tr><td><code>sessionTypes</code></td><td>Which session types the page will use: <code>temporary</code> (the default) and perhaps <code>persistent-license</code>.</td></tr>
+</tbody>
+</table>
+
+In the Chromium run behind this lesson, Clear Key answered with `persistentState` and `distinctiveIdentifier` both `not-allowed`, because the page had asked for `optional` and Clear Key does not need either.
+
+<Deeper title="Why a list of candidates, not one configuration?">
+
+Devices differ. A page may prefer a hardware-protected setting and be happy with a software one. It lists the best candidate first, and the browser returns the first that works. The page then reads `getConfiguration()` to see what it really got and picks its renditions to match. If nothing works, the promise rejects and the page can show an error before it fetches a single segment.
+
+The newer Working Draft of the spec (26 November 2026) also lets a capability name an `encryptionScheme`, such as `cenc` or `cbcs`, the choice from the [previous lesson](/learn/computer-science/drm/cenc/cbcs-vs-cenc). The 2017 Recommendation does not have that member.
+
+</Deeper>
+
+</ScrollyStep>
+
+<ScrollyStep show="keys">
+
+**2. Make the place keys will live.** `access.createMediaKeys()` resolves with a `MediaKeys` object (section 4.2). It stands for the CDM, set up for this page. It holds no key yet. One `MediaKeys` can have many sessions.
+
+</ScrollyStep>
+
+<ScrollyStep show="attach">
+
+**3. Connect it to the video.** `video.setMediaKeys(mediaKeys)` (section 7.2) tells the video element to send everything locked that it finds to this `MediaKeys`. The spec lets a browser hold playback back until this is done (section 7.5.1). Because the page does it early, before it appends anything, the video is ready when the first locked segment arrives.
+
+</ScrollyStep>
+
+<ScrollyStep show="encrypted">
+
+**4. The video says what key it needs.** When the browser finds <Term id="initdata">initialization data</Term> in the media, it fires an `encrypted` event on the video element (section 7.3). The event has two members: `initDataType` and `initData`. For an MP4 file the type is `cenc` and the data is the `pssh` boxes of the file, as the lesson on [CENC boxes](/learn/computer-science/drm/cenc/cenc-boxes) described. The figure shows the 52 bytes of the demo clip: the box size, the letters `pssh`, the W3C common system ID `1077efec-c0b2-4d02-ace3-3c1e52e2fb4b` and the key ID. For other media the type may be `webm`, or `keyids`, which is a short JSON list of key IDs. The page does not need to read the data. It only passes it on.
+
+`initData` is `null` if the media does not come from the same origin with permission (section 7.5.2). Then the page must get the key IDs some other way, and `keyids` is for exactly that.
+
+</ScrollyStep>
+
+<ScrollyStep show="session">
+
+**5. Open a session.** `mediaKeys.createSession("temporary")` returns a <Term id="session">MediaKeySession</Term> (section 5.1). One session is one conversation about one license. The type is `temporary`, or `persistent-license` when the license should be kept for later, such as for a download. A temporary session keeps nothing once it closes.
+
+</ScrollyStep>
+
+<ScrollyStep show="request">
+
+**6. Ask for a license.** `session.generateRequest(initDataType, initData)` (section 6.2) hands the initialization data to the CDM. It resolves when the CDM has made its request, and rejects with `NotSupportedError` for a type it does not know (a Chromium run did so for `"sinf"`). The page registers a `message` listener before it calls this.
+
+</ScrollyStep>
+
+<ScrollyStep show="message">
+
+**7. The request comes out.** The browser fires `message` on the session (section 6.4). It has `messageType`, one of `license-request`, `license-renewal`, `license-release` and `individualization-request`, and `message`, an `ArrayBuffer`. For Clear Key the message is JSON text (section 9.1.3): a `kids` list of key IDs in <Term id="base64url">base64url</Term> and the `type` of the session. For Widevine and PlayReady it is bytes only the license server understands. The page sends the bytes unchanged.
+
+<Predict
+  answer="54"
+  hint="The message is JSON text, one character per byte here. Count the characters."
+  why={<>54 bytes: <code>{`{"kids":["`}</code> is 10 characters, the 22-character key ID is 22, and the rest is <code>{`"],"type":"temporary"}`}</code> with 22. The length comes from the code that built the request, and the check file counts it.</>}
+  choices={[
+    { value: "16", label: "16 bytes, the size of a key ID" },
+    { value: "52", label: "52 bytes, the size of the pssh box" },
+    { value: "54", label: "54 bytes" },
+    { value: "103", label: "103 bytes" },
+  ]}
+>
+  How many bytes is the Clear Key license request for the film, as JSON text with no spaces?
+</Predict>
+
+</ScrollyStep>
+
+<ScrollyStep show="server">
+
+**8. The license server answers.** The page POSTs the bytes to license.example.com and reads the response as bytes. For Clear Key the license server looks up each key ID and answers with a <Term id="jwk">JWK Set</Term> (section 9.1.4): a JSON list called `keys`, each with `kty` set to `oct` (a plain sequence of bytes), `k` (the key) and `kid` (its name), both in base64url. This is the one step that is not an EME call. The page chooses the URL itself, and the spec says it must: a URL found inside the media must not be trusted (section 10.1). The next lesson on the [Widevine license](/learn/computer-science/drm/license-flow/widevine-license) covers what the real servers send, and [license servers](/learn/computer-science/drm/license-flow/license-servers) covers who may get one.
+
+</ScrollyStep>
+
+<ScrollyStep show="update">
+
+**9. Give the license to the CDM.** `session.update(response)` (section 6.2). The response is the server's bytes, unread. A response the CDM cannot accept makes the promise reject with a `TypeError`. The CDM may also answer with another `message`, such as a `license-renewal`.
+
+</ScrollyStep>
+
+<ScrollyStep show="status">
+
+**10. The CDM says what it holds.** When the keys change, the session fires `keystatuseschange` (section 6.3). `session.keyStatuses` is a read-only map from key ID to a <Term id="keystatus">status</Term>. The page never receives a key, even with Clear Key: only key IDs and statuses. The statuses are `usable`, `expired`, `released`, `output-restricted`, `output-downscaled`, `usable-in-future`, `status-pending` and `internal-error`. `usable` is the one that means play. `output-restricted` means the CDM has the key but a limit on where it may be shown cannot be met right now. Once the key is usable, the locked segments decode and the video plays.
+
+<Predict
+  answer="id"
+  hint="Think about who is allowed to see the key."
+  why={<>The map holds key IDs and statuses only. The page never receives a content key. Even with Clear Key, where the page itself carried the key in the license, <code>keyStatuses</code> lists IDs and statuses and nothing else (section 9.1.2).</>}
+  choices={[
+    { value: "id", label: "The key ID, and its status such as usable" },
+    { value: "key", label: "The key ID and the 16-byte key" },
+    { value: "none", label: "Nothing: it is empty until the video ends" },
+  ]}
+>
+  After a good update, what does session.keyStatuses hold for the film's key?
+</Predict>
+
+</ScrollyStep>
+
+</EmeapiScrolly>
+
+### Ending a session, and keeping a license
+
+`session.close()` tells the CDM to let go of the session. A temporary license and its keys go with it. Calling close again is fine. `session.remove()` destroys the license and keys now. For a temporary session the key list simply becomes empty. A session made with `persistent-license` keeps its license on the device so a download can play offline: a page can later make a new session of that type and call `session.load(sessionId)` with the id it saved from `session.sessionId`. On `remove()` it sends a `license-release` message, a record that the license was destroyed, which the page sends to the server and answers with `update` (section 6.2). The spec says a persistent-license session can only be made when the granted configuration has `persistentState` set to `required`, and that support for it is optional. The Chromium run here refused that configuration for Clear Key, with `NotSupportedError`.
+
+### The order matters
+
+The calls on one session have a fixed order, and the CDM refuses the rest with `InvalidStateError`. Try it: press the calls in any order, with each session type.
+
+<OrderLab />
+
+### Run it in your browser
+
+This is the real thing. The button below runs every call in the table above, on a 2-second clip locked with the course key, in your own browser, and prints what each call returned. The license server is the same code the lesson checks, running in the page. You can also tell the server to refuse, and see the video wait for a key.
+
+<LiveDemo />
+
+<Check
+  question="You call session.generateRequest twice on the same session. What happens?"
+  options={[
+    "The CDM sends two requests",
+    "The second call rejects with InvalidStateError, so you need a new session",
+    "The second call replaces the first",
+    "Both calls resolve and the second does nothing",
+  ]}
+  whys={[
+    "A session sends one request in its life.",
+    null,
+    "Nothing is replaced. The spec rejects the call outright.",
+    "It does not resolve: it rejects.",
+  ]}
+  hints={["Think of a session as one conversation about one license."]}
+  answer={1}
+>
+Section 6.2 rejects `generateRequest` with `InvalidStateError` if the session has already been used. The lab above does the same, and so did Chromium in a test run.
+</Check>
+
+<ExplainBack
+  prompt="List the calls and events of an EME playback in order, and say what travels in the middle."
+  points={[
+    "requestMediaKeySystemAccess, createMediaKeys, setMediaKeys, then the encrypted event",
+    "createSession, generateRequest, the message event, the license server, update, keystatuseschange",
+    "initData goes in unread and the request message comes out; both are opaque to the page for real DRM systems",
+    "A session sends one request, and update, close and remove need that request first",
+  ]}
+>
+The page asks for a key system with a list of configurations, makes a `MediaKeys` and attaches it to the video. When the `encrypted` event arrives with the initialization data, it creates a session and calls `generateRequest`. The CDM answers with a `message` event, the page sends that to the license server and gives the response to `session.update`. The CDM then fires `keystatuseschange` and the video plays. Close the session when done.
+</ExplainBack>
+
+</Level>
+
+<Level id="build">
+
+### Step by step
+
+EME exists only on pages loaded over https (or from localhost), called a <Term id="secure">secure context</Term>: browsers do not offer it elsewhere. The page's own code is short. The part worth building is the license server for Clear Key, because it must refuse anything it cannot trust. Six small functions add up to it. In each, the key ID is the course's `7c745cac571cf7d74128e25c83c9a84e`.
+
+First, the encoding. JSON cannot hold raw bytes, so key IDs and keys are written as base64url. It is ordinary base64 with `-` and `_` in place of `+` and `/`, and without the `=` signs at the end (RFC 4648 section 5; the EME text says so in section 9.1.7). Three bytes make four characters, and 16 bytes make 22.
+
+<Exercise data={props.exercises["to-base64url"]}>
+Turn standard base64 text into base64url: swap two characters and drop the padding.
+</Exercise>
+
+Next, the request. The page never builds it for Clear Key, since the CDM does, but a test or a player needs to.
+
+<Exercise data={props.exercises["request-body"]}>
+Build the request JSON for a list of key IDs written in hex and a session type.
+</Exercise>
+
+The reverse. The `keyids` initialization data has the same `kids` list. Reading it means decoding strictly: a key ID that is padded, or has the wrong length, is not a key ID.
+
+<Exercise data={props.exercises["read-kids"]}>
+Read the key IDs out of `kids` JSON, and give back an empty list if anything about it is wrong.
+</Exercise>
+
+Now the server's core: for each key ID, find the key and write one JSON Web Key.
+
+<Exercise data={props.exercises["build-license"]}>
+Build the license for a list of key IDs, or answer unknown-kid if the server does not hold one of them.
+</Exercise>
+
+Back on the page, the first call picks a configuration. The real browser asks the CDM. This exercise does it with a fixed list of what a toy key system supports.
+
+<Exercise data={props.exercises["pick-config"]}>
+Return the index of the first candidate configuration that the toy key system can satisfy, or -1.
+</Exercise>
+
+Last, the session rules from level 2, as code.
+
+<Exercise data={props.exercises["session-calls"]}>
+Run a list of calls on one new temporary session and say which are allowed.
+</Exercise>
+
+### The page's side
+
+This is the whole page code for Clear Key, with the logging taken out. It has no secret in it. The demo on level 2 ran the same calls. A separate run of exactly this code, in Chromium 148 against a license server written in Python, played the clip: 11 frames decoded by 0.7 seconds, one key listed `usable`.
+
+```js
+async function playLighthouse(video, licenseUrl, clipUrl) {
+  const mime = 'video/mp4; codecs="vp09.00.10.08"'
+  const access = await navigator.requestMediaKeySystemAccess("org.w3.clearkey", [
+    { initDataTypes: ["cenc", "keyids"], videoCapabilities: [{ contentType: mime }] },
+  ])
+  const mediaKeys = await access.createMediaKeys()
+  await video.setMediaKeys(mediaKeys)
+
+  video.addEventListener("encrypted", async (event) => {
+    const session = mediaKeys.createSession("temporary")
+    session.addEventListener("message", async (e) => {
+      const reply = await fetch(licenseUrl, { method: "POST", body: e.message })
+      if (!reply.ok) return
+      await session.update(await reply.arrayBuffer())
+    })
+    session.addEventListener("keystatuseschange", () => {
+      for (const [keyId, status] of session.keyStatuses) console.log(status)
+    })
+    await session.generateRequest(event.initDataType, event.initData)
+  }, { once: true })
+
+  const mediaSource = new MediaSource()
+  video.src = URL.createObjectURL(mediaSource)
+  await new Promise((r) => mediaSource.addEventListener("sourceopen", r, { once: true }))
+  const buffer = mediaSource.addSourceBuffer(mime)
+  buffer.addEventListener("updateend", () => mediaSource.endOfStream(), { once: true })
+  buffer.appendBuffer(await (await fetch(clipUrl)).arrayBuffer())
+  await video.play()
+}
+```
+
+To use Widevine instead, change the name `org.w3.clearkey` to `com.widevine.alpha` (and the configuration to what that system supports). Nothing else in the page changes: the bytes in `e.message` are now opaque, and `licenseUrl` points to a Widevine license server. That is the point of EME.
+
+### See it run
+
+The license server is what the exercises add up to, in five languages. Change the request, and watch where it is refused.
+
+<div className="l-wide">
+  <EmeapiStepper listings={props.code["clearkey-license"]} />
+</div>
+
+### The full listing
+
+The listing also prints eleven refused requests. Read how each is turned away, and in which order the checks run.
+
+<div className="l-wide">
+  <CodeBlock listings={props.code["clearkey-license"]} checkedLabel="Run here in all five languages: the course's request and license, the key read back from the license, and eleven refused requests (bad JSON, wrong shape, wrong type, padded or hex key ID, unknown key ID)" />
+</div>
+
+<Callout kind="pitfall" title="Where first implementations go wrong">
+Using ordinary base64, or leaving the `=` on: the server decodes a key ID that the browser would never send, or the browser refuses a key the server wrote. Writing the key ID in hex: it looks right, but 32 characters decode to 24 bytes in base64url. Python's and Node's own decoders skip junk and accept padding, so check the text before decoding, and re-encode to be sure the text is what you decoded. Sending a partial license when one key ID is unknown: the failure moves to playback. And in the page: calling `generateRequest` on every `encrypted` event, which opens a session each time for the same key, instead of one for each distinct initialization data.
+</Callout>
+
+<Check
+  question="Which of these is a valid base64url key ID for the 16 bytes of the film's key ID?"
+  options={[
+    "7c745cac571cf7d74128e25c83c9a84e",
+    "fHRcrFcc99dBKOJcg8moTg==",
+    "fHRcrFcc99dBKOJcg8moTg",
+    "fHRcrFcc99dBKOJcg8moTg/+",
+  ]}
+  whys={[
+    "That is the hex form. As base64url text it is 32 characters that decode to 24 bytes.",
+    "The = padding is not allowed in EME's base64url.",
+    null,
+    "Extra characters, and + and / are not in the base64url alphabet.",
+  ]}
+  hints={["16 bytes make 22 characters, with nothing after them."]}
+  answer={2}
+>
+16 bytes are 128 bits. At 6 bits a character that is 22 characters with 4 bits to spare, and plain base64 would add `==` to fill the last group of four.
+</Check>
+
+<Callout kind="security" title="Do not ship Clear Key as protection">
+The key is in the license, the license goes through the page, and the page is the viewer's. A viewer, a browser extension or a proxy can copy it. If the content must be protected, use a DRM system that keeps the key inside the CDM. A license server also has to know who is asking before it answers, which the lesson on [license servers](/learn/computer-science/drm/license-flow/license-servers) covers. This toy answers anyone who knows a key ID.
+</Callout>
+
+</Level>
+
+<Level id="expert">
+
+### Real players run these calls
+
+You rarely write this page by hand. Players such as Shaka Player make the same calls, and add retries, header handling, key system choice and many device quirks. In Shaka Player a license server is configured per key system, so that one page supports several:
+
+```js
+player.configure({
+  drm: {
+    servers: {
+      "com.widevine.alpha": "https://foo.bar/drm/widevine",
+      "com.microsoft.playready": "https://foo.bar/drm/playready",
+    },
+  },
+})
+```
+
+That is the example from Shaka's own documentation, and it is the "only the name changes" point in practice. The same documentation describes `drm.clearKeys`, a table from key ID to key, for diagnosing problems, and says to use it only to confirm that keys are correct.
+
+What changes for the real systems:
+
+- **The name and the configuration.** `com.widevine.alpha` or `com.microsoft.playready`, and capabilities that carry vendor-defined `robustness` strings, which later lessons on [security levels](/learn/computer-science/drm/device-trust/security-levels) explain.
+- **The message.** Opaque bytes made by the CDM, with a format the vendor does not publish in full. The next lesson on the [Widevine license](/learn/computer-science/drm/license-flow/widevine-license) covers what public documents say.
+- **A server certificate.** `mediaKeys.setServerCertificate` (section 5.1) hands the CDM the license server's certificate so it can protect what it sends. Clear Key does not support it (section 9.1.1).
+- **Where the key lives.** In the CDM, for Widevine and PlayReady, never in the page.
+
+### Things to know when it misbehaves
+
+These are observed behaviours of Chromium 148, from running the calls in this lesson with Playwright, next to what the spec says. The numbers are not guarantees for other browsers.
+
+<table className="ea-table">
+<thead><tr><th>What the page did</th><th>What happened</th></tr></thead>
+<tbody>
+<tr><td><code>update</code> with a key of 15 bytes</td><td>Rejected: TypeError, "Invalid key length"</td></tr>
+<tr><td><code>update</code> with <code>=</code> padding on k or kid, <code>kty</code> RSA, an empty list, or text that is not JSON</td><td>Rejected: TypeError, "Invalid response"</td></tr>
+<tr><td><code>update</code> with an extra member, or with a <code>type</code> that differs from the session's</td><td>Accepted</td></tr>
+<tr><td><code>update</code> with a well-formed 16-byte key that is the wrong key</td><td>Accepted and listed <code>usable</code>, then the video failed with a decode error and showed no frame</td></tr>
+<tr><td>A second <code>generateRequest</code>, or <code>update</code> before <code>generateRequest</code>, or anything but close after close</td><td>InvalidStateError</td></tr>
+<tr><td><code>generateRequest</code> with initDataType <code>sinf</code></td><td>NotSupportedError</td></tr>
+<tr><td>Access with <code>persistentState</code> required and <code>persistent-license</code></td><td>NotSupportedError for Clear Key</td></tr>
+<tr><td>Access for H.264 with Clear Key, in a Chromium that cannot decode H.264</td><td>Granted. The key system said yes. Decoding is a separate question, so also ask <code>MediaSource.isTypeSupported</code></td></tr>
+<tr><td>Access for <code>com.widevine.alpha</code> in headless Chromium</td><td>NotSupportedError: that build has no Widevine</td></tr>
+</tbody>
+</table>
+
+The fourth row matters most. `usable` says the CDM holds a key for that ID. It does not say the key is right. A license server that sends a wrong key makes a video that fails at decode, and the status list will look healthy.
+
+### Break it: the request and the answer
+
+The lab sends a request to the toy Clear Key server, then lets the answer be damaged on its way to `update`. Try each pair, and read the verdict.
+
+<ServerLab />
+
+<Callout kind="pitfall" title="What the lab cannot show">
+The lab is a toy server answering a toy request. A real license server also checks who is asking, whether they may watch, on which device, and for how long. None of that exists here, and the toy hands the key to anyone who knows a key ID. The next lessons come to that.
+</Callout>
+
+### Interview questions
+
+<Deeper title="What are MSE and EME, and how do they fit together?">
+
+Media Source Extensions let the page build a video from segments it fetches and appends to a source buffer, which is how adaptive streaming works in a browser. Encrypted Media Extensions connect the video element to a DRM system, so that locked segments can be decrypted. They are separate: MSE is about getting the data, EME is about getting the keys. A page that plays encrypted adaptive video uses both.
+
+</Deeper>
+
+<Deeper title="Walk through what happens from the encrypted event to a playing video.">
+
+The `encrypted` event gives the page `initDataType` and `initData`. The page calls `createSession`, listens for `message`, and calls `generateRequest` with the same two values. The CDM fires `message` with a request. The page sends it to the license server, then calls `session.update` with the response. The CDM fires `keystatuseschange`, the key shows `usable`, and the buffered segments decode.
+
+</Deeper>
+
+<Deeper title="Why does the page pass initData to generateRequest without reading it?">
+
+The format depends on the key system and the container. For MP4 it is `pssh` boxes, which can hold data only one vendor understands, so the page cannot interpret it in general. Passing it on keeps the page the same for every key system. The CDM picks what it needs, such as the key IDs.
+
+</Deeper>
+
+<Deeper title="Why can Clear Key not protect content?">
+
+Its license is the content key as plain text in JSON, and it passes through the page's JavaScript and the network. The viewer owns the browser and can read it. The video really is encrypted, so Clear Key is fine for testing a player or for content with low stakes, but the key is not hidden from the viewer.
+
+</Deeper>
+
+<Deeper title="What is the difference between temporary and persistent-license sessions?">
+
+A temporary session discards its license and keys when it closes. A `persistent-license` session keeps the license on the device so it can be loaded later with `load(sessionId)`, for offline playback. It needs `persistentState` set to `required` in the granted configuration, support is optional, and removing it produces a `license-release` message that the server should acknowledge, so the server knows the license is gone.
+
+</Deeper>
+
+<Deeper title="What does key status usable tell you, and what does it not?">
+
+It tells you the CDM holds a key for that key ID and thinks it can use it now. It does not tell you the key is correct. A wrong key of the right length is accepted and listed `usable`, and the video fails to decode. Other statuses name real conditions: `expired`, `released`, `output-restricted` when an output limit cannot be met, `usable-in-future` for a license that starts later.
+
+</Deeper>
+
+<Deeper title="How would you make one page work with both Widevine and PlayReady?">
+
+Detect which key system the browser has by calling `requestMediaKeySystemAccess` for each in order of preference, then use the first that resolves. Point `message` at the license server for that system. The calls are the same, so one codepath serves both, which is what players such as Shaka do with a table of license server URLs per key system name. The encrypted file is the same because of Common Encryption.
+
+</Deeper>
+
+<Deeper title="requestMediaKeySystemAccess resolved but the video will not play. What do you check?">
+
+Granting access only says the key system can handle the configuration. Check that the browser can decode the codec (`MediaSource.isTypeSupported`), that `setMediaKeys` was called, that the `encrypted` event fired and a session was made, that the license server answered, that `update` resolved and `keyStatuses` shows the right key ID as `usable`, and that the video's `error` is empty. A `waitingforkey` event means the video is still waiting for a key.
+
+</Deeper>
+
+<Recap title="The EME API on one page">
+
+#### The idea
+- The page feeds locked segments to the video (MSE) and carries messages between the DRM system and a license server (EME).
+- It never decrypts. With real DRM it cannot read the messages. Clear Key is different: its license is the plain key, so it gives no protection.
+
+#### The calls, in order
+- `requestMediaKeySystemAccess(keySystem, configs)`, then `createMediaKeys()`, then `video.setMediaKeys(mediaKeys)`.
+- The `encrypted` event gives `initDataType` and `initData`. Then `createSession(type)` and `generateRequest(initDataType, initData)`.
+- The `message` event carries the license request. The page sends it to the license server and gives the answer to `session.update(response)`.
+- `keystatuseschange` and `session.keyStatuses` say what the CDM holds. `usable` is not proof of the right key.
+- A session sends one request. `update`, `close` and `remove` need it first, and only `close` works after close.
+
+#### Clear Key
+- Name `org.w3.clearkey`. Request: `kids` in base64url and `type`. License: a JWK Set with `kty` oct, `k` and `kid`, in base64url without padding.
+- A server checks JSON, shape, type, key ID encoding, then whether it knows each key, and answers all or nothing.
+
+#### Real systems
+- The page code is the same. The key system name and configurations change, and the message is opaque bytes.
+- `persistentState` required is needed for `persistent-license`. Support is optional.
+
+</Recap>
+
+</Level>
+
+## What's next
+
+Everything here treated the message in the middle as a box to carry. The next lesson, [the Widevine license](/learn/computer-science/drm/license-flow/widevine-license), opens that box as far as public documents allow: what the CDM puts in a request, what the server sends back, and why the keys inside can be read by one device only.
+
+A small challenge before you go: run the demo on level 2 with "refuse" ticked, then open your browser's developer tools and find the call that was never made. Which promise would have resolved if the server had said yes?

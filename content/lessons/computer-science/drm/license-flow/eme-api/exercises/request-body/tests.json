@@ -1,0 +1,57 @@
+{
+  "title": "Build a Clear Key license request",
+  "entry": {
+    "ts": "requestBody",
+    "python": "request_body"
+  },
+  "hints": [
+    "The request is an object with two members: \"kids\", a list of key IDs, and \"type\".",
+    "Each key ID goes through the given helper first, so the list holds base64url text, not hex.",
+    "In TypeScript JSON.stringify({ kids: kidsHex.map(b64urlOfHex), type }). In Python json.dumps(..., separators=(\",\", \":\")) gives the version with no spaces."
+  ],
+  "tests": [
+    {
+      "name": "the film's key ID, temporary",
+      "args": [
+        [
+          "7c745cac571cf7d74128e25c83c9a84e"
+        ],
+        "temporary"
+      ],
+      "expected": "{\"kids\":[\"fHRcrFcc99dBKOJcg8moTg\"],\"type\":\"temporary\"}"
+    },
+    {
+      "name": "a persistent-license request",
+      "args": [
+        [
+          "7c745cac571cf7d74128e25c83c9a84e"
+        ],
+        "persistent-license"
+      ],
+      "expected": "{\"kids\":[\"fHRcrFcc99dBKOJcg8moTg\"],\"type\":\"persistent-license\"}"
+    },
+    {
+      "name": "two key IDs",
+      "args": [
+        [
+          "2f05477fc24bb4faefd86517156daffc",
+          "d0376d53da1df818792f7c5bbf45dffc"
+        ],
+        "temporary"
+      ],
+      "expected": "{\"kids\":[\"LwVHf8JLtPrv2GUXFW2v_A\",\"0DdtU9od-Bh5L3xbv0Xf_A\"],\"type\":\"temporary\"}"
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 0,
+      "output": "{\"kids\":[\"7c745cac571cf7d74128e25c83c9a84e\"],\"type\":\"temporary\"}",
+      "why": "The key IDs were put in as hex. EME writes a key ID as base64url of its 16 bytes, so use the given helper on each one."
+    },
+    {
+      "test": 0,
+      "output": "{\"type\":\"temporary\",\"kids\":[\"fHRcrFcc99dBKOJcg8moTg\"]}",
+      "why": "The members are in the other order. JSON does not care, but this exercise compares text and the spec's example lists \"kids\" first."
+    }
+  ]
+}

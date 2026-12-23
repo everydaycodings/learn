@@ -1,0 +1,80 @@
+{
+  "title": "Is the rental window open?",
+  "entry": {
+    "ts": "rentalOpen",
+    "python": "rental_open"
+  },
+  "hints": [
+    "Two clocks. Before the first play, the viewer has 30 days from renting. After it, 48 hours from the first play.",
+    "Check firstPlay first. Once the film has started, the 30 days no longer matter.",
+    "TypeScript: if (firstPlay === null) return now < rentedAt + 30*86400, otherwise return now < firstPlay + 48*3600. Python: first_play is None."
+  ],
+  "tests": [
+    {
+      "name": "rented yesterday, not started",
+      "args": [
+        1797913600,
+        null,
+        1798000000
+      ],
+      "expected": true
+    },
+    {
+      "name": "exactly 30 days, not started",
+      "args": [
+        1795408000,
+        null,
+        1798000000
+      ],
+      "expected": false
+    },
+    {
+      "name": "30 days less a second, not started",
+      "args": [
+        1795408001,
+        null,
+        1798000000
+      ],
+      "expected": true
+    },
+    {
+      "name": "started 47 h 59 min 59 s ago",
+      "args": [
+        1797740800,
+        1797827201,
+        1798000000
+      ],
+      "expected": true
+    },
+    {
+      "name": "started exactly 48 hours ago",
+      "args": [
+        1797740800,
+        1797827200,
+        1798000000
+      ],
+      "expected": false
+    },
+    {
+      "name": "rented 40 days ago, started an hour ago",
+      "args": [
+        1794544000,
+        1797996400,
+        1798000000
+      ],
+      "expected": true
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 4,
+      "output": true,
+      "why": "This only knows the 30-day clock. The film was rented 3 days ago, so it says open, but the viewer started it more than 48 hours ago. After the first play, count 48 hours from the first play."
+    },
+    {
+      "test": 5,
+      "output": false,
+      "why": "This applies the 30 days after the film has started too. Once she has pressed play, only the 48 hours count, even when she rented it 40 days ago."
+    }
+  ]
+}

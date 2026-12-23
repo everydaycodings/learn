@@ -1,0 +1,45 @@
+{
+  "title": "Is the token still good?",
+  "entry": {
+    "ts": "tokenLive",
+    "python": "token_live"
+  },
+  "hints": [
+    "The token carries exp, the second it stops working. now is the second of the request.",
+    "At the second exp, the token is already over. Before it, it is good.",
+    "Return now < exp. Not now <= exp."
+  ],
+  "tests": [
+    {
+      "name": "one second before it ends",
+      "args": [
+        1798000300,
+        1798000299
+      ],
+      "expected": true
+    },
+    {
+      "name": "at the second it ends",
+      "args": [
+        1798000300,
+        1798000300
+      ],
+      "expected": false
+    },
+    {
+      "name": "a minute late",
+      "args": [
+        1798000300,
+        1798000360
+      ],
+      "expected": false
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 1,
+      "output": true,
+      "why": "This lets the token live one second too long. A token that ends at second exp is over at second exp, so use a strict comparison."
+    }
+  ]
+}

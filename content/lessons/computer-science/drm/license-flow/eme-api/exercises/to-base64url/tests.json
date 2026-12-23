@@ -1,0 +1,47 @@
+{
+  "title": "Base64 to base64url",
+  "entry": {
+    "ts": "toBase64url",
+    "python": "to_base64url"
+  },
+  "hints": [
+    "Standard base64 uses + and /. base64url uses two other characters, and the EME text says there is no = padding.",
+    "Replace + by -, replace / by _, then remove every = from the end.",
+    "In TypeScript: b64.replace(/\\+/g, \"-\").replace(/\\//g, \"_\").replace(/=+$/, \"\"). In Python: b64.replace(\"+\", \"-\").replace(\"/\", \"_\").rstrip(\"=\")."
+  ],
+  "tests": [
+    {
+      "name": "RFC 4648: the bytes of \"foob\"",
+      "args": [
+        "Zm9vYg=="
+      ],
+      "expected": "Zm9vYg"
+    },
+    {
+      "name": "the content key from the license",
+      "args": [
+        "ii8qESyLK7MjUN8dxuk64Q=="
+      ],
+      "expected": "ii8qESyLK7MjUN8dxuk64Q"
+    },
+    {
+      "name": "two bytes that need - and _ (fb ff)",
+      "args": [
+        "+/8="
+      ],
+      "expected": "-_8"
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 2,
+      "output": "+/8",
+      "why": "The = is gone but + and / are still there. base64url uses - and _ in their place, so a key ID containing them would not match."
+    },
+    {
+      "test": 0,
+      "output": "Zm9vYg==",
+      "why": "The padding was left on. EME asks for no = at the end, and a Clear Key server that compares text would not recognise this key ID."
+    }
+  ]
+}

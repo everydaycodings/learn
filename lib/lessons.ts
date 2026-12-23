@@ -62,6 +62,10 @@ import { meta as drmintroMeta } from "@/content/lessons/computer-science/drm/drm
 import { meta as fmp4Meta } from "@/content/lessons/computer-science/drm/adaptive-streaming/fragmented-mp4/meta"
 import { meta as manifestMeta } from "@/content/lessons/computer-science/drm/adaptive-streaming/manifests/meta"
 import { meta as cencboxMeta } from "@/content/lessons/computer-science/drm/cenc/cenc-boxes/meta"
+import { meta as cbcsMeta } from "@/content/lessons/computer-science/drm/cenc/cbcs-vs-cenc/meta"
+import { meta as emeapiMeta } from "@/content/lessons/computer-science/drm/license-flow/eme-api/meta"
+import { meta as licfetchMeta } from "@/content/lessons/computer-science/drm/license-flow/widevine-license/meta"
+import { meta as licserverMeta } from "@/content/lessons/computer-science/drm/license-flow/license-servers/meta"
 import { Nutshell } from "@/components/lesson/aes/nutshell"
 import { ModesHero } from "@/components/lesson/modes/hero"
 import { ChachaHero } from "@/components/lesson/chacha/hero"
@@ -124,6 +128,10 @@ import { DrmintroHero } from "@/components/lesson/drmintro/hero"
 import { Fmp4Hero } from "@/components/lesson/fmp4/hero"
 import { ManifestHero } from "@/components/lesson/manifest/hero"
 import { CencboxHero } from "@/components/lesson/cencbox/hero"
+import { CbcsHero } from "@/components/lesson/cbcs/hero"
+import { EmeapiHero } from "@/components/lesson/emeapi/hero"
+import { LicfetchHero } from "@/components/lesson/licfetch/hero"
+import { LicserverHero } from "@/components/lesson/licserver/hero"
 
 export type { LessonDef }
 
@@ -499,6 +507,30 @@ export const lessonRegistry: Record<string, LessonDef> = {
     meta: cencboxMeta,
     Hero: CencboxHero,
     load: () => import("@/content/lessons/computer-science/drm/cenc/cenc-boxes/lesson.mdx"),
+  },
+  "computer-science/drm/cenc/cbcs-vs-cenc": {
+    dir: "content/lessons/computer-science/drm/cenc/cbcs-vs-cenc",
+    meta: cbcsMeta,
+    Hero: CbcsHero,
+    load: () => import("@/content/lessons/computer-science/drm/cenc/cbcs-vs-cenc/lesson.mdx"),
+  },
+  "computer-science/drm/license-flow/eme-api": {
+    dir: "content/lessons/computer-science/drm/license-flow/eme-api",
+    meta: emeapiMeta,
+    Hero: EmeapiHero,
+    load: () => import("@/content/lessons/computer-science/drm/license-flow/eme-api/lesson.mdx"),
+  },
+  "computer-science/drm/license-flow/widevine-license": {
+    dir: "content/lessons/computer-science/drm/license-flow/widevine-license",
+    meta: licfetchMeta,
+    Hero: LicfetchHero,
+    load: () => import("@/content/lessons/computer-science/drm/license-flow/widevine-license/lesson.mdx"),
+  },
+  "computer-science/drm/license-flow/license-servers": {
+    dir: "content/lessons/computer-science/drm/license-flow/license-servers",
+    meta: licserverMeta,
+    Hero: LicserverHero,
+    load: () => import("@/content/lessons/computer-science/drm/license-flow/license-servers/lesson.mdx"),
   },
 }
 

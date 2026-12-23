@@ -1,0 +1,205 @@
+{
+  "title": "Read a version 1 tenc box",
+  "entry": {
+    "ts": "readTenc1",
+    "python": "read_tenc1"
+  },
+  "hints": [
+    "Positions after the box header: 0 version, 1 to 3 flags, 4 reserved, 5 pattern, 6 is_protected, 7 IV size, 8 to 23 key ID. The constant IV, when there is one, comes after that.",
+    "The byte at position 24 is the size of the constant IV. The IV itself starts at 25 and is that many bytes long. There is one only when the track is protected and the per-sample IV size is 0.",
+    "In both languages: if protected is 1 and the IV size is 0, take the bytes from position 25 up to 25 + b[24] and write them as hex. Otherwise use an empty string."
+  ],
+  "tests": [
+    {
+      "name": "the running example: pattern 1:9, no per-sample IV, a 16-byte constant IV",
+      "args": [
+        [
+          1,
+          0,
+          0,
+          0,
+          0,
+          25,
+          1,
+          0,
+          124,
+          116,
+          92,
+          172,
+          87,
+          28,
+          247,
+          215,
+          65,
+          40,
+          226,
+          92,
+          131,
+          201,
+          168,
+          78,
+          16,
+          108,
+          14,
+          75,
+          157,
+          39,
+          165,
+          241,
+          131,
+          11,
+          226,
+          212,
+          199,
+          169,
+          81,
+          54,
+          143
+        ]
+      ],
+      "expected": [
+        1,
+        9,
+        0,
+        "7c745cac571cf7d74128e25c83c9a84e",
+        "6c0e4b9d27a5f1830be2d4c7a951368f"
+      ]
+    },
+    {
+      "name": "an audio track: pattern 0:0 and 8-byte IVs in senc, so no constant IV",
+      "args": [
+        [
+          1,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1,
+          8,
+          124,
+          116,
+          92,
+          172,
+          87,
+          28,
+          247,
+          215,
+          65,
+          40,
+          226,
+          92,
+          131,
+          201,
+          168,
+          78
+        ]
+      ],
+      "expected": [
+        0,
+        0,
+        8,
+        "7c745cac571cf7d74128e25c83c9a84e",
+        ""
+      ]
+    },
+    {
+      "name": "a constant IV of 8 bytes",
+      "args": [
+        [
+          1,
+          0,
+          0,
+          0,
+          0,
+          35,
+          1,
+          0,
+          124,
+          116,
+          92,
+          172,
+          87,
+          28,
+          247,
+          215,
+          65,
+          40,
+          226,
+          92,
+          131,
+          201,
+          168,
+          78,
+          8,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8
+        ]
+      ],
+      "expected": [
+        2,
+        3,
+        0,
+        "7c745cac571cf7d74128e25c83c9a84e",
+        "0102030405060708"
+      ]
+    },
+    {
+      "name": "not protected: nothing follows the key ID",
+      "args": [
+        [
+          1,
+          0,
+          0,
+          0,
+          0,
+          25,
+          0,
+          0,
+          124,
+          116,
+          92,
+          172,
+          87,
+          28,
+          247,
+          215,
+          65,
+          40,
+          226,
+          92,
+          131,
+          201,
+          168,
+          78
+        ]
+      ],
+      "expected": [
+        1,
+        9,
+        0,
+        "7c745cac571cf7d74128e25c83c9a84e",
+        ""
+      ]
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 0,
+      "output": [
+        1,
+        9,
+        0,
+        "7c745cac571cf7d74128e25c83c9a84e",
+        "106c0e4b9d27a5f1830be2d4c7a951368f"
+      ],
+      "why": "The constant IV was read from the size byte on, so it starts with 10 (the size, 16) and has one byte too many. The size byte at position 24 says how long the IV is. The IV starts after it, at 25."
+    }
+  ]
+}

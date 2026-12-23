@@ -1,0 +1,421 @@
+import { PatternLab, BreakLab, LeakLab } from "@/components/lesson/cbcs/labs"
+import { CbcsScrolly } from "@/components/lesson/cbcs/scrolly"
+import { CbcsStepper } from "@/components/lesson/cbcs/stepper"
+import { ScrollyStep } from "@/components/lesson/scrolly"
+import { Predict } from "@/components/lesson/predict"
+import { CodeBlock } from "@/components/lesson/code-block"
+import { Callout } from "@/components/lesson/callout"
+import { Term } from "@/components/lesson/term"
+import { Check } from "@/components/lesson/check"
+import { Deeper } from "@/components/lesson/deeper"
+import { PullQuote } from "@/components/lesson/pull-quote"
+import { Level } from "@/components/lesson/level"
+import { Primer } from "@/components/lesson/primer"
+import { Exercise } from "@/components/lesson/exercise"
+import { ExplainBack } from "@/components/lesson/explain-back"
+import { Recap } from "@/components/lesson/recap"
+
+<Level id="idea">
+
+### Encrypt one block in ten
+
+Alice watches "Lighthouse" on her phone, her laptop and her television. The last lesson, on [Common Encryption boxes](/learn/computer-science/drm/cenc/cenc-boxes), showed how one encrypted file serves every DRM system. It also showed the first way to encrypt the samples, a scheme called <Term id="cenc">cenc</Term>, which scrambles every protected byte of a video frame.
+
+That is a lot of work for a phone. A 4K film is millions of bytes every second, and every one of them must be decrypted before it can be shown. There is a second scheme, <Term id="cbcs">cbcs</Term>, that does the same job with about a tenth of the work. It encrypts one small piece of the video and leaves the next nine pieces readable. The lesson on [manifests](/learn/computer-science/drm/adaptive-streaming/manifests) showed that the Lighthouse playlists already say <code>cbcs</code>, so this is the lesson that explains what that word means.
+
+Here is a picture to hold on to. Think of a story told in a shorthand where every line depends on the line before it, and you have a copy with every tenth page locked in a safe. You can read nine pages out of ten, but a page only makes sense after the page before it, so once page 10 is missing the next nine are nonsense. Where the picture stops being true: compressed video is not literally pages, and the readable parts of the file really are readable. What is lost is the ability to play the picture.
+
+### What you need first
+
+A film file is a pile of numbers called bytes. Two short primers, if bytes and hex are new.
+
+<Primer id="bits-and-bytes" />
+
+<Primer id="hex" />
+
+The cipher used here is AES, which scrambles exactly 16 bytes at a time with a key. A group of 16 bytes is called a <Term id="block">block</Term>. To scramble more than one block you need a rule for how the blocks are joined, and the rule used by cbcs is <Term id="cbc">CBC, cipher block chaining</Term>. Before a block is scrambled, it is combined with the scrambled version of the block before it. The first block has no block before it, so it is combined with a starting value, the <Term id="iv">IV</Term>. The combining step is XOR.
+
+<Primer id="xor" />
+
+The [block modes lesson](/learn/computer-science/cryptography/symmetric/block-modes) shows CBC and its neighbours in detail. For this lesson one sentence is enough: in CBC each block of ciphertext depends on the plaintext of its block and on the ciphertext of the block before it, so the blocks form a chain.
+
+The previous lesson also showed that a video sample is cut into <Term id="nal">NAL units</Term>, and that each unit starts with 5 readable bytes: a 4-byte length and 1 byte of kind. The rest of the unit, its payload, is the part that gets encrypted. Those 5 bytes and the payload make one <Term id="subsample">subsample</Term>: a clear range, then a protected range.
+
+### Try the pattern
+
+Below is the payload of one NAL unit of Lighthouse: 407 bytes of readable text standing in for compressed video. That is 25 whole blocks and 7 bytes over. The two numbers of the <Term id="pattern">pattern</Term> are called <code>crypt</code> and <code>skip</code>. Encrypt crypt blocks, leave skip blocks clear, and repeat. The video pattern is 1:9. Move the sliders, then read the line under them.
+
+<PatternLab />
+
+At 1:9 only blocks 0, 10 and 20 are locked: 3 blocks, 48 bytes, 11.8 percent of the payload. Everyone can read the other 22 blocks and the 7 bytes at the end. The count of AES blocks matters to a phone: counter mode would work on all 26 blocks it touches, cbcs on 3.
+
+The pattern has two edge rules. Only whole blocks are encrypted, so the 7 bytes after the last whole block stay clear whatever the pattern is. And a range shorter than 16 bytes has no whole block at all, so nothing in it is encrypted.
+
+<PullQuote>cbcs encrypts one 16-byte block, then leaves nine clear, over and over. That is about a tenth of the bytes, and it is enough to ruin the picture.</PullQuote>
+
+<Check
+  question="A protected range has 100 bytes. At 1:9, how many of them are encrypted?"
+  options={[
+    "10 bytes, a tenth of the range",
+    "16 bytes, the first block",
+    "96 bytes, every whole block",
+    "100 bytes, the whole range",
+  ]}
+  whys={[
+    "Encryption works on whole 16-byte blocks, so a tenth of the bytes is never the answer for a short range. It is only close for long ranges.",
+    null,
+    "That would be a pattern with nothing skipped. At 1:9 a block is encrypted and the next nine are left clear.",
+    "cbcs never encrypts a partial block, and it leaves most of the blocks clear.",
+  ]}
+  hints={["100 bytes is 6 whole blocks and 4 bytes. Which of the 6 does the pattern pick?"]}
+  answer={1}
+>
+  100 bytes is 6 whole blocks and 4 bytes over. The pattern encrypts block 0, and then the next nine blocks would be clear, but only 5 blocks are left. So block 0 is the only one: 16 bytes.
+</Check>
+
+<ExplainBack
+  prompt="Explain to a friend what cbcs does to a video, and what it leaves alone."
+  points={[
+    "It uses AES in CBC mode on a pattern of 16-byte blocks: at 1:9, one encrypted, nine clear",
+    "Only whole blocks are encrypted, so the partial block at the end stays clear",
+    "The clear blocks are readable, but the encrypted ones are enough to ruin the picture",
+    "It saves work: about a tenth of the AES operations of cenc",
+  ]}
+>
+  cbcs scrambles a video with AES in CBC mode, but only on a pattern. In the usual video pattern, 1:9, one 16-byte block is encrypted and the next nine are left readable, and that repeats along each piece of the frame. A partial block at the end is never encrypted. A phone has about a tenth of the work to do, and because compressed video is read in order, one scrambled block in ten is enough to make the picture unwatchable without the key.
+</ExplainBack>
+
+</Level>
+
+<Level id="how">
+
+### Following one sample
+
+Now the details, with the running example. Lighthouse sample 0 is the same 50 bytes as in the last lesson: 5 clear bytes and 21 protected, then 5 clear and 19 protected, and the protected bytes are the text "the lamp turns slowly" and "one flash every 10s". The key `8a2f2a112c8b2bb32350df1dc6e93ae1` and the key ID `7c745cac571cf7d74128e25c83c9a84e` are made up for this course. This time the sample is encrypted with cbcs at 1:9 and a constant IV `6c0e4b9d27a5f1830be2d4c7a951368f`, also made up. Scroll.
+
+<CbcsScrolly>
+<ScrollyStep show="chain">
+
+#### The chain skips the clear blocks
+
+In CBC each encrypted block is combined with the ciphertext of the block before it. In cbcs the blocks before it are not all encrypted, and the standard's answer is that the clear blocks take no part: the encrypted blocks of a subsample are treated as if they stood side by side, with the IV in front.
+
+For the 407-byte slice that means block 0 is combined with the IV and encrypted. Block 10 is combined with the ciphertext of block 0, not with block 9, and encrypted. Block 20 is combined with the ciphertext of block 10. This is what both ffmpeg and Chromium do: one CBC state runs on through the encrypted runs of a subsample, and the clear blocks are copied past it.
+
+</ScrollyStep>
+<ScrollyStep show="pattern">
+
+#### The pattern
+
+The pattern is two numbers, written crypt:skip. The first run is crypt blocks long, then skip blocks stay clear, and it repeats from the start of the protected range. The names in the standard are <code>crypt_byte_block</code> and <code>skip_byte_block</code>, although they count 16-byte blocks. Three details matter.
+
+- Only whole blocks count. Whatever is left after the last whole block, the partial block, is never encrypted. In the 407-byte slice that is 7 bytes.
+- A last run that is shorter than crypt is still encrypted, for the whole blocks it has. With a 2:3 pattern over 176 bytes the last run is a single block. Chromium does this and so does this lesson. ffmpeg 6.1.1 stops instead, as the expert level shows.
+- A pattern with no skip, such as 0:0, means no pattern: every whole block is encrypted. Audio is handled this way (10:0 also skips nothing). An audio sample usually has no subsamples and is encrypted from its first byte in whole blocks.
+
+</ScrollyStep>
+<ScrollyStep show="restart">
+
+#### One chain per subsample
+
+A sample can have many subsamples, one per NAL unit. The chain starts again at the IV at the start of each one. In sample 0, the first block of the first subsample and the first block of the second are both combined with the same IV `6c0e4b9d…`. ffmpeg does it by copying the sample's IV before each subsample, and Chromium by starting a new decryptor for each subsample, with a comment that says so.
+
+A consequence follows from CBC. To decrypt a block you need that block and the ciphertext before it, nothing else. So if a chain starts at the wrong value, only its first block comes out wrong. The build level shows what that looks like.
+
+The short example sample also shows a limit of 1:9. A range of 21 bytes holds one whole block, so 16 of its 21 bytes are encrypted. On short ranges the saving is small: here 16 of 21 bytes are encrypted, not a tenth. The pattern reaches one block in ten only on ranges much longer than 160 bytes.
+
+</ScrollyStep>
+<ScrollyStep show="tenc">
+
+#### Where the numbers live: tenc version 1
+
+The previous lesson's <code>tenc</code> box had two reserved bytes. Version 1 of the box uses one of them for the pattern: <code>crypt_byte_block</code> in the high 4 bits and <code>skip_byte_block</code> in the low 4 bits, so 1:9 is the byte <code>0x19</code>. The other change is the IV. The example cbcs track has no IV per sample. Its per-sample IV size is 0, and after the key ID the box carries a size byte and one <Term id="constiv">constant IV</Term> for every sample of the track. The box grows from 32 to 49 bytes.
+
+senc then holds only subsamples. For three samples with two subsamples each it is 58 bytes, against 82 in the cenc example, because it has no IVs. ffmpeg and Chromium also read an IV from each sample, so cbcs with per-sample IVs is possible too. This lesson uses the constant IV.
+
+</ScrollyStep>
+<ScrollyStep show="support">
+
+#### Who plays cbcs
+
+Apple's HLS chose cbcs. The HLS specification says an encryption method of SAMPLE-AES with fragmented MP4 means the <code>cbcs</code> scheme of Common Encryption. Widevine lists cbcs as supported on Android 7 and later, Chrome on desktop, ChromeOS, Chromecast and smart TVs, and cenc on every platform it lists. PlayReady supports cbcs from client version 4.0, and its documentation says support is optional for a client and is announced to the license server.
+
+So one cbcs file can play on Apple devices, newer Widevine devices and PlayReady 4.0 or later clients. It does not play on an older Android phone or an older PlayReady client, which only know cenc. The standard defines two more schemes, <code>cens</code> (counter mode with a pattern) and <code>cbc1</code> (CBC on every block, no pattern). Widevine marks cbc1 only on Chromecast and cens on nothing, and PlayReady does not support them.
+
+</ScrollyStep>
+</CbcsScrolly>
+
+<Predict
+  answer="16"
+  hint="19 protected bytes hold how many whole blocks? Then ask what the pattern picks."
+  why={<>16. 19 bytes hold one whole block and 3 bytes over. At 1:9 the pattern encrypts block 0, and there is nothing after it. The 3 bytes stay clear: they are the text "10s", readable in the encrypted file.</>}
+  choices={[
+    { value: "19", label: "19 bytes, the whole protected range" },
+    { value: "16", label: "16 bytes, one block" },
+    { value: "2", label: "2 bytes, a tenth" },
+    { value: "3", label: "3 bytes, the part after the block" },
+  ]}
+>
+  The second subsample of sample 0 has 19 protected bytes. At 1:9, how many are encrypted?
+</Predict>
+
+<Predict
+  answer="0,10,20"
+  hint="Blocks are numbered from 0. After a run of crypt blocks, skip blocks are clear."
+  why={<>Blocks 0, 10 and 20. Block 0 is encrypted and blocks 1 to 9 are clear. The pattern then starts again at block 10, and again at block 20. The slice has blocks 0 to 24, so block 30 does not exist.</>}
+  choices={[
+    { value: "0,10,20", label: "Blocks 0, 10 and 20" },
+    { value: "0,9,18", label: "Blocks 0, 9 and 18" },
+    { value: "9,19", label: "Blocks 9 and 19" },
+    { value: "0,1,2", label: "Blocks 0, 1 and 2" },
+  ]}
+>
+  The 407-byte payload has 25 whole blocks, numbered 0 to 24. At 1:9, which blocks are encrypted?
+</Predict>
+
+<Deeper title="Why CBC can be decrypted in parallel but encrypted only in order">
+
+Encrypting block j needs the ciphertext of block j minus 1, which does not exist until that block has been encrypted. So encryption goes one block at a time. Decrypting block j needs the ciphertext of blocks j and j minus 1, and all the ciphertext is in the file already. So all the blocks can be decrypted at once on hardware that has many lanes. A player only ever decrypts, so CBC costs it nothing in speed. With the 1:9 pattern there are also only a tenth as many blocks to do.
+
+</Deeper>
+
+<Deeper title="Why did Apple choose CBC and a pattern?">
+
+What can be checked is this. Apple's description of its older MPEG-TS sample encryption already uses the same recipe: AES-128 in CBC mode, 16 bytes encrypted and then up to 144 bytes clear, whole 16-byte blocks only, and the IV reset at the start of each NAL unit. The HLS specification says that fragmented MP4 with SAMPLE-AES uses cbcs. So cbcs is that older recipe moved into MP4, and the 1:9 pattern is its 16 in 160.
+
+Apple's documents say what the recipe is. They do not say why it was chosen, so this lesson does not claim a reason. The arithmetic of what it buys is simple: a tenth of the AES work, with the chain skipping clear blocks at no cost.
+
+</Deeper>
+
+<Check
+  question="At 1:9, a decryptor reaches block 10 of a slice. What does it combine the decrypted block with?"
+  options={[
+    "The IV",
+    "The ciphertext of block 9, the block just before it",
+    "The ciphertext of block 0, the last encrypted block",
+    "Sixteen zero bytes",
+  ]}
+  whys={[
+    "Only block 0 is combined with the IV. The chain does not go back to it.",
+    "Block 9 is clear and takes no part in the chain.",
+    null,
+    "A zero block would work only if the IV were zeros, and nothing in cbcs says so.",
+  ]}
+  hints={["The clear blocks are left out. Which encrypted block comes just before block 10?"]}
+  answer={2}
+>
+  The encrypted blocks form a chain with the clear blocks left out. Block 10 follows block 0 in that chain, so it is combined with the ciphertext of block 0.
+</Check>
+
+<ExplainBack
+  prompt="Say what the pattern, the chain and the tenc box each decide in cbcs."
+  points={[
+    "Pattern: which whole blocks are encrypted (crypt, then skip), and the partial block at the end stays clear",
+    "Chain: the encrypted blocks of one subsample are chained to each other, starting at the IV, clear blocks left out",
+    "The chain restarts at the IV for each subsample",
+    "tenc version 1: the pattern byte, per-sample IV size 0, and the constant IV",
+  ]}
+>
+  The pattern picks the blocks: crypt blocks encrypted, skip blocks clear, repeated, whole blocks only. The encrypted blocks of one subsample are decrypted as a single CBC chain that starts at the IV, with the clear blocks left out, and the chain starts again for the next subsample. The pattern byte and the constant IV sit in a version 1 tenc box, which says that samples carry no IV of their own.
+</ExplainBack>
+
+</Level>
+
+<Level id="build">
+
+### Step by step
+
+You will read a version 1 tenc box and decrypt a sample. Each exercise is one small function, and together they are the whole thing. They run in TypeScript or Python. From the fourth exercise on, a toy block cipher stands in for AES, so you can see the chain without writing AES. The listings further down use the real AES.
+
+First, the pattern byte. Crypt is the first hex digit and skip is the second.
+
+<Exercise data={props.exercises["read-pattern"]}>Return [crypt, skip] from the pattern byte. For 0x19 it is [1, 9].</Exercise>
+
+Now the whole tenc payload, the bytes after its 8-byte header. Count the positions.
+
+<Exercise data={props.exercises["read-tenc1"]}>Return the crypt and skip numbers, the per-sample IV size, the key ID as hex and the constant IV as hex, or an empty string when there is none.</Exercise>
+
+Next, which bytes the pattern encrypts. Remember that only whole blocks count.
+
+<Exercise data={props.exercises["encrypted-runs"]}>Return the encrypted runs of a protected range as [start, end] pairs. For 407 bytes at 1:9 they are [0, 16], [160, 176] and [320, 336].</Exercise>
+
+Now CBC itself, with the toy cipher. Each block is chained to the ciphertext before it.
+
+<Exercise data={props.exercises["cbc-decrypt"]}>Decrypt a run of whole blocks in CBC mode: decrypt each block, then XOR with the previous ciphertext block, or the IV for the first.</Exercise>
+
+Put the runs and the chain together for one subsample. The encrypted blocks of all its runs form one chain.
+
+<Exercise data={props.exercises["decrypt-subsample"]}>Decrypt the protected bytes of one subsample: gather the encrypted runs, decrypt them as one chain, and put the plain bytes back in the same places.</Exercise>
+
+Last, a whole sample. This is where the chain starts again.
+
+<Exercise data={props.exercises["decrypt-sample"]}>Decrypt a sample: for each subsample skip the clear bytes and decrypt the protected bytes, with the chain starting at the same IV every time.</Exercise>
+
+### See it run
+
+The listing below decrypts the first sample of the example with real AES-CBC, then repeats it without the restart at the IV. Switch the box on to see which bytes go wrong.
+
+<div className="l-wide">
+  <CbcsStepper listings={props.code["cbcs-decrypt"]} />
+</div>
+
+### The full listings
+
+First the reader of the version 1 tenc box and the pattern. It prints what the example box says, which bytes the pattern encrypts for five lengths, and then turns away a pattern that would encrypt nothing and four damaged boxes.
+
+<div className="l-wide">
+  <CodeBlock listings={props.code["cbcs-pattern"]} checkedLabel="Run here: the version 1 tenc box of the example, the encrypted runs for five lengths and patterns, and five refused inputs" />
+</div>
+
+Then the decryption.
+
+<div className="l-wide">
+  <CodeBlock listings={props.code["cbcs-decrypt"]} checkedLabel="Run here: AES-128-CBC decryption of the example sample with a chain per subsample, the same without the restart, and three refused inputs" />
+</div>
+
+The output has two lines worth a second look. In the example the text <code>lowly</code> and <code>10s</code> can be read in the encrypted sample, because they are the partial blocks left over after the encrypted block of each subsample. And the line "chain not restarted" shows that only the first 16 bytes of the second NAL unit are wrong. The 3 bytes after them are in the clear and are right.
+
+<Callout kind="pitfall" title="Where first implementations go wrong">
+
+Starting the chain again for every encrypted run, instead of carrying it through the runs of a subsample: with 1:9 that makes every encrypted block combine with the IV, and every block after the first of a subsample is wrong. Not starting it again for every subsample: only the first block of each later subsample is wrong, so a quick test on one subsample passes. Encrypting the partial block at the end, or padding it. Reading crypt and skip the wrong way round: 0x19 is 1:9, not 9:1. Reading the IV from senc when the per-sample IV size is 0. Treating audio like video: an audio sample usually has no subsamples and a pattern with no skip, so every whole block is encrypted, from the first byte.
+
+</Callout>
+
+<Callout kind="security" title="The box and senc are input from outside">
+
+The pattern, IV sizes and ranges come from a file anyone can edit. The listings refuse an IV that is not 16 bytes, a constant IV size that is not 8 or 16 or that does not match the bytes present, a pattern that would encrypt nothing, subsamples that do not add up to the sample, and the pattern 0:0 on video. That last one is a choice. ffmpeg refuses it when there are subsamples, and Chromium reads it as "encrypt every block", so a file that relies on either meaning can be played by one and not the other. A reader that refuses never decrypts the wrong bytes.
+
+</Callout>
+
+<Check
+  question="A cbcs decryptor gets the first NAL unit of every sample right and the first 16 bytes of every later one wrong. What is the bug?"
+  options={[
+    "The key is wrong",
+    "The chain is carried from one subsample into the next instead of starting at the IV",
+    "The pattern is read as 9:1",
+    "The partial block is being decrypted",
+  ]}
+  whys={[
+    "A wrong key would break the first NAL unit as well.",
+    null,
+    "A swapped pattern would decrypt the wrong blocks, in the first NAL unit too.",
+    "A partial block cannot be decrypted by CBC at all, and it sits at the end of a range, not the start.",
+  ]}
+  hints={["What is different about the first NAL unit of a sample?"]}
+  answer={1}
+>
+  The first subsample starts at the IV either way, so it is right. Each later one is chained to the wrong starting value, which spoils its first block only.
+</Check>
+
+</Level>
+
+<Level id="expert">
+
+### Does a real decryptor agree? ffmpeg
+
+ffmpeg 6.1.1 can decrypt cbcs files in its MP4 reader, but its muxer writes only <code>cenc-aes-ctr</code>. So this lesson makes its own cbcs file. The course's code took a small file made by ffmpeg (eight frames of a test pattern, a few kilobytes, never a real film) with <code>-encryption_scheme cenc-aes-ctr</code>, decrypted its samples, encrypted them again as cbcs at 1:9 with the constant IV above, and rewrote the <code>schm</code>, <code>tenc</code>, <code>senc</code>, <code>saiz</code> and <code>saio</code> boxes. The course's checks decrypt that file with this lesson's code and compare each sample with the clear one, and when ffmpeg is installed they also run ffmpeg with <code>-decryption_key</code> on it. ffmpeg's decrypted packets are identical to the clear ones. Without the key they are not.
+
+In that file, 592 of the 5,337 sample bytes are encrypted: 11.1 percent. The first sample, 1,814 bytes in two NAL units, has 12 encrypted blocks.
+
+One difference turned up with a second file, made once outside the checks. With a 2:3 pattern, 2 of the 8 samples came out wrong from ffmpeg. Those are the two whose last run had only one block, where the pattern asks for two. ffmpeg's code stops when fewer than crypt blocks are left, and Chromium's decryptor, which quotes the standard's text, encrypts the whole blocks it has. At 1:9, crypt is 1 and there is no difference. A packager that uses a crypt of more than 1 should know that players disagree here.
+
+### What 1:9 hides, and what it leaves
+
+Say it exactly, because it is easy to say it loosely.
+
+- **Encrypted:** one 16-byte block in every 160 bytes of each protected range, which is 10 percent of the whole blocks in a long range and 11.8 percent of this lesson's 407-byte slice, where the third run falls near the end. Each encrypted block is AES-CBC under the content key. Without the key, 16 bytes of ciphertext show nothing about their plaintext, except the equality below.
+- **In the clear:** every other block, the partial block at the end of each range, the 5 clear bytes of each NAL unit, the size of every sample and every NAL unit, and the pattern and constant IV. About 90 percent of the bytes of a long video slice are readable by anyone.
+- **Why the picture is still unwatchable:** the clear bytes are compressed video, which is read from the start of a slice onwards, so a wrong block disturbs what follows it in that slice. This comes from how video is compressed, not from the cipher, and it is not a proof. One test was run for this lesson: a 2-second 640 by 360 test pattern encrypted at 1:9, with 37 clear bytes at the start of each NAL unit (the 5-byte prefix and 32 more). 10.0 percent of the sample bytes changed. ffmpeg's decoder then gave frames at about 11.8 dB PSNR against the original (a score where higher means closer), and the one frame looked at was flat grey with a thin strip of noise at the top: the decoder gave up at the first damaged block. That was one clip and one decoder, measured once and not part of the course checks.
+- **Equality leaks:** with a constant IV every subsample's chain starts at the same value, so two subsamples that begin with the same 16 bytes have equal first encrypted blocks. The lab below shows it. In this lesson's example the first block of the 407-byte slice, "the lamp turns s", has the same ciphertext as the first block of sample 0.
+- **No integrity:** nothing in cbcs checks the data. Flip one bit of the ciphertext of block 0 and block 0 decrypts to noise (in the course's check, 59 of its 128 bits differ), while block 10 gets exactly that one bit flipped and block 20 is untouched. Protect against tampering with HTTPS and signed manifests.
+
+<LeakLab />
+
+### One file for every player?
+
+If every device a service wants to reach supports cbcs, one set of files does it. Apple's HLS names it for fragmented MP4. Widevine lists it for Android 7 and later, Chrome desktop, ChromeOS, Chromecast and smart TVs. PlayReady supports it from client 4.0, optional for the client, and Microsoft's page lists further limits for some Windows clients before version 4.4. Support depends on the model and software version of each device, so a service has to check the devices it cares about.
+
+Older devices, such as Android before 7 and PlayReady clients before 4.0, only know cenc. A service that must reach them has to publish a cenc set as well. Microsoft says plainly not to encrypt the same content with the same key ID and key in both CTR and CBC: a client that holds both licenses would not work, and an attacker with both encryptions could decrypt more easily. So a second set takes its own key ID and key.
+
+### Break it
+
+Decrypt the two-NAL-unit sample of the lab with three ways of chaining. Which blocks come out right? In the middle one the damage is a single block, and the example in the listing is the same.
+
+<BreakLab />
+
+### Interview questions
+
+<Deeper title="What is the cbcs scheme?">
+
+AES-128 in CBC mode applied as a pattern. In each protected range a number of blocks (crypt_byte_block) are encrypted, then a number (skip_byte_block) are left clear, repeated. The video pattern is 1:9. The pattern and a constant IV are stored in a version 1 tenc box. It is the scheme Apple's HLS names for fragmented MP4, and Widevine and PlayReady clients can play it too.
+
+</Deeper>
+
+<Deeper title="How does the CBC chain work with a pattern?">
+
+The encrypted blocks of a subsample form one chain, as if they were side by side, with the clear blocks left out. The first is combined with the IV. Each later one is combined with the ciphertext of the encrypted block before it, which may be a whole run away. The chain starts again at the IV for each subsample.
+
+</Deeper>
+
+<Deeper title="What happens to a protected range that is not a multiple of 16 bytes?">
+
+The partial block at the end is left clear. cbcs adds no padding, and AES-CBC needs whole blocks. A range shorter than 16 bytes is not encrypted at all. In the example, "lowly" and "10s" are readable in the encrypted sample for this reason.
+
+</Deeper>
+
+<Deeper title="What is the constant IV and why is it there?">
+
+A cbcs track can set the per-sample IV size to 0, and the tenc box then carries one IV for the whole track: a size byte (8 or 16) and the IV. It makes senc smaller, because no sample carries an IV, at a cost: every subsample's chain starts at the same value, so equal first blocks give equal ciphertext. An IV for each sample is the other choice.
+
+</Deeper>
+
+<Deeper title="How is audio different from video in cbcs?">
+
+An audio sample usually has no subsamples, so it is protected from its first byte, and the pattern has no skip: 0:0 means every whole block. Chromium reads 0:0 that way, quoting the standard. The partial block at the end stays clear. Video has subsamples, with the NAL unit length and header clear, and uses 1:9.
+
+</Deeper>
+
+<Deeper title="A cbcs sample decrypts correctly except that the first 16 bytes of each later NAL unit are noise. What is wrong?">
+
+The chain is not started again at the IV for each subsample. It is carried over from the previous subsample's last ciphertext block. CBC decryption of a block needs only that block and the one before it, so the damage is one block per subsample and it is easy to miss on a short test.
+
+</Deeper>
+
+<Deeper title="Why not encrypt every block, as cenc does?">
+
+Work, mainly: the pattern means about a tenth of the AES operations, and a player does them for every second of film. What it costs is that 90 percent of each slice is readable, which is acceptable only because compressed video is read in order so that the clear parts are not enough to rebuild the picture. cenc encrypts every protected byte and hides more, at more work. Neither authenticates the data.
+
+</Deeper>
+
+<Deeper title="How can a service reach Apple, Android and Windows devices with one set of files?">
+
+With cbcs, if every target device supports it: Apple's players, Widevine on Android 7 and later and Chrome, PlayReady 4.0 or later. Older devices need a cenc set with its own key ID and key, never the same pair in both modes. Because support depends on the device and its version, the list of target devices decides.
+
+</Deeper>
+
+<Recap title="cbcs on one page">
+
+#### The idea
+- AES-128 in CBC mode on a pattern of 16-byte blocks: crypt encrypted, skip clear, repeated. Video is 1:9.
+- Only whole blocks. The partial block at the end stays clear. Audio usually has no skip, for example 0:0: every whole block.
+- Hides the picture because compressed video is read in order, not because 90 percent of it is encrypted.
+
+#### The boxes and the chain
+- tenc version 1: pattern byte (crypt in the high 4 bits, skip in the low 4 bits), per-sample IV size 0, then a constant IV size and the constant IV. The box is 49 bytes.
+- The encrypted blocks of a subsample form one CBC chain, clear blocks left out. It starts at the IV for every subsample.
+- With a constant IV, senc holds only subsamples and no IVs.
+
+#### In practice
+- 1:9 encrypts 16 bytes in 160, so about 10 percent of a long range. Equal first blocks give equal ciphertext. No integrity.
+- Refuse a short IV, 0:0 on video, a pattern that encrypts nothing and subsamples that do not add up.
+- cbcs plays on Apple, Widevine on Android 7 and later, PlayReady 4.0 and later. Older devices need cenc, with its own key. cens and cbc1 exist and are rarely accepted.
+
+</Recap>
+
+</Level>
+
+## What's next
+
+Now the file is encrypted in a way every player understands, and the key ID names the key it needs. The next lesson, [Encrypted Media Extensions](/learn/computer-science/drm/license-flow/eme-api), shows the browser side: how a page asks the browser for a key system, creates a session, hands over the key ID from the file and passes along the license. Its runnable system is W3C Clear Key.
+
+One challenge before you go. A protected range has 300 bytes. Before you run anything, work out which blocks the 1:9 pattern encrypts and how many bytes stay clear at the end. Then change the 407 in the pattern listing to 300 and check.

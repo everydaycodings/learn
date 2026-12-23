@@ -1,0 +1,64 @@
+{
+  "title": "Read the pattern byte",
+  "entry": {
+    "ts": "readPattern",
+    "python": "read_pattern"
+  },
+  "hints": [
+    "A byte is 8 bits. The high 4 bits are the first hex digit, the low 4 bits are the second.",
+    "Shift right by 4 to get the high part. AND with 15 (binary 1111) to keep only the low part.",
+    "In both languages: [byte >> 4, byte & 15]."
+  ],
+  "tests": [
+    {
+      "name": "the video pattern: 0x19 is 1 and 9",
+      "args": [
+        25
+      ],
+      "expected": [
+        1,
+        9
+      ]
+    },
+    {
+      "name": "2 and 3",
+      "args": [
+        35
+      ],
+      "expected": [
+        2,
+        3
+      ]
+    },
+    {
+      "name": "10 and 0: ten blocks encrypted, none skipped",
+      "args": [
+        160
+      ],
+      "expected": [
+        10,
+        0
+      ]
+    },
+    {
+      "name": "0 and 0: no pattern at all",
+      "args": [
+        0
+      ],
+      "expected": [
+        0,
+        0
+      ]
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 0,
+      "output": [
+        9,
+        1
+      ],
+      "why": "Crypt and skip are the wrong way round. The high 4 bits come first: 0x19 is crypt 1, skip 9, which is one block encrypted in every ten, not nine in every ten."
+    }
+  ]
+}

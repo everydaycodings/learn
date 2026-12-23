@@ -1,0 +1,123 @@
+{
+  "title": "Which calls on a session are allowed?",
+  "entry": {
+    "ts": "sessionCalls",
+    "python": "session_calls"
+  },
+  "hints": [
+    "Keep two flags: has generateRequest worked yet, and has the session been closed.",
+    "On a closed session only close still works, and it just says ok again. Before a request, only generateRequest works.",
+    "generateRequest itself fails if it was already done. The first one, even when it is the only call, is ok."
+  ],
+  "tests": [
+    {
+      "name": "update too early, then the normal order",
+      "args": [
+        [
+          "update",
+          "generateRequest",
+          "update",
+          "close",
+          "update"
+        ]
+      ],
+      "expected": [
+        "InvalidStateError",
+        "ok",
+        "ok",
+        "ok",
+        "InvalidStateError"
+      ]
+    },
+    {
+      "name": "generateRequest twice",
+      "args": [
+        [
+          "generateRequest",
+          "generateRequest"
+        ]
+      ],
+      "expected": [
+        "ok",
+        "InvalidStateError"
+      ]
+    },
+    {
+      "name": "close before any request",
+      "args": [
+        [
+          "close"
+        ]
+      ],
+      "expected": [
+        "InvalidStateError"
+      ]
+    },
+    {
+      "name": "close twice",
+      "args": [
+        [
+          "generateRequest",
+          "close",
+          "close"
+        ]
+      ],
+      "expected": [
+        "ok",
+        "ok",
+        "ok"
+      ]
+    },
+    {
+      "name": "remove and close after a license",
+      "args": [
+        [
+          "generateRequest",
+          "update",
+          "remove",
+          "close"
+        ]
+      ],
+      "expected": [
+        "ok",
+        "ok",
+        "ok",
+        "ok"
+      ]
+    },
+    {
+      "name": "remove on a closed session",
+      "args": [
+        [
+          "generateRequest",
+          "close",
+          "remove"
+        ]
+      ],
+      "expected": [
+        "ok",
+        "ok",
+        "InvalidStateError"
+      ]
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 3,
+      "output": [
+        "ok",
+        "ok",
+        "InvalidStateError"
+      ],
+      "why": "The second close failed. Closing a session that is already closing or closed resolves quietly, so close is the one call allowed after close."
+    },
+    {
+      "test": 1,
+      "output": [
+        "ok",
+        "ok"
+      ],
+      "why": "A second generateRequest worked. A session sends one request for its life: asking again needs a new session."
+    }
+  ]
+}

@@ -1,0 +1,110 @@
+{
+  "title": "The CDM's checks, in order",
+  "entry": {
+    "ts": "cdmCheck",
+    "python": "cdm_check"
+  },
+  "hints": [
+    "Same shape as the server: each check is an if that returns its reason.",
+    "Add three more: signature, opens, and today past lastDay.",
+    "The last day itself still plays, so expired means today is greater than lastDay."
+  ],
+  "tests": [
+    {
+      "name": "a good response on day 3",
+      "args": [
+        {
+          "nonce": "n1",
+          "outstanding": "n1",
+          "signature": true,
+          "opens": true,
+          "today": 3,
+          "lastDay": 7
+        }
+      ],
+      "expected": "ok"
+    },
+    {
+      "name": "an answer to some other request",
+      "args": [
+        {
+          "nonce": "n0",
+          "outstanding": "n1",
+          "signature": true,
+          "opens": true,
+          "today": 3,
+          "lastDay": 7
+        }
+      ],
+      "expected": "response is for a different request"
+    },
+    {
+      "name": "bad server signature",
+      "args": [
+        {
+          "nonce": "n1",
+          "outstanding": "n1",
+          "signature": false,
+          "opens": true,
+          "today": 3,
+          "lastDay": 7
+        }
+      ],
+      "expected": "bad server signature"
+    },
+    {
+      "name": "sealed for another device",
+      "args": [
+        {
+          "nonce": "n1",
+          "outstanding": "n1",
+          "signature": true,
+          "opens": false,
+          "today": 3,
+          "lastDay": 7
+        }
+      ],
+      "expected": "license cannot be opened"
+    },
+    {
+      "name": "day 7 is the last day and still plays",
+      "args": [
+        {
+          "nonce": "n1",
+          "outstanding": "n1",
+          "signature": true,
+          "opens": true,
+          "today": 7,
+          "lastDay": 7
+        }
+      ],
+      "expected": "ok"
+    },
+    {
+      "name": "day 8 is expired",
+      "args": [
+        {
+          "nonce": "n1",
+          "outstanding": "n1",
+          "signature": true,
+          "opens": true,
+          "today": 8,
+          "lastDay": 7
+        }
+      ],
+      "expected": "license expired"
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 4,
+      "output": "license expired",
+      "why": "The comparison is today >= lastDay, so the last day itself is refused. A rental that ends on day 7 still plays on day 7: use today > lastDay."
+    },
+    {
+      "test": 1,
+      "output": "ok",
+      "why": "The nonce is not compared with the one this CDM sent, so an old or foreign response is accepted. Compare them first."
+    }
+  ]
+}

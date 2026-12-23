@@ -1,0 +1,129 @@
+{
+  "title": "The server's checks, in order",
+  "entry": {
+    "ts": "checkRequest",
+    "python": "check_request"
+  },
+  "hints": [
+    "Each check is an if that returns its reason. The first one that fails ends the function.",
+    "Add four more: revoked (the id is in REVOKED), signature, key ID, nonce (it is in seen).",
+    "Keep the order of the comment: it checks the cheap, certain facts first and the nonce last."
+  ],
+  "tests": [
+    {
+      "name": "a good request",
+      "args": [
+        {
+          "chain": true,
+          "id": "alice-01",
+          "signature": true,
+          "keyKnown": true,
+          "nonce": "n1"
+        },
+        []
+      ],
+      "expected": "ok"
+    },
+    {
+      "name": "rogue certificate",
+      "args": [
+        {
+          "chain": false,
+          "id": "alice-01",
+          "signature": true,
+          "keyKnown": true,
+          "nonce": "n1"
+        },
+        []
+      ],
+      "expected": "certificate not signed by the vendor"
+    },
+    {
+      "name": "revoked device with a genuine certificate",
+      "args": [
+        {
+          "chain": true,
+          "id": "oldlap01",
+          "signature": true,
+          "keyKnown": true,
+          "nonce": "n1"
+        },
+        []
+      ],
+      "expected": "device revoked"
+    },
+    {
+      "name": "bad signature",
+      "args": [
+        {
+          "chain": true,
+          "id": "alice-01",
+          "signature": false,
+          "keyKnown": true,
+          "nonce": "n1"
+        },
+        []
+      ],
+      "expected": "bad request signature"
+    },
+    {
+      "name": "unknown key ID",
+      "args": [
+        {
+          "chain": true,
+          "id": "alice-01",
+          "signature": true,
+          "keyKnown": false,
+          "nonce": "n1"
+        },
+        []
+      ],
+      "expected": "unknown key ID"
+    },
+    {
+      "name": "a nonce seen before",
+      "args": [
+        {
+          "chain": true,
+          "id": "alice-01",
+          "signature": true,
+          "keyKnown": true,
+          "nonce": "n1"
+        },
+        [
+          "n0",
+          "n1"
+        ]
+      ],
+      "expected": "nonce already used"
+    },
+    {
+      "name": "revoked, badly signed and a seen nonce: revoked is reported first",
+      "args": [
+        {
+          "chain": true,
+          "id": "oldlap01",
+          "signature": false,
+          "keyKnown": true,
+          "nonce": "n1"
+        },
+        [
+          "n1"
+        ]
+      ],
+      "expected": "device revoked"
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 5,
+      "output": "ok",
+      "why": "The nonce is not checked at all. A copy of a good request would be accepted a second time: the nonce check is what makes it a replay."
+    },
+    {
+      "test": 6,
+      "output": "nonce already used",
+      "why": "The nonce is checked first. A request with a seen nonce is reported as a replay even when its certificate or signature is also bad, so the reason hides the real problem and a stranger can learn which nonces exist. Check the certificate and signature first."
+    }
+  ]
+}

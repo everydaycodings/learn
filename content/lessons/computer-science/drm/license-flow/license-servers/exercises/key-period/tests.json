@@ -1,0 +1,71 @@
+{
+  "title": "Which key is the live stream using?",
+  "entry": {
+    "ts": "keyPeriod",
+    "python": "key_period"
+  },
+  "hints": [
+    "A live stream changes key every `period` seconds, counting from `start`. Period 0 is the first.",
+    "Take the seconds since the start and divide by the period, rounding down.",
+    "Before the start there is no key yet: return -1. Otherwise Math.floor((now - start) / period)."
+  ],
+  "tests": [
+    {
+      "name": "the first second",
+      "args": [
+        1798000000,
+        1798000000,
+        600
+      ],
+      "expected": 0
+    },
+    {
+      "name": "one second before the first change",
+      "args": [
+        1798000000,
+        1798000599,
+        600
+      ],
+      "expected": 0
+    },
+    {
+      "name": "the change itself",
+      "args": [
+        1798000000,
+        1798000600,
+        600
+      ],
+      "expected": 1
+    },
+    {
+      "name": "before the start",
+      "args": [
+        1798000000,
+        1797999999,
+        600
+      ],
+      "expected": -1
+    },
+    {
+      "name": "after an hour and a half",
+      "args": [
+        1798000000,
+        1798005400,
+        600
+      ],
+      "expected": 9
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 3,
+      "output": 0,
+      "why": "Cutting off the decimals rounds toward zero, so one second before the start gives period 0, as if the stream had already begun. Before the start there is no key: return -1."
+    },
+    {
+      "test": 1,
+      "output": 1,
+      "why": "round() goes up as soon as the fraction passes a half, so second 599 already shows period 1. Only whole periods that have passed count: round down."
+    }
+  ]
+}

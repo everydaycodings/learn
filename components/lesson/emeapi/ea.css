@@ -1,0 +1,65 @@
+/* EME lesson. Blue = data, amber = key or secret, red = locked data; roles are also named in words and told apart by outline and indent. */
+.ea-h { margin: 0; font-size: var(--t-md); font-weight: 650; }
+.ea-fig { margin: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.75rem; min-width: 0; }
+
+.ea-ladder { margin: 0; padding: 0; list-style: none; display: grid; gap: 0.3rem; counter-reset: ea; }
+.ea-row { counter-increment: ea; display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.05rem 0.6rem; padding: 0.4rem 0.65rem; border: 1px solid var(--line-strong); border-radius: var(--r-sm); background: transparent; min-width: 0; }
+.ea-row.is-later { border-style: dashed; border-color: var(--line); }
+.ea-row.is-later .ea-call, .ea-row.is-later .ea-gives { color: var(--ink-2); }
+.ea-row.is-on { border: 3px solid var(--ink); background: var(--blue-soft); padding: calc(0.4rem - 2px) calc(0.65rem - 2px); }
+.ea-row.is-on .ea-who::before { content: "now: "; }
+.ea-who { font-size: var(--t-xs); font-weight: 650; color: var(--ink-2); letter-spacing: 0.02em; }
+.ea-call { font-family: var(--font-mono), ui-monospace, monospace; font-size: var(--t-xs); color: var(--ink); overflow-wrap: anywhere; }
+.ea-gives { font-size: var(--t-xs); color: var(--ink-2); }
+.ea-row.ea-browser { margin-left: 0.9rem; }
+.ea-row.ea-server { margin-left: 1.8rem; }
+.ea-row.ea-server .ea-who::after { content: " (another computer)"; font-weight: 400; }
+@media (min-width: 44rem) { .ea-ladder:not(.is-compact) .ea-row { grid-template-columns: 7rem minmax(0, 1.5fr) minmax(0, 1fr); align-items: baseline; } }
+.ea-ladder.is-compact { gap: 0.2rem; }
+.ea-ladder.is-compact .ea-row { padding: 0.25rem 0.5rem; }
+.ea-ladder.is-compact .ea-row.is-on { padding: calc(0.25rem - 2px) calc(0.5rem - 2px); }
+
+.ea-payload { display: grid; gap: 0.3rem; min-width: 0; }
+.ea-pre { margin: 0; padding: 0.55rem 0.7rem; border: 1px solid var(--line); border-radius: var(--r-sm); font-size: var(--t-xs); white-space: pre-wrap; overflow-wrap: anywhere; color: var(--ink); max-height: 14rem; overflow: auto; }
+.ea-pre.is-key { border-color: var(--amber); background: color-mix(in oklab, var(--amber) 12%, var(--surface)); }
+
+.ea-hero { margin: 0; }
+.lesson .ea-hero-panel { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.9rem; padding: clamp(0.75rem, 2vw, 1.1rem); }
+@media (min-width: 46rem) { .lesson .ea-hero-panel { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); } }
+
+/* controls and logs */
+.ea-ctl { display: flex; flex-wrap: wrap; gap: 0.5rem 1.25rem; align-items: center; }
+.ea-ctl fieldset { margin: 0; padding: 0; border: 0; min-width: 0; display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; }
+.ea-ctl legend { padding: 0; margin-bottom: 0.2rem; font-size: var(--t-sm); font-weight: 550; color: var(--ink-2); }
+.ea-sel { min-height: 2.75rem; width: 100%; min-width: 0; max-width: 100%; padding: 0 0.6rem; border: 1px solid var(--line-strong); border-radius: var(--r-sm); background: var(--surface); color: var(--ink); font: inherit; font-size: var(--t-sm); }
+.ea-log { margin: 0; padding: 0; list-style: none; display: grid; gap: 0.25rem; font-size: var(--t-sm); }
+.ea-log li { display: grid; gap: 0.05rem; padding: 0.3rem 0.6rem; border: 1px solid var(--line); border-radius: var(--r-sm); min-width: 0; }
+.ea-log li.is-bad { border: 2px dashed var(--ink); }
+.ea-log code { font-family: var(--font-mono), ui-monospace, monospace; font-size: var(--t-xs); overflow-wrap: anywhere; color: var(--ink); }
+.ea-log span { color: var(--ink-2); overflow-wrap: anywhere; }
+.ea-video { display: block; width: 100%; max-width: 20rem; aspect-ratio: 16 / 9; background: var(--surface); border: 1px solid var(--line-strong); border-radius: var(--r-sm); }
+.ea-demo { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.8rem; }
+.ea-tag { display: inline-block; padding: 0.1rem 0.5rem; border: 1px solid var(--line-strong); border-radius: var(--r-xs); font-size: var(--t-xs); font-weight: 650; }
+.ea-grid2 { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.8rem; }
+@media (min-width: 46rem) { .ea-grid2 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.ea-res { display: flex; align-items: flex-start; gap: 0.5rem; }
+.ea-btnrow { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.ea-state { display: grid; margin: 0; padding: 0; list-style: none; gap: 0.2rem; font-size: var(--t-sm); }
+.ea-state li { display: flex; flex-wrap: wrap; gap: 0.2rem 0.6rem; }
+.ea-mse { display: grid; gap: 0.35rem; margin: 0; padding: 0; list-style: none; }
+.ea-mse li { padding: 0.45rem 0.7rem; border: 1px solid var(--line-strong); border-radius: var(--r-sm); font-size: var(--t-sm); }
+.ea-mse li.is-lock { border-bottom-width: 4px; border-color: var(--red); background: color-mix(in oklab, var(--red) 12%, var(--surface)); }
+.ea-mse li.is-open { border-bottom-width: 4px; border-color: var(--blue); background: color-mix(in oklab, var(--blue) 12%, var(--surface)); }
+.ea-rows { margin: 0; padding: 0; list-style: none; display: grid; gap: 0.25rem; font-size: var(--t-sm); }
+.ea-rows li { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.05rem; }
+@media (min-width: 34rem) { .ea-rows li { grid-template-columns: 9rem minmax(0, 1fr); gap: 0.6rem; } }
+.ea-rows .ea-l { color: var(--ink-2); }
+.ea-rows .mono { overflow-wrap: anywhere; font-size: var(--t-xs); }
+.ea-rows .ea-secret { color: var(--amber-ink); }
+.ea-hdr { display: flex; flex-wrap: wrap; gap: 0.5rem 1rem; align-items: center; }
+.ea-hdr label { display: grid; gap: 0.2rem; font-size: var(--t-sm); min-width: 0; flex: 1 1 16rem; }
+.ea-hdr input[type="text"] { min-height: 2.75rem; padding: 0 0.6rem; border: 1px solid var(--line-strong); border-radius: var(--r-sm); background: var(--surface); color: var(--ink); font-family: var(--font-mono), ui-monospace, monospace; font-size: var(--t-xs); min-width: 0; }
+.ea-table { width: 100%; border-collapse: collapse; font-size: var(--t-sm); }
+.ea-table th, .ea-table td { text-align: left; padding: 0.35rem 0.5rem; border-bottom: 1px solid var(--line); vertical-align: top; }
+.ea-table code { font-family: var(--font-mono), ui-monospace, monospace; font-size: var(--t-xs); overflow-wrap: anywhere; }
+.ea-fig .u-why, .ea-fig p { overflow-wrap: anywhere; min-width: 0; }

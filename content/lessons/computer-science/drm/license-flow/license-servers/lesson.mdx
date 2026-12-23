@@ -1,0 +1,391 @@
+import { GateLab } from "@/components/lesson/licserver/gate"
+import { LicserverScrolly } from "@/components/lesson/licserver/scrolly"
+import { LicserverStepper } from "@/components/lesson/licserver/stepper"
+import { RevokeLab } from "@/components/lesson/licserver/revoke"
+import { ScrollyStep } from "@/components/lesson/scrolly"
+import { Predict } from "@/components/lesson/predict"
+import { CodeBlock } from "@/components/lesson/code-block"
+import { Callout } from "@/components/lesson/callout"
+import { Term } from "@/components/lesson/term"
+import { Check } from "@/components/lesson/check"
+import { Deeper } from "@/components/lesson/deeper"
+import { PullQuote } from "@/components/lesson/pull-quote"
+import { Level } from "@/components/lesson/level"
+import { Exercise } from "@/components/lesson/exercise"
+import { ExplainBack } from "@/components/lesson/explain-back"
+import { Recap } from "@/components/lesson/recap"
+
+<Level id="idea">
+
+### The usher at the cinema door
+
+Alice has rented "Lighthouse" on stream.example.com and presses play on her phone. The player finds the film's key ID, builds a license request and sends it to license.example.com. (The film, its key ID and the sites are made up for this course.) The [last lesson](/learn/computer-science/drm/license-flow/widevine-license) followed that request: the CDM, the part of the phone that keeps keys and decrypts, makes it in a form nobody else can read, and the answer is the content key locked for that one device, plus rules. Here we look at the other side of the door. What does the server check before it says yes?
+
+Think of an usher at a cinema. She does not know you. She looks at your ticket: is it for this film, for tonight, and has someone already used this seat? She does not ask whether you paid. The ticket says so, and a ticket printed at home would not have the right stamp. Then she lets you in, and you may stay until the film ends.
+
+A license server is that usher, and the <Term id="token">entitlement token</Term> is the ticket. The analogy stops in two places. A cinema checks you once at the door, while a license server will be asked again every few hours. And a cinema cannot take back a ticket you already hold when you are refunded, which, as we will see at the end, a license server cannot either.
+
+### Who decides what
+
+The DRM vendor, such as the company behind Widevine, can run the <Term id="licenseserver">license server</Term> for a service. That covers the cryptography: reading the sealed request, locking the key for the device, signing the answer. It does not know that Alice rented Lighthouse, that her rental began yesterday, or that she already has four screens open. That knowledge is the service's. So a service builds the part in front: a small decision service that says "yes, and under these rules" or "no". That part is this lesson.
+
+### Three questions
+
+Every license request comes down to three questions.
+
+1. **Who is asking?** The request comes from software on a machine the viewer controls, so it can say anything. The service's own backend, which knows who is signed in, puts a short text in the player's hands to carry along: the token. It names the viewer, the film, the device and the second it stops working. It ends with a tag only the service can make.
+2. **May she watch this film now?** The server looks in its own records for her <Term id="entitlement">entitlement</Term>: a purchase, a rental, a subscription. For a rental it asks whether the rental window is still open.
+3. **Under what rules?** If the answer is yes, the server decides the <Term id="policy">policy</Term> that goes into the license: how long it lasts, whether it may be saved for offline use, and which keys it holds. High definition, for example, is only for devices that protect keys well.
+
+Try it. Pick who asks, and watch the same nine checks run on the same toy server that the listing in level 3 contains. Each check is run in order, and the first one that fails ends the request.
+
+<GateLab />
+
+A few things to notice. The first refusal is always at the earliest failing check, so a token with the wrong name never reaches the rental table. A refused request gets no license and no key, only a reason. And a license that is issued carries numbers: for Alice's first play, 6 hours, even though the rental is 48 hours. We will see why in level 2.
+
+<Check
+  question="Why does the license server ask for a token, and not simply believe what the player says?"
+  options={[
+    "The player is software on the viewer's own device, so it can say anything",
+    "Tokens make the film download faster",
+    "The CDM cannot send a request without one",
+  ]}
+  whys={[
+    null,
+    "A token is a few dozen bytes and has nothing to do with how fast the film arrives.",
+    "The CDM makes the request on its own. The token comes from the service's backend, through the page.",
+  ]}
+  hints={["Who controls the machine the request starts on?", "Only one party can know whether Alice paid."]}
+>
+Anything the player sends, the viewer could have changed. Only the service's backend knows whether Alice paid, so it hands her a token signed with a secret the viewer never sees, and the license server believes only that.
+</Check>
+
+<ExplainBack
+  prompt="In your own words: what does a service decide when a license is requested, and what does the token do?"
+  points={[
+    "The vendor's license service does the cryptography; the service decides who may have a license, for how long and under what rules.",
+    "The token is made by the service's backend and names the viewer, the film, the device and an end time. A tag proves it was not changed.",
+    "The server checks in order and refuses at the first failure; if everything passes it sets the policy of the license.",
+  ]}
+>
+When Alice presses play, her player carries a token from the service's backend to the license server. The server checks that the token is genuine and not out of date, that it is for this film and this device, that she holds a rental that is still open, and that she has a free screen. If all pass, it writes the rules of the license, such as how long it lasts and whether high definition is included, and the CDM follows them.
+</ExplainBack>
+
+</Level>
+
+<Level id="how">
+
+### Five parts of a decision
+
+Each part below has a control that runs the real toy, the same one as in the listing. The times are whole seconds, like Unix time. Our moment, second 1798000000, is 23 December 2026 at 04:26:40 UTC.
+
+<LicserverScrolly>
+
+<ScrollyStep show="token">
+
+**The token is its claims plus a tag.** The five <Term id="claims">claims</Term> are joined with bars: the viewer, the film, the device, the second the token ends, and a unique token ID. Under them is a tag: <Term id="hmac">HMAC</Term>-SHA-256 of that text with a secret held by the backend and the license server. Anyone with the secret recomputes the tag and compares. Change one letter of the text and the tag no longer fits, and nobody without the secret can make a new one. Tick the box on the right and see it happen. The [HMAC lesson](/learn/computer-science/cryptography/message-auth/hmac) builds this from scratch, and the toy's HMAC matches test case 2 of RFC 4231.
+
+The token ends 300 seconds after it was made. It is a ticket for one request, not a pass for the day. JW Player, a company that sells video, documents a DRM token that expires after about 30 seconds, one for each license request. The service's own login tokens, covered in [Access and refresh tokens](/learn/computer-science/authentication/tokens/bearer-tokens) and, for the signed format, [Signed tokens and JWT](/learn/computer-science/cryptography/protocols/tokens-and-jwt), follow the same idea.
+
+<Predict
+  answer="refused"
+  hint="The token is good for the seconds before its end second."
+  why={<>Refused. The toy checks <code>now &lt; exp</code>. A token that ends at second 1798000300 is good at second 1798000299 and over at 1798000300.</>}
+  choices={[
+    { value: "ok", label: "Accepted: it ends after this second" },
+    { value: "refused", label: "Refused: it ends at this second" },
+  ]}
+>
+A token ends at second 1798000300. A request arrives in second 1798000300. What does the server say?
+</Predict>
+
+</ScrollyStep>
+
+<ScrollyStep show="rental">
+
+**A <Term id="rental">rental window</Term> has two clocks.** A very common design gives the viewer some days to press play, counted from renting, and then some hours, counted from the first play. Apple's support page for the Apple TV app says 30 days to start watching and 48 hours once started, and the toy uses those numbers. They are a service's choice, and other services pick others. The first clock stops mattering once the film is started. Drag the control to move Alice past her first play, and use the buttons to land on the boundary.
+
+The rental clock starts on the server when the first streaming license is issued. A license never outlasts the rental, so on the last second of the rental the server issues a license of one second. And the license for a stream is at most 6 hours, so a stream renews every few hours. Why not issue 48 hours at once? Because a license cannot be taken back (more in level 4).
+
+<Predict
+  answer="ok"
+  hint="After the first play, only one clock counts."
+  why={<>Open. Alice started the film an hour ago, so she has 47 hours left. The 30 days only decided whether she could start.</>}
+  choices={[
+    { value: "ok", label: "Open: 47 hours are left" },
+    { value: "over", label: "Over: more than 30 days have passed" },
+  ]}
+>
+Alice rented the film 40 days ago, and pressed play an hour ago. Is the rental open?
+</Predict>
+
+</ScrollyStep>
+
+<ScrollyStep show="streams">
+
+**A limit on screens needs a heartbeat.** To enforce four screens at once the server must know which ones are really playing. A player that is playing sends a small request every so often, a <Term id="heartbeat">heartbeat</Term>, which also renews its license. The server counts the screens whose last heartbeat is less than 120 seconds old, and does not count the one that is asking: a renewal is not a new stream.
+
+This design fails in two ways that every service meets. A phone that crashes sends no goodbye, so its slot stays taken until the timeout, and Alice may be refused on her own pc for two minutes. And a phone on a bad network can miss a few beats, lose its slot to another screen, and be refused when its network comes back. A short timeout frees slots sooner and refuses flaky networks more often. A third case is the server itself failing, so that renewals fail for everyone. The Widevine policy fields, as Microsoft documents them, include a window in which playback may go on while renewals are failing for that reason.
+
+<Predict
+  answer="ok"
+  hint="At exactly 120 seconds, does the phone still count?"
+  why={<>A license is issued. The toy counts a screen while now minus its last heartbeat is below 120. At 120 the phone is out, so only three screens count and the pc has a free slot. At 119 the pc is refused.</>}
+  choices={[
+    { value: "ok", label: "The pc gets a license" },
+    { value: "no", label: "The pc is refused: four screens have streamed" },
+  ]}
+>
+Her phone, tv, tablet and laptop have streamed. The phone's last heartbeat was exactly 120 seconds ago and the others are recent. The pc asks. The limit is 4.
+</Predict>
+
+</ScrollyStep>
+
+<ScrollyStep show="keys">
+
+**More than one key per film.** So far the film had one key. Many services use several: one for audio and standard definition, one for high definition, sometimes one for each quality. The license then holds a list of keys, and the server decides which go in. The table lists Lighthouse's key from the earlier lessons and two others made up for this lesson. The server puts the hd key only into licenses for devices that protect keys in hardware (<Term id="level">security level</Term> L1), which the [next lesson](/learn/computer-science/drm/device-trust/security-levels) explains, and leaves it out for the rest.
+
+Separate keys let one file serve everyone: a software-only laptop gets a license with the first key and watches in standard definition, with the same file on the CDN. A film with one key would be all or nothing. Audio shares a key with standard definition here because nothing is gained by guarding sound that the lowest quality already has. That is a design choice; some services use a key for each track. Widevine's license settings let the server pick tracks in the same way, SD only or SD and HD.
+
+</ScrollyStep>
+
+<ScrollyStep show="rotation">
+
+**A live stream changes its key as it goes.** A film has an end and a live event may not. If one key were used for a whole live channel, anyone who got it once could decrypt every later segment. So live services do <Term id="rotation">key rotation</Term>: they change the key every period, here every 10 minutes, each with its own key ID. The player needs a license holding the next key before the period starts, so it asks again and again during the event, and its request has to arrive in time.
+
+How does the player know a new key is coming? In HLS, each `EXT-X-KEY` tag in the playlist applies to the segments after it, until the next one ([RFC 8216](https://www.rfc-editor.org/rfc/rfc8216) section 4.3.2.4), so a new tag marks the change. In DASH the new key ID can be announced in the manifest, or in a pssh box carried with the segments (the [CENC lesson](/learn/computer-science/drm/cenc/cenc-boxes) showed pssh). Every viewer asks for the next key near the same moment, so a real service spreads the requests out, with a small random delay, and keeps the license server ready for the burst.
+
+</ScrollyStep>
+
+</LicserverScrolly>
+
+<Deeper title="How do these numbers map onto a real Widevine license policy?">
+
+Microsoft documents the policy fields it accepts for Widevine licenses in Azure Media Services. The names that match this lesson: `can_play`, `can_persist` (the license may be saved to storage for offline use), `can_renew` (the license can be extended by heartbeat), `license_duration_seconds` (the window of the license itself), `playback_duration_seconds` (the viewing window after playback starts, within the license), and the renewal fields: where the heartbeat goes, how soon it first happens, how often a failed one is retried, and for how long playback may continue if renewals fail on the server's side. It also has per-key settings for the security level the device must have, and HDCP, a rule about the cable to the screen.
+
+The toy's `license` is close to `license_duration_seconds`, and its `playback` to `playback_duration_seconds`. The toy has no field for `rental_duration_seconds`: different documents describe how it is counted in different ways, so check the one for the system you use. And the real license is made by the vendor's server from this policy. The toy only prints the policy.
+
+</Deeper>
+
+<Check
+  question="Why does a service give high definition its own key, and not one key for the whole film?"
+  options={[
+    "So the file on the CDN is smaller",
+    "So the server can include the hd key for devices that protect keys well and leave it out for others, with the same file",
+    "Because AES needs a new key for each resolution",
+  ]}
+  whys={[
+    "The files are the same size either way. Only which key locks which track changes.",
+    null,
+    "AES works with any key on any data. The split is a choice by the service.",
+  ]}
+  hints={["What would a one-key film let a weak device do?"]}
+>
+A license holds a list of keys, so the server can decide per request which keys go in. With one key the choice is all or nothing. With two, the laptop gets standard definition and the phone gets both.
+</Check>
+
+<ExplainBack
+  prompt="Describe what the server checks about the rental and about screens, and where the exact seconds fall."
+  points={[
+    "A token is good for the seconds before its end second and over at it.",
+    "A rental has two clocks: days to start, then hours from the first play. Once started only the hours count.",
+    "A screen counts while its last heartbeat is under 120 seconds old, and the asking device never counts against itself.",
+  ]}
+>
+The token is over at its end second. A rental has a start window of 30 days from renting and then 48 hours from the first play; at exactly 48 hours it is over, one second before it is open. Screens count while their heartbeat is under 120 seconds old, so at exactly 120 seconds a silent phone gives up its slot, and a renewal from a device already streaming is never a fifth stream.
+</ExplainBack>
+
+</Level>
+
+<Level id="build">
+
+### Step by step
+
+Six small functions make up the decision. Each has tests at the boundary seconds, and each has a likely mistake that the page will name.
+
+First the token. It ends at its end second, and not after.
+
+<Exercise data={props.exercises["token-live"]}>Return true while the token is still good: the second of the request is before the token's end second.</Exercise>
+
+The rental, with its two clocks. Check whether the film was started first.
+
+<Exercise data={props.exercises["rental-open"]}>Return true while the rental can still be played: 30 days to start, counted from renting, then 48 hours, counted from the first play.</Exercise>
+
+Count the other screens. A device that is asking does not count against itself.
+
+<Exercise data={props.exercises["streams-in-use"]}>Count the other devices whose last heartbeat is less than 120 seconds old.</Exercise>
+
+How long a license lasts depends on whether it is a stream or a download.
+
+<Exercise data={props.exercises["license-seconds"]}>Return the license length in seconds: at most 21600 for a stream, the whole time left for a download.</Exercise>
+
+Which keys may this device have?
+
+<Exercise data={props.exercises["allowed-keys"]}>Return the wanted tracks, with "hd" only for level "L1".</Exercise>
+
+And for live streams: which key is in use?
+
+<Exercise data={props.exercises["key-period"]}>Return the number of the key period, counting from 0, or -1 before the start.</Exercise>
+
+### See it run
+
+The full listing has the token, the rental, the streams, the decision and the policy. Change when Alice first pressed play and when her phone last sent a heartbeat, and watch her pc's request go through the nine checks.
+
+<div className="l-wide">
+  <LicserverStepper listings={props.code["license-decision"]} />
+</div>
+
+### The full listing
+
+The listing mints tokens and answers 23 requests, among them each refusal the lab showed. Every language prints the same lines.
+
+<div className="l-wide">
+  <CodeBlock listings={props.code["license-decision"]} checkedLabel="Run here: HMAC-SHA-256 against RFC 4231 test case 2, then 23 requests with every refusal and the boundary seconds, in all five languages" />
+</div>
+
+Read the output from the top. The first four screens get licenses. The pc is refused as the fifth at second 40 and again at second 119, and gets a license at second 120, when the phone gives up its slot. The offline copy for Alice has a license of 172670 seconds, all the rental that is left. Dan's download, not started, has a license of 20 days and a playback window of 48 hours. A token that ends at second 400 works at 399 and not at 400. The edited token, the token for the other film, the token for another device, the token replayed after logout and the 48-hour mark are all refused, with a reason. The last request, one second before the 48-hour mark, gets a license of exactly one second.
+
+<Callout kind="pitfall" title="Where first implementations go wrong">
+
+**Off by one at the boundary.** `now <= exp` lets a token live a second too long, and `now <= first + 48 h` gives a rental a 48 h 1 s window. Write the rule once as "good before the end second" and test the second before, the second itself and the second after.
+
+**Counting the asker.** If the pc's own heartbeat counts toward the limit, a renewal looks like a new stream, and Alice is refused on a screen she is already using.
+
+**Changing state before the answer.** The server records a stream and starts the rental clock only after every check has passed. If a refused request did it, anyone with a token could start her 48 hours or fill her slots.
+
+**Trusting the request for the film.** The server compares every key ID that the request asks for with the film in the token. A token for Harbour gets no keys of Lighthouse, and an empty list gets nothing.
+
+**Taking the device from the request.** The toy reads the device from the token and looks up its level in a table of known devices. In a real system the level comes from the device's certificate in the sealed request, never from a field that the player writes.
+
+</Callout>
+
+<Callout kind="security" title="Compare tags in constant time">
+
+A <Term id="constanttime">constant-time comparison</Term> takes the same time wherever the two values first differ. A plain `==` can stop at the first differing character, and the time it takes can tell an attacker how much of a forged tag is right. The listings use `timingSafeEqual` (Node), `hmac.compare_digest` (Python), `hmac.Equal` (Go), `CRYPTO_memcmp` (C) and OpenSSL's `memcmp::eq` (Rust). Node's and Rust's functions need equal lengths, so the lengths are compared first, which is fine because the length of a valid tag is public. The [timing attacks lesson](/learn/computer-science/cryptography/attacks/timing-attacks) shows what a leak of this kind costs.
+
+</Callout>
+
+<Check
+  question="Why does the server record a stream and start the rental clock only after every check has passed?"
+  options={[
+    "To save memory",
+    "Otherwise requests that were refused anyway could fill the viewer's slots or start her 48 hours",
+    "Because the first play is only known to the CDM",
+  ]}
+  whys={[
+    "A few numbers cost nothing. The reason is what an attacker could do with them.",
+    null,
+    "For a stream the first license request is the first play, so the server can start the clock then. Only an offline license cannot, and the toy does not start the clock for one.",
+  ]}
+  hints={["What if a stolen token were used again and again?"]}
+>
+Recording happens only on success. A refused request has no effect, so no pile of failed ones can use up slots or burn the rental window.
+</Check>
+
+</Level>
+
+<Level id="expert">
+
+### How a real service does it
+
+In the toy, one program checks the token and writes the policy. A real service usually splits this the same way the lesson opened: the backend decides, and the vendor's license service does the cryptography. The backend has two jobs. It makes a signed, short-lived message for each license request, or answers a call from the license service, "may this viewer have this license?". The message carries the policy: JW Player's documented DRM token includes the content ID and the rental and license durations, and expires after about 30 seconds. Microsoft's documented Widevine policy has the fields from level 2.
+
+What the service has to build, whichever vendor it uses, is what this lesson built: a token that names the viewer, film and device; a lookup of purchase, rental or subscription, perhaps limited to a region; the rental clocks; a screen count; the choice of keys by track and device level; and a policy that sets the durations. The sealed request and the locked keys are the vendor's.
+
+### Break it: what does a cancelled rental take back?
+
+Lighthouse is too short for this story, so take a two-hour film. Alice is refunded halfway through it. The server stops answering her requests with licenses. But the phone already holds one. The license is a promise the CDM keeps by itself until it ends, and the server has no way to reach into the phone and remove it. Try it: choose what her player holds, and when the refund happens.
+
+<RevokeLab />
+
+Read the tail it leaves. With a license of 6 hours, she can watch to the end of the film, whatever the refund time. With a license of 15 minutes and a refund in minute 61, she keeps 14 minutes, and her player asks 8 times over the film, because every license is a trip to the server. With a 5-minute license it is 4 minutes and 24 requests. An <Term id="offline">offline license</Term> keeps working for the whole rental, 2819 minutes after minute 61, with no network. So the license length is a trade-off: a short license cuts off sooner and loads the server more, and a long license is cheap to serve and slow to revoke. Services pick a length and live with it.
+
+State plainly what revocation does not do. It does not take back licenses already issued. It does not take back content keys a device has already used: the key for Lighthouse is unchanged, and Alice's device holds it as long as its license lasts. A service that must stop a leaked key for good has to encrypt the film again under a new key, and publish it. That is one reason live streams rotate the key as they go, and why a service that needs to withdraw a title uses short licenses.
+
+### Running it
+
+**Keys in a key management service.** The license server must read the content keys, so keep them in a <Term id="kms">key management service</Term> that hands them out under rules and records who asked, not in a config file or the repository. The [key management lesson](/learn/computer-science/cryptography/keys/key-management) covers the idea. Backups of the key store are copies of the keys and are protected in the same way, and deleting a key in the live store does nothing to copies in them.
+
+**Never log keys or tokens.** Logs are searched, copied and kept for years. OWASP's logging cheat sheet lists access tokens and encryption keys among the data that should not be written to logs directly. Log the key ID, the viewer, the device, the decision and the reason, which are enough to answer "why was Alice refused?". A key ID is a label, not a secret.
+
+**Rate limit the endpoint.** Each license request costs a signature check, a database read and, with the vendor, a cryptographic operation. Limit them per account and per device, and keep the limit above what a live-event burst needs. A flood of requests with forged tokens fails at the first check, which is why the signature check goes first and is cheap.
+
+**Keep the clocks honest.** Token expiry and rental clocks compare the server's clock with times in the database, so all license servers should use one clock source. The first play can be requested by two devices in the same second, so the database should set it with one atomic update, and not read, check and write.
+
+### Interview questions
+
+<Deeper title="1. How would you authenticate a license request?">
+
+The service's backend makes a short-lived token for each license request, signed with HMAC or a public-key signature. It carries the viewer, the content, the device and the end time, and a token ID. The license server verifies the signature in constant time, checks the end time, and checks that the content and device fit the request. A short life (seconds to minutes) is the main defence against a stolen token; a list of cancelled token IDs covers the time that remains after logout.
+
+</Deeper>
+
+<Deeper title="2. Why is the token short and the license longer?">
+
+They guard different things. The token guards access to the license endpoint, one request, so it can be seconds long. The license guards playback, which can last hours, because a player that had to ask again for each segment would stall on any network hiccup. JW Player's documentation draws the same line: the token's lifetime controls access to the license, the license's expiry controls access to the content.
+
+</Deeper>
+
+<Deeper title="3. How do you enforce a limit of N concurrent streams, and how does it fail?">
+
+Record a session for each streaming license, update it with every heartbeat or renewal, and count the sessions with a recent heartbeat, not counting the asker. It fails in two directions: a crashed device holds a slot until the timeout, and a device on a bad network loses its slot and is refused when it returns. Choose the timeout from how often devices send heartbeats, and allow some playback to go on if the server itself is failing.
+
+</Deeper>
+
+<Deeper title="4. A user is refunded. What happens to licenses already issued?">
+
+They keep working until they end, because the CDM enforces them on the device and the server cannot reach it. Stop new licenses, and refuse the next renewal. How long the tail is depends on the license length: an offline license can last the whole rental. If that is too long for the business, issue shorter licenses and accept the extra requests.
+
+</Deeper>
+
+<Deeper title="5. How do you design a rental with 30 days to start and 48 hours to finish?">
+
+Two clocks. Before the first play, open while now is below the rental time plus 30 days. After it, open while now is below the first play plus 48 hours. A streaming request records the first play with one atomic database update. An offline license cannot, because the first play happens on the device, so give it a long license and a playback duration of 48 hours that the CDM counts from the first play.
+
+</Deeper>
+
+<Deeper title="6. Why does a live stream change keys, and what does it cost?">
+
+A single key for a whole channel would let anyone who got it once decrypt everything after. A new key every period limits that to one period. The cost is more license requests, all at the period boundary, so players ask early with a small random delay, and the license server is sized for the burst. The manifest or the media segments announce the new key.
+
+</Deeper>
+
+<Deeper title="7. What goes in the logs of a license server?">
+
+The key ID, the viewer, the device, the decision, the reason for a refusal, the policy that was issued and the time. Not the content key, not the token, not the sealed request. Anything that can start a playback or open a film does not belong in a log that many people can read.
+
+</Deeper>
+
+<Recap title="Inside a license server on one page">
+
+#### The decision
+
+- The vendor does the cryptography. The service decides who may have a license, for how long and under what rules.
+- A token from the service's backend names viewer, film, device and end second, with an HMAC tag. It is good before its end second and over at it.
+- Nine checks run in order: signature, expiry, logout, device, film, known device, entitlement, rental window, free screen. The first failure ends the request.
+- Nothing is recorded unless all pass.
+
+#### The policy
+
+- A rental has two clocks: 30 days to start, 48 hours from the first play (Apple's numbers; a service's choice).
+- A stream license is short (6 hours here) and never outlasts the rental. An offline license lasts until the start window ends, and the CDM counts the 48 hours.
+- High definition has its own key and goes only to hardware-backed (L1) devices. Software devices still get the rest.
+- A screen counts while its heartbeat is under 120 seconds old. The asker never counts against itself.
+- A live stream changes key every period, and players ask for the next key before it starts.
+
+#### Running it
+
+- Revoking stops new licenses and renewals. Licenses already issued live until they end.
+- Shorter licenses cut off sooner and cost more requests.
+- Keep keys in a key management service. Never log keys or tokens. Rate limit the endpoint.
+- Comparing tags is done in constant time.
+
+</Recap>
+
+</Level>
+
+## What's next
+
+The server decided that a software laptop gets standard definition and a phone gets both. It took the device's level from a table. The next lesson, [Security levels: where the CDM runs](/learn/computer-science/drm/device-trust/security-levels), is about where that level comes from: what a trusted execution environment is, what Widevine L1 and L3 and PlayReady's levels mean, how the screen cable is protected, and how a service stops serving a device that was broken.
+
+One challenge before you go. In the listing, change the stream limit to 2 and the heartbeat timeout to 30 seconds, and before you run it, write down which of the 23 lines change. Then run it, and look for one you did not expect.

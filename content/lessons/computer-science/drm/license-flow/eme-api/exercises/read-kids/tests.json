@@ -1,0 +1,77 @@
+{
+  "title": "Read the key IDs from keyids data",
+  "entry": {
+    "ts": "readKids",
+    "python": "read_kids"
+  },
+  "hints": [
+    "Parse the JSON first. If that fails, or there is no list called kids, the answer is [].",
+    "Decode each entry with the given helper. A key ID must decode to exactly 16 bytes.",
+    "If any one entry is bad, return [] for the whole thing, not the good ones. Hex of the bytes: toHex(bytes) in TypeScript, raw.hex() in Python."
+  ],
+  "tests": [
+    {
+      "name": "the W3C example: two key IDs",
+      "args": [
+        "{\"kids\":[\"LwVHf8JLtPrv2GUXFW2v_A\",\"0DdtU9od-Bh5L3xbv0Xf_A\"]}"
+      ],
+      "expected": [
+        "2f05477fc24bb4faefd86517156daffc",
+        "d0376d53da1df818792f7c5bbf45dffc"
+      ]
+    },
+    {
+      "name": "the film's key ID",
+      "args": [
+        "{\"kids\":[\"fHRcrFcc99dBKOJcg8moTg\"]}"
+      ],
+      "expected": [
+        "7c745cac571cf7d74128e25c83c9a84e"
+      ]
+    },
+    {
+      "name": "padding at the end of a key ID",
+      "args": [
+        "{\"kids\":[\"fHRcrFcc99dBKOJcg8moTg==\"]}"
+      ],
+      "expected": []
+    },
+    {
+      "name": "a key ID of 3 bytes",
+      "args": [
+        "{\"kids\":[\"Zm9v\"]}"
+      ],
+      "expected": []
+    },
+    {
+      "name": "one good and one padded",
+      "args": [
+        "{\"kids\":[\"fHRcrFcc99dBKOJcg8moTg\",\"fHRcrFcc99dBKOJcg8moTg==\"]}"
+      ],
+      "expected": []
+    },
+    {
+      "name": "not JSON",
+      "args": [
+        "kids"
+      ],
+      "expected": []
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 3,
+      "output": [
+        "666f6f"
+      ],
+      "why": "A key ID of the wrong length was accepted. Check that each one decodes to 16 bytes, and give [] otherwise."
+    },
+    {
+      "test": 4,
+      "output": [
+        "7c745cac571cf7d74128e25c83c9a84e"
+      ],
+      "why": "The bad entry was skipped and the good one kept. A request with one broken key ID should be refused whole, so return [] if any entry is wrong."
+    }
+  ]
+}

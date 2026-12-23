@@ -770,6 +770,18 @@ function Manifests() {
   )
 }
 
+/** A token checked against rules before a key is handed out. */
+function LicenseServers() {
+  return (
+    <>
+      <Cell x={18} y={58} w={58} h={34} text="token" kind="soft" />
+      <rect x="100" y="30" width="90" height="90" rx="8" className="mf-cell" />
+      {[0, 1, 2].map((i) => <rect key={i} x="114" y={46 + i * 22} width="62" height="12" rx="4" className="mf-soft" />)}
+      <Cell x={212} y={58} w={52} h={34} text="key" kind="fill" />
+    </>
+  )
+}
+
 export const LESSON_ART: Record<string, () => React.JSX.Element> = {
   "aes-rounds": AesRounds,
   "block-modes": BlockModes,
@@ -826,6 +838,7 @@ export const LESSON_ART: Record<string, () => React.JSX.Element> = {
   "what-is-drm": WhatIsDrm,
   "fragmented-mp4": FragmentedMp4,
   manifests: Manifests,
+  "license-servers": LicenseServers,
   "clock-maths": ClockMaths,
   "modular-inverse": ModularInverse,
 }

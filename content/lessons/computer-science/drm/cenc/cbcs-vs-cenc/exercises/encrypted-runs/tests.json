@@ -1,0 +1,125 @@
+{
+  "title": "Which bytes does the pattern encrypt?",
+  "entry": {
+    "ts": "encryptedRuns",
+    "python": "encrypted_runs"
+  },
+  "hints": [
+    "Count whole blocks first: size divided by 16, rounded down. Then walk the block numbers b = 0, crypt + skip, 2 x (crypt + skip) and so on.",
+    "Each step encrypts blocks b up to b + crypt, but not past the last whole block: use the smaller of b + crypt and the number of blocks. Multiply by 16 to get bytes.",
+    "If skip is 0 nothing is ever skipped: return the one run from 0 to blocks x 16 (or an empty list when there are no whole blocks)."
+  ],
+  "tests": [
+    {
+      "name": "407 bytes at 1:9: blocks 0, 10 and 20 of 25",
+      "args": [
+        407,
+        1,
+        9
+      ],
+      "expected": [
+        [
+          0,
+          16
+        ],
+        [
+          160,
+          176
+        ],
+        [
+          320,
+          336
+        ]
+      ]
+    },
+    {
+      "name": "176 bytes at 2:3: the last run is one block, not two",
+      "args": [
+        176,
+        2,
+        3
+      ],
+      "expected": [
+        [
+          0,
+          32
+        ],
+        [
+          80,
+          112
+        ],
+        [
+          160,
+          176
+        ]
+      ]
+    },
+    {
+      "name": "21 bytes: one block, 5 bytes left over",
+      "args": [
+        21,
+        1,
+        9
+      ],
+      "expected": [
+        [
+          0,
+          16
+        ]
+      ]
+    },
+    {
+      "name": "15 bytes: less than one block, nothing is encrypted",
+      "args": [
+        15,
+        1,
+        9
+      ],
+      "expected": []
+    },
+    {
+      "name": "0:0 with no skip: every whole block, and the 5 bytes left over stay clear",
+      "args": [
+        165,
+        0,
+        0
+      ],
+      "expected": [
+        [
+          0,
+          160
+        ]
+      ]
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 4,
+      "output": [
+        [
+          0,
+          165
+        ]
+      ],
+      "why": "The partial block at the end was encrypted too, because the run was cut at the size instead of at the last whole block. AES-CBC works on whole 16-byte blocks, so the 5 left-over bytes stay clear."
+    },
+    {
+      "test": 1,
+      "output": [
+        [
+          0,
+          32
+        ],
+        [
+          80,
+          112
+        ],
+        [
+          160,
+          192
+        ]
+      ],
+      "why": "The last run ran past the end: 160 to 192 in a range of 176 bytes. The run must stop at the last whole block, here at 176."
+    }
+  ]
+}

@@ -284,7 +284,7 @@ export const subjects: Subject[] = [
             blurb: "One encrypted file that every DRM system can play: how the encryption is laid out inside the MP4.",
             lessons: [
               L("cenc-boxes", "Inside CENC: pssh, tenc and senc", "Find the key ID, the per-sample IVs and the clear and encrypted byte ranges in an encrypted MP4, then decrypt a sample yourself.", 50, "2026-12-23", ["python",  "c",  "rust",  "go",  "ts"]),
-              L("cbcs-vs-cenc", "cbcs vs cenc: two ways to encrypt a sample", "Counter mode on every byte, or CBC on one block in ten: why both exist and how one file can serve every player.", 50, "2026-12-23", ["python",  "c",  "rust",  "go",  "ts"]),
+              L("cbcs-vs-cenc", "cbcs vs cenc: two ways to encrypt a sample", "Counter mode on every byte, or CBC on one block in ten: why both exist and how one file can serve every player.", 54, "2026-12-23", ["python",  "c",  "rust",  "go",  "ts"]),
             ],
           },
           {
@@ -292,8 +292,8 @@ export const subjects: Subject[] = [
             title: "License flow",
             blurb: "How a player gets the key: from the browser API to the server that decides who may watch.",
             lessons: [
-              L("eme-api", "The EME API in the browser", "Encrypted Media Extensions call by call, from requestMediaKeySystemAccess to a playing video, using Clear Key.", 50, "2026-12-23", ["python",  "c",  "rust",  "go",  "ts"]),
-              L("widevine-license", "How a license is fetched", "Challenge, license server and response: the key travels wrapped for one device and never appears in the page.", 50, "2026-12-23", ["python",  "c",  "rust",  "go",  "ts"]),
+              L("eme-api", "The EME API in the browser", "Encrypted Media Extensions call by call, from requestMediaKeySystemAccess to a playing video, using Clear Key.", 53, "2026-12-23", ["python",  "c",  "rust",  "go",  "ts"]),
+              L("widevine-license", "How a license is fetched", "Challenge, license server and response: the key travels wrapped for one device and never appears in the page.", 53, "2026-12-23", ["python",  "c",  "rust",  "go",  "ts"]),
               L("license-servers", "Inside a license server", "Who may watch, for how long and on how many screens: entitlement tokens, rental windows, offline licenses and key rotation.", 50, "2026-12-23", ["python",  "c",  "rust",  "go",  "ts"]),
             ],
           },

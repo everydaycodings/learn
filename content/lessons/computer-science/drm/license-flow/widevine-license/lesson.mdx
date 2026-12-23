@@ -1,0 +1,457 @@
+import { WireView } from "@/components/lesson/licfetch/wire"
+import { LicfetchScrolly } from "@/components/lesson/licfetch/scrolly"
+import { LicfetchStepper } from "@/components/lesson/licfetch/stepper"
+import { BreakLab } from "@/components/lesson/licfetch/lab"
+import { ScrollyStep } from "@/components/lesson/scrolly"
+import { Predict } from "@/components/lesson/predict"
+import { CodeBlock } from "@/components/lesson/code-block"
+import { Callout } from "@/components/lesson/callout"
+import { Term } from "@/components/lesson/term"
+import { Check } from "@/components/lesson/check"
+import { Deeper } from "@/components/lesson/deeper"
+import { PullQuote } from "@/components/lesson/pull-quote"
+import { Level } from "@/components/lesson/level"
+import { Primer } from "@/components/lesson/primer"
+import { Exercise } from "@/components/lesson/exercise"
+import { ExplainBack } from "@/components/lesson/explain-back"
+import { Recap } from "@/components/lesson/recap"
+
+<Level id="idea">
+
+### Two sealed envelopes
+
+Alice presses play on "Lighthouse" on stream.example.com. The film file on cdn.example.com is locked with a content key, and the file only carries a label for that key, the <Term id="keyid">key ID</Term>. To play, her phone needs the key. In the last lesson, [the browser's EME calls](/learn/computer-science/drm/license-flow/eme-api), the page made a session, the <Term id="cdm">CDM</Term> handed the page a message, and the page sent that message to a license server and gave the answer back. This lesson opens that message and its answer.
+
+Think of a courier. Alice's CDM writes a request, seals it in an envelope and gives it to the page, which is the courier. The courier takes it to the license server. The server seals its answer in another envelope, addressed to Alice's phone alone, and the courier carries that back. The courier never learns what is inside either one, and does not need to.
+
+The picture breaks in one place. A real courier can only carry or lose an envelope. The page can also copy it, hold it back, send it again later, or swap one envelope for another. So the envelopes have to be built so that a copy, a swap or a change is noticed. Most of this lesson is how.
+
+The names are made up for this course, as before: the film, its key ID `7c745cac571cf7d74128e25c83c9a84e` and its key `8a2f2a112c8b2bb32350df1dc6e93ae1`.
+
+### What the courier can see
+
+A message is a list of bytes. We write each byte as two hex characters, so a run of bytes looks like this.
+
+<Primer id="hex" />
+
+Here are the two real messages of our toy exchange. Look at them as the page does, and then as the CDM does.
+
+<div className="l-wide">
+  <WireView />
+</div>
+
+The page sees a long run of numbers. It can copy them, count them, and send them on. Everything in the CDM's view is also there, but the page cannot tell where one field ends and the next begins, and has no way to open the sealed part. The page does not even need to know there are fields: it is only told "post these bytes here" and "give these bytes to the CDM".
+
+<PullQuote>The page carries the license. It never holds the key.</PullQuote>
+
+This is why the design has to hold up against the viewer's own machine. HTTPS would hide the response from someone on the network, but the page sits at the end of the HTTPS connection and could read it. The key has to be sealed inside the response itself.
+
+### What the server needs to know
+
+Before a license server gives a key to a device, it has three questions.
+
+1. **Which key?** The request says it, with the key ID that is written in the film file.
+2. **Who is asking?** Anyone can claim to be Alice's phone, so the request carries a <Term id="certificate">device certificate</Term> and a <Term id="signature">signature</Term>. A certificate says "this device ID owns these keys", and a company that makes the CDM, the <Term id="vendor">vendor</Term>, has signed it. A signature is 64 bytes that only the owner of a <Term id="publickey">private key</Term> can make, and anyone who knows the matching public key can check. The vendor's public key is already known to the server, so the server can check the certificate, and then check the request's signature with the key in the certificate. The [digital signatures lesson](/learn/computer-science/cryptography/signatures/digital-signatures) shows how signatures work, and the [certificates lesson](/learn/computer-science/cryptography/signatures/certificates) shows chains of them.
+3. **Is this new?** A <Term id="nonce">nonce</Term> is 16 bytes that the device makes up fresh for each request. If the server sees the same nonce twice, the second is a copy.
+
+The answer has the same shape. It has the key, sealed so that only this device can open it, the rules (here, the last day the film may play), and the server's own signature, so the CDM can tell that the answer came from the real server, in reply to its own request.
+
+<Check
+  question="The page carries the request and the response. Which of these can it do?"
+  options={[
+    "Read the content key out of the response",
+    "Send the same response to the CDM a second time",
+    "Change one byte of the response without the CDM noticing",
+  ]}
+  answer={1}
+  whys={[
+    "The key is sealed inside the response. The page has no key to open it with.",
+    null,
+    "The server signed the whole response, so a changed byte breaks the signature, and the CDM refuses it.",
+  ]}
+  hints={["The page can only act on bytes. What would a byte-level change do to a signature?"]}
+>
+It can. Nothing stops copying, because the page really does hold the bytes. What the design does is make the copy useless: the CDM only accepts a response that carries the nonce of the request it just sent.
+</Check>
+
+<ExplainBack
+  prompt="Explain to a friend how Alice's phone gets the key for Lighthouse when the page that carries the messages must not be able to read the key."
+  points={[
+    "The CDM writes a request with the key ID, a fresh nonce, its certificate and a signature",
+    "The page sends it on (through the site's backend) and cannot read it",
+    "The server checks who is asking and seals the key so that only that device can open it",
+    "The CDM checks the answer, opens it, and keeps the key inside",
+  ]}
+>
+The CDM, not the page, writes a request that names the key, carries a fresh nonce and the phone's certificate, and is signed by the phone. The page forwards it. The license server checks the certificate and signature, then seals the content key for that phone alone and signs the answer. The page forwards that too. The CDM checks the answer is for its own request, opens the seal and keeps the key inside, so the page never sees it.
+</ExplainBack>
+
+</Level>
+
+<Level id="how">
+
+### The exchange, step by step
+
+Here is the whole exchange with the real bytes of Alice's request and response, six steps. This is our own toy, built to show the shape of a real exchange. It is not the Widevine format, and nothing here describes a real service's messages.
+
+<LicfetchScrolly>
+
+<ScrollyStep show="request">
+
+**The request.** The CDM builds 232 bytes: the key ID (16 bytes), a fresh nonce (16 bytes), the device certificate (136 bytes) and a signature over all of those (64 bytes). The key ID is the one inside the pssh box that the page gave to `generateRequest()` as `initData` in the last lesson.
+
+<Predict
+  answer="one"
+  hint="The server writes every accepted nonce down. What does it find when the same bytes come a second time?"
+  why={<>One. The first copy is accepted and its nonce is written down. The second carries the same nonce, so the server answers "nonce already used" and nothing else.</>}
+  choices={[
+    { value: "two", label: "Two answers: the bytes are the same, so the answer is the same" },
+    { value: "one", label: "One answer: the second copy is refused" },
+    { value: "none", label: "None: the server refuses both, to be safe" },
+  ]}
+>
+The page sends Alice's request, byte for byte, twice. How many answers does the server give?
+</Predict>
+
+</ScrollyStep>
+
+<ScrollyStep show="chain">
+
+**Who is asking.** The server holds the vendor's public key. The certificate is the device ID and two public keys, and the vendor's signature on them. The server checks that signature first: if it holds, the keys in the certificate belong to the device the vendor named. Then it checks the request's own signature with the signing key from the certificate: if it holds, whoever sent the request holds that key's private half, which never leaves the device.
+
+A chain can have more links in real systems: the vendor's key signing a middle authority that signs the device. The check is the same at each link. Ours has one link.
+
+A certificate can be genuine and still be refused. A device that is known to be broken is put on a <Term id="revocation">revocation list</Term> of device IDs, and the server checks that list after the certificate.
+
+</ScrollyStep>
+
+<ScrollyStep show="checks">
+
+**The server's checks.** Five of them, in this order. Before them, the site's backend has already checked that the viewer is signed in. The nonce comes last on purpose: the server writes a nonce down only for a request that has passed everything else, because a request that cannot prove who sent it should not be able to use up a nonce.
+
+<Predict
+  answer="revoked"
+  hint="The certificate is genuine, and the signature is good. Which check looks at neither?"
+  why={<>"device revoked". The certificate chain and the request signature are fine, so those checks pass. The revocation list is what says that a genuine device is no longer trusted.</>}
+  choices={[
+    { value: "chain", label: "certificate not signed by the vendor" },
+    { value: "revoked", label: "device revoked" },
+    { value: "sig", label: "bad request signature" },
+  ]}
+>
+Alice's old laptop, device ID `oldlap01`, sends a correctly signed request with its genuine certificate. It is on the revocation list. What reason does the server give?
+</Predict>
+
+</ScrollyStep>
+
+<ScrollyStep show="response">
+
+**The response.** 164 bytes: the nonce of the request, one fresh public key made just for this answer (32 bytes), the sealed license (52 bytes), and the server's signature (64 bytes). Inside the seal are the key ID, the content key and the policy, here the last day, as 4 bytes. The other 16 bytes of the seal are a tag that fails if anyone changed a byte.
+
+How does the server seal something that only Alice's phone can open? With <Term id="agreement">key agreement</Term>. Alice's certificate holds her phone's public encryption key. The server makes a one-time pair of its own and combines its private half with her public half. Her phone, given the server's one-time public key, combines it with her private half and gets the same secret. Nobody watching has either private half, so nobody else gets it. The secret is stirred into an AES key, and AES-GCM seals the license with it. The [Diffie-Hellman lesson](/learn/computer-science/cryptography/public-key/diffie-hellman) explains the agreement, and the [hybrid encryption lesson](/learn/computer-science/cryptography/public-key/hybrid-encryption) shows the same shape used to seal a file.
+
+<Deeper title="The exact recipe in the toy">
+
+The key agreement is X25519 (RFC 7748). The shared secret goes through HKDF with SHA-256 (RFC 5869) with the request's nonce as the salt and the text "toy-lic", the one-time public key and the device's encryption key as the context. That makes 28 bytes: 16 for an AES-128 key and 12 for the GCM nonce. The nonce and the device ID are fed to GCM as associated data, so they are checked but not hidden. The signatures are Ed25519 (RFC 8032) over a short tag, then the bytes: "cert:", "requ:" or "resp:", so a signature made for one kind of message cannot be passed off as another.
+
+Every response uses a new one-time key, so the AES key and GCM nonce are new for every response, which is what NIST SP 800-38D asks of GCM.
+
+</Deeper>
+
+<Predict
+  answer="signature"
+  hint="Who knows Alice's phone's public encryption key? It is in the certificate that every request carries."
+  why={<>The signature. Anyone can seal a license to Alice's public key: it takes only public information. The seal would open perfectly on her phone. The only thing that tells her CDM the answer came from the real server is the server's signature, checked with the server key built into the CDM.</>}
+  choices={[
+    { value: "seal", label: "The seal: only the server can make one that opens" },
+    { value: "signature", label: "The signature on the response" },
+    { value: "none", label: "Nothing: the CDM trusts any license that opens" },
+  ]}
+>
+A stranger makes up a response, sealed to Alice's phone's public key. What tells her CDM it is not from the license server?
+</Predict>
+
+</ScrollyStep>
+
+<ScrollyStep show="open">
+
+**The CDM's checks.** The CDM remembers the nonce of its own request. A response is only for that request if it carries the same one. That is the second job of the nonce: the first protects the server from a copy of a request, and this one protects the CDM from a copy of an old response. Then it checks the server's signature, opens the seal with its private key, and compares today with the last day.
+
+A response made for Bob's TV does not open on Alice's phone, even if every other check were skipped: the tag fails, because the secret is different.
+
+</ScrollyStep>
+
+<ScrollyStep show="proxy">
+
+**The site's backend in the middle.** The page does not talk to the license server directly. It sends the request to a URL on the site itself, which checks that the viewer is signed in and has the right to watch, and forwards the bytes unread. Google's public overview of Widevine describes it the same way: a request "will be received by a partner-operated proxy mechanism (over HTTPS)", which validates it and appends business rules, and "the Widevine client device does not communicate directly with the Widevine License Service, under any circumstances". Who may watch what is the next lesson, [license servers](/learn/computer-science/drm/license-flow/license-servers).
+
+</ScrollyStep>
+
+</LicfetchScrolly>
+
+### Before the first request: provisioning
+
+Where did Alice's phone get its certificate? In our toy a function makes it, standing in for a factory. In real devices a certificate and its private key must reach the device without being copied on the way. Getting there is called <Term id="provisioning">provisioning</Term>, and the W3C's Encrypted Media Extensions call it individualization: identifiers "are sometimes generated or obtained via a process called individualization or provisioning", either directly by the browser or through the page, with a message of type `individualization-request`. The same specification requires such identifiers to be non-associable by applications and exposed to a single origin from a single profile, so that two sites cannot use them to tell they are talking to the same device.
+
+How Widevine does it is not public. Google's overview says only that "the Provisioning, Keybox and OEMCrypto components are specific to the device integration process" and invites device makers to contact Google. So this lesson does not describe it.
+
+### Keeping the device's name off the wire
+
+In the toy, the request is not encrypted. Anyone on the path can read the device ID `alice-01`, the key ID and the nonce. HTTPS hides them from the network, but not from the site's backend. EME offers one answer: the page can give the CDM the license server's own certificate, with `setServerCertificate()`. The specification says it "provides a server certificate to be used to encrypt messages to the license server", for key systems that use such certificates, and that the contents are key-system specific. With it, a CDM can encrypt parts of its request, such as its identity, so that only the license server can read them. Which parts, and how, is up to each key system; Google's public documents do not describe it for Widevine.
+
+<Check
+  question="Alice's phone, Bob's TV and a stranger's computer all send requests. Which one does the server refuse first, before any signature is checked?"
+  options={[
+    "The one whose certificate is not signed by the vendor",
+    "The one with the oldest certificate",
+    "The one that asks for the film most often",
+  ]}
+  answer={0}
+  whys={[
+    null,
+    "Age is not a check in this toy. The certificate's signature is.",
+    "Nothing counts requests here. Limits like that come from the policy side, in the next lesson.",
+  ]}
+  hints={["The request signature is checked with the key inside the certificate. What must be true of the certificate before that key can be trusted?"]}
+>
+The chain check comes first: the key in a certificate only means something once the vendor has vouched for it.
+</Check>
+
+<ExplainBack
+  prompt="A response made for Alice's phone is handed to Bob's TV. Walk through what its CDM does and where it stops."
+  points={[
+    "It compares the response's nonce with the one it sent",
+    "It checks the server's signature, which holds",
+    "It tries to open the seal with its own key, and the tag fails",
+    "The key is never released",
+  ]}
+>
+Bob's CDM first compares the nonce in the response with the one it sent. They differ, and it refuses. Suppose a fault skipped that check: the server's signature still holds, because the response is genuine. But the seal was made with a secret worked out from Alice's phone's public key, and Bob's TV works out a different secret, so the tag fails and nothing opens.
+</ExplainBack>
+
+</Level>
+
+<Level id="build">
+
+### Five small functions
+
+The toy has five jobs: write the license's policy, find the nonce in a request, run the server's checks, remember nonces, and run the CDM's checks. The signatures and the sealing come from a crypto library, so they are in the listing, not in the exercises. Each exercise below is one decision around them.
+
+If you came straight here: a request is 232 bytes laid out as key ID (16), nonce (16), certificate (136) and signature (64), and one byte is two hex characters.
+
+### Step by step
+
+First, the policy. The license says the last day the film may play. The toy stores it as 4 bytes, most significant first, the way a number is written on paper.
+
+<Exercise data={props.exercises["policy-bytes"]}>Return the day as 8 hex characters: four bytes, most significant byte first. Day 7 is 00000007.</Exercise>
+
+Next, finding a field. The request is hex text here, so two characters make one byte.
+
+<Exercise data={props.exercises["nonce-of"]}>Return the nonce of a request given as hex text. It starts after the 16-byte key ID and is 16 bytes long.</Exercise>
+
+Now the server's checks. Each one returns a reason; the order is the design. The certificate and revocation checks come before the signature, and the nonce comes last.
+
+<Exercise data={props.exercises["check-request"]}>Return the first reason to refuse a request, or "ok". Order: certificate chain, revoked device, request signature, key ID, nonce already seen.</Exercise>
+
+When does a nonce get written down? Only when the request is accepted.
+
+<Exercise data={props.exercises["remember"]}>Return the new list of nonces. Add the nonce only when the request was accepted and it is not in the list already.</Exercise>
+
+Last, the CDM's checks. They mirror the server's, in the CDM's order: does it answer my own request, does the server signature hold, does the seal open for me, is today inside the policy.
+
+<Exercise data={props.exercises["cdm-check"]}>Return the first reason the CDM refuses a response, or "ok". The last day itself still plays.</Exercise>
+
+### See it run
+
+The listing is the whole toy: keys and certificate, request, server, CDM. Step through it, then try the two controls above the code: send the same request twice, and move today past the last day.
+
+<div className="l-wide">
+  <LicfetchStepper listings={props.code["license-exchange"]} />
+</div>
+
+### The full listing
+
+The same program in five languages. It prints the size and a short fingerprint of each message (the keys come from fixed seeds, so the bytes repeat), checks that the content key is nowhere in either message, plays Lighthouse on day 3, refuses it on day 9, and then runs eleven refusals, each printed: no sign-in at the proxy, a replayed request, a device from a rogue vendor, a certificate used with another device's key, a revoked device, an edited request, an unknown key ID, an edited response, an old response, a response on the wrong device, and that same response with the nonce check skipped, which the seal still stops. The ephemeral key and the nonces are also fixed, so the output repeats; a real server and a real device use random ones. These are made-up demo keys and our own message layout. It is not the Widevine format.
+
+<div className="l-wide">
+  <CodeBlock listings={props.code["license-exchange"]} checkedLabel="Run here in all five languages with identical output. Ed25519, X25519, HKDF-SHA-256 and AES-GCM checked against RFC 8032, RFC 7748, RFC 5869 and NIST test vectors; every refusal printed" />
+</div>
+
+<Callout kind="pitfall" title="Where first implementations go wrong">
+
+**Writing the nonce down too early.** If the server records a nonce before it has checked the signature, anyone can send requests with nonces they expect a real device to use. The real device's request then looks like a replay. Record only after every other check has passed.
+
+**Signing too little.** The request signature covers the key ID, the nonce and the certificate. If the signature skipped the key ID, someone on the path could change which film is being asked for. If it skipped the nonce, they could change the nonce. The listing signs all 168 bytes, and flipping any single byte of the 232 makes the server refuse the request (this lesson's own check tries all of them).
+
+**Trusting a response because it opens.** Sealing a license to a device uses only the device's public key, so a forger can make a response that opens. The check against the server's signature is what makes it genuine. This lesson's own check builds a forged response, sealed to Alice's phone with a made-up key and signed by someone else, and shows that her CDM accepts it once the signature check is switched off.
+
+**Making the one-time key from the nonce.** In this toy the server's one-time key is made from the nonce, so that the output repeats. If the same nonce were ever answered twice with different licenses, the AES key and the GCM nonce would repeat, and GCM then lets anyone XOR two sealed licenses to get the XOR of the plaintexts. The nonce check stops it here. A real server uses a fresh random key every time and does not rely on a check elsewhere for that.
+
+</Callout>
+
+<Callout kind="security" title="What this toy is not">
+
+It is a teaching toy of our own, built from standard parts: it is not the Widevine format and not a safe design to deploy. Its keys come from fixed seeds that are printed in the listing. Its list of seen nonces lives in memory and forgets everything on restart. Its CDM keeps the key in an ordinary variable, which is only a promise, and a real CDM has to be built so that the page and the app cannot reach inside it. It has no entitlement, no rental windows and no key rotation: the next lesson covers those.
+
+</Callout>
+
+<Check
+  question="The server's nonce list is kept in memory, and the server restarts. What does the toy then accept that it refused before?"
+  options={[
+    "Nothing, signatures still protect it",
+    "Copies of requests it had already answered, until the list fills up again",
+    "Requests from revoked devices",
+  ]}
+  answer={1}
+  whys={[
+    "The signature on a copied request is still good: it was made by the real device. Only the nonce list shows it is a copy.",
+    null,
+    "The revocation list is separate from the nonce list. A restart does not change it.",
+  ]}
+  hints={["Which check recognises a copy, and where does it keep what it needs?"]}
+>
+Right. A real server stores seen nonces for as long as a request is allowed to be valid, and gives requests a short lifetime so the list does not grow forever. The listing keeps it simple.
+</Check>
+
+</Level>
+
+<Level id="expert">
+
+### Where it sits in a real service
+
+The page-side code is short, because the page only forwards bytes. This sketch, which is not part of the checked listing, shows the EME hand-off from the last lesson with the viewer's login added.
+
+```ts
+// A sketch, not run: the page's whole part in the exchange.
+session.addEventListener("message", async (event) => {
+  const reply = await fetch("https://stream.example.com/license", {
+    method: "POST",
+    headers: { Authorization: `Bearer ${viewerToken}`, "Content-Type": "application/octet-stream" },
+    body: event.message, // 232 bytes in the toy, opaque to the page
+  })
+  await session.update(await reply.arrayBuffer()) // the CDM gets the response; the page never reads it
+})
+```
+
+On the other end, the site's backend does the proxy job: it checks that the viewer is signed in, may watch this film, and then forwards the bytes with the site's rules attached.
+
+```ts
+// A sketch, not run: the license proxy.
+app.post("/license", async (req, res) => {
+  const viewer = await signedIn(req)                 // the site's own login check
+  if (!viewer) return res.status(401).end()
+  if (!(await mayWatch(viewer, req.body))) return res.status(403).end() // entitlement: the next lesson
+  const answer = await sendToLicenseServer(req.body, rulesFor(viewer))   // bytes unread, rules attached
+  res.send(Buffer.from(await answer.arrayBuffer()))                      // the answer, unread
+})
+```
+
+Google's public overview says the license proxy "will validate the request and append business rules", and that after the license is generated "the contents of the license are no longer modifiable and are individualized to the requesting device". It also names two ways to issue licenses: a cloud license service run by Widevine, reached with per-organization credentials, and a license server SDK for running your own. Who runs what is the site's choice. What does not change is that the page and the backend carry bytes they cannot use.
+
+### What is public, and what is not
+
+For Widevine, the public documents say the proxy pattern holds, that the device never talks directly to the license service, that licenses are individualized, and that device-side parts are for licensed integrators. They do not publish the request and response formats, the certificate formats, how the keys are sealed, how provisioning works, or what the CDM checks. EME itself does not define the license formats of Widevine or any other key system. The only formats it defines are the ones for Clear Key (section 9.1), the system you ran in the last lesson.
+
+So everything in the byte layout of this toy, the tags, the field order, the choice of curves, is ours. A real license server cannot be built from public documents; Google's public overview says access to its license service is for Widevine licensees, with per-organization credentials. What you can take from the toy is the design: why there are certificates, signatures, nonces and a sealed key, and what each one stops. The lab shows that.
+
+### Break it
+
+Pick an attack, then switch off one check. A real implementation can lose a check through a bug, a shortcut or a misconfiguration. The table under the lab shows every pair: where the film plays, and where a later check still refuses.
+
+<div className="l-wide">
+  <BreakLab />
+</div>
+
+Each attack is first stopped by one particular check. For four of the eight (the stranger, the rogue device, the revoked device and the old response) switching that check off lets the film play. For the other four a later check still refuses it, which is why real systems layer their checks. The nonce checks on the server and in the CDM look alike but are not the same: the first stops a copied request, and the second stops an old response.
+
+<Callout kind="security" title="What the exchange cannot do">
+
+If a device's private keys leak, whoever has them can ask for licenses as that device until the server puts it on the revocation list, and revocation only stops new requests. The exchange also says nothing about what happens after the key is released: that is the job of the device's protections, which the lesson on [security levels](/learn/computer-science/drm/device-trust/security-levels) covers, and the analog hole, the camera pointed at the screen, is outside it entirely.
+
+</Callout>
+
+### Interview questions
+
+<Deeper title="Why does the request go through the site's backend and not straight to the license server?">
+
+Because the license server does not know who may watch what, and should not have to. The backend knows the viewer's login and what they have paid for, so it decides whether to forward, and attaches the rules (a rental window, a stream limit) that the license will carry. It also keeps the license server's address and credentials out of the page. Google's public overview states that the Widevine client does not communicate directly with the Widevine License Service.
+
+</Deeper>
+
+<Deeper title="The nonce appears in the request and in the response. What are its two jobs?">
+
+In the request it lets the server refuse a copy of a request it has already answered. In the response, which repeats it and is signed over it, it lets the CDM check that the answer is to the request it sent, so an old genuine response cannot be played back. These are different attacks, stopped by different checks, as the lab's table shows.
+
+</Deeper>
+
+<Deeper title="Why does the response need a signature if it is already sealed to the device?">
+
+Sealing uses the device's public key, which is in every certificate. Anyone can seal a license to it, so "it opens" says nothing about who made it. A forger could make a response with a content key or last day of their own choosing. The server's signature, checked with a key built into the CDM, shows who made it.
+
+</Deeper>
+
+<Deeper title="Why not send the content key in the HTTPS response, and let the page pass it to the CDM?">
+
+HTTPS protects the response from people on the network, but the page is at the end of the connection and can read it. The page runs on the viewer's own machine, which is exactly the party DRM tries to keep the key from. The key has to be sealed so that only the CDM can open it, and the CDM, not the page, has to be the one that ends up holding it.
+
+</Deeper>
+
+<Deeper title="What does revoking a device do, and what does it not do?">
+
+It makes the server refuse new requests that carry that device's certificate, even though the certificate and signature are genuine. It does not take back a license that was already issued: in the toy, a license has its own last day, and a device with a stored license can use it until then. Real services add more controls on top. Revocation also only helps once someone has noticed the device is broken.
+
+</Deeper>
+
+<Deeper title="A service wants to tell that two requests come from the same device, but not let every site follow the device around. What does EME say?">
+
+Identifiers a CDM uses must be non-associable by applications: distinctive per origin and per browser profile, and clearable. The `distinctiveIdentifier` setting in the key system access request must be "required" for the CDM to use one. Individualization, the step that gives the device an identifier, follows the same rule. The server may know the device, but two sites should not be able to compare notes and learn that their visitors are the same device.
+
+</Deeper>
+
+<Deeper title="What does a server certificate do, and does a site have to set one?">
+
+It lets the page give the CDM the license server's certificate, so that the CDM can encrypt parts of its request, such as its identity, to the server. For key systems that use such certificates, the specification says applications should call `setServerCertificate()`, and that without it the license exchange may fail. Some key systems can also fetch the certificate from the server in a message, and not all use one at all.
+
+</Deeper>
+
+<Deeper title="You are given this toy and asked to make it production-ready. What do you change first?">
+
+Random keys and nonces, the server's key and the vendor's key kept in hardware, nonces stored in a shared database with an expiry, a short validity for requests, and policy and entitlement from a real license server. After that, the harder part, which no byte layout fixes: a CDM that runs in protected code and does not leak the key, which the next lessons on device trust cover.
+
+</Deeper>
+
+<Recap title="The license exchange on one page">
+
+#### The request
+
+- The CDM writes it, the page only carries it
+- Key ID, a fresh nonce, a device certificate, a signature over all of them
+- The vendor signs the certificate, so the server can check it
+
+#### The checks
+
+- Server: certificate chain, revoked, signature, key ID, nonce (written down last)
+- CDM: nonce is mine, server signature, seal opens, today inside the policy
+- Each check stops one attack. Switch it off and that attack gets through
+
+#### The response
+
+- The nonce, a one-time key, the content key sealed for one device, a signature
+- The seal does not prove who made the response, so the signature is needed
+- The key appears only inside the CDM
+
+#### What is public
+
+- Google's overview: the proxy pattern, no direct client-to-service link, individualized licenses
+- Not public: Widevine's formats, certificates, sealing and provisioning
+- EME: defines license formats only for Clear Key, plus identifier privacy rules
+
+</Recap>
+
+</Level>
+
+## What's next
+
+The server in this lesson trusted whoever came through the backend. The next lesson, [license servers](/learn/computer-science/drm/license-flow/license-servers), is about the other half: who is allowed a license, how tokens carry that decision, the rules a license carries such as rental windows, offline use and stream limits, and how keys change during a live broadcast.
+
+A small challenge: change the last day in the listing to 5, run it, and predict which of the printed lines change before you look.
