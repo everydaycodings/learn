@@ -176,3 +176,23 @@
     .l-prose :is(h2, h3), .l-level summary { scroll-margin-top: 1.5rem; }
   }
 }
+
+/* toc fold: wide screens only, a small chevron above the sidebar. Folded, the rail shrinks to the button and the prose
+   keeps a reading measure while wide figures take the room. */
+.l-toc-fold { display: none; }
+@supports selector(::details-content) {
+  @media screen and (min-width: 1200px) {
+    .l-toc-fold {
+      display: grid; place-items: center; width: 2.25rem; height: 2.25rem; margin-left: -0.6rem; border: 1px solid transparent; border-radius: var(--r-full); background: none; cursor: pointer; color: var(--ink-2); transition: border-color 0.2s;
+    }
+    .l-toc-fold:hover { border-color: var(--line-strong); }
+    .l-toc-fold:focus-visible { outline: 2px solid var(--subj); outline-offset: 2px; }
+    .l-toc-fold::after { content: ""; width: 0.45rem; height: 0.45rem; border: solid currentColor; border-width: 0 0 1.5px 1.5px; transform: translateX(2px) rotate(45deg); transition: transform 0.2s; }
+    .l-toc-fold[aria-expanded="false"]::after { transform: translateX(-2px) rotate(-135deg); }
+    .l-toc[data-folded] { display: none; }
+    .l-toc nav { max-height: calc(100dvh - 5.5rem); }
+    .lesson .l-body:has(.l-toc[data-folded]) { grid-template-columns: 2.25rem minmax(0, 1fr); }
+    .lesson .l-body:has(.l-toc[data-folded]) .l-prose { --measure: 52rem; }
+    .lesson:has(.l-toc[data-folded]) .l-foot-inner { margin-left: 5.25rem; margin-right: auto; }
+  }
+}

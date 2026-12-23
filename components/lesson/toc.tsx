@@ -29,6 +29,15 @@ export function Toc() {
   const [active, setActive] = useState("")
   const box = useRef<HTMLDetailsElement>(null)
   const [hidden, setHidden] = useState(false)
+  // Wide screens only: the sidebar can be folded away. Remembered across lessons.
+  const [folded, setFolded] = useState(false)
+  useEffect(() => {
+    try { if (localStorage.getItem("toc-folded")) requestAnimationFrame(() => setFolded(true)) } catch {}
+  }, [])
+  const fold = (f: boolean) => {
+    setFolded(f)
+    try { if (f) localStorage.setItem("toc-folded", "1"); else localStorage.removeItem("toc-folded") } catch {}
+  }
 
   useEffect(() => {
     const hs = [...document.querySelectorAll<HTMLElement>(".l-prose h2[id], .l-prose h3[id]")].filter((h) => !h.closest(".l-primer"))
@@ -81,7 +90,9 @@ export function Toc() {
   if (!items.length) return null
   const current = items.find((i) => i.id === active)
   return (
-    <details className="l-toc" ref={box} data-hidden={hidden || undefined}>
+    <>
+    <button type="button" className="l-toc-fold" aria-expanded={!folded} aria-label={folded ? "Show contents" : "Hide contents"} title={folded ? "Show contents" : "Hide contents"} onClick={() => fold(!folded)} />
+    <details className="l-toc" ref={box} data-hidden={hidden || undefined} data-folded={folded || undefined}>
       <summary>
         <span className="l-toc-label">On this page</span>
         {current && <span className="l-toc-now">{current.text}</span>}
@@ -99,5 +110,6 @@ export function Toc() {
         </ol>
       </nav>
     </details>
+    </>
   )
 }
