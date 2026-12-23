@@ -1,0 +1,106 @@
+{
+  "title": "The whole decision, without the signatures",
+  "entry": {
+    "ts": "grant",
+    "python": "grant"
+  },
+  "hints": [
+    "Take the signature checks as done. What is left: model revoked, device revoked, unknown level, unknown cable value, then the tracks.",
+    "Refuse in this order: \"refused: model revoked\", \"refused: device revoked\", \"refused: unknown level\" (level not \"1\" or \"3\"), \"refused: unknown HDCP value\" (not 0 to 3). Otherwise build the tracks.",
+    "The answer reads like \"ok: level=L1 hdcp=2.2 tracks=sd,hd,uhd\". HDCP_NAME turns the cable number into text."
+  ],
+  "tests": [
+    {
+      "name": "Alice's phone on HDCP 2.2",
+      "args": [
+        "phone-a1",
+        "alice-01",
+        "1",
+        2
+      ],
+      "expected": "ok: level=L1 hdcp=2.2 tracks=sd,hd,uhd"
+    },
+    {
+      "name": "software laptop on HDCP 2.3",
+      "args": [
+        "lapsoft1",
+        "lap-0001",
+        "3",
+        3
+      ],
+      "expected": "ok: level=L3 hdcp=2.3 tracks=sd"
+    },
+    {
+      "name": "phone with the cable off",
+      "args": [
+        "phone-a1",
+        "alice-01",
+        "1",
+        0
+      ],
+      "expected": "ok: level=L1 hdcp=none tracks=sd"
+    },
+    {
+      "name": "revoked model",
+      "args": [
+        "oldtv-x1",
+        "oldtv-01",
+        "1",
+        2
+      ],
+      "expected": "refused: model revoked"
+    },
+    {
+      "name": "revoked single device",
+      "args": [
+        "tv4k-b02",
+        "bobtv-02",
+        "1",
+        2
+      ],
+      "expected": "refused: device revoked"
+    },
+    {
+      "name": "level 9 is not known",
+      "args": [
+        "phone-a1",
+        "odd-0001",
+        "9",
+        2
+      ],
+      "expected": "refused: unknown level"
+    },
+    {
+      "name": "HDCP value 9 is not known",
+      "args": [
+        "phone-a1",
+        "alice-01",
+        "1",
+        9
+      ],
+      "expected": "refused: unknown HDCP value"
+    },
+    {
+      "name": "HDCP value -1 is not known",
+      "args": [
+        "phone-a1",
+        "alice-01",
+        "1",
+        -1
+      ],
+      "expected": "refused: unknown HDCP value"
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 5,
+      "output": "ok: level=L9 hdcp=2.2 tracks=sd,hd,uhd",
+      "why": "Everything that is not \"3\" counted as hardware-backed, so an unknown level got keys. Check the level against \"1\" and \"3\" and refuse the rest before building the list."
+    },
+    {
+      "test": 7,
+      "output": "ok: level=L1 hdcp=undefined tracks=sd",
+      "why": "The cable value was never range-checked, so -1 (and 9) reach the name list or a wrong branch. Refuse values outside 0 to 3 first."
+    }
+  ]
+}

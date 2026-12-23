@@ -1,0 +1,58 @@
+{
+  "title": "May this client bind this license?",
+  "entry": {
+    "ts": "minLevelOk",
+    "python": "min_level_ok"
+  },
+  "hints": [
+    "PlayReady licenses carry a MinimumSecurityLevel: 150, 2000 or 3000. A client has its own level from its certificate.",
+    "A client may bind the license when its own level is equal to or greater than the minimum.",
+    "Return the comparison: client level >= minimum."
+  ],
+  "tests": [
+    {
+      "name": "an SL2000 client, a minimum of 2000",
+      "args": [
+        2000,
+        2000
+      ],
+      "expected": true
+    },
+    {
+      "name": "an SL3000 client may bind a minimum-2000 license",
+      "args": [
+        3000,
+        2000
+      ],
+      "expected": true
+    },
+    {
+      "name": "an SL2000 client may not bind a minimum-3000 license",
+      "args": [
+        2000,
+        3000
+      ],
+      "expected": false
+    },
+    {
+      "name": "an SL150 test client may not bind a minimum-2000 license",
+      "args": [
+        150,
+        2000
+      ],
+      "expected": false
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 1,
+      "output": false,
+      "why": "Equal is not the only good case. A device with a higher level than the license asks for is allowed, so use \"equal or greater\"."
+    },
+    {
+      "test": 0,
+      "output": false,
+      "why": "A client at exactly the minimum may bind. The rule is \"equal or greater\", so use >=, not >."
+    }
+  ]
+}

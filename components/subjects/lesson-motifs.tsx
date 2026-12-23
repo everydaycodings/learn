@@ -782,6 +782,55 @@ function LicenseServers() {
   )
 }
 
+/** A chip-like secure area inside a device, holding the key. */
+function SecurityLevels() {
+  return (
+    <>
+      <rect x="40" y="26" width="200" height="100" rx="10" className="mf-cell" />
+      <rect x="150" y="44" width="72" height="64" rx="6" className="mf-soft" />
+      <circle cx="186" cy="76" r="10" className="mf-fill" />
+      {[0, 1, 2].map((i) => <rect key={i} x="58" y={46 + i * 22} width="72" height="12" rx="4" className="mf-soft" />)}
+    </>
+  )
+}
+
+/** Three systems feeding one shared file. */
+function DrmSystems() {
+  return (
+    <>
+      {[0, 1, 2].map((i) => <Cell key={i} x={18} y={22 + i * 38} w={70} h={28} kind="soft" />)}
+      <Cell x={190} y={52} w={72} h={46} text="file" kind="fill" />
+      {[0, 1, 2].map((i) => <Arrow key={i} d={`M88 ${36 + i * 38} L184 75`} />)}
+    </>
+  )
+}
+
+/** Film frames with a faint mark traced back to one account. */
+function ForensicWatermarking() {
+  return (
+    <>
+      {[0, 1, 2].map((i) => <rect key={i} x={18 + i * 62} y="40" width="54" height="44" rx="5" className="mf-cell" />)}
+      {[0, 1, 2].map((i) => <circle key={i} cx={45 + i * 62} cy="62" r="5" className="mf-fill" />)}
+      <Arrow d={right(200, 230, 62)} />
+      <circle cx="248" cy="62" r="14" className="mf-soft" />
+      <rect x="18" y="98" width="178" height="10" rx="4" className="mf-soft" />
+    </>
+  )
+}
+
+/** A screen with a camera pointed at it. */
+function DrmLimits() {
+  return (
+    <>
+      <rect x="22" y="34" width="130" height="84" rx="8" className="mf-cell" />
+      <path d="M76 60 L102 76 L76 92 Z" className="mf-fill" />
+      <rect x="196" y="58" width="58" height="38" rx="6" className="mf-soft" />
+      <circle cx="210" cy="77" r="11" className="mf-cell" />
+      <path d="M196 77 H158" className="mf-line" />
+    </>
+  )
+}
+
 export const LESSON_ART: Record<string, () => React.JSX.Element> = {
   "aes-rounds": AesRounds,
   "block-modes": BlockModes,
@@ -839,6 +888,10 @@ export const LESSON_ART: Record<string, () => React.JSX.Element> = {
   "fragmented-mp4": FragmentedMp4,
   manifests: Manifests,
   "license-servers": LicenseServers,
+  "security-levels": SecurityLevels,
+  "drm-systems": DrmSystems,
+  "forensic-watermarking": ForensicWatermarking,
+  "drm-limits": DrmLimits,
   "clock-maths": ClockMaths,
   "modular-inverse": ModularInverse,
 }

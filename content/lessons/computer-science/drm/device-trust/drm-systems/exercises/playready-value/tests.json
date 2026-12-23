@@ -1,0 +1,40 @@
+{
+  "title": "Write the KID of a PlayReady Header",
+  "entry": {
+    "ts": "playreadyValue",
+    "python": "playready_value"
+  },
+  "hints": [
+    "The VALUE is base64 of the 16 bytes of the key ID, but in PlayReady's order, not the order in the pssh or the manifest.",
+    "Swap first, then turn each pair of hex digits into one byte, then base64. Base64 of the hex text itself is a different, longer string.",
+    "In both languages: swapped = guidSwap(kid); bytes from the hex pairs; base64 of those bytes."
+  ],
+  "tests": [
+    {
+      "name": "the running example: Lighthouse's key ID",
+      "args": [
+        "7c745cac571cf7d74128e25c83c9a84e"
+      ],
+      "expected": "rFx0fBxX1/dBKOJcg8moTg=="
+    },
+    {
+      "name": "Microsoft's example: the key ID 334b5d3d-44f5-4f56-a410-e07caaa7160e is written PV1LM/VEVk+kEOB8qqcWDg==",
+      "args": [
+        "334b5d3d44f54f56a410e07caaa7160e"
+      ],
+      "expected": "PV1LM/VEVk+kEOB8qqcWDg=="
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 0,
+      "output": "fHRcrFcc99dBKOJcg8moTg==",
+      "why": "You wrote the key ID without swapping it. That is a valid base64 string for a different GUID, so a PlayReady license server looks up a key that does not exist."
+    },
+    {
+      "test": 0,
+      "output": "YWM1Yzc0N2MxYzU3ZDdmNzQxMjhlMjVjODNjOWE4NGU=",
+      "why": "You encoded the 32 hex letters as text. The key ID is 16 bytes, so turn each pair of hex digits into one byte first. The result here is 44 letters long instead of 24."
+    }
+  ]
+}

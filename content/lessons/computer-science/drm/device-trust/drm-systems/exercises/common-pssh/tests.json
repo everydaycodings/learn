@@ -1,0 +1,40 @@
+{
+  "title": "Build the common pssh box",
+  "entry": {
+    "ts": "commonPssh",
+    "python": "common_pssh"
+  },
+  "hints": [
+    "Version 1 puts the key IDs in the box itself: first a 4-byte count, then the IDs. The 4-byte data size comes after them.",
+    "The body is: 01000000, the system ID, the count 00000001, the key ID, then 00000000 for the data size. The size at the front is the whole box, 8 header bytes included.",
+    "In both languages: body = '01000000' + systemId + u32(1) + kid + u32(0); return u32(8 + bytes in body) + '70737368' + body."
+  ],
+  "tests": [
+    {
+      "name": "the running example: Lighthouse's key ID, 52 bytes",
+      "args": [
+        "7c745cac571cf7d74128e25c83c9a84e"
+      ],
+      "expected": "0000003470737368010000001077efecc0b24d02ace33c1e52e2fb4b000000017c745cac571cf7d74128e25c83c9a84e00000000"
+    },
+    {
+      "name": "another key ID",
+      "args": [
+        "00112233445566778899aabbccddeeff"
+      ],
+      "expected": "0000003470737368010000001077efecc0b24d02ace33c1e52e2fb4b0000000100112233445566778899aabbccddeeff00000000"
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 0,
+      "output": "0000002070737368000000001077efecc0b24d02ace33c1e52e2fb4b00000000",
+      "why": "This is a version 0 box with no key ID: the 4-byte count and the key ID are missing, and the version byte is 0. The common system needs version 1 with the key IDs listed in the box."
+    },
+    {
+      "test": 0,
+      "output": "0000002c70737368010000001077efecc0b24d02ace33c1e52e2fb4b000000017c745cac571cf7d74128e25c83c9a84e00000000",
+      "why": "Everything is there, but the size at the front is 8 too small. A box size counts the whole box, including its own 4 size bytes and the 4 letters pssh."
+    }
+  ]
+}

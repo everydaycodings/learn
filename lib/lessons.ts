@@ -66,6 +66,10 @@ import { meta as cbcsMeta } from "@/content/lessons/computer-science/drm/cenc/cb
 import { meta as emeapiMeta } from "@/content/lessons/computer-science/drm/license-flow/eme-api/meta"
 import { meta as licfetchMeta } from "@/content/lessons/computer-science/drm/license-flow/widevine-license/meta"
 import { meta as licserverMeta } from "@/content/lessons/computer-science/drm/license-flow/license-servers/meta"
+import { meta as seclevelMeta } from "@/content/lessons/computer-science/drm/device-trust/security-levels/meta"
+import { meta as drmsysMeta } from "@/content/lessons/computer-science/drm/device-trust/drm-systems/meta"
+import { meta as fwmarkMeta } from "@/content/lessons/computer-science/drm/beyond-encryption/forensic-watermarking/meta"
+import { meta as drmlimitMeta } from "@/content/lessons/computer-science/drm/beyond-encryption/drm-limits/meta"
 import { Nutshell } from "@/components/lesson/aes/nutshell"
 import { ModesHero } from "@/components/lesson/modes/hero"
 import { ChachaHero } from "@/components/lesson/chacha/hero"
@@ -132,6 +136,10 @@ import { CbcsHero } from "@/components/lesson/cbcs/hero"
 import { EmeapiHero } from "@/components/lesson/emeapi/hero"
 import { LicfetchHero } from "@/components/lesson/licfetch/hero"
 import { LicserverHero } from "@/components/lesson/licserver/hero"
+import { SeclevelHero } from "@/components/lesson/seclevel/hero"
+import { DrmsysHero } from "@/components/lesson/drmsys/hero"
+import { FwmarkHero } from "@/components/lesson/fwmark/hero"
+import { DrmlimitHero } from "@/components/lesson/drmlimit/hero"
 
 export type { LessonDef }
 
@@ -531,6 +539,30 @@ export const lessonRegistry: Record<string, LessonDef> = {
     meta: licserverMeta,
     Hero: LicserverHero,
     load: () => import("@/content/lessons/computer-science/drm/license-flow/license-servers/lesson.mdx"),
+  },
+  "computer-science/drm/device-trust/security-levels": {
+    dir: "content/lessons/computer-science/drm/device-trust/security-levels",
+    meta: seclevelMeta,
+    Hero: SeclevelHero,
+    load: () => import("@/content/lessons/computer-science/drm/device-trust/security-levels/lesson.mdx"),
+  },
+  "computer-science/drm/device-trust/drm-systems": {
+    dir: "content/lessons/computer-science/drm/device-trust/drm-systems",
+    meta: drmsysMeta,
+    Hero: DrmsysHero,
+    load: () => import("@/content/lessons/computer-science/drm/device-trust/drm-systems/lesson.mdx"),
+  },
+  "computer-science/drm/beyond-encryption/forensic-watermarking": {
+    dir: "content/lessons/computer-science/drm/beyond-encryption/forensic-watermarking",
+    meta: fwmarkMeta,
+    Hero: FwmarkHero,
+    load: () => import("@/content/lessons/computer-science/drm/beyond-encryption/forensic-watermarking/lesson.mdx"),
+  },
+  "computer-science/drm/beyond-encryption/drm-limits": {
+    dir: "content/lessons/computer-science/drm/beyond-encryption/drm-limits",
+    meta: drmlimitMeta,
+    Hero: DrmlimitHero,
+    load: () => import("@/content/lessons/computer-science/drm/beyond-encryption/drm-limits/lesson.mdx"),
   },
 }
 

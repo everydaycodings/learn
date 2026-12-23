@@ -1,0 +1,70 @@
+{
+  "title": "What the defences achieve together",
+  "entry": {
+    "ts": "strongest",
+    "python": "strongest"
+  },
+  "hints": [
+    "The cells are words: \"stops\", \"limits\", \"traces\", \"may trace\" and \"none\". The first one in that order wins.",
+    "An empty list means no defence is switched on: the answer is \"none\".",
+    "Loop over the order, and return the first word that is in cells."
+  ],
+  "tests": [
+    {
+      "name": "one defence stops it",
+      "args": [
+        [
+          "none",
+          "stops",
+          "traces"
+        ]
+      ],
+      "expected": "stops"
+    },
+    {
+      "name": "limits beats traces",
+      "args": [
+        [
+          "none",
+          "traces",
+          "limits"
+        ]
+      ],
+      "expected": "limits"
+    },
+    {
+      "name": "a sure trace beats a possible one",
+      "args": [
+        [
+          "may trace",
+          "traces"
+        ]
+      ],
+      "expected": "traces"
+    },
+    {
+      "name": "nothing helps",
+      "args": [
+        [
+          "none",
+          "none"
+        ]
+      ],
+      "expected": "none"
+    },
+    {
+      "name": "no defence switched on",
+      "args": [
+        []
+      ],
+      "expected": "none"
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 1,
+      "output": "none",
+      "why": "Taking the first cell gives whatever the first defence happens to do, not the strongest effect. Walk through the order instead."
+    }
+  ]
+}

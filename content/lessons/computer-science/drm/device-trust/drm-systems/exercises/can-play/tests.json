@@ -1,0 +1,113 @@
+{
+  "title": "Can this device play this plan?",
+  "entry": {
+    "ts": "canPlay",
+    "python": "can_play"
+  },
+  "hints": [
+    "Two things must both be true for one system: the device has it, and the device decrypts a scheme the plan uses.",
+    "Look at the plan's systems one at a time. For each one that the device has, check whether any of the plan's schemes is in the device's list for that system.",
+    "In both languages: any system s in systems such that s is a key of device and some scheme in schemes is in device[s]."
+  ],
+  "tests": [
+    {
+      "name": "Bob's older TV has PlayReady with cenc only; the plan is cbcs with all three systems",
+      "args": [
+        {
+          "playready": [
+            "cenc"
+          ]
+        },
+        [
+          "cbcs"
+        ],
+        [
+          "widevine",
+          "playready",
+          "fairplay"
+        ]
+      ],
+      "expected": false
+    },
+    {
+      "name": "an iPhone has FairPlay with cbcs; the plan signals only Widevine and PlayReady",
+      "args": [
+        {
+          "fairplay": [
+            "cbcs"
+          ]
+        },
+        [
+          "cbcs"
+        ],
+        [
+          "widevine",
+          "playready"
+        ]
+      ],
+      "expected": false
+    },
+    {
+      "name": "a phone with Widevine on both schemes plays a cbcs plan",
+      "args": [
+        {
+          "widevine": [
+            "cenc",
+            "cbcs"
+          ]
+        },
+        [
+          "cbcs"
+        ],
+        [
+          "widevine",
+          "playready",
+          "fairplay"
+        ]
+      ],
+      "expected": true
+    },
+    {
+      "name": "Bob's TV plays when the plan also has a cenc set",
+      "args": [
+        {
+          "playready": [
+            "cenc"
+          ]
+        },
+        [
+          "cbcs",
+          "cenc"
+        ],
+        [
+          "widevine",
+          "playready",
+          "fairplay"
+        ]
+      ],
+      "expected": true
+    },
+    {
+      "name": "a device with nothing",
+      "args": [
+        {},
+        [
+          "cbcs"
+        ],
+        [
+          "widevine",
+          "playready",
+          "fairplay"
+        ]
+      ],
+      "expected": false
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 0,
+      "output": true,
+      "why": "You said true because the TV has PlayReady and the plan signals PlayReady. But the segments are cbcs and this TV only decrypts cenc, so playback fails. Check the scheme as well as the system."
+    }
+  ]
+}

@@ -1,0 +1,71 @@
+{
+  "title": "How long did the delay last?",
+  "entry": {
+    "ts": "protectedDays",
+    "python": "protected_days"
+  },
+  "hints": [
+    "The window runs from the release day to release + window. Count the days of it that pass before the break.",
+    "If the break comes after the window ends, count only the window. If it comes before the release, count nothing.",
+    "Max(0, min(broken, release + window) - release)."
+  ],
+  "tests": [
+    {
+      "name": "broken ten days after release",
+      "args": [
+        0,
+        10,
+        90
+      ],
+      "expected": 10
+    },
+    {
+      "name": "broken long after the window",
+      "args": [
+        0,
+        200,
+        90
+      ],
+      "expected": 90
+    },
+    {
+      "name": "broken on release day",
+      "args": [
+        0,
+        0,
+        90
+      ],
+      "expected": 0
+    },
+    {
+      "name": "broken before the release",
+      "args": [
+        20,
+        5,
+        90
+      ],
+      "expected": 0
+    },
+    {
+      "name": "a later release",
+      "args": [
+        10,
+        40,
+        90
+      ],
+      "expected": 30
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 1,
+      "output": 200,
+      "why": "The delay can only cover the sales window. A break after the window protected the whole window, not 200 days. Clip with the window's end day."
+    },
+    {
+      "test": 3,
+      "output": -15,
+      "why": "A break before the release protected nothing, and a count of days cannot be negative. Clip at 0."
+    }
+  ]
+}

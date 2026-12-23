@@ -1,0 +1,50 @@
+{
+  "title": "Write Widevine's pssh data",
+  "entry": {
+    "ts": "widevineData",
+    "python": "widevine_data"
+  },
+  "hints": [
+    "Protobuf writes each field as a tag, a length and the value. The tag for key_id (field 2) is already written: 12, then the length 10, then the key ID.",
+    "The tag for content_id (field 4) is 22. After it comes one byte holding the number of letters, then the letters as bytes.",
+    "In both languages: append '22' + the length as two hex digits + the letters as hex."
+  ],
+  "tests": [
+    {
+      "name": "the running example: key ID and the content ID lighthouse",
+      "args": [
+        "7c745cac571cf7d74128e25c83c9a84e",
+        "lighthouse"
+      ],
+      "expected": "12107c745cac571cf7d74128e25c83c9a84e220a6c69676874686f757365"
+    },
+    {
+      "name": "a one-letter content ID",
+      "args": [
+        "00112233445566778899aabbccddeeff",
+        "a"
+      ],
+      "expected": "121000112233445566778899aabbccddeeff220161"
+    },
+    {
+      "name": "an empty content ID still gets its tag and a length of 0",
+      "args": [
+        "00112233445566778899aabbccddeeff",
+        ""
+      ],
+      "expected": "121000112233445566778899aabbccddeeff2200"
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 0,
+      "output": "12107c745cac571cf7d74128e25c83c9a84e226c69676874686f757365",
+      "why": "The length byte is missing between the tag 22 and the letters. A reader takes the first letter (6c) as the length and runs off the end of the data."
+    },
+    {
+      "test": 0,
+      "output": "12107c745cac571cf7d74128e25c83c9a84e1a0a6c69676874686f757365",
+      "why": "The tag 1a is field 3, provider, not field 4. The letters are well formed but a reader files them under the wrong name. content_id is field 4, so its tag is 4 times 8 plus 2, which is 34, hex 22."
+    }
+  ]
+}

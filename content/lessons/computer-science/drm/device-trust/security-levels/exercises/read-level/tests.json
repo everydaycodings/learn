@@ -1,0 +1,61 @@
+{
+  "title": "Read the level from a certificate",
+  "entry": {
+    "ts": "readLevel",
+    "python": "read_level"
+  },
+  "hints": [
+    "The certificate body is 49 bytes, written as 98 hex characters. The first 8 bytes are the model, the next 8 the device ID, and the byte after those holds the level as text.",
+    "That level byte is byte number 16 (counting from 0), so its two hex characters start at character 32. The byte is \"1\" (hex 31) or \"3\" (hex 33).",
+    "Cut the two characters at 32 to 34. \"31\" is \"L1\", \"33\" is \"L3\", anything else, or text too short, is \"unknown\"."
+  ],
+  "tests": [
+    {
+      "name": "Alice's phone certificate says L1",
+      "args": [
+        "70686f6e652d6131616c6963652d303131913261f47f4c240d1190aaca915550f99f593fff68e0d3ca924aadb091dddd1b"
+      ],
+      "expected": "L1"
+    },
+    {
+      "name": "the laptop certificate says L3",
+      "args": [
+        "6c6170736f6674316c61702d3030303133480f3a8a362e42d3a87e74411107c22de540ab682ef2ba83e85d10abee2e78ee"
+      ],
+      "expected": "L3"
+    },
+    {
+      "name": "level character 9 is unknown",
+      "args": [
+        "70686f6e652d61316f64642d3030303139d2248ab77033c9c1762582a8d09ee018b4664da7aecd2646f88356f6391ea4e4"
+      ],
+      "expected": "unknown"
+    },
+    {
+      "name": "a certificate cut short is unknown",
+      "args": [
+        "70686f6e652d6131616c6963652d30"
+      ],
+      "expected": "unknown"
+    },
+    {
+      "name": "empty text is unknown",
+      "args": [
+        ""
+      ],
+      "expected": "unknown"
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 0,
+      "output": "unknown",
+      "why": "You read byte 17, one byte too late. Byte numbers start at 0: bytes 0 to 7 are the model, 8 to 15 the device ID, and byte 16 the level. Its hex characters start at 16 x 2 = 32."
+    },
+    {
+      "test": 2,
+      "output": "L3",
+      "why": "Anything that is not L1 became L3. Unknown values must stay unknown, because a server that guesses can hand out the wrong keys."
+    }
+  ]
+}

@@ -1,0 +1,61 @@
+{
+  "title": "How well does a session explain a leak?",
+  "entry": {
+    "ts": "matches",
+    "python": "matches"
+  },
+  "hints": [
+    "Walk both strings together, one position at a time.",
+    "A \"?\" is no evidence for or against anyone, so it adds nothing.",
+    "Count a position only when leak[s] is not \"?\" and leak[s] equals mine[s]."
+  ],
+  "tests": [
+    {
+      "name": "one unreadable segment",
+      "args": [
+        "AB?B",
+        "ABAA"
+      ],
+      "expected": 2
+    },
+    {
+      "name": "empty strings",
+      "args": [
+        "",
+        ""
+      ],
+      "expected": 0
+    },
+    {
+      "name": "all unreadable",
+      "args": [
+        "????",
+        "ABAB"
+      ],
+      "expected": 0
+    },
+    {
+      "name": "identical",
+      "args": [
+        "ABBA",
+        "ABBA"
+      ],
+      "expected": 4
+    },
+    {
+      "name": "opposite",
+      "args": [
+        "AAAA",
+        "BBBB"
+      ],
+      "expected": 0
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 0,
+      "output": 3,
+      "why": "An unreadable segment was counted as agreeing. It says nothing, so it must add 0 for every session."
+    }
+  ]
+}

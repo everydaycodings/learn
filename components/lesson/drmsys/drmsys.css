@@ -1,0 +1,84 @@
+/* DRM systems lesson. Blue = data and labels in the clear, amber = a key (only the made-up course key, never shown here), red = locked data. Roles also differ by outline and shape. */
+.ds-fig { margin: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.75rem; min-width: 0; }
+.ds-h { margin: 0; font-size: var(--t-md); font-weight: 650; }
+
+/* rows of fields: hex on one side, name and note on the other */
+.ds-fields { display: grid; margin: 0; padding: 0; list-style: none; border: 1px solid var(--line); border-radius: var(--r-sm); }
+.ds-fields li { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.1rem 0.9rem; padding: 0.45rem 0.7rem; border-top: 1px solid var(--line); }
+.ds-fields li:first-child { border-top: 0; }
+@media (min-width: 34rem) { .ds-fields li { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
+.ds-fields code { overflow-wrap: anywhere; font-family: var(--font-mono), ui-monospace, monospace; font-size: var(--t-xs); color: var(--ink); }
+.ds-fields li.is-id code { color: var(--blue); }
+.ds-fields li.is-new { border-left: 4px solid var(--ink); }
+.ds-fields b { font-size: var(--t-sm); font-weight: 600; }
+.ds-fields span { font-size: var(--t-sm); color: var(--ink-2); }
+
+/* the 16 bytes of a key ID, in groups of 4, 2, 2 and 8 */
+.ds-grp { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 2fr) minmax(0, 2fr) minmax(0, 8fr); gap: 0.4rem; margin: 0; padding: 0; list-style: none; }
+.ds-grp > li { display: grid; gap: 0.2rem; min-width: 0; }
+.ds-cells { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 0.15rem; }
+.ds-cell { display: grid; place-items: center; padding: 0.35rem 0; font-family: var(--font-mono), ui-monospace, monospace; font-size: var(--t-xs); border: 1px solid color-mix(in oklab, var(--blue) 50%, var(--line-strong)); border-radius: var(--r-xs); background: color-mix(in oklab, var(--blue) 12%, var(--surface)); color: var(--ink); }
+.ds-cell.is-moved { border-width: 2px; border-bottom-width: 4px; border-color: var(--ink); font-weight: 700; }
+.ds-gcap { font-size: var(--t-xs); color: var(--ink-2); line-height: 1.3; }
+.ds-row { display: grid; gap: 0.3rem; }
+.ds-rl { font-size: var(--t-sm); font-weight: 550; color: var(--ink-2); }
+
+/* small text blocks and tables */
+.ds-code { margin: 0; padding: 0.6rem 0.8rem; border: 1px solid var(--line); border-radius: var(--r-sm); font-family: var(--font-mono), ui-monospace, monospace; font-size: var(--t-xs); line-height: 1.55; overflow-wrap: anywhere; white-space: pre-wrap; }
+.ds-scroll { overflow-x: auto; min-width: 0; }
+.ds-tbl { width: 100%; border-collapse: collapse; font-size: var(--t-sm); }
+.ds-tbl caption { text-align: left; padding-bottom: 0.5rem; font-size: var(--t-sm); font-weight: 550; color: var(--ink-2); }
+.ds-tbl :is(th, td) { padding: 0.45rem 0.8rem 0.45rem 0; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); }
+.ds-tbl th { font-weight: 550; color: var(--ink-2); }
+.ds-tbl code { overflow-wrap: anywhere; font-size: var(--t-xs); }
+
+/* steps of an exchange */
+.ds-flow { display: grid; gap: 0.5rem; margin: 0; padding: 0; list-style: none; counter-reset: ds-step; }
+.ds-flow > li { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.1rem; padding: 0.5rem 0.75rem 0.5rem 2.6rem; position: relative; border: 1px solid var(--line); border-radius: var(--r-sm); counter-increment: ds-step; }
+.ds-flow > li::before { content: counter(ds-step); position: absolute; left: 0.75rem; top: 0.5rem; display: grid; place-items: center; width: 1.4rem; height: 1.4rem; border: 1px solid var(--line-strong); border-radius: 50%; font-size: var(--t-xs); font-weight: 650; }
+.ds-flow > li.is-hidden { border-style: dashed; color: var(--ink-2); }
+.ds-flow b { font-size: var(--t-sm); font-weight: 600; }
+.ds-flow span { font-size: var(--t-sm); color: var(--ink-2); overflow-wrap: anywhere; }
+.ds-tag { display: inline-block; margin-left: 0.4rem; padding: 0 0.4rem; border: 1px solid var(--line-strong); border-radius: var(--r-xs); font-size: var(--t-xs); font-weight: 600; color: var(--ink-2); vertical-align: baseline; }
+
+/* the lab */
+.lesson .ds-lab { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; }
+.ds-plans { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.4rem; margin: 0; padding: 0; border: 0; min-width: 0; }
+@media (min-width: 40rem) { .ds-plans { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.ds-plans legend { padding: 0; margin-bottom: 0.4rem; font-size: var(--t-sm); font-weight: 550; color: var(--ink-2); }
+.ds-plan { display: flex; align-items: center; gap: 0.6rem; min-height: 2.75rem; padding: 0.35rem 0.8rem; border: 1px solid var(--line-strong); border-radius: var(--r-sm); cursor: pointer; font-size: var(--t-sm); font-weight: 550; }
+.ds-plan:has(input:checked) { border-color: var(--ink); border-width: 2px; }
+.ds-plan:has(input:focus-visible) { outline: 2px solid var(--blue); outline-offset: 2px; }
+.ds-plan input { width: 1.1rem; height: 1.1rem; flex: none; accent-color: currentColor; }
+.ds-devs { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.5rem; margin: 0; padding: 0; list-style: none; }
+.ds-dev { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0.1rem 0.6rem; align-items: start; padding: 0.55rem 0.75rem; border: 1px solid var(--line); border-radius: var(--r-sm); }
+.ds-dev.is-ok { border-left: 4px solid var(--ink); }
+.ds-dev.is-no { border-style: dashed; }
+.ds-dev svg { margin-top: 0.15rem; }
+.ds-dev b { font-size: var(--t-sm); font-weight: 600; }
+.ds-dev span { grid-column: 2; font-size: var(--t-sm); color: var(--ink-2); }
+.ds-res { margin: 0; font-size: var(--t-md); line-height: 1.5; }
+.ds-ctl { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.6rem 1.5rem; }
+.ds-stp { display: grid; gap: 0.5rem; min-width: 0; }
+.ds-stp p { margin: 0; display: flex; flex-wrap: wrap; gap: 0.1rem 0.7rem; align-items: baseline; }
+.ds-stp-l { min-width: 6rem; font-size: var(--t-sm); font-weight: 550; color: var(--ink-2); }
+.ds-stp .mono { overflow-wrap: anywhere; font-size: var(--t-sm); }
+
+/* hero */
+.ds-hero { margin: 0; }
+.lesson .ds-hero-panel { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.9rem; padding: clamp(0.75rem, 2vw, 1.1rem); }
+.ds-sys { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.5rem; margin: 0; padding: 0; list-style: none; }
+@media (min-width: 40rem) { .ds-sys { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.ds-sys li { display: grid; gap: 0.15rem; padding: 0.55rem 0.75rem; border: 1px solid var(--line-strong); border-radius: var(--r-sm); min-width: 0; transition: border-color 0.2s, background-color 0.2s; }
+.ds-sys li.is-on { border-width: 2px; border-color: var(--ink); background: color-mix(in oklab, var(--blue) 10%, var(--surface)); }
+.ds-sys b { font-size: var(--t-md); font-weight: 650; }
+.ds-sys span { font-size: var(--t-sm); color: var(--ink-2); overflow-wrap: anywhere; }
+.ds-sys code { font-size: var(--t-xs); overflow-wrap: anywhere; }
+.ds-seg { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 0.2rem; margin: 0; padding: 0; list-style: none; }
+.ds-seg li { display: grid; place-items: center; min-height: 2rem; font-family: var(--font-mono), ui-monospace, monospace; font-size: var(--t-xs); border: 1px solid var(--red); border-bottom-width: 4px; border-radius: var(--r-xs); background: repeating-linear-gradient(135deg, color-mix(in oklab, var(--red) 22%, var(--surface)) 0 4px, color-mix(in oklab, var(--red) 10%, var(--surface)) 4px 8px); color: var(--ink); font-weight: 700; }
+.ds-hero-line { margin: 0; font-size: var(--t-sm); color: var(--ink-2); min-height: 2.6em; }
+
+.lesson :is(.ds-fields, .ds-grp, .ds-devs, .ds-flow, .ds-sys, .ds-seg) { list-style: none; padding-left: 0; }
+.lesson :is(.ds-fields, .ds-grp, .ds-devs, .ds-flow, .ds-sys, .ds-seg) li + li { margin-top: 0; }
+.lesson :is(.ds-grp, .ds-devs, .ds-sys, .ds-seg) li { margin: 0; }
+@media (prefers-reduced-motion: reduce) { .ds-sys li { transition: none; } }

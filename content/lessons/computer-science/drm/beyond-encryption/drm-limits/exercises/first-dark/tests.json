@@ -1,0 +1,81 @@
+{
+  "title": "The first day it stops",
+  "entry": {
+    "ts": "firstDarkDay",
+    "python": "first_dark_day"
+  },
+  "hints": [
+    "Streamed purchases, and devices that never got a license, stop the day the server closes. A DRM-free file never stops.",
+    "A stored license stops on its own end day: the last time the device asked the server plus the days one license lasts.",
+    "If that day comes before the shutdown, the player could renew the license while the server answered, so return the later of the two: max(shutdown, lastOnline + ttl)."
+  ],
+  "tests": [
+    {
+      "name": "streamed",
+      "args": [
+        "stream",
+        100,
+        -1,
+        0
+      ],
+      "expected": 100
+    },
+    {
+      "name": "30-day license renewed on day 95",
+      "args": [
+        "stored",
+        100,
+        95,
+        30
+      ],
+      "expected": 125
+    },
+    {
+      "name": "license with no end",
+      "args": [
+        "stored",
+        100,
+        60,
+        0
+      ],
+      "expected": -1
+    },
+    {
+      "name": "a new phone that never got a license",
+      "args": [
+        "stored",
+        100,
+        -1,
+        0
+      ],
+      "expected": 100
+    },
+    {
+      "name": "a license that would have ended on day 90",
+      "args": [
+        "stored",
+        100,
+        60,
+        30
+      ],
+      "expected": 100
+    },
+    {
+      "name": "a DRM-free file",
+      "args": [
+        "free",
+        100,
+        -1,
+        0
+      ],
+      "expected": -1
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 4,
+      "output": 90,
+      "why": "A license that would have ended on day 90 could be renewed while the server still answered, so it cannot go dark before the shutdown day. Take the later of the two days."
+    }
+  ]
+}

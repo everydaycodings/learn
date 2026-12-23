@@ -1,0 +1,52 @@
+{
+  "title": "Swap a key ID into PlayReady's GUID order",
+  "entry": {
+    "ts": "guidSwap",
+    "python": "guid_swap"
+  },
+  "hints": [
+    "A GUID is written as groups of 4, 2, 2 and 8 bytes. PlayReady writes the first three groups backwards and the last group as it is.",
+    "Reverse bytes 0 to 3, then 4 to 5, then 6 to 7. Bytes 8 to 15 stay where they are. Work on bytes (pairs of hex digits), not on single digits.",
+    "In both languages: split into pairs, reverse the slices [0:4], [4:6] and [6:8], then join them with the slice [8:] unchanged."
+  ],
+  "tests": [
+    {
+      "name": "the running example: Lighthouse's key ID",
+      "args": [
+        "7c745cac571cf7d74128e25c83c9a84e"
+      ],
+      "expected": "ac5c747c1c57d7f74128e25c83c9a84e"
+    },
+    {
+      "name": "Microsoft's example: the bytes of VALUE=\"PV1LM/VEVk+kEOB8qqcWDg==\" become the GUID 334b5d3d-44f5-4f56-a410-e07caaa7160e",
+      "args": [
+        "3d5d4b33f544564fa410e07caaa7160e"
+      ],
+      "expected": "334b5d3d44f54f56a410e07caaa7160e"
+    },
+    {
+      "name": "each byte has its own number, so you can see which ones move",
+      "args": [
+        "000102030405060708090a0b0c0d0e0f"
+      ],
+      "expected": "030201000504070608090a0b0c0d0e0f"
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 0,
+      "output": "7c745cac571cf7d74128e25c83c9a84e",
+      "why": "You returned the key ID as it came. PlayReady reads the first three groups backwards, so a header built this way names a different key."
+    },
+    {
+      "test": 0,
+      "output": "4ea8c9835ce22841d7f71c57ac5c747c",
+      "why": "You reversed all 16 bytes. Only the first three groups (4, 2 and 2 bytes) are reversed, each on its own. The last 8 bytes keep their order."
+    },
+    {
+      "test": 0,
+      "output": "ac5c747c571cf7d74128e25c83c9a84e",
+      "why": "You reversed only the first group of 4 bytes. The next two groups (2 bytes each) are reversed as well."
+    }
+  ]
+}

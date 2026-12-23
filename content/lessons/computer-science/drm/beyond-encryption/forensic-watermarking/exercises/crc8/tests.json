@@ -1,0 +1,74 @@
+{
+  "title": "CRC-8: the check bits of a session ID",
+  "entry": {
+    "ts": "crc8",
+    "python": "crc8"
+  },
+  "hints": [
+    "Do the inner step eight times for each byte. Test the top bit with c & 128 before shifting.",
+    "If the top bit was 1, the result is (c shifted left) XOR 7. Otherwise it is just c shifted left.",
+    "Keep c to 8 bits after each shift with & 255, or it keeps growing. An empty list gives 0."
+  ],
+  "tests": [
+    {
+      "name": "empty list",
+      "args": [
+        []
+      ],
+      "expected": 0
+    },
+    {
+      "name": "the catalogue check string 123456789 gives f4 (244)",
+      "args": [
+        [
+          49,
+          50,
+          51,
+          52,
+          53,
+          54,
+          55,
+          56,
+          57
+        ]
+      ],
+      "expected": 244
+    },
+    {
+      "name": "alice's three ID bytes",
+      "args": [
+        [
+          112,
+          163,
+          160
+        ]
+      ],
+      "expected": 41
+    },
+    {
+      "name": "one byte",
+      "args": [
+        [
+          1
+        ]
+      ],
+      "expected": 7
+    },
+    {
+      "name": "0xff",
+      "args": [
+        [
+          255
+        ]
+      ],
+      "expected": 243
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 1,
+      "output": 253,
+      "why": "The polynomial was folded in on every shift. It must be folded in only when the bit that fell off the top was a 1: test c & 128 before shifting."
+    }
+  ]
+}

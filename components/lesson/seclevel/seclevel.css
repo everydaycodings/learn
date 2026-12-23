@@ -1,0 +1,38 @@
+/* Security levels lesson. Blue = data, amber = key or secret, red = locked data (diagrams only); every state is also written in words. */
+.sl-worlds { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); gap: 0.9rem; min-width: 0; }
+.sl-world { min-width: 0; padding: 0.8rem 0.9rem; border: 1px solid var(--line-strong); border-radius: var(--radius); background: var(--surface); }
+.sl-world--secure { border-width: 2px; border-color: var(--blue); }
+.sl-world h4 { margin: 0 0 0.5rem; font-size: var(--t-sm); font-weight: 650; color: var(--ink-2); }
+.sl-stack { display: grid; gap: 0.4rem; margin: 0; padding: 0; list-style: none; min-width: 0; }
+.sl-chip { display: grid; gap: 0.1rem; min-width: 0; padding: 0.4rem 0.6rem; border: 1px solid var(--line-strong); border-radius: var(--r-sm); font-size: var(--t-sm); line-height: 1.35; }
+.sl-chip b { font-weight: 650; }
+.sl-chip .u-cap { font-size: var(--t-xs); }
+.sl-chip--key { border-color: var(--amber); background: color-mix(in oklab, var(--amber) 14%, var(--surface)); }
+.sl-chip--data { border-color: var(--blue); background: var(--blue-soft); }
+.sl-chip--lock { border-color: var(--red); background: color-mix(in oklab, var(--red) 12%, var(--surface)); border-style: dashed; }
+.sl-chip--off { opacity: 0.6; border-style: dotted; }
+.sl-chain { display: grid; gap: 0.5rem; margin: 0; padding: 0; list-style: none; counter-reset: sl; min-width: 0; }
+.sl-chain li { counter-increment: sl; display: grid; grid-template-columns: 1.75rem minmax(0, 1fr); gap: 0.6rem; align-items: start; padding: 0.5rem 0.7rem; border: 1px solid var(--line-strong); border-radius: var(--r-sm); font-size: var(--t-sm); }
+.sl-chain li::before { content: counter(sl); display: grid; place-items: center; width: 1.75rem; height: 1.75rem; border: 1px solid var(--blue); border-radius: var(--r-full); font-weight: 650; }
+.sl-chain li span { min-width: 0; }
+.sl-path { display: grid; gap: 0.35rem; margin: 0 0 0.8rem; padding: 0; list-style: none; min-width: 0; }
+.sl-path li { display: grid; grid-template-columns: minmax(0, 8.5rem) minmax(0, 1fr); gap: 0.6rem; align-items: stretch; font-size: var(--t-sm); }
+.sl-path .sl-row-name { font-weight: 600; color: var(--ink-2); padding-top: 0.4rem; }
+.sl-row { display: flex; flex-wrap: wrap; gap: 0.35rem; min-width: 0; }
+.sl-row .sl-chip { flex: 1 1 5.5rem; }
+.sl-opts { display: grid; gap: 0.1rem; margin: 0 0 0.8rem; padding: 0; border: 0; min-width: 0; }
+.sl-opts legend { font-weight: 600; margin-bottom: 0.3rem; font-size: var(--t-md); padding: 0; }
+.sl-btns { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.sl-ctl { display: grid; gap: 0.8rem; margin-bottom: 0.8rem; min-width: 0; }
+.sl-res { margin: 0.8rem 0 0; font-size: var(--t-md); line-height: 1.45; }
+.sl-table { width: 100%; border-collapse: collapse; font-size: var(--t-sm); }
+.sl-table th, .sl-table td { padding: 0.4rem 0.5rem; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+.sl-table th { font-weight: 650; color: var(--ink-2); }
+.sl-table .mono { overflow-wrap: anywhere; }
+.sl-scroll { overflow-x: auto; min-width: 0; }
+.sl-rows { display: grid; gap: 0.35rem; margin: 0; padding: 0; list-style: none; min-width: 0; }
+.sl-rows li { display: grid; grid-template-columns: minmax(0, 7rem) minmax(0, 1fr); gap: 0.15rem 0.6rem; align-items: baseline; font-size: var(--t-sm); }
+.sl-rows .sl-l { font-weight: 550; color: var(--ink-2); }
+.sl-rows .mono { overflow-wrap: anywhere; min-width: 0; }
+.sl-hero-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap: 0.9rem; min-width: 0; }
+@media (prefers-reduced-motion: no-preference) { .sl-fade { transition: opacity 0.4s; } }

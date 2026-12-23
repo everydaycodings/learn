@@ -1,0 +1,61 @@
+{
+  "title": "How many segments to spell the bits?",
+  "entry": {
+    "ts": "segmentsNeeded",
+    "python": "segments_needed"
+  },
+  "hints": [
+    "Two variants carry 1 bit, four carry 2, eight carry 3. Count how many halvings get you down to 1.",
+    "Divide the bits by the bits per segment.",
+    "A partly used last segment is still a segment: round up, for example with -(-a // b) in Python and Math.ceil in TypeScript."
+  ],
+  "tests": [
+    {
+      "name": "two variants, one bit per segment",
+      "args": [
+        32,
+        2
+      ],
+      "expected": 32
+    },
+    {
+      "name": "four variants, two bits per segment",
+      "args": [
+        32,
+        4
+      ],
+      "expected": 16
+    },
+    {
+      "name": "33 bits in fours rounds up",
+      "args": [
+        33,
+        4
+      ],
+      "expected": 17
+    },
+    {
+      "name": "lighthouse has 8 segments, 8 bits",
+      "args": [
+        8,
+        2
+      ],
+      "expected": 8
+    },
+    {
+      "name": "sixteen variants carry 4 bits",
+      "args": [
+        24,
+        16
+      ],
+      "expected": 6
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 2,
+      "output": 16,
+      "why": "33 bits do not fit in 16 segments of 2 bits (that is only 32 bits). The last, partly used segment still has to be sent, so round up."
+    }
+  ]
+}

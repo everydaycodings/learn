@@ -1,0 +1,462 @@
+import { PlanLab, SwapLab } from "@/components/lesson/drmsys/labs"
+import { DrmsysScrolly } from "@/components/lesson/drmsys/scrolly"
+import { DrmsysStepper } from "@/components/lesson/drmsys/stepper"
+import { CpixDoc } from "@/components/lesson/drmsys/parts"
+import { ScrollyStep } from "@/components/lesson/scrolly"
+import { Predict } from "@/components/lesson/predict"
+import { CodeBlock } from "@/components/lesson/code-block"
+import { Callout } from "@/components/lesson/callout"
+import { Term } from "@/components/lesson/term"
+import { Check } from "@/components/lesson/check"
+import { Deeper } from "@/components/lesson/deeper"
+import { PullQuote } from "@/components/lesson/pull-quote"
+import { Level } from "@/components/lesson/level"
+import { Primer } from "@/components/lesson/primer"
+import { Exercise } from "@/components/lesson/exercise"
+import { ExplainBack } from "@/components/lesson/explain-back"
+import { Recap } from "@/components/lesson/recap"
+
+<Level id="idea">
+
+### Three locksmiths, one locked box
+
+Alice watches "Lighthouse" on her Android phone, on her iPhone and on her laptop. The earlier lessons showed what happens on each of them. The film is encrypted once with a content key. A small program on the device, the CDM, asks a license server for that key and decrypts the film without ever showing the key to the app. The first lesson, [What is DRM](/learn/computer-science/drm/drm-basics/what-is-drm), tells that story.
+
+There is one thing it left out. Who writes the CDM, and who decides what a license looks like? It is not one company. Three big ones each built a whole <Term id="drmsystem">DRM system</Term>: the program on the device, the format of the license, the server software that makes licenses, and the rules it can enforce.
+
+- **Widevine** is Google's. [Google lists it](https://developers.google.com/widevine/drm/overview) on Android, Chrome, ChromeOS, Firefox, Edge, Opera, Chromecast, Roku and smart TVs. Its page marks Safari on the desktop and Apple TV as not supported.
+- **PlayReady** is Microsoft's. It runs on Windows (in Edge), on Xbox, and on other devices such as smart TVs that use Microsoft's porting kit.
+- **FairPlay Streaming** is Apple's. It is part of iOS, Apple TV and Safari.
+
+Here is a picture to hold on to. The film is a locked box, and the lock is the same for everyone. Each device family has its own locksmith who knows how to ask for the key. So the service sticks three small labels on the box. Each label says "if you are Widevine, ask here, in this way". A device reads the label for its own locksmith and ignores the others. Where the picture stops being true: the labels are not locks, and they hold no key. The one key is the same behind all three locksmiths, and nobody cuts a different box for each one.
+
+### A few words first
+
+The next paragraphs talk about bytes and about numbers written in hex. Two short primers, in case those are new.
+
+<Primer id="bits-and-bytes" />
+
+<Primer id="hex" />
+
+Four words come up in the table after this, so here they are first. A <Term id="keysystem">key system</Term> is the text a web page gives the browser to name a DRM system. A <Term id="systemid">system ID</Term> is a different thing: a 16-byte number that names the system inside a file or a manifest. The previous lessons met both, in the [EME lesson](/learn/computer-science/drm/license-flow/eme-api) and in the [manifests lesson](/learn/computer-science/drm/adaptive-streaming/manifests). The label is called <Term id="initdata">init data</Term>. In an MP4 file it is a <Term id="pssh">pssh box</Term>, which the [CENC boxes lesson](/learn/computer-science/drm/cenc/cenc-boxes) opened up: a box with a system ID and some data for that system.
+
+The two schemes were the subject of the [cbcs lesson](/learn/computer-science/drm/cenc/cbcs-vs-cenc). <Term id="cenc">cenc</Term> encrypts every protected byte. <Term id="cbcs">cbcs</Term> encrypts one 16-byte block in ten. One cbcs file plays on Apple, Widevine and PlayReady 4.0 devices.
+
+### The three side by side
+
+<table className="ds-tbl">
+  <caption>The three systems as their makers describe them in public</caption>
+  <thead><tr><th scope="col"></th><th scope="col">Widevine</th><th scope="col">PlayReady</th><th scope="col">FairPlay Streaming</th></tr></thead>
+  <tbody>
+    <tr><th scope="row">Made by</th><td>Google</td><td>Microsoft</td><td>Apple</td></tr>
+    <tr><th scope="row">Name a web page gives the browser</th><td><code>com.widevine.alpha</code></td><td><code>com.microsoft.playready.recommendation</code> in Edge. The older <code>com.microsoft.playready</code> is deprecated.</td><td><code>com.apple.fps</code> in Safari</td></tr>
+    <tr><th scope="row">Number that names it in a file</th><td><code>edef8ba9-79d6-4ace-a3c8-27dcd51d21ed</code></td><td><code>9a04f079-9840-4286-ab92-e65be0885f95</code></td><td><code>94ce86fb-07ff-4f43-adb8-93d2fa968ca2</code></td></tr>
+    <tr><th scope="row">The label next to the segments</th><td>a pssh box with Widevine data</td><td>a pssh box with a PlayReady Object</td><td>no pssh box: a <code>skd://</code> address in the playlist</td></tr>
+    <tr><th scope="row">Schemes</th><td>cenc and cbcs</td><td>cenc, and cbcs from client version 4.0</td><td>cbcs for fragmented MP4</td></tr>
+  </tbody>
+</table>
+
+### Pick a plan, see who can watch
+
+The service can package Lighthouse in four ways. Choose one. Four devices try to play it. Each device can use only a system it has, and only with a scheme it can decrypt.
+
+<PlanLab />
+
+Read the four plans one after another. A cbcs set with labels for Widevine and PlayReady plays on 2 of the 4 devices. The iPhone has no label it can use. Bob's older TV finds its PlayReady label but cannot decrypt cbcs. Adding the FairPlay label brings in the iPhone. Switching the whole set to cenc brings in Bob's TV and loses the iPhone, because FairPlay for fragmented MP4 is cbcs only. Only two sets together, one cbcs and one cenc, play everywhere, and they store twice as much: about 109.5 MB instead of 54.8 MB for Lighthouse at the top bitrate of each rung.
+
+These four devices are examples built from what the vendors publish. A real device depends on its model, its software version and its security level, which is the subject of the [previous lesson](/learn/computer-science/drm/device-trust/security-levels).
+
+<PullQuote>Encrypt the film once, then label it for every system. The segments are shared. Only the labels differ.</PullQuote>
+
+<Check
+  question="Lighthouse is packaged as cbcs with labels for Widevine and PlayReady only. Alice's iPhone shows an error. What is missing?"
+  options={[
+    "A different encryption key for Apple",
+    "A FairPlay label: the playlist has no key line the iPhone can use",
+    "A second copy of the segments for Apple",
+    "A faster internet connection",
+  ]}
+  answer={1}
+  whys={[
+    "The key is the same behind all three systems. Apple does not need its own.",
+    null,
+    "The segments already work for Apple: cbcs is what FairPlay plays. Only the label is missing.",
+    "The error is about finding a way to ask for a key, not about speed.",
+  ]}
+  hints={["What does the iPhone read to find out how to ask for the key?"]}
+>
+The iPhone uses FairPlay, and FairPlay reads a key line in the playlist. With no such line it has nothing to read, so playback stops. Adding the label fixes it without touching the segments.
+</Check>
+
+<ExplainBack
+  prompt="Explain to a friend why one film needs a label for each DRM system, and what a service pays to reach every device."
+  points={[
+    "Each device family has its own DRM system with its own license format: Widevine, PlayReady, FairPlay",
+    "The film is encrypted once, so the segments are shared. Each system gets its own small label, the init data",
+    "A device needs both a label it can read and a scheme it can decrypt",
+    "Older PlayReady devices need a cenc set as well as a cbcs set, which doubles the stored video",
+  ]}
+>
+Every kind of device brings its own program for keys, so the service writes one label per program and puts them all next to the same encrypted segments. A device reads its own label and asks its own license server. If a device cannot decrypt the scheme of the segments, the label is not enough: older PlayReady TVs need a second set of segments in cenc, at the price of storing the film twice.
+</ExplainBack>
+
+</Level>
+
+<Level id="how">
+
+### Four labels, byte by byte
+
+The last level said each system reads its own label. This level opens the labels. Scroll through them in order. A short reminder of the box they all live in: a <Term id="pssh">pssh box</Term> is a 4-byte size, the letters <code>pssh</code>, a version and some flags, a 16-byte system ID, and then data for that system. The numbers in the box are written with the highest byte first.
+
+<DrmsysScrolly>
+
+<ScrollyStep show="kid">
+
+#### One key ID, two byte orders
+
+Lighthouse's key ID is the 16 bytes <code>7c745cac571cf7d74128e25c83c9a84e</code>. It is made up for this course, like the key. A <Term id="kid">key ID</Term> is public: it only names the key.
+
+Every system except PlayReady writes these 16 bytes in the order above. PlayReady does something odd. It treats the 16 bytes as a <Term id="guid">GUID</Term>, a kind of identifier written as groups of 4, 2, 2 and 8 bytes. Microsoft stores the first three groups with their bytes reversed, which is called <Term id="littleendian">little-endian</Term> order. The last 8 bytes stay as they are. The header then writes the result in <Term id="base64">base64</Term>.
+
+Eight of the 16 bytes move. [Microsoft's specification](https://learn.microsoft.com/en-us/playready/specifications/playready-header-specification) says the <code>VALUE</code> of a KID is a GUID in little-endian byte order. Its example <code>PV1LM/VEVk+kEOB8qqcWDg==</code> decodes to <code>3d5d4b33f544564fa410e07caaa7160e</code>, which is the key ID <code>334b5d3d-44f5-4f56-a410-e07caaa7160e</code> after swapping back.
+
+<Predict
+  answer="ac5c747c1c57d7f74128e25c83c9a84e"
+  hint="Reverse the first 4 bytes, then the next 2, then the next 2. Leave the last 8."
+  why={<>The first group, 7c 74 5c ac, becomes ac 5c 74 7c. The next, 57 1c, becomes 1c 57. The next, f7 d7, becomes d7 f7. The last 8 bytes, 41 28 e2 5c 83 c9 a8 4e, stay. In base64 this is <code>rFx0fBxX1/dBKOJcg8moTg==</code>.</>}
+  choices={[
+    { value: "ac5c747c1c57d7f74128e25c83c9a84e", label: "ac5c747c1c57d7f74128e25c83c9a84e", mono: true },
+    { value: "4ea8c9835ce22841d7f71c57ac5c747c", label: "4ea8c9835ce22841d7f71c57ac5c747c", mono: true },
+    { value: "ac5c747c571cf7d74128e25c83c9a84e", label: "ac5c747c571cf7d74128e25c83c9a84e", mono: true },
+  ]}
+>
+  What is Lighthouse's key ID in PlayReady's order?
+</Predict>
+
+</ScrollyStep>
+
+<ScrollyStep show="common">
+
+#### The common label
+
+The simplest label is the one the W3C wrote for systems that need nothing but key IDs. It is a pssh box of <strong>version 1</strong>. Version 1 adds a count and a list of key IDs right after the system ID. The system ID is <code>1077efec-c0b2-4d02-ace3-3c1e52e2fb4b</code>. The data size is 0, because the W3C says to set it to 0. W3C Clear Key, the runnable system of the [EME lesson](/learn/computer-science/drm/license-flow/eme-api), uses it.
+
+For Lighthouse the box is 52 bytes: the 32-byte start, the 4-byte count, one 16-byte key ID and the 4-byte data size.
+
+</ScrollyStep>
+
+<ScrollyStep show="widevine">
+
+#### Widevine's label
+
+Widevine's label is a pssh box of <strong>version 0</strong>. It has no key ID list. Everything Widevine needs is in its data, written as a <Term id="protobuf">protobuf</Term>. A protobuf is a list of fields. Each field is a tag, then its value. The tag is the field number times 8, plus a kind: 2 means "a length and then that many bytes", 0 means "a plain number".
+
+Google's published description of the data lists the fields by number: <code>key_id</code> is 2, <code>provider</code> is 3, <code>content_id</code> is 4 and <code>protection_scheme</code> is 9. The scheme is written as the four letters packed into one number: cbcs is 1667392371. Lighthouse uses three fields, 36 bytes in all.
+
+<Predict
+  answer="36"
+  hint="Add up the three fields: tag, length and value for the first two, tag and number for the third."
+  why={<>The key ID field is 18 bytes: a tag, a length of 16, then the 16 bytes. The content ID field is 12: a tag, a length of 10, then the 10 letters of <code>lighthouse</code>. The scheme field is 6: a tag, then 1667392371 in 5 bytes, because a protobuf number uses 7 bits per byte. 18 + 12 + 6 = 36.</>}
+  choices={[
+    { value: "16", label: "16 bytes: just the key ID" },
+    { value: "36", label: "36 bytes" },
+    { value: "68", label: "68 bytes: the whole box" },
+  ]}
+>
+  How many bytes of data does Lighthouse's Widevine box hold?
+</Predict>
+
+What Widevine does with this data is not public. A player gives the box to the CDM, and the CDM builds a license request. The license format, the way a device gets its credentials and the CDM itself are not documented in public.
+
+</ScrollyStep>
+
+<ScrollyStep show="playready">
+
+#### PlayReady's label
+
+PlayReady's label is also a pssh box of version 0. Its data is a <Term id="pro">PlayReady Object</Term>: a length, a count of records, and records of type, length and value. <strong>All its numbers go lowest byte first</strong>, unlike the box around it. One record, of type 1, holds a <Term id="prh">PlayReady Header</Term>.
+
+The header is XML text, stored as <Term id="utf16">UTF-16</Term>: two bytes for every letter. Lighthouse's header is 272 letters, so the record is 544 bytes and the whole object is 554. The header says which version of the format it is, the key IDs (in the odd order of the first step) and where to ask for a license. Version 4.3.0.0 is the one that can say <code>AESCBC</code>, which cbcs needs. Clients older than PlayReady 4.0 cannot read a 4.3 header, so a cenc set for them gets a 4.2.0.0 header with <code>AESCTR</code>.
+
+A DASH manifest can carry the same object, in base64, in an element called <code>mspr:pro</code>.
+
+</ScrollyStep>
+
+<ScrollyStep show="fairplay">
+
+#### FairPlay's label
+
+FairPlay Streaming has no pssh box in the file. Its label is the key line of an HLS playlist: <code>skd://</code> followed by something the service chooses. In the [manifests lesson](/learn/computer-science/drm/adaptive-streaming/manifests) Lighthouse's line holds the key ID. Other services put a short JSON text there. FairPlay only hands that text to the app.
+
+The exchange that follows is the one Apple describes in its public overview. The app has the service's certificate. FairPlay on the device makes a <Term id="spc">server playback context</Term>, an SPC, and the app posts it to the service's key server with the content ID. The server answers with a <Term id="ckc">content key context</Term>, a CKC, and the app gives it to FairPlay. Each SPC works once. How the SPC and CKC are laid out is in Apple's SDK, which belongs to the Apple Developer Program, and not in this lesson.
+
+</ScrollyStep>
+
+<ScrollyStep show="manifest">
+
+#### Where the labels sit
+
+The same labels go in the playlist and the manifest. An HLS playlist has one <code>EXT-X-KEY</code> line per system, each with its own <code>KEYFORMAT</code>. [RFC 8216](https://www.rfc-editor.org/rfc/rfc8216) allows several key lines with different formats to apply to one segment, and tells clients to ignore any line whose format they do not know. So a Widevine phone skips the FairPlay line, and an iPhone skips the others. A DASH manifest has one <code>ContentProtection</code> element per system.
+
+Players in the wild behave like this too. [Shaka Player's documentation](https://shaka-project.github.io/shaka-player/docs/api/tutorial-drm-config.html) says that if the browser supports several systems, the first supported one in the manifest is used.
+
+</ScrollyStep>
+
+</DrmsysScrolly>
+
+<Deeper title="Why does a PlayReady header have a list of key IDs?">
+
+From header version 4.2 on, the <code>KIDS</code> element can hold several <code>KID</code> elements. A service that encrypts audio with a different key from video, or each quality with its own key, lists them all. Microsoft's rule is that every KID in one header uses the same <code>ALGID</code>, either all CTR or all CBC. In version 4.3 the <code>ALGID</code> may be missing: that happens when a browser starts a request from a bare key ID, as the EME API does, and the license server fills in the right value.
+
+</Deeper>
+
+<Deeper title="Protobuf in two minutes, with Widevine's data as the example">
+
+A protobuf message is a list of fields. Each field starts with a tag, a number that packs the field number and the kind of value: tag = field number × 8 + kind. Kind 0 is a number written 7 bits per byte, lowest bits first, with the top bit of each byte saying "more follows". Kind 2 is a length written the same way, then that many bytes. <code>12</code> in hex is 18, which is 2 × 8 + 2: field 2, a length and bytes. <code>48</code> is 72, which is 9 × 8 + 0: field 9, a number. A reader that meets a field number it does not know can skip it, because the kind says how long it is.
+
+</Deeper>
+
+<Check
+  question="Why does Lighthouse's Widevine pssh box use version 0, when the common one uses version 1?"
+  options={[
+    "Widevine is older, so it uses the older version",
+    "Widevine keeps its key ID inside its own data, so the box does not need the key ID list that version 1 adds",
+    "Version 0 is encrypted",
+    "Widevine does not use key IDs",
+  ]}
+  answer={1}
+  whys={[
+    "The version says what the box layout is, not how old the system is.",
+    null,
+    "Nothing in a pssh box is encrypted. It is a label.",
+    "Widevine finds the key by its key ID. The ID is in the field numbered 2.",
+  ]}
+  hints={["Look at where the 16 bytes of the key ID are in each box."]}
+>
+The version only decides whether the box lists key IDs outside its data. The common system has no data, so it lists them. Widevine has data, and puts the key ID in it.
+</Check>
+
+<ExplainBack
+  prompt="Say how the key ID and the init data differ between Widevine, PlayReady and FairPlay."
+  points={[
+    "Widevine: pssh version 0 with a protobuf in the data, key ID in field 2, scheme in field 9",
+    "PlayReady: pssh with a PlayReady Object, little-endian numbers, an XML header in UTF-16, and the key ID in GUID byte order in base64",
+    "FairPlay: no pssh, a skd:// address in the playlist, then an SPC to the key server and a CKC back",
+    "A manifest or playlist lists one entry per system, and a player uses the ones it knows",
+  ]}
+>
+Widevine puts a protobuf with the key ID and the scheme in a pssh box. PlayReady puts an XML header in a PlayReady Object in a pssh box, and its key ID has the first three groups of bytes swapped before base64. FairPlay has no pssh at all: the playlist has a skd:// address and the device then trades an SPC for a CKC with the service's key server. In the manifest each system has its own entry, and a player uses the entries it recognises.
+</ExplainBack>
+
+</Level>
+
+<Level id="build">
+
+### Write the labels yourself
+
+Now you write them. Each exercise is one piece of the listing at the end. Go in order: swap the key ID, write the common box, write Widevine's data, write PlayReady's KID, write the head of a PlayReady Object. Everything is a function from a text to a text, so the tests can show you your output next to the right one.
+
+### Step 1: swap the key ID
+
+The first three groups of a key ID are written backwards for PlayReady. The function swaps in both directions, because swapping twice gives back the original.
+
+<Exercise data={props.exercises["guid-swap"]}>Turn a 32-digit key ID into PlayReady's GUID order.</Exercise>
+
+### Step 2: the common pssh box
+
+<Exercise data={props.exercises["common-pssh"]}>Build the version 1 pssh box of the W3C common system for one key ID.</Exercise>
+
+### Step 3: Widevine's data
+
+<Exercise data={props.exercises["widevine-data"]}>Write the protobuf for a key ID and a content ID, as hex.</Exercise>
+
+### Step 4: PlayReady's KID
+
+The header holds the swapped key ID in base64. Base64 of the hex <em>text</em> is a different, longer string and one of the usual mistakes. You get the swap for free.
+
+<Exercise data={props.exercises["playready-value"]}>Return the base64 text that goes in a KID VALUE.</Exercise>
+
+### Step 5: the head of a PlayReady Object
+
+<Exercise data={props.exercises["object-head"]}>Write the first 10 bytes of the PlayReady Object around a header text.</Exercise>
+
+### See it run
+
+The stepper runs the whole listing on a key ID you can change. It builds the common box, the Widevine box and a PlayReady box for it, then reads the PlayReady one back as a player would.
+
+<div className="l-wide">
+  <DrmsysStepper listings={props.code["pssh-build"]} />
+</div>
+
+### The full listing
+
+The same program in five languages. It prints the init data of Lighthouse, reads the PlayReady box back and then shows ten inputs it refuses. The Python version also asks Python's own GUID type to agree on the swap.
+
+<div className="l-wide">
+  <CodeBlock listings={props.code["pssh-build"]} checkedLabel="Run here in all five languages, with the same output. The byte-for-byte check against Microsoft's example PlayReady Object, and the check of the common pssh against the W3C layout, are in the lesson's own tests." />
+</div>
+
+The toy handles plain English letters only, and one record in an object. A real reader must handle any record, text in other scripts, and several keys.
+
+<Callout kind="pitfall" title="Where first implementations go wrong">
+
+- <strong>Forgetting the swap.</strong> The header is valid XML and the base64 is valid. It names a different key, and the failure comes later, at the license server, as "unknown key".
+- <strong>Swapping the whole 16 bytes.</strong> Only the first three groups are reversed, each by itself.
+- <strong>Writing base64 of the hex text.</strong> That is 44 characters. A key ID is 16 bytes and takes 24.
+- <strong>Counting letters, not bytes.</strong> UTF-16 gives 2 bytes for each letter, so every length in the object is twice the letter count (plus the head).
+- <strong>Mixing byte orders.</strong> The pssh box counts with the highest byte first. The PlayReady Object inside it counts with the lowest byte first.
+- <strong>Forgetting the box counts itself.</strong> A pssh size includes its own 8 header bytes.
+- <strong>Upper case.</strong> Key IDs are lower case hex in the file. A different case is a different text, and many tools compare text.
+
+</Callout>
+
+<Callout kind="security" title="Init data is a label, never a secret">
+A pssh box, a PlayReady Header and a CPIX request carry key IDs, not keys. Anyone can read them from the manifest. If a document with a key in it is stored next to the segments, it defeats the whole system, so check what a packaging tool writes before it goes to a public server.
+
+Also treat a pssh box in a file as untrusted input. Check every length against the bytes that are left, and refuse any that does not fit, as the listing does. A wrong length is either damage or someone trying a trick on your parser.
+</Callout>
+
+<Check
+  question="A PlayReady Header has 100 letters. What does the length field of its PlayReady Object say?"
+  options={["100", "110", "200", "210"]}
+  answer={3}
+  whys={[
+    "That counts letters. The text is stored in UTF-16, two bytes for each.",
+    "That adds the 10 head bytes to the letters, but forgets UTF-16.",
+    "That is the text alone. The length counts the whole object, head included.",
+    null,
+  ]}
+  hints={["Two bytes per letter, then add what comes before the text."]}
+>
+100 letters are 200 bytes in UTF-16, and the 10 bytes of the head (length, count, type and record length) are part of the object: 210. Lighthouse's header, 272 letters, makes 544 + 10 = 554.
+</Check>
+
+</Level>
+
+<Level id="expert">
+
+### One service, three systems
+
+A real service has to make two decisions and then keep them consistent: how many sets of segments, and how the keys get from one tool to the others.
+
+### How many sets
+
+The lab of level 1 gave the answer in numbers. Lighthouse at the top bitrate of each rung is about 54.8 MB per set (the bitrates are those of the [manifests lesson](/learn/computer-science/drm/adaptive-streaming/manifests)). One cbcs set with labels for all three systems reaches Apple, Widevine and PlayReady 4.0 devices. Add a cenc set and the older PlayReady devices play too, and you store 109.5 MB.
+
+The second set needs its own key, and the reason is in [Microsoft's packaging guide](https://learn.microsoft.com/en-us/playready/packaging/content-encryption-modes). It says a service must not encrypt one piece of content in both counter mode and CBC mode with the same key ID and key. A client given both licenses would not work, and an attacker with the same content encrypted both ways under one key could decrypt it more easily.
+
+Two more facts shape the choice. A PlayReady 4.0 client can decrypt cbcs, but only if it says so, and Microsoft notes that, before its server version 4.4, a Windows client on security level 2000 could not get a CBC license, because Windows supported CBC only on level 3000 hardware. Whether a service needs the second set depends on how many of its viewers are on older devices, and that is a business question the lesson cannot answer.
+
+<Exercise data={props.exercises["can-play"]}>Decide whether a device plays a plan: it needs a signalled system it has, and a scheme it can decrypt there.</Exercise>
+
+The same logic as a program, with the four plans and four devices of the lab and a refusal for a plan that makes no sense:
+
+<div className="l-wide">
+  <CodeBlock listings={props.code["multi-drm"]} checkedLabel="Run here in all five languages with the same output. The device table is an example built from public vendor pages, not a compatibility list." />
+</div>
+
+### Sharing the keys
+
+Look at the people in this chain. The packager encrypts the segments, so it needs the key. It also writes the labels, so it needs each system's label for that key. The three license servers need the same key when a device asks. Somebody has to hold the keys and pass them on. That is the <Term id="keyprovider">key provider</Term>, and it is software of the service's own, or of a vendor.
+
+The packager and the key provider need a language to talk in. The DASH Industry Forum wrote one, <Term id="cpix">CPIX</Term>, an XML document. A request lists the content, the key IDs and the systems wanted. A response adds what the packager needs for each system. Here is a request for Lighthouse, built by the lesson's code.
+
+<CpixDoc mode="request" />
+
+The root says the document's version, <code>2.3</code>, and the content it is about. Each <code>ContentKey</code> names a key by its key ID, written as a UUID with dashes, and the scheme it is meant for. Each <code>DRMSystem</code> asks for one system's label for that key. Notice what is missing: no key. A response adds the labels, here cut short for reading.
+
+<CpixDoc mode="response" />
+
+The <code>PSSH</code> element is a whole pssh box in base64, ready to write into the init segment. The <code>HLSSignalingData</code> elements are the playlist lines, also in base64, one for the media playlist and one for the master. For FairPlay there is only a playlist line. The packager copies these into its output and does not need to know any system's format. That is the point of the format. The key provider, not the packager, knows how to write a Widevine protobuf or a PlayReady header.
+
+The same format can carry the key. A CPIX document with a <code>Data</code> element under a <code>ContentKey</code> holds it. The document below is a test document with the made-up course key and says so. A real key is not put there in the clear.
+
+<CpixDoc mode="test" />
+
+CPIX protects keys with layers, and the specification spells out the algorithms. The document gets a 256-bit document key. Each content key is encrypted with it using AES-256 in CBC mode, with a MAC (HMAC-SHA512) so a changed key is noticed before use. The document key is then encrypted separately for each recipient, using the public key in that recipient's certificate (RSA with OAEP). Only the owners of the matching private keys can open it. The whole document can also be signed. When the list of recipients is missing, the keys are in the clear, which the specification calls not recommended, as it relies on the safety of the connection.
+
+<Callout kind="note" title="CPIX is the format, not the key service">
+CPIX says what the documents look like. It does not say who makes the keys, how a request is authenticated or when keys rotate. Those belong to the API around it. AWS publishes [one such API, SPEKE](https://docs.aws.amazon.com/mediapackage/latest/userguide/implementing-speke-v2.html), built on CPIX 2.3 with its own rules, for example that the key provider must return the same key for the same request. Services also buy this whole chain, keys, packaging and a license server for all three systems, from vendors who sell it as one product.
+</Callout>
+
+<Deeper title="Why master became multiVariant in later versions of the schema">
+
+CPIX 2.3 says the <code>playlist</code> attribute of <code>HLSSignalingData</code> is either <code>master</code> or <code>media</code>. The schema file in the Forum's repository today lists <code>multiVariant</code> and <code>media</code>, which is the later name for the same thing (the HLS draft calls the master playlist a multivariant playlist). The lesson's documents use the 2.3 words and say 2.3 at the top. A tool built on a newer schema needs the newer word.
+
+</Deeper>
+
+### Break it: the byte-swap bug
+
+This is the classic PlayReady bug. Try the four combinations in the lab.
+
+<SwapLab />
+
+When the packager forgets the swap and the license server swaps back, the server looks up a key ID that is not in its store, and it cannot find the key. When both forget, everything works, which hides the bug until another tool is used. That is why the lesson's test checks the code against Microsoft's own example: the specification's <code>VALUE="PV1LM/VEVk+kEOB8qqcWDg=="</code> must come out as the key ID <code>334b5d3d-44f5-4f56-a410-e07caaa7160e</code>.
+
+### What is not public
+
+The lesson used only what the vendors publish. The following is not public, so it is not here and was not guessed:
+
+- Widevine's license request and response, how a device gets its credentials, and the CDM.
+- PlayReady's license format and how devices keep their keys. The header and the object are public. The licenses are not.
+- FairPlay's SPC and CKC layouts, and the certificates. Apple's SDK for members has them.
+- How each system decides that a device is trusted. The previous lesson, [Security levels and trusted hardware](/learn/computer-science/drm/device-trust/security-levels), described the levels each vendor names in public.
+
+### Interview questions
+
+<Deeper title="Why can one encrypted file be played with three different DRM systems?">
+Common Encryption separates the encrypted data from the way to get the key. The segments are encrypted once with one key under one scheme, and a small label for each system says how that system asks for the key. A device reads its own label. The key is the same behind all three license servers.
+</Deeper>
+
+<Deeper title="What is the difference between a key system, a system ID and init data?">
+A key system is the text a web page gives the browser, such as <code>com.widevine.alpha</code>. A system ID is a 16-byte number that names the system inside a file, a manifest or a CPIX document. Init data is what the player hands to the system to start a license request: for Widevine and PlayReady, a pssh box.
+</Deeper>
+
+<Deeper title="How is a PlayReady key ID written in the header, and what is the common bug?">
+The 16 bytes are treated as a GUID, so the first three groups (4, 2 and 2 bytes) are written reversed, and the result is encoded in base64. The bug is writing the bytes in the same order as the pssh box. The header is still valid, it names a different key, and the license server finds nothing.
+</Deeper>
+
+<Deeper title="Why does FairPlay have no pssh box?">
+FairPlay was built for HLS, so its label is the key line of the playlist, a skd:// address. The device and the key server then trade an SPC and a CKC. The CPIX and DASH world still gives FairPlay a system ID, and the DASH-IF identifiers page lists it, but there is nothing to put in a pssh box.
+</Deeper>
+
+<Deeper title="A service must reach older PlayReady 3 TVs and new iPhones. What does it package?">
+Two sets: one cbcs for Apple and for the devices that decrypt it, one cenc for the older PlayReady clients, which cannot decrypt cbcs. The two sets use different keys, because Microsoft says one key must never encrypt the same content in both CTR and CBC. The storage doubles. The labels point each device to its own set.
+</Deeper>
+
+<Deeper title="What does CPIX do, and what protects the keys in it?">
+CPIX is an XML document format for passing key IDs, keys and per-system signalling between a key provider, a packager and other tools. A key inside it is encrypted with a document key (AES-256 in CBC mode, with an HMAC), and the document key is encrypted for each recipient with the public key in that recipient's certificate. The document can also be signed. Without a recipient list, the keys are in the clear.
+</Deeper>
+
+<Deeper title="Is it safe to put the license server address in the init data?">
+The address is not secret. A PlayReady Header carries it by design, in the <code>LA_URL</code> element. What protects the key is that the server asks the device to prove who it is and checks what the viewer may watch. The previous lessons on [fetching a license](/learn/computer-science/drm/license-flow/widevine-license) and on [license servers](/learn/computer-science/drm/license-flow/license-servers) cover that part.
+</Deeper>
+
+<Recap title="Widevine, PlayReady and FairPlay on one page">
+
+#### The idea
+- Widevine (Google), PlayReady (Microsoft) and FairPlay (Apple) each have their own device software, license format and server. Each device family ships one or two.
+- A film is encrypted once. The segments are shared. Each system has its own small label, the init data.
+- A device needs a label it can read and a scheme it can decrypt. One cbcs set plays on Apple, Widevine and PlayReady 4.0. Older PlayReady needs a cenc set, with its own key.
+
+#### The labels
+- Common (W3C): pssh version 1, the key IDs listed, data size 0, 52 bytes for one key.
+- Widevine: pssh version 0, a protobuf: key_id (2), provider (3), content_id (4), protection_scheme (9). Lighthouse is 68 bytes.
+- PlayReady: pssh version 0 holding a PlayReady Object: little-endian, a UTF-16 XML header (4.3.0.0 for cbcs, 4.2.0.0 for cenc), the key ID with its first three groups swapped, then base64.
+- FairPlay: no pssh. A skd:// key line in HLS, then SPC to the key server and CKC back.
+
+#### In practice
+- An HLS playlist has one key line per system, a DASH manifest one ContentProtection per system, and a player uses the ones it knows.
+- A key provider gives the same key to the packager and the license servers. CPIX is the XML document they exchange. Keys in it are encrypted with a document key, itself encrypted for each recipient.
+- Check every length when reading init data. Never put a key in a label. Test the KID swap against Microsoft's example.
+- Not public: Widevine's license and CDM, PlayReady's license format, FairPlay's SPC and CKC layouts.
+
+</Recap>
+
+</Level>
+
+## What's next
+
+A film packaged for all three systems still leaks if a legitimate subscriber records the screen and posts it. The next lesson, [Forensic watermarking](/learn/computer-science/drm/beyond-encryption/forensic-watermarking), is about tracing such a leak back to the account that made it, with marks that are invisible to the viewer and survive re-encoding.
+
+One challenge before you go. Take a second key ID, <code>00112233445566778899aabbccddeeff</code>, and work out by hand its PlayReady order and its base64 VALUE. Then change the key ID in the stepper above and check your answer against the figure.

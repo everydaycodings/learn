@@ -1,0 +1,78 @@
+{
+  "title": "One bit from several readings",
+  "entry": {
+    "ts": "vote",
+    "python": "vote"
+  },
+  "hints": [
+    "Count A and B separately. The \"?\" readings are ignored.",
+    "Three outcomes: B ahead, A ahead, and level.",
+    "Check a == b first and return -1: guessing on a tie would make up a bit."
+  ],
+  "tests": [
+    {
+      "name": "a tie of two against two",
+      "args": [
+        [
+          "A",
+          "B",
+          "B",
+          "?",
+          "A"
+        ]
+      ],
+      "expected": -1
+    },
+    {
+      "name": "B ahead",
+      "args": [
+        [
+          "A",
+          "B",
+          "B"
+        ]
+      ],
+      "expected": 1
+    },
+    {
+      "name": "one A and a question mark",
+      "args": [
+        [
+          "?",
+          "A",
+          "?"
+        ]
+      ],
+      "expected": 0
+    },
+    {
+      "name": "no readings at all",
+      "args": [
+        []
+      ],
+      "expected": -1
+    },
+    {
+      "name": "only question marks",
+      "args": [
+        [
+          "?",
+          "?"
+        ]
+      ],
+      "expected": -1
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 0,
+      "output": 0,
+      "why": "A tie must give -1, not 0. With no answer in the vote, the later steps must know the bit is unknown instead of treating it as an A."
+    },
+    {
+      "test": 3,
+      "output": 0,
+      "why": "Nothing was read, so the bit is unknown (-1). Returning 0 invents an A."
+    }
+  ]
+}

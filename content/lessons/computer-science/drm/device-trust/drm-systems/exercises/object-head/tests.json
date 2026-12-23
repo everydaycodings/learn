@@ -1,0 +1,47 @@
+{
+  "title": "Write the head of a PlayReady Object",
+  "entry": {
+    "ts": "objectHead",
+    "python": "object_head"
+  },
+  "hints": [
+    "Little-endian means the lowest byte comes first: 272 is 0x0110, so it is written 10 01.",
+    "The header text is made of ASCII letters, each stored as 2 bytes in UTF-16. The length field counts all of the object, head included: 10 bytes plus the text bytes.",
+    "In both languages: text = 2 * number of letters; write 10 + text in 4 bytes, 1 in 2 bytes, 1 in 2 bytes, text in 2 bytes, each lowest byte first."
+  ],
+  "tests": [
+    {
+      "name": "the running example: Lighthouse's 272-character header makes an object of 554 bytes (0x22a)",
+      "args": [
+        "<WRMHEADER xmlns=\"http://schemas.microsoft.com/DRM/2007/03/PlayReadyHeader\" version=\"4.3.0.0\"><DATA><PROTECTINFO><KIDS><KID ALGID=\"AESCBC\" VALUE=\"rFx0fBxX1/dBKOJcg8moTg==\"></KID></KIDS></PROTECTINFO><LA_URL>https://license.example.com/playready</LA_URL></DATA></WRMHEADER>"
+      ],
+      "expected": "2a020000010001002002"
+    },
+    {
+      "name": "a tiny text, 4 letters, 8 bytes in UTF-16, object of 18 bytes",
+      "args": [
+        "<A/>"
+      ],
+      "expected": "12000000010001000800"
+    },
+    {
+      "name": "an empty text is still a 10-byte head",
+      "args": [
+        ""
+      ],
+      "expected": "0a000000010001000000"
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 0,
+      "output": "1a010000010001001001",
+      "why": "You counted letters, not bytes. In UTF-16 every letter takes 2 bytes, so the text is twice as long as the number of letters, and both lengths come out half of what they should be."
+    },
+    {
+      "test": 0,
+      "output": "0000022a000100010220",
+      "why": "The lengths are right but written highest byte first, as in a pssh box. A PlayReady Object is little-endian: 554 is 2a 02 00 00, not 00 00 02 2a."
+    }
+  ]
+}

@@ -1,0 +1,373 @@
+import { ShutdownLab } from "@/components/lesson/drmlimit/shutdown"
+import { DelayLab } from "@/components/lesson/drmlimit/delay"
+import { ThreatTable, ThreatLab } from "@/components/lesson/drmlimit/threats"
+import { DrmlimitScrolly } from "@/components/lesson/drmlimit/scrolly"
+import { DrmlimitStepper } from "@/components/lesson/drmlimit/stepper"
+import { ScrollyStep } from "@/components/lesson/scrolly"
+import { Predict } from "@/components/lesson/predict"
+import { CodeBlock } from "@/components/lesson/code-block"
+import { Callout } from "@/components/lesson/callout"
+import { Term } from "@/components/lesson/term"
+import { Check } from "@/components/lesson/check"
+import { Deeper } from "@/components/lesson/deeper"
+import { PullQuote } from "@/components/lesson/pull-quote"
+import { Level } from "@/components/lesson/level"
+import { Exercise } from "@/components/lesson/exercise"
+import { ExplainBack } from "@/components/lesson/explain-back"
+import { Recap } from "@/components/lesson/recap"
+
+<Level id="idea">
+
+### What is left when the store closes
+
+Alice bought three copies of "Lighthouse" over the years, each in a different way. One she streams from stream.example.com. One she downloaded to her phone to watch on trains. One is a plain file she bought from a small shop that sells films without any lock. (The film and the sites are made up for this course.) A few months from now the store behind the first two says it is closing its license server. Which of them still play?
+
+This lesson is the honest ledger of the course. The earlier lessons showed how DRM (digital rights management) works: the film is scrambled once with a secret key, a license carries that key to one device, and a module on the device, the <Term id="cdm">CDM</Term>, unlocks it. Here we ask what that design cannot do, what it costs the people who paid, what the law says about getting around it, and why some sellers kept it while others dropped it. We will not argue that DRM is good or bad. We will look at what it does.
+
+### Two kinds of limit
+
+The first kind is **what it cannot stop**. For Alice to watch, her own device must unlock the film, so the key must sit on a machine she controls. A system can hide the key well. It cannot make it impossible to find for someone with time and skill, and the picture has to leave the device as light and sound in the end. The <Term id="analoghole">analog hole</Term>, a camera pointed at the screen, copies the film with no key at all. The [first lesson of the course](/learn/computer-science/drm/drm-basics/what-is-drm) says this in more detail.
+
+The second kind is **what it costs honest viewers**. A license is a promise by a server. When the server goes, the promise goes with it, whatever the viewer paid. Move the day below and watch.
+
+<ShutdownLab />
+
+Read the table at three days. On day 99 the server still answers and everything plays. On day 100 it is closed: the stream stops, and so does the phone that has never held a license. The offline copy with a 30-day license stops on day 125, 30 days after its last renewal. The one with no end date plays on, and so does the file with no DRM. Those numbers are made up, but the shape is the point.
+
+Two details deserve a word. The offline copy plays only on the phone that fetched its license: a <Term id="persistent">persistent license</Term> is locked for one device, so a new phone, or the same phone after a reset that wipes the stored license, cannot get one once nobody is left to issue it. And the DRM-free file is not safer in every way. It can be copied, and a store that sells it has given up a defence. That is a choice some sellers have made, as level 4 shows.
+
+<Check
+  question="The server closes on day 100. Which purchase in the table above stops playing first?"
+  options={[
+    "The streamed film, on day 100",
+    "The offline copy with a 30-day license, on day 125",
+    "The DRM-free file",
+  ]}
+  whys={[
+    null,
+    "That one plays until day 124, because its license was renewed on day 95 and lasts 30 days.",
+    "A file with no DRM has no license to expire, so it plays on.",
+  ]}
+  hints={["Which purchase asks the server every time it plays?"]}
+>
+A stream asks the server for a license on every play, so it stops the day the server closes. Anything already stored on the device lasts until its own end day.
+</Check>
+
+<ExplainBack
+  prompt="Explain to a friend why a film Alice paid for can stop playing, and why a camera can still copy it."
+  points={[
+    "The license is a promise from a server, and the film needs it to play",
+    "A stored license keeps working only until its own end day, on the device that fetched it",
+    "A file with no DRM has no such promise to lose",
+    "The key must sit on a device the viewer controls, and the picture must leave it as light and sound",
+  ]}
+>
+Alice's film is encrypted, and only a license from the store's server unlocks it. When the server closes, a stream stops at once and a stored license stops at its end day, if it has one. A file with no DRM keeps playing. And whatever protects the key, the film still has to be shown on a screen, so a camera can copy it without any key.
+</ExplainBack>
+
+</Level>
+
+<Level id="how">
+
+### The key is on the viewer's side
+
+<DrmlimitScrolly>
+
+<ScrollyStep show="chain">
+
+**Where the line falls.** Follow the film from the server to Alice. The server, the license and the key are the service's. The CDM, the cable and the screen are on Alice's side, in a machine she owns. Everything a service does after the license leaves its server is a way to make one box on the right harder to open, and none of it can make her screen stop showing the film. The [course's first lesson](/learn/computer-science/drm/drm-basics/what-is-drm) called this <em>robustness rather than secrecy</em>: the goal is cost, not a secret that nobody can reach.
+
+Hardware helps. A <Term id="hdcp">link protection</Term> such as HDCP encrypts the cable to the screen, and a CDM that works inside protected hardware keeps keys out of ordinary software. The [security levels lesson](/learn/computer-science/drm/device-trust/security-levels) covers how hardware-backed modules and link protection work. But each step moves where an attacker must go, not whether there is a place to go.
+
+</ScrollyStep>
+
+<ScrollyStep show="once">
+
+**One break reaches everyone.** A service encrypts a title once and sells one content key per title and quality, not one per viewer, because that is what makes streaming to millions cheap. The price is that the key is the same for everyone. If one device gives it up, that key opens the film for everybody who has the encrypted file, which is everybody. So services are built on the assumption that some device, sooner or later, will be broken, and they plan for that: they ask for hardware-backed devices for the best quality, they stop giving new licenses to a device known to be broken, and they hide a mark in the picture, as the <Term id="watermark">forensic watermark</Term> lesson showed, to trace what leaks.
+
+The [license servers lesson](/learn/computer-science/drm/license-flow/license-servers) showed that revoking a device cannot recall a license it already holds. Revoking limits what the device can do next, not what it already did.
+
+</ScrollyStep>
+
+<ScrollyStep show="window">
+
+**What DRM is really selling is time.** Suppose a defender cannot make breaking impossible. What can it do? Make it expensive, so fewer people try. Make it slow, so that the break arrives late. Make it risky, because a mark can tie a leak to an account. The economics are the ones of any lock: a lock does not have to be unbreakable, only more trouble than the thing behind it is worth, for long enough.
+
+For a film the days that matter are the first ones, when most of the income arrives. We call that the <Term id="window">sales window</Term> and use 90 days, a number made up for this lesson. If the first public break comes on day 20, the protection covered 20 days. If it comes on day 200, it covered the whole window. Nothing about this says that the effort was worth the cost. It says what to measure.
+
+<Predict
+  answer="20"
+  hint="Days 0 to 19 passed before day 20 arrived."
+  why={<>20. The window is 90 days. The break came on day 20, so the first 20 days were covered and the remaining 70 were not.</>}
+  choices={[
+    { value: "20", label: "20 days" },
+    { value: "70", label: "70 days" },
+    { value: "90", label: "The whole window" },
+  ]}
+>
+A title is broken on day 20 of its 90-day sales window. How many days of the window did the DRM cover?
+</Predict>
+
+</ScrollyStep>
+
+</DrmlimitScrolly>
+
+Try other days. Notice that the bar stops growing at 90: a delay can only protect the window it is measured against.
+
+<DelayLab />
+
+### What each defence stops
+
+The course has built six defences. Here is what each one does to five threats, from the finished lessons. Read across a row to see what is left against one threat, and down a column to see what one defence does.
+
+<ThreatTable />
+
+A few of the cells deserve a sentence.
+
+- **Copying the downloaded files:** the file is noise without the content key, and a friend's device has no license, so two defences stop it. This is the case DRM is best at.
+- **Sharing one account:** the license server counts screens, which is 4 at once in the toy of the license servers lesson. It limits sharing and does not tell who in the family or outside it is using the account. The watermark can tell which session a leaked copy came from.
+- **A software-only CDM that someone has broken:** the keys come out of a module that was asked for them in the normal way, so encryption and the license server cannot see anything wrong. Hardware raises the cost, and revoking the device stops new licenses. The mark can trace the copy.
+- **A camera:** no defence in the table stops it. A mark that survives the recording may identify the session.
+
+<Check
+  question="Which row of the table has no defence that stops or limits the threat, only one that may trace it?"
+  options={[
+    "Copying the downloaded files",
+    "Sharing one account",
+    "A camera pointed at the screen",
+  ]}
+  whys={[
+    "Encryption and the license server both stop that.",
+    "The license server's screen limit makes sharing harder.",
+    null,
+  ]}
+  hints={["Which threat starts after the picture has left the device?"]}
+>
+A camera records the screen after every technical step is over. The only thing left to do is to hope that a hidden mark in the picture survives the recording and names the session.
+</Check>
+
+### What it costs honest viewers
+
+A defence also acts on people who did nothing wrong. Four costs come up again and again.
+
+**Devices that cannot play.** The toy license server of the security levels lesson hands the high-definition key only to devices whose signed certificate says they are hardware-backed (level L1). A laptop with a software-only module may get standard definition from the same account. The service is following what it has agreed, as level 4 shows, and the viewer sees a worse picture on a device that works.
+
+**Purchases tied to a store.** A license is a promise by a server, as the lab showed. This has happened. Microsoft announced in April 2019 that it was closing the books section of its Microsoft Store, and that it would end access to books bought there in early July 2019, with a refund (store credit where the original payment method was no longer valid), plus an extra 25 dollars of credit for anyone who had made notes ([Engadget, 2 April 2019](https://www.engadget.com/2019/04/02/microsoft-store-removes-e-books/); [Fortune, 1 July 2019](https://fortune.com/2019/07/01/microsoft-delete-ebook/)). The reports do not say how the books were protected. The point for us is the shape: people who bought books were left with a refund, not with books, because access depended on the seller's service.
+
+**Accessibility.** An access control can get in the way of tools that help a person use a work: a screen reader that reads an e-book aloud, or captions and audio description added for a student. The US exemptions listed in level 4 exist for these cases, and the Marrakesh Treaty, adopted on 27 June 2013 and in force from 30 September 2016, requires its parties to make exceptions for blind, visually impaired and print-disabled people to copy and share works in accessible form ([WIPO summary](https://www.wipo.int/treaties/en/ip/marrakesh/summary_marrakesh.html)).
+
+**Preservation.** A library cannot keep a film or a game alive for the next century if each copy needs a server that may close. We come back to this in level 4.
+
+<ExplainBack
+  prompt="Say why a service can plan for a broken device but not prevent one, and name two things it does about it."
+  points={[
+    "One key serves every viewer of a title and quality, so one break reaches everyone",
+    "Services ask for hardware-backed devices for the best quality",
+    "They stop giving new licenses to a device known to be broken, which does not recall old licenses",
+    "A hidden mark can trace a leak to an account",
+  ]}
+>
+The service encrypts a title once, with one key for every viewer, so a single broken device can release it for all. It cannot prevent that, because the key must reach a device the viewer controls. So it plans: it keeps the best quality for hardware-backed devices, stops giving new licenses to a device it knows is broken, and hides a mark in the picture so that a leak can be traced.
+</ExplainBack>
+
+</Level>
+
+<Level id="build">
+
+### Step by step
+
+The model behind the lab is four small rules. Each exercise is one of them. You will write it in TypeScript or Python, and the page runs your code against tests. Every number is made up for the course.
+
+First, the day a purchase stops depends on whether a server answers. Before the shutdown, everything plays. After it, only the end day matters, and -1 stands for "no end".
+
+<Exercise data={props.exercises["plays-on"]}>
+Write playsOn, which says whether a purchase plays on a day.
+</Exercise>
+
+Second, the end day. A stream and a device that never got a license stop the day the server closes. A stored license stops on its own end day, which is the last day the device asked the server plus how long one license lasts. If that day comes before the shutdown, the player could renew it while the server still answered, so the shutdown day is the earliest it can end. A file with no DRM never stops.
+
+<Exercise data={props.exercises["first-dark"]}>
+Write firstDarkDay, which returns the first day a purchase does not play.
+</Exercise>
+
+Third, the delay of the economics section. How many days of the sales window passed before the first public break?
+
+<Exercise data={props.exercises["protected-days"]}>
+Write protectedDays, which counts the covered days of a sales window.
+</Exercise>
+
+Fourth, the threat table. With some defences on, what is the best result against one threat? The results are words, and they have an order.
+
+<Exercise data={props.exercises["strongest-effect"]}>
+Write strongest, which picks the best effect from a list of effects.
+</Exercise>
+
+### See it run
+
+Here are the first two rules inside a short program that prints the table. Move the closing day, and step through the code.
+
+<div className="l-wide">
+  <DrmlimitStepper listings={props.code.shutdown} />
+</div>
+
+### The full listing
+
+<div className="l-wide">
+  <CodeBlock listings={props.code.shutdown} checkedLabel="Output of all five listings compared with each other, and with lib/drmlimit.ts on days around every boundary." />
+</div>
+
+<Callout kind="pitfall" title="Where first versions go wrong">
+Three mistakes are easy. Writing <code>day &lt;= end</code> keeps a license alive for one day too many: the end day is the first day it does not play. Treating -1 as a number in <code>day &lt; end</code> makes a license with no end stop at once. And forgetting the later-of-two rule gives a stored license an end day that lies before the server even closed, which cannot be right, because the server still answered then.
+</Callout>
+
+<Callout kind="note" title="What this model leaves out">
+A real store has many more rules: licenses that renew on their own while the device is online, per-title expiry, family sharing, regional rights, and a server that may close in stages rather than on one day. The model also trusts its inputs: it does not check that the last renewal came before the shutdown. It is a ledger for the idea, not a picture of any real store.
+</Callout>
+
+<Check
+  question="A stored license lasts 30 days and was last renewed on day 95. The server closes on day 100. Which day is the first one it does not play?"
+  options={["Day 124", "Day 125", "Day 130"]}
+  whys={[
+    "It still plays on day 124, which is the last day before the end.",
+    null,
+    "95 plus 30 is 125, not 130.",
+  ]}
+  hints={["Add the two numbers. The end day is the first day it does not play."]}
+>
+95 + 30 = 125, and the end day is the first day it does not play, so it plays through day 124.
+</Check>
+
+</Level>
+
+<Level id="expert">
+
+### The law, in what it says
+
+This section reports what some laws say. It is not legal advice, it is not about any country's whole law, and courts read the texts in their own way. If you need to know what you may do, ask a lawyer where you live.
+
+**United States.** Section 1201 of title 17 of the US Code says that "no person shall circumvent a technological measure that effectively controls access to a work protected under this title" (section 1201(a)(1)(A)). It also bans making, importing or offering tools that are, among other things, primarily designed to circumvent such a measure (section 1201(a)(2)). Section 1201(c)(1) adds that nothing in the section affects rights, remedies, limitations or defenses to copyright infringement, including fair use ([text at Cornell](https://www.law.cornell.edu/uscode/text/17/1201)). So the act of circumventing is its own matter, apart from the question of copying.
+
+Section 1201(a)(1)(C) asks for a review every three years: the Librarian of Congress, on the recommendation of the Register of Copyrights, decides which classes of works are exempt for the next three years. The latest completed review (a <Term id="triennial">triennial rulemaking</Term>) ended with a final rule published on 28 October 2024, and the Copyright Office has started the next ([copyright.gov/1201](https://www.copyright.gov/1201/)). The classes are listed in [37 CFR 201.40](https://www.ecfr.gov/current/title-37/chapter-II/subchapter-A/part-201/section-201.40). They include short clips of films for criticism, comment and education; films for captions and audio description made by a disability services office; eligible libraries, archives and museums preserving or replacing damaged DVDs and Blu-ray discs; e-books and similar files that block read-aloud or screen readers, for people with disabilities; and video games whose online servers have shut down, for play and preservation. Each has conditions, and each is reviewed again.
+
+**European Union.** Article 6(1) of Directive 2001/29/EC says that Member States "shall provide adequate legal protection against the circumvention of any effective technological measures", carried out "in the knowledge, or with reasonable grounds to know" that this is the aim. Article 6(3) defines technological measures as any technology, device or component designed in the normal course of its operation to prevent or restrict acts not authorised by the rightholder. Article 6(4) says that, where rightholders have taken no voluntary measures, Member States must act so that people who benefit from certain exceptions can still use them, if they have legal access to the work. It does not apply to works made available on agreed contractual terms so that people can reach them at a time and place of their own choosing, which describes on-demand streaming ([WIPO Lex copy of the directive](https://www.wipo.int/wipolex/en/text/126976)).
+
+**WIPO Copyright Treaty.** Article 11 of the treaty, adopted on 20 December 1996, says that contracting parties "shall provide adequate legal protection and effective legal remedies against the circumvention of effective technological measures that are used by authors in connection with the exercise of their rights" and that restrict acts "not authorized by the authors concerned or permitted by law" ([adoption date](https://www.wipo.int/wipolex/edocs/lexdocs/treaties/en/wct/trt_wct_001en.pdf); [text of Article 11](https://w2.eff.org/IP/WIPO/final_WIPO_treaty.html)).
+
+Notice what these have in common. None of them promises that a measure works. They add a legal cost to getting around it, and each leaves room for exceptions: the US through a list that is revisited, the EU through Article 6(4), and the Marrakesh Treaty through its Article 7, which says that when parties give legal protection to technological measures, it must not stop beneficiaries from using the treaty's exceptions ([WIPO Lex](https://www.wipo.int/wipolex/en/text/301016)).
+
+<Callout kind="security" title="This course does not teach getting around DRM">
+Everything here is a toy, or the public W3C Clear Key system, and no lesson in this course explains how to extract keys from, reverse or bypass a real content decryption module, link protection or license service. Public facts about real systems are mentioned only where a source is cited, and only in general terms.
+</Callout>
+
+### Services that dropped DRM
+
+Some sellers have given it up. Four examples, each with a source.
+
+- **Music at Apple.** In February 2007 Steve Jobs published a letter called "Thoughts on Music". The letter describes the use of DRM on music as a key provision of Apple's agreements with the music companies ([Macworld's copy of the letter](https://www.macworld.com/article/1055272/jobsletter.html)). On 30 May 2007 Apple launched iTunes Plus, music with no DRM at 256 kbps AAC, first from EMI, at 1.29 dollars a song, while the standard tracks stayed at 99 cents with DRM ([Apple, 30 May 2007](https://www.apple.com/newsroom/2007/05/30Apple-Launches-iTunes-Plus/)). On 6 January 2009 Apple said that 8 million of the store's 10 million songs were DRM-free that day, and the other 2 million would follow by the end of March ([Apple, 6 January 2009](https://www.apple.com/newsroom/2009/01/06Changes-Coming-to-the-iTunes-Store)).
+- **E-books at Tor.** On 24 April 2012 Tor and Forge, the science fiction and fantasy publisher, said it would drop DRM from all of its e-books by July 2012. The same report says that books from its parent company Macmillan would keep DRM for the time being ([Publishers Weekly, 24 April 2012](https://www.publishersweekly.com/pw/by-topic/digital/content-and-e-books/article/51659-tor-forge-plans-drm-free-e-books-by-july.html)).
+- **Games at GOG.** GOG began in 2008 as Good Old Games. Its own "about" page lists, among its values, "No DRM, no always-online checks", and says customers can download offline installers and keep them ([GOG](https://www.gog.com/en/about_gog)).
+- **Some small shops** sell films, music or books as plain files in the same spirit, as the third of Alice's copies does.
+
+None of these says that piracy ended, or that it grew. We have no number we trust for either, and the sources above do not claim one.
+
+### The case for DRM, as services make it
+
+A balanced ledger lists the other side too.
+
+**Licensing deals.** A service does not own most of what it shows. Jobs's 2007 letter called DRM a key provision of Apple's agreements with the music companies, and asked the companies to license music without it. MovieLabs (Motion Picture Laboratories), an industry body with member companies, publishes a specification for the protection of high-value video, such as Ultra HD. It says that each studio decides for itself which practices it requires before it will distribute its content ([MovieLabs ECP v1.3](https://movielabs.com/ngvideo/MovieLabs_ECP_Spec_v1.3.pdf)). So the protection a service uses can come from the conditions of the studios whose films it shows, and that is one reason the "devices that cannot play" cost exists.
+
+**Release windows.** A film is often sold in stages, each with its own price and date. A service that may show a film from a given day may have promised that it will not spread before then. This is the argument, and what the argument rests on is time: the value of the first days.
+
+**Live sports.** A match is worth most while it is on. If a leak arrives after the match, it has lost most of its value, and if it arrives during the match it has not. So for live events, a delay of minutes counts more than for a film, and a watermark that lets the service cut off the source quickly counts as well. The services and leagues make this argument. We have no measurement to support or refute it, and it is a reason to read the sports case as a claim to be tested, not a fact.
+
+### Break it: take a defence away
+
+Switch defences off and read what is left. Try the camera first, then each row.
+
+<ThreatLab />
+
+Three things to look for. With only encryption on, plain copying is already stopped, and the threats that start from a working, licensed device are not. Switch off the license server and sharing drops from limited to only traced. Switch off the forensic watermark and the camera has nothing left against it. The claim "each defence adds something the others lack" is true for some rows and false for others, and the table says which. Against plain copying of files, encryption and the license server each stop it alone.
+
+<Check
+  question="You switch off everything except the forensic watermark. What do you lose against copying the downloaded files to a friend's device?"
+  options={[
+    "Nothing: the watermark stops it",
+    "The stop: only encryption and the license server stop it, so the watermark only traces",
+    "Nothing changes against any threat",
+  ]}
+  whys={[
+    "A watermark does not stop a copy. It marks it.",
+    null,
+    "Plain copying goes from stopped to nothing in the table, because the watermark has no effect on it.",
+  ]}
+  hints={["Look at the first row of the table."]}
+>
+In the table the watermark has no effect on plain copying of files, because a file that was never licensed to the friend's device could not be played anyway. Without encryption and the license server nothing is left against it.
+</Check>
+
+### Interview questions
+
+<Deeper title="Why can't DRM stop a determined viewer?">
+The key must be on a device the viewer controls, and the picture and sound must leave it. A system can raise the cost of reaching the key, with hardware, link protection and revocation, but it cannot remove the place where the key sits, and it cannot stop a camera.
+</Deeper>
+
+<Deeper title="A store closes its license server. What happens to a stream, an offline copy and a DRM-free file?">
+The stream stops at once, because it needs a license on each play. An offline copy plays until its own license ends, on the device that fetched it, and never ends if the license has no end date. A new device cannot get a license at all. The DRM-free file plays on, since it never needed one.
+</Deeper>
+
+<Deeper title="Why is one break so costly to a service?">
+A title is encrypted once, with one key for everyone. A device that gives up the key gives it up for every viewer who has the encrypted file. So services design for the case in which a device is broken: they ask for hardware, revoke known-broken devices for new licenses, and use watermarks to trace.
+</Deeper>
+
+<Deeper title="How would you judge a DRM system, if you cannot judge it by whether it can be broken?">
+By what it does to time, cost and risk: how long it delays the first public break, how much effort a break takes, whether leaks can be traced, and what it costs the honest users. The delay is measured against the days in which a title earns most of its income.
+</Deeper>
+
+<Deeper title="What does anti-circumvention law add to the technology?">
+A legal cost for getting around a measure, and for making or offering tools to do it, on top of any copyright claim. The US rule, the EU directive and the WIPO treaty each leave room for exceptions: a reviewed list in the US, Article 6(4) in the EU, and Article 7 of the Marrakesh Treaty for people with print disabilities.
+</Deeper>
+
+<Deeper title="Name three costs DRM puts on honest users.">
+Devices that cannot play the best quality or cannot play at all, purchases that depend on a store's servers and can end with the store, and access controls that can get in the way of screen readers, captions or the preservation work of libraries.
+</Deeper>
+
+<Deeper title="Why do services keep DRM if it costs viewers something?">
+Their licensing deals with studios and rightsholders often depend on it: Jobs's letter called DRM a key provision of Apple's deals with the music companies, and MovieLabs, an industry body, says each studio decides which protection practices it needs for its content, including Ultra HD. Release windows and live events are arguments about time that a service can make, though the course has no measurement for them.
+</Deeper>
+
+<Deeper title="A manager says a watermark makes DRM unnecessary. What is wrong with that?">
+A watermark does not stop anything. It lets the service find, after the fact, which session a leaked copy came from. Encryption and the license server are what keep a file from playing for someone who has not been authorised, and the table shows that a camera is only ever traced, not stopped.
+</Deeper>
+
+<Recap title="What DRM cannot do, on one page">
+
+#### The limits
+
+- The key must reach a device the viewer controls, and the picture must leave it as light and sound. A camera needs no key.
+- One key serves everyone who has a title in a given quality, so one broken device reaches everyone.
+- DRM is measured in delay, cost and traceability, not in whether it can be broken.
+
+#### What it costs honest users
+
+- Devices that cannot play the best quality, and purchases that depend on a store's server: the stream stops when it closes, a stored license when it ends, a file with no DRM never.
+- Microsoft ended access to books bought in its store in July 2019 and refunded them. Accessibility and preservation depend on exemptions.
+
+#### The law
+
+- US 1201 bans circumvention and tools, with a triennial review of exemptions. The EU directive's Article 6 and the WIPO treaty's Article 11 ask for adequate legal protection. Marrakesh Article 7 protects exceptions for print-disabled people.
+- This is a summary, not legal advice.
+
+#### The history and the case
+
+- Apple moved its music to DRM-free in 2007 to 2009. Tor dropped DRM from its e-books in 2012. GOG has sold without DRM since 2008.
+- Services keep DRM when licensing deals ask for it. Release windows and live sports are arguments about time.
+
+</Recap>
+
+</Level>
+
+## What's next
+
+The next lesson, [Protect a video, end to end](/learn/computer-science/drm/drm-pipeline/protect-a-video), puts the pieces of the course together on a toy: it encrypts a short film, serves a license with W3C Clear Key, and plays it in the page. After this ledger you will know exactly what that toy leaves out.
+
+One challenge before you go. In the lab in this level, make a threat that is not stopped by any single defence, then find the smallest set of defences that leaves it at its best result. Write the set down before you check it.

@@ -303,7 +303,7 @@ export const subjects: Subject[] = [
             blurb: "How much a device can be trusted to keep a key, and what services do with the answer.",
             lessons: [
               L("security-levels", "Security levels and trusted hardware", "Software or a secure chip: Widevine and PlayReady levels, the secure video path, HDCP on the cable, and revoking a broken device.", 50, "2026-12-23", ["python",  "c",  "rust",  "go",  "ts"]),
-              L("drm-systems", "Widevine, PlayReady and FairPlay", "The three big DRM systems compared, and how one service packages one film for all of them.", 50, "2026-12-23", ["python",  "c",  "rust",  "go",  "ts"]),
+              L("drm-systems", "Widevine, PlayReady and FairPlay", "The three big DRM systems compared, and how one service packages one film for all of them.", 53, "2026-12-23", ["python",  "c",  "rust",  "go",  "ts"]),
             ],
           },
           {
@@ -311,8 +311,8 @@ export const subjects: Subject[] = [
             title: "Beyond encryption",
             blurb: "What happens when a film leaks anyway, and what DRM cannot do.",
             lessons: [
-              L("forensic-watermarking", "Forensic watermarking", "Trace a leaked copy back to the account that watched it: invisible marks and A/B segment variants.", 50, "2026-12-23", ["python",  "c",  "rust",  "go",  "ts"]),
-              L("drm-limits", "What DRM cannot do", "The analog hole, anti-circumvention law, accessibility, and the music and books that dropped DRM.", 50, "2026-12-23", ["python",  "c",  "rust",  "go",  "ts"]),
+              L("forensic-watermarking", "Forensic watermarking", "Trace a leaked copy back to the account that watched it: invisible marks and A/B segment variants.", 51, "2026-12-23", ["python",  "c",  "rust",  "go",  "ts"]),
+              L("drm-limits", "What DRM cannot do", "The analog hole, anti-circumvention law, accessibility, and the music and books that dropped DRM.", 53, "2026-12-23", ["python",  "c",  "rust",  "go",  "ts"]),
             ],
           },
           {

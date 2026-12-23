@@ -1,0 +1,66 @@
+{
+  "title": "Does it still play?",
+  "entry": {
+    "ts": "playsOn",
+    "python": "plays_on"
+  },
+  "hints": [
+    "Before the shutdown day the server answers, so everything plays. After it, only a license already on the device counts.",
+    "The end day is the first day it no longer plays. -1 means it has no end day.",
+    "After the shutdown: return end === -1 || day < end."
+  ],
+  "tests": [
+    {
+      "name": "the day before the server closes",
+      "args": [
+        99,
+        100,
+        100
+      ],
+      "expected": true
+    },
+    {
+      "name": "the day it closes, nothing stored",
+      "args": [
+        100,
+        100,
+        100
+      ],
+      "expected": false
+    },
+    {
+      "name": "a license with no end plays long after",
+      "args": [
+        130,
+        100,
+        -1
+      ],
+      "expected": true
+    },
+    {
+      "name": "the last day of a stored license",
+      "args": [
+        124,
+        100,
+        125
+      ],
+      "expected": true
+    },
+    {
+      "name": "its end day",
+      "args": [
+        125,
+        100,
+        125
+      ],
+      "expected": false
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 2,
+      "output": false,
+      "why": "-1 is smaller than every day, so day < end is never true for it. Check for -1 on its own before comparing."
+    }
+  ]
+}

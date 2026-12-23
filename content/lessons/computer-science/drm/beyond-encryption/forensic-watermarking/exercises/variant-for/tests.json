@@ -1,0 +1,83 @@
+{
+  "title": "Which variant does segment s carry?",
+  "entry": {
+    "ts": "variantFor",
+    "python": "variant_for"
+  },
+  "hints": [
+    "The frame is a short list of bits. Segment s uses the bit at position s mod the length of the list, so the pattern repeats.",
+    "A 0 bit is variant A and a 1 bit is variant B.",
+    "In both languages: look up frame[s % length of frame], then answer B when it is 1 and A when it is 0."
+  ],
+  "tests": [
+    {
+      "name": "frame 0110, segment 0 (bit 0)",
+      "args": [
+        [
+          0,
+          1,
+          1,
+          0
+        ],
+        0
+      ],
+      "expected": "A"
+    },
+    {
+      "name": "segment 1 (bit 1)",
+      "args": [
+        [
+          0,
+          1,
+          1,
+          0
+        ],
+        1
+      ],
+      "expected": "B"
+    },
+    {
+      "name": "segment 5 wraps to position 1",
+      "args": [
+        [
+          0,
+          1,
+          1,
+          0
+        ],
+        5
+      ],
+      "expected": "B"
+    },
+    {
+      "name": "segment 4 wraps to position 0",
+      "args": [
+        [
+          0,
+          1,
+          1,
+          0
+        ],
+        4
+      ],
+      "expected": "A"
+    },
+    {
+      "name": "frame of one bit",
+      "args": [
+        [
+          1
+        ],
+        7
+      ],
+      "expected": "B"
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 1,
+      "output": "A",
+      "why": "The two letters are the wrong way round: a 1 bit must give B and a 0 bit must give A."
+    }
+  ]
+}

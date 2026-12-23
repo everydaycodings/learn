@@ -1,0 +1,58 @@
+{
+  "title": "Is this device revoked, as a model or alone?",
+  "entry": {
+    "ts": "revocation",
+    "python": "revocation"
+  },
+  "hints": [
+    "Two lists are given: REVOKED_MODELS and REVOKED_DEVICES. A model entry refuses every device of that model. A device entry refuses one device.",
+    "Check the model first. Return \"model\" when the model is listed, \"device\" when only the device ID is listed, \"none\" otherwise.",
+    "Test the model list, then the device list, then fall back to \"none\"."
+  ],
+  "tests": [
+    {
+      "name": "a device of the revoked model oldtv-x1",
+      "args": [
+        "oldtv-x1",
+        "oldtv-77"
+      ],
+      "expected": "model"
+    },
+    {
+      "name": "bobtv-02 is revoked alone",
+      "args": [
+        "tv4k-b02",
+        "bobtv-02"
+      ],
+      "expected": "device"
+    },
+    {
+      "name": "its sibling bobtv-01 is not",
+      "args": [
+        "tv4k-b02",
+        "bobtv-01"
+      ],
+      "expected": "none"
+    },
+    {
+      "name": "Alice's phone is fine",
+      "args": [
+        "phone-a1",
+        "alice-01"
+      ],
+      "expected": "none"
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 0,
+      "output": "none",
+      "why": "Only single devices were checked. Revoking a model must refuse every device built like it, so check the model list too."
+    },
+    {
+      "test": 2,
+      "output": "model",
+      "why": "Revoking one device must not refuse its siblings. Compare the model only with the model list, and the device ID only with the device list."
+    }
+  ]
+}

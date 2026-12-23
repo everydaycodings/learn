@@ -1,0 +1,375 @@
+import { FrameLab } from "@/components/lesson/fwmark/frame-lab"
+import { FwmarkScrolly } from "@/components/lesson/fwmark/scrolly"
+import { FwmarkStepper } from "@/components/lesson/fwmark/stepper"
+import { CollusionLab } from "@/components/lesson/fwmark/collusion-lab"
+import { ScrollyStep } from "@/components/lesson/scrolly"
+import { Predict } from "@/components/lesson/predict"
+import { Primer } from "@/components/lesson/primer"
+import { CodeBlock } from "@/components/lesson/code-block"
+import { Callout } from "@/components/lesson/callout"
+import { Term } from "@/components/lesson/term"
+import { Check } from "@/components/lesson/check"
+import { Deeper } from "@/components/lesson/deeper"
+import { PullQuote } from "@/components/lesson/pull-quote"
+import { Level } from "@/components/lesson/level"
+import { Exercise } from "@/components/lesson/exercise"
+import { ExplainBack } from "@/components/lesson/explain-back"
+import { Recap } from "@/components/lesson/recap"
+
+<Level id="idea">
+
+### A camera at the screen
+
+Everything so far in this topic protects the film on its way to Alice. The segments on cdn.example.com are encrypted, the license from license.example.com holds the key only for her device, and the CDM, the decryption module, decrypts inside her phone. (The film "Lighthouse", its sites and every number in this lesson are made up for the course.)
+
+Then comes the last step. The CDM hands the pictures to the screen, because Alice has to see them. Light and sound leave the device, and from that point nothing in the encryption can follow them. This is the <Term id="analoghole">analog hole</Term>, which [What DRM is](/learn/computer-science/drm/drm-basics/what-is-drm) introduced. A second phone held up to the screen copies what the screen shows. And a service cannot promise that no protection on any device will ever be got around. It has to plan for the day one is.
+
+So a film leaks, and appears on a site where anyone can watch it. The service has stopped asking "how do we prevent this?", because it could not. It now asks "whose copy is this?"
+
+### Numbered copies
+
+Picture a publisher who sends a manuscript to twenty reviewers. In each copy it changes a few words in a way that does not matter, a different pattern for each reviewer. When the text turns up online, the pattern says which reviewer's copy it was.
+
+A <Term id="forensic">forensic watermark</Term> is that idea for film, with three differences that matter. It is invisible: the changes are in the fine detail of pictures and sound, below what Alice can notice. It is robust: it is designed to survive re-encoding (saving the video again as a new file, which changes its bytes), resizing, cropping and even a camera pointed at a screen, though how far it survives depends on the product and has to be tested. And it names a <Term id="session">session</Term>, a device or an account, not the film. The film is already known, because it is the film that leaked.
+
+The analogy stops at reading. You can read the reviewers' words with your eyes. A watermark needs a detector, and even the detector can fail on a badly damaged copy.
+
+The cryptography topic has a lesson on [watermarks](/learn/computer-science/cryptography/hidden/watermarks), which shows how a faint secret pattern is added to a picture and found again with a key. Here we do not need that: a mark is a black box that can say "A" or "B", and the whole lesson is about how a number is spelled with those two letters.
+
+### Where the mark is put in
+
+There are two places.
+
+- **In the player.** The device receives one shared copy, and the player, or a secure module in the phone, adds a mark of its own as it decodes. Delivery stays simple and cheap. But the mark is added on a machine the viewer controls, and each kind of device, from phones to televisions, must support it. The ETSI specification for server-side A/B watermarking, which this lesson comes back to, says that in the broadcast era the mark went in at the end user's device, and that this raises security and interoperability challenges when so many kinds of device are involved.
+- **On the server side.** Every viewer is sent different bytes, so the marks never pass through a device the viewer controls. The cost is that a <Term id="cdn">CDN</Term>, the network of servers near viewers that holds copies of the files, is built to hand the same file to everyone.
+
+<Term id="abmark">A/B watermarking</Term> is the trick that makes the server side affordable.
+
+<Primer id="bits-and-bytes" />
+
+### Two copies of every segment
+
+Lighthouse reaches Alice as small files called segments, six seconds each ([Fragmented MP4](/learn/computer-science/drm/adaptive-streaming/fragmented-mp4) explains them). Before the film is published, the service makes every segment twice. Both copies look and sound the same, but a different invisible mark has been added to each. Call them <Term id="variant">variants</Term> A and B.
+
+Now the service has a free choice for every segment: send Alice A or send her B. Make A mean the bit 0 and B mean the bit 1, and the sequence of choices spells a number in binary. Alice's session is number 7381920, which is 24 bits. It is followed by 8 more bits, a check worked out from the first 24, which level 2 uses and level 3 builds. Together the <Term id="frame">32 bits</Term> are laid along the first 32 segments.
+
+Choose a session and look at what its player is given. Letters carry the information: B is also drawn stronger.
+
+<div className="l-wide">
+  <FrameLab />
+</div>
+
+Nobody can see a difference between A and B. Only a detector that looks at the marks can tell them apart, and it reads the number back from a leaked copy.
+
+<Check
+  question="A copy of Lighthouse leaks. What can a forensic watermark tell the service?"
+  options={[
+    "Which film it is",
+    "Which session, device or account received this copy",
+    "Who pointed the camera at the screen",
+  ]}
+  whys={[
+    "The film is the one thing the service already knows. It is the film that leaked.",
+    null,
+    "The mark names the session that was given the copy. Whoever copied it from that session is a question for people to answer, not for the mark.",
+  ]}
+  hints={["What differs from viewer to viewer: the film, or what each viewer was given?"]}
+>
+The mark is different for every session, so it says whose copy this was. What happened to the copy afterwards is for a person to find out.
+</Check>
+
+<ExplainBack
+  prompt="In your own words: why does a streaming service mark each viewer's copy, and how can two variants of a segment spell a number?"
+  points={[
+    "Encryption cannot stop a camera at a screen, so a leak is expected and the service wants to find its source.",
+    "The mark is invisible, robust, and names a session, device or account, not the film.",
+    "Each segment exists as A and B; the service sends each viewer one of the two per segment.",
+    "A is 0 and B is 1, so the sequence spells the session number.",
+  ]}
+>
+Encryption stops people reading the files on the way, but not a camera at the screen, so the service assumes a leak will happen and wants to know whose it was. It makes two marked copies of every segment, A and B, and for each viewer chooses one per segment. Reading A as 0 and B as 1, the viewer's choices spell a number that the service keeps in its own table. When a copy leaks, a detector reads the marks, the letters give the number, and the number leads to the session.
+</ExplainBack>
+
+</Level>
+
+<Level id="how">
+
+### From a number to a copy
+
+A session number must be spelled in a way that can be read back from a damaged copy, and the video must be long enough to hold it. The figure changes with each step.
+
+<FwmarkScrolly>
+
+<ScrollyStep show="frame">
+
+**The frame.** Alice's number, 7381920, is written with 24 binary digits. After it come 8 more bits, a <Term id="crc">check</Term> worked out from the first 24. If the reader later gets the 32 bits and the check does not match the first 24, it knows something was misread. Is 24 enough? It holds 16,777,216 values, about 16.7 million, so it can tell that many sessions apart. The service keeps a table from each number to an account and a device, and the number alone tells an outsider nothing.
+
+</ScrollyStep>
+
+<ScrollyStep show="repeat">
+
+**Repeat it.** The bits must be spelled one per segment, in order. Our made-up live event is 160 segments of 6 seconds, which is 16 minutes. Segment s carries bit number s mod 32, so the first segment carries bit 0, the 33rd carries bit 0 again, and the 32 bits come round five times. The mod is the remainder after dividing, and the segments are counted from 0: segment 32 has remainder 0, so it carries bit 0 again. A pirate who loses some of a copy still has the other repeats.
+
+<Primer id="modulo" />
+
+</ScrollyStep>
+
+<ScrollyStep show="vote">
+
+**Vote.** A leaked copy has been cut, re-encoded and recorded, so some segments cannot be read (shown as ?) and a few are read as the wrong letter. Each bit has five readings. The reader takes the majority: whichever of A or B has more. If they are level, or nothing was read, it says the bit is unknown and does not guess. Slide to look at one bit.
+
+<Predict
+  answer="unknown"
+  hint="Count the A readings and the B readings. The question marks count for neither."
+  why={<>Unknown. Two readings say A and two say B. A tie is no answer, and a guess could put a wrong bit into the ID.</>}
+  choices={[
+    { value: "a", label: "A, the first reading" },
+    { value: "b", label: "B, the most recent reading" },
+    { value: "unknown", label: "Unknown" },
+  ]}
+>
+The five readings of one bit are A, B, B, ?, A. What does the reader say?
+</Predict>
+
+</ScrollyStep>
+
+<ScrollyStep show="leak">
+
+**What a pirate does to a copy.** The pirate cuts off the start of the film, re-encodes it so that some segments are no longer readable, and some others read the wrong way. Cut more, and watch when the reader gives up. Then look at the check: it is the last thing the reader does, and the one that stops it from naming a person after a misread.
+
+In this toy the leak comes with its segment numbers. A real extractor must work out which segment each piece of a re-encoded recording was, and that is part of what makes real detectors hard to build.
+
+</ScrollyStep>
+
+<ScrollyStep show="delivery">
+
+**Sending Alice her sequence.** There are two ways for the service to give Alice A or B for each segment. It can write a manifest for each session, a playlist that names the A or the B file for every segment ([Manifests](/learn/computer-science/drm/adaptive-streaming/manifests) says what a manifest is). Or it can give the player one shared manifest and a token that the player attaches to its requests, so that the <Term id="edge">CDN edge</Term>, the server the player really talks to, decides which variant to send. ETSI TS 104 002, the open specification for this, describes the second way: the player only passes a token on, it does not know the content is marked, and the edge turns the segment's number and the bit pattern in the token into A or B.
+
+</ScrollyStep>
+
+<ScrollyStep show="arith">
+
+**Is the video long enough?** Lighthouse has only 8 segments of 6 seconds. With two variants that is 8 bits: not even one 32-bit frame, and with no room for a check at most 256 different sessions could be told apart. So the examples here use a made-up 16-minute live event, and a two-hour film with 1200 segments has room for 37 whole frames. More variants help: four variants carry two bits each and need only 16 segments for a frame. But every extra variant is another copy of every marked segment to store. Try it.
+
+</ScrollyStep>
+
+</FwmarkScrolly>
+
+**Surviving damage, in words.** The mark has to survive three kinds of change. Re-encoding keeps the picture but changes the bytes, and the mark is designed to stay in the picture. Cropping and resizing change which pixels are where, and the detector has to line them up again. Recording a screen with a camera adds blur, colour changes and glare, and the mark has to stay readable through that. Each product claims a range, and none can promise it survives everything. The repeats and the vote above are a second layer: they let the reader lose whole segments.
+
+**What it costs.** Every marked segment is stored twice, and a CDN caches each variant separately, so it holds twice as many files for those segments. The service needs either a manifest per session or a token and edge logic. It also needs the marks to be made, which is the watermark vendor's work and takes processing before publishing.
+
+<Deeper title="Why is a repeat plus a check better than just 24 bits?">
+
+A lone 24-bit ID has no way to say it was misread: any 24 bits are some ID. The check cuts the valid frames down to 2<sup>24</sup> of the 2<sup>32</sup> possible, so a random wrong frame passes with a chance of 1 in 256. That is a weak check on its own, but the repeats make misreads rare, and the check catches what is left.
+
+The repeats also cost nothing extra to store. The same two variants are used again and again. What they cost is length: 32 bits spelled once need 32 segments, which is 192 seconds.
+
+</Deeper>
+
+<Check
+  question="Lighthouse has 8 segments and two variants of each. What do the service's A/B choices spell?"
+  options={[
+    "8 bits: too short for the 32-bit frame",
+    "32 bits, one for each second of 6",
+    "48 bits, one for each second in the film",
+  ]}
+  whys={[
+    null,
+    "One bit per segment, not per second. There are 8 segments, so 8 bits.",
+    "Seconds do not matter: a variant is a whole segment, so there are 8 choices.",
+  ]}
+  hints={["How many segments, and how many bits does each choice carry?"]}
+>
+8 segments with 2 variants give 8 choices and so 8 bits. A frame needs 32.
+</Check>
+
+<ExplainBack
+  prompt="In your own words: how does a reader find a session number in a damaged leak, and when does it refuse to?"
+  points={[
+    "Each bit is repeated along the event and the reader takes the majority of the readable repeats.",
+    "A tie or no readings makes the bit unknown, and any unknown bit means no ID.",
+    "The check must match the ID, or the reader names no one.",
+    "The video must be long enough, or have enough variants, to hold the frame.",
+  ]}
+>
+The 32 bits are repeated along the event. For each bit the reader looks at the repeats it can read and takes the majority. If a bit has no majority, or the check at the end does not match the ID, the reader says nothing and no one is accused. If it does match, the ID is read and looked up in the service's table.
+</ExplainBack>
+
+</Level>
+
+<Level id="build">
+
+### Step by step
+
+Five small functions make the whole scheme. The first takes one line.
+
+<Exercise data={props.exercises["variant-for"]}>Return "A" or "B" for segment s from the frame's bits.</Exercise>
+
+The check number is a CRC-8. It is a loop of shifts and XORs, and it is the one part with a published test value: the catalogue says that the text "123456789" gives 0xf4, which is 244 in ordinary numbers. The 0x means the number is written in hexadecimal.
+
+<Primer id="xor" />
+
+<Primer id="hex" />
+
+<Exercise data={props.exercises["crc8"]}>Return the CRC-8 of a list of bytes.</Exercise>
+
+Now the reader's one decision: what a bit is, given what it has read. The listing calls this a <Term id="vote">majority vote</Term>.
+
+<Exercise data={props.exercises["vote"]}>Return 1, 0 or -1 for a list of readings.</Exercise>
+
+Then the second way of reading a leak. When the check cannot be satisfied, the service can ask a different question: which known session agrees with the leak most?
+
+<Exercise data={props.exercises["matches"]}>Count the readable segments that agree with a session's schedule.</Exercise>
+
+And the arithmetic from level 2.
+
+<Exercise data={props.exercises["segments-needed"]}>Return how many segments spell this many bits.</Exercise>
+
+### See it run
+
+The listing works on the 160-segment event. It builds Alice's frame, lays it along the segments, damages the copy, reads it back, then mixes two sessions' copies, which level 4 comes back to. Pick whose copy leaks and cut more of it.
+
+<div className="l-wide">
+  <FwmarkStepper listings={props.code["ab-variants"]} />
+</div>
+
+### The full listing
+
+<div className="l-wide">
+  <CodeBlock listings={props.code["ab-variants"]} checkedLabel="Run here in all five languages with the same output. The CRC-8 is checked against the catalogue's value for 123456789, and the printed lines are the output of the TypeScript listing and of lib/fwmark.ts." />
+</div>
+
+The output has four things to read. Alice's frame is her 24 ID bits then her check, 41. After cutting 30 segments and damaging the rest, 118 of 160 segments can be read, every bit has an answer, and the reader returns 7381920. After cutting 100, only 54 can be read, one bit has no answer, and the reader prints none. The mixed copies come after, and level 4 reads them.
+
+<Callout kind="pitfall" title="Where first implementations go wrong">
+
+- **Returning a bit for a tie.** If the vote returns 0 on a tie, a missing bit becomes an A. The reader must be able to say "unknown", and the next step must refuse an unknown.
+- **Counting unreadable segments.** In the search, a ? agrees with nothing. Counting it as agreement makes every session look closer than it is.
+- **Forgetting to cut the CRC to 8 bits.** Without masking, the value grows past 255 and no longer matches the one in the frame.
+- **Trusting the check too far.** 1 wrong frame in 256 passes it. With one leak and one frame that is a small risk, but a service that reads many leaks will meet it.
+- **Rounding down.** 33 bits in 2-bit segments need 17 segments, not 16.
+</Callout>
+
+<Callout kind="security" title="This toy is not a protection">
+The positions here are public: segment s carries bit s mod 32 for every session. Anyone who holds two copies can see where they differ. A real system keeps the bit positions secret, uses a code built for collusion, and never uses an account number or a count (1, 2, 3, ...) as the session ID, since both would tell a pirate whose copy they hold and how to forge another. The session ID should be random, and the table that leads from it to a person must be kept as carefully as the keys.
+</Callout>
+
+<Check
+  question="The reader has all 32 bits, but the check does not match. What does the listing print?"
+  options={[
+    "The ID it read, with a warning",
+    "id none",
+    "The nearest known session",
+  ]}
+  whys={[
+    "Some bit is wrong and nobody can tell which. An ID with a warning will still be acted on.",
+    null,
+    "The nearest-session search is a separate step with its own limits, shown in level 4. It is not what the reader returns.",
+  ]}
+  hints={["What does the reader know when the check fails?"]}
+>
+The check fails, so the reader knows that at least one bit is wrong. It prints none, and a person decides what to do next.
+</Check>
+
+</Level>
+
+<Level id="expert">
+
+### Use it in real code
+
+The open specification for the delivery side of this is ETSI TS 104 002, "DASH-IF Forensic A/B Watermarking", published in August 2023 from work by DASH-IF. It is about moving the choice of A or B to the CDN edge. The main pieces, as the document describes them:
+
+- the watermark pre-processor makes the A and B variants and assigns which bit of the pattern each segment carries, and a metadata channel hands that assignment down the delivery chain to the edge, so the edge does not have to read it out of file names;
+- the player gets a watermark token, a signed piece of text that carries the session's pattern or the data to work it out, and attaches it to its segment requests;
+- the edge takes the bit for a segment's position from the pattern and sends variant A for 0 or B for 1;
+- a device with no token is refused when watermarking is on.
+
+The document covers how the variants reach the edge, not how the marks are made inside the pictures, how a detector reads them, or which code is put into the pattern. Those belong to the watermarking vendors and are not public. The toy above is of our own.
+
+### Break it: two leakers
+
+Everything above is about one leaker. Now Alice and Bob each get a copy of the same event, and they mix them before leaking: segment by segment, a mix of their two sequences. This is <Term id="collusion">collusion</Term>. In the lab below, pick who leaked and how many sessions the service compares with. Read what the plain reader says, and who comes first.
+
+<div className="l-wide">
+  <CollusionLab />
+</div>
+
+These are the numbers printed by the listing. When Alice and Bob take turns every segment, the plain reader reads all 160 segments, finds a frame whose check does not match, and prints none. The nearest-session search over 2000 sessions puts two strangers at the top, each agreeing with 130 segments, while Bob has 120 and Alice 110. When they take half each, the reader prints none again, and the search does put Bob (116) and Alice (114) first, but a stranger is close behind with 112.
+
+How can a stranger agree with 130 of 160 segments? Only 32 bits are really different, the rest are repeats. A stranger shares about 16 of the 32 by chance, with a spread of about 3 either side. In the lab, the luckiest of 20,000 strangers agrees with 130 segments, which is 26 of the 32 bits, and among a million sessions the luckiest would do better still.
+
+So the plain code has two weaknesses. It does not name colluders, and it can name someone else. A service that accuses the session at the top, with no margin, might ruin an innocent person. This is why a service never accuses without a margin and a person checking the result.
+
+**Codes that resist collusion.** Boneh and Shaw studied this in 1998 (see the [watermarks lesson](/learn/computer-science/cryptography/hidden/watermarks) for their marking assumption). A well-known later family is the <Term id="tardos">Tardos code</Term>, from Gábor Tardos in the Journal of the ACM, 2008. Its idea in one paragraph: instead of the same 32 bits for everyone, each position in a long pattern gets a secret random bias, each session's bit at that position is drawn at random using that bias, and the service gives every session a score from how well it agrees with the leak. The abstract of one paper on these codes says that their length is asymptotically the smallest possible in the number of colluders. A code like this is built for a chosen group size and error rate, and needs a longer pattern than 32 bits, which is why the number of segments and variants matters so much. The lesson did not open the full text of the Tardos paper and does not go beyond that.
+
+### What a service does with a trace
+
+- **A person checks it.** The session leads to an account and a device. But accounts are shared, passwords are stolen, and a device can be lent. The trace says where the copy came from, not who held the camera.
+- **For a film, the account is closed and the device is <Term id="revoke">revoked</Term>.** A revoked device is refused at the next license request, as in [How a license is fetched](/learn/computer-science/drm/license-flow/widevine-license). It cannot reach into a license already issued, and it cannot take back the copies already made.
+- **For a live stream, the service has minutes.** A pirate re-streaming a live event uses the key they have now. [License servers](/learn/computer-science/drm/license-flow/license-servers) showed a live stream changing key every 10 minutes, each key needing a new license. If the trace names the session, the service refuses the next license, and the pirate has nothing to decrypt after the current period ends.
+- **It is evidence for the next step.** What the service does after that (a ban, a warning, a legal letter) depends on the law and its terms. The next lesson, [What DRM cannot do](/learn/computer-science/drm/beyond-encryption/drm-limits), puts that into its place.
+
+### Interview questions
+
+<Deeper title="Why do services watermark when they already use DRM?">
+DRM protects the delivery, and it can make capture harder, but the pictures must be shown at the end. A watermark is a second line that works after a leak, by finding the source. It gives the service a way to find a leak's source, including for a live event.
+</Deeper>
+
+<Deeper title="What is the difference between a forensic watermark and the DRM key?">
+The key controls who can decrypt. The watermark is in the decrypted pictures, and it says whose copy it is. One acts before a leak, the other after.
+</Deeper>
+
+<Deeper title="Client-side or server-side watermarking: how do you choose?">
+Client-side leaves delivery unchanged (one shared copy) but needs support in every kind of device and puts the work on a machine the viewer controls. Server-side, such as A/B, works with any player, but needs two variants of each segment (twice the storage and cache) and a way to give each viewer a sequence. ETSI TS 104 002 describes the server-driven way.
+</Deeper>
+
+<Deeper title="How many bits does A/B watermarking give per segment, and how long must a video be?">
+One bit per segment with two variants, and two with four variants (n bits need 2<sup>n</sup> variants). A 32-bit frame needs 32 segments, which is 192 seconds at 6 seconds. Lighthouse has 8 segments, so it cannot hold one.
+</Deeper>
+
+<Deeper title="Why is there a check in the frame, and what must the reader do when it fails?">
+A misread frame is a valid-looking ID of somebody else. The check lets the reader notice that bits do not fit. It passes a wrong frame only 1 time in 256 in this toy. When it fails the reader names no one, because it cannot tell which bit is wrong.
+</Deeper>
+
+<Deeper title="How does one leaker differ from two?">
+One leaker's copy has one session's pattern, so a reader with enough readable segments gets the ID. Two leakers can mix, and the mix does not belong to either. In the toy, the plain reader fails and a nearest-session search can name strangers. A collusion-resistant code is designed so that at least one of a small group is still named, with an error rate chosen in advance.
+</Deeper>
+
+<Deeper title="A pirate stream is on the air right now. What can the service do?">
+Trace a few minutes of it to a session, check the account, and refuse that session's next license. Live content has rotating keys, so the pirate loses the source at the next key change. The watermark has to be readable from the short piece of video the service has, so the pattern must repeat often enough to fit in it.
+</Deeper>
+
+<Deeper title="What can go wrong when the service acts on a trace?">
+The account holder may not be the leaker (shared or stolen account). A collusion mix can point to an innocent session. The reading can be a chance match. So a service sets a margin before it accuses, a person reviews, and the response fits the evidence.
+</Deeper>
+
+<Recap title="Forensic watermarking on one page">
+
+#### The idea
+- Encryption cannot stop a camera at the screen, so a service adds a mark that traces a leak to a session, device or account, not the film.
+- The mark is invisible and designed to survive re-encoding, cropping and recording.
+
+#### How it works
+- A/B: every segment exists in two marked variants, and the viewer's sequence of A and B spells a 24-bit session ID plus an 8-bit check.
+- The frame repeats along a long event, and the reader votes per bit. Unknown bits or a failing check mean no ID.
+- Lighthouse has 8 segments, which is 8 bits: too short. Storage is the number of variants times the marked segments.
+
+#### The numbers to remember
+- 24 bits is 16,777,216 sessions. 32 bits need 32 segments, 192 seconds.
+- A wrong frame passes an 8-bit check 1 time in 256.
+- The 16-minute event has 160 segments and five repeats.
+
+#### In real life
+- ETSI TS 104 002: a token from the player, and the CDN edge picks A or B.
+- Two leakers defeat plain repetition. Real systems use collusion-resistant codes and secret positions.
+- A trace is evidence: a person checks, then the account is closed, the device revoked, or the next live key refused.
+</Recap>
+
+</Level>
+
+## What's next
+
+The service now knows how to find a leaker, and it also knows what it cannot do: it cannot stop a camera, and it cannot get a copy back. The next lesson, [What DRM cannot do](/learn/computer-science/drm/beyond-encryption/drm-limits), covers the analog hole and its limits, the law about getting round protection, what DRM does to people who need captions or a screen reader, and the music and books that dropped DRM.
+
+One challenge before you go. Change SEGMENTS in the listing to 64, so the frame repeats only twice. Before you run it, write down which bits you expect to have no answer when 30 segments are cut. Then run it, and look for one you did not expect.
