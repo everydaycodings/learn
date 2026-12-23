@@ -1,0 +1,527 @@
+import { QueryFigure } from "@/components/lesson/breach/query"
+import { BreachScrolly } from "@/components/lesson/breach/scrolly"
+import { PrefixSize } from "@/components/lesson/breach/size"
+import { RangeStepper, BlocklistStepper } from "@/components/lesson/breach/stepper"
+import { BreakIt } from "@/components/lesson/breach/lab"
+import { ScrollyStep } from "@/components/lesson/scrolly"
+import { Predict } from "@/components/lesson/predict"
+import { CodeBlock } from "@/components/lesson/code-block"
+import { Callout } from "@/components/lesson/callout"
+import { Term } from "@/components/lesson/term"
+import { Check } from "@/components/lesson/check"
+import { Deeper } from "@/components/lesson/deeper"
+import { PullQuote } from "@/components/lesson/pull-quote"
+import { Level } from "@/components/lesson/level"
+import { Primer } from "@/components/lesson/primer"
+import { Exercise } from "@/components/lesson/exercise"
+import { ExplainBack } from "@/components/lesson/explain-back"
+import { Recap } from "@/components/lesson/recap"
+
+<Level id="idea">
+
+### A password that is safe on your site and still lets a stranger in
+
+Last lesson, [password login](/learn/computer-science/authentication/passwords/password-login), built a sign-in that stores only a slow, salted hash of each password and says the same thing about every failure. Suppose you did all of it right. Alice's record at example.com is perfect. Her password, `violet-teapot-marsh-47`, is long and has never been written anywhere but her password manager.
+
+Now look at Bob, who also has an account at example.com. His password is `password`. Years ago he used it on a small forum, and that forum was hacked. The attackers did not break example.com. They did not crack anything. They took a list of leaked pairs of email address and password and typed each pair into every site they could find. That is <Term id="stuffing">credential stuffing</Term>. Bob's pair works at example.com because Bob reuses a password, and nothing in your login can tell that his password is already on the attacker's list.
+
+The fix is to look before it happens. When someone chooses a password, the site checks it against the <Term id="breach">pile of passwords that have leaked</Term> and refuses it if it is there. NIST SP 800-63B-4, the US standard for digital identity, makes this a requirement: when a password is set or changed, the verifier shall compare it against a <Term id="blocklist">blocklist</Term> that holds known commonly used, expected or compromised passwords, and the whole password is compared, not parts of it.
+
+The hard part is the word *check*. Where does the list live, and what do you tell whoever holds it?
+
+There are three obvious answers, and two of them are bad.
+
+- **Keep the list yourself.** The biggest public list holds hundreds of millions of passwords. At 20 bytes a hash, 800 million of them take 16 gigabytes, and every server must hold a copy and keep it fresh. This works, and some sites do it, but it is heavy.
+- **Send the password to a service** and ask "is this one known?" Then the service has Bob's real password, and so does anyone who reads its logs. You have just done the thing the whole lesson series tells you not to do.
+- **Send a hash of the password.** A <Term id="sha1">hash</Term> is a scramble of the password: the same 40 characters every time for the same password, and no way to run it backwards. It sounds safe. It is not, and the reason is the lab at the end of this lesson. A hash of a common password is easy to find in a table of hashes that anyone can make, so the service, or anyone watching, can read `password` straight out of it.
+
+The way out is to send *less than a hash*. Hashes begin with characters, so ask for every hash that begins with the same first five characters, and look for your own among the answers. The service learns that the password is one of a few hundred. It does not learn which. The analogy is a librarian who is asked for every book whose shelf code starts with `5BAA6`. You carry the armful home and look for yours at your table. The analogy stops being true in one place: a real librarian can see who is asking, and so can the service. What it cannot do is tell which of the hundreds of books you came for.
+
+This idea is called <Term id="kanon">k-anonymity</Term>, and the service that offers it is the Pwned Passwords range service of Have I Been Pwned. Hashes are written in hex, so here is that primer if you need it.
+
+<Primer id="hex" />
+
+Type a password below. The page hashes it, cuts the hash after five characters, shows the five that would be sent, and shows what comes back. The reply in this figure is a small sample made for the lesson, with invented counts, not the real service, and the page never contacts it. Try `password` first, then the passphrase, then your own.
+
+<QueryFigure />
+
+Three things to notice. Only the blue, underlined part is sent. The password and the dotted rest never leave the page. And the reply holds many rows, not one, so the site learns the answer and the service learns nothing it can use.
+
+<Check
+  question="What does the site send to the checking service?"
+  options={[
+    "The password, over an encrypted connection",
+    "The whole SHA-1 hash of the password",
+    "The first 5 characters of the SHA-1 hash",
+  ]}
+  answer={2}
+  whys={[
+    "Encryption protects the password from people on the way. It does not protect it from the service, which would read the password and could keep it.",
+    "The whole hash of a common password can be looked up in a table of hashes, so it is as good as sending the password.",
+    null,
+  ]}
+  hints={["Think about what would let the service point at one password."]}
+>
+Five characters out of forty. Many hashes start with the same five, so the request does not point at one password.
+</Check>
+
+<Check
+  question="Alice's passphrase is long and appears in no breach. Who benefits from checking it anyway?"
+  options={[
+    "No one: the check only matters for short passwords",
+    "The site, because the same check runs for every user and treats them alike, and refusing is cheap if it is wrong",
+    "Only the service holding the list",
+  ]}
+  answer={1}
+  whys={[
+    "A long password can still have leaked: a breached passphrase is as useful to an attacker as a breached short one.",
+    null,
+    "The service gains nothing from a clean result. It is the site that learns whether to accept.",
+  ]}
+  hints={["The site cannot know in advance which passwords have leaked. It has to ask about all of them."]}
+>
+The site cannot tell which passwords have leaked without asking. Length helps against guessing but does nothing against a password that is already on a list.
+</Check>
+
+<ExplainBack
+  prompt="In your own words: why does a site check new passwords against breaches, and how can it do that without telling the service the password?"
+  points={[
+    "Credential stuffing: leaked pairs from other sites are tried here, and people reuse passwords",
+    "Sending the password, or its whole hash, tells the service (or a watcher) the password",
+    "Only the first 5 characters of the SHA-1 hash are sent, and the service answers with every hash that starts with them",
+    "The site compares the rest of the hash itself, in the reply",
+  ]}
+>
+Attackers try passwords that leaked from other sites, and many people reuse theirs. So when a password is chosen, the site hashes it with SHA-1 and sends the first five characters of the hash. The service sends back every hash that starts with those five, each with a count. The site looks for the rest of its own hash in the reply. The service saw five characters shared by hundreds of hashes, so it cannot tell which password was meant. If the hash is in the reply, the password has leaked and the site asks for another.
+</ExplainBack>
+
+</Level>
+
+<Level id="how">
+
+### One check, from password to verdict
+
+This level follows Bob's `password` through the whole check and gives every number. The reply rows in these figures are a sample made for the lesson, with invented counts, but the hash of `password` is the real one, and so is the shape of the reply. The numbers about prefixes are computed by the lesson's code.
+
+<BreachScrolly>
+
+<ScrollyStep show="hash">
+
+**Hash.** The site turns the password into 40 hex characters with SHA-1, a hash function. SHA-1 takes the password as bytes (UTF-8, the usual way text is stored), mixes them, and outputs 160 bits, which is 40 hex characters. The replies use upper case, so this lesson does too. The same password always gives the same 40 characters, and `password` gives `5BAA61E4C9B93F3F0682250B6CF8331B7EE68FD8`. That value is checked against the standard's own test vectors, not just written down.
+
+Before hashing, the site must have *one* form of the password. The letter é can be one character or an e plus a floating accent, and the two give different hashes. The previous lesson's rule applies here too: normalise to Unicode NFC first, so that the same typing always gives the same bytes. Otherwise a leaked é and a typed é would not match even though they look the same.
+
+</ScrollyStep>
+
+<ScrollyStep show="split">
+
+**Cut.** The first five characters are the **prefix**. The other 35 are the **suffix**. The prefix can be one of 16 × 16 × 16 × 16 × 16 = 1,048,576 values, because each hex character has sixteen. The service calls the group of every hash that shares a prefix a bucket.
+
+<Predict
+  answer="1048576"
+  hint="Each of the 5 characters can be any of 16 values, and the choices multiply."
+  why={<>16 × 16 × 16 × 16 × 16 is 16 to the power 5, which is 1,048,576, a little over a million. Four characters would give 65,536 and six would give 16,777,216.</>}
+  choices={[
+    { value: "80", label: "80" },
+    { value: "1048576", label: "1,048,576" },
+    { value: "16777216", label: "16,777,216" },
+  ]}
+>
+How many different 5-character hex prefixes are there?
+</Predict>
+
+</ScrollyStep>
+
+<ScrollyStep show="send">
+
+**Send.** The request is an ordinary web request: `GET https://api.pwnedpasswords.com/range/5BAA6`. No key is needed, according to the service's own documentation, and it states that there is no rate limit. The prefix is not case sensitive. Every possible prefix, from `00000` to `FFFFF`, gets an answer, even one with no breached password in it.
+
+What the service has seen is those five characters and the address the request came from. It has not seen the password, or the other 35 characters.
+
+</ScrollyStep>
+
+<ScrollyStep show="reply">
+
+**Reply.** The answer is plain text, one line per hash that starts with that prefix. A line is the suffix, a colon and a count: `1E4C9B93F3F0682250B6CF8331B7EE68FD8:9800000`. The count is how many times the password was seen across breaches. The first five characters are left off every line, because you already know them. The reply is not sorted by anything you can rely on, so the site reads all of it.
+
+</ScrollyStep>
+
+<ScrollyStep show="compare">
+
+**Compare.** The site looks for its own 35-character suffix among the lines. It is there, so the password is on the list, and the count says how many times it was seen. On a miss, the password is not in the service's data. The service never learned the answer: the comparison happened here.
+
+</ScrollyStep>
+
+<ScrollyStep show="crowd">
+
+**The crowd.** The number that makes this safe is how many hashes share a prefix. That depends on how many passwords the service holds. This page uses a round 800 million, since the service says only "hundreds of millions" and the true count changes. At that size, an average prefix is shared by about 763 hashes (800,000,000 divided by 1,048,576). The service sees one prefix and 763 hashes it cannot tell apart. The next figure lets you change how many characters are sent.
+
+<Deeper title="Why 5, and not 4 or 6?">
+
+It is a trade. Each extra character cuts the crowd by 16 and the reply by 16. With 4 characters, the reply would be 16 times bigger and slower to fetch on every sign-up. With 6, each reply would be 16 times smaller, but the crowd would shrink to a few dozen and the prefix would say much more about the password. Troy Hunt, who runs the service, describes this trade in the same terms. For email searches, which have a far larger set, the service uses 6 for the reason that the set is larger and the extra character keeps the reply down.
+
+</Deeper>
+
+</ScrollyStep>
+
+<ScrollyStep show="pad">
+
+**Padding.** There is a leak you cannot fix with a prefix. The reply is encrypted on the way, but its *length* is visible to anyone watching the connection, and different prefixes have different numbers of rows. So the length points at a bucket. The service can fix this: send the header `Add-Padding: true` and it adds extra rows, each with a count of 0, until the reply has a random number of rows between 800 and 1,000. The client throws those rows away. The real rows are the same each time, and the length no longer tells anything.
+
+</ScrollyStep>
+
+</BreachScrolly>
+
+<PrefixSize />
+
+Slide it. At five characters the crowd is about 763 and a reply is about 30 kilobytes, which a sign-up page can fetch. At eight characters a prefix points at almost one hash.
+
+<Callout kind="note" title="What the service still learns">
+
+It learns that someone at your address is checking a password whose hash starts with `5BAA6`, and when. It does not learn the password. It does learn that the bucket was asked about. Cloudflare, which wrote up this design in 2018, names two limits. The crowd is not equally likely: one hash in a bucket may be far more common than the others, so the guess "probably the common one" is better than "any of 763". And asking again and again for the same prefix reveals a pattern. Neither is the password, but neither is nothing.
+
+</Callout>
+
+<Check
+  question="Why does padding add rows with a count of 0, and not real-looking passwords?"
+  options={[
+    "So that the client can recognise and discard them, since a real breached password always has a count of at least 1",
+    "To make the list of breached passwords bigger",
+    "Because a count of 0 means the password is safe, so it can be shown to the user",
+  ]}
+  answer={0}
+  whys={[
+    null,
+    "Padding is not data. It exists only to change the length of the reply.",
+    "A padding row is not a password anyone checked. Showing it would mean nothing. The client throws it away.",
+  ]}
+  hints={["What must the client be able to tell about a padded row?"]}
+>
+The service documentation says padded entries always have a count of 0 and can be discarded once received. A real hit has a count of at least 1, so the two can never be confused.
+</Check>
+
+<Check
+  question="Someone can read the encrypted traffic but not break it. They see a reply of 9,100 bytes. Without padding, what does that tell them?"
+  options={[
+    "Nothing, because the bytes are encrypted",
+    "How many rows the reply held, which narrows down which prefixes it could have been for",
+    "The password",
+  ]}
+  answer={1}
+  whys={[
+    "Encryption hides what is in a reply, not how long it is. Many protocols leak length.",
+    null,
+    "The size cannot give the password, but it does shrink the set of prefixes, which is the bit that padding stops.",
+  ]}
+  hints={["Different buckets hold different numbers of hashes."]}
+>
+Reply size follows the number of rows, and the number of rows differs from bucket to bucket. The lab at the end of the lesson measures this.
+</Check>
+
+### Why SHA-1 is fine here
+
+SHA-1 is broken for signatures. Researchers have made two different documents with the same SHA-1 hash. Why does a service built in the 2010s still use it, and is that wise?
+
+The attack that broke SHA-1 is a *collision* attack: it lets someone forge a second document that matches the hash of the first. This lookup has nothing to forge. A match means only that the password is on a list. Making two passwords collide gains the attacker nothing. Troy Hunt gives the same reason: integrity does not matter here, because there is no value in changing a password to forge a matching hash.
+
+Two other reasons are practical. The leaked databases sometimes held junk with the passwords, so publishing hashes rather than the text hid the junk. And the hash spreads passwords evenly across prefixes, so every bucket has a similar size.
+
+Two things SHA-1 here is *not* doing. It is not protecting the password: a fast, unsalted hash of a common password is easy to find in a table, which is exactly why the whole hash is never sent. And it is not how *your* site stores its passwords: that needs a slow, salted hash, as in the [password hashing](/learn/computer-science/cryptography/hashing/password-hashing) lesson. What protects the password in this design is that only 5 of 40 characters leave. The hash is the index into the list.
+
+<Deeper title="What is the NTLM mode?">
+
+The same service answers for NTLM hashes, an older Windows format, if you add `?mode=ntlm` to the request. An NTLM hash is 32 hex characters, so after the 5-character prefix the suffixes in the reply are 27 characters long, not 35. It matters for sites that check Windows domain passwords. For a web login you use the SHA-1 form, which is the default.
+
+</Deeper>
+
+### What to do with the answer
+
+You hold the password in plain text at exactly three moments: sign-up, a password change (a reset is one), and a login. The site stores only a hash, so it cannot check a stored password later. That decides what the check does.
+
+**At sign-up and at a change,** refuse, and say why. NIST says the verifier shall require the person to choose a different secret and shall provide the reason for rejection. A good message: "This password has appeared in a data breach somewhere. Choose another." It names no site, because the service does not know where the password came from, and it does not hint at a fix that would help an attacker, such as "add a digit". The previous lesson's length rule has its own message, and the two should not be mixed up.
+
+**At a login,** the person typed the right password, so the account is theirs and a lockout would punish the victim. But the password has leaked, and anyone else holding the list can sign in as them. NIST says a verifier shall force a change if there is evidence that the authenticator has been compromised. A match is that evidence. So sign them in, and before they do anything else, ask for a new password and say why. The check at login need not run every time: note on the account when it was last checked, and ask again after some weeks, because new breaches keep arriving.
+
+<Check
+  question="Alice signs in with the right password, and today it appears in the breach list. What should the site do?"
+  options={[
+    "Refuse the sign-in and say the password is wrong",
+    "Lock the account until support is contacted",
+    "Sign her in, and require a new password before anything else",
+  ]}
+  answer={2}
+  whys={[
+    "She typed the right password. A false message hides the real reason and leaves her confused, and no one else is helped.",
+    "A lockout also locks out the honest person and costs support time, and it does nothing about the leaked password.",
+    null,
+  ]}
+  hints={["She is who she says she is. What is wrong is the password, not the person."]}
+>
+The password has to change, and she is the only one who can choose a new one. Sign-in works, and the change comes first.
+</Check>
+
+<ExplainBack
+  prompt="Follow bob's password from his keyboard to the verdict: what is hashed, what is sent, what comes back and where the match is made."
+  points={[
+    "SHA-1 of the password, in upper-case hex, 40 characters",
+    "Cut after 5 characters: the prefix is sent, the 35-character suffix stays",
+    "The reply is every suffix with that prefix and a count, and the site searches it",
+    "A match with a count of 1 or more means the password has leaked: refuse at sign-up, ask for a change at login",
+  ]}
+>
+The site hashes `password` and gets 5BAA61E4C9B93F3F0682250B6CF8331B7EE68FD8. It sends 5BAA6 and keeps the rest. The service returns every suffix that starts that way, with a count each, and maybe padding rows with a count of 0. The site looks for 1E4C9B93... in the reply. It finds it with a large count, so at sign-up it refuses with a reason, and at login it signs Bob in and asks for a new password.
+</ExplainBack>
+
+</Level>
+
+<Level id="build">
+
+### Build it, one function at a time
+
+Six exercises, each a piece of the check. None of them needs the network or a hash library: the hash is given as text and the reply is a fixed string.
+
+First the smallest piece, one line. The part that leaves.
+
+<Exercise data={props.exercises["prefix-of"]}>Return the first 5 characters of the hash, in upper case.</Exercise>
+
+How big is the crowd? The number of prefixes follows from the length.
+
+<Exercise data={props.exercises["bucket-count"]}>Return how many different prefixes of this many hex characters exist.</Exercise>
+
+Now the reply. It is text, and every line is a suffix, a colon and a count.
+
+<Exercise data={props.exercises["parse-line"]}>Split a line into the suffix in upper case and the count as a number. A line may end with a line break character.</Exercise>
+
+Then the search through the reply. A suffix that is not there has a count of 0, and so does a padding row.
+
+<Exercise data={props.exercises["find-count"]}>Return how many times the suffix appears in the reply, or 0.</Exercise>
+
+Now the question the whole lesson asks. The hash arrives whole, and the function must cut it and look for the rest.
+
+<Exercise data={props.exercises["is-breached"]}>Return true when the password's hash was seen at least min_count times in the reply for its own prefix. A threshold of 0 still needs one sighting.</Exercise>
+
+Last, what to do with the answer. It depends on when the check ran and on whether it worked at all.
+
+<Exercise data={props.exercises["decide"]}>Return the action for a sign-up or a login given a count, or a count of null when the check could not be made.</Exercise>
+
+### See it run
+
+The first listing is the whole check. It has five steps, each shown against live values: **hash**, **split**, **parse**, **find** and **check**. The box above the stepper changes the password. The replies here come from the same sample service as the figures, so a password that is not one of the known ones finds a bucket of unknown neighbours.
+
+<div className="l-wide">
+  <RangeStepper listings={props.code.range} />
+</div>
+
+### The full listing
+
+The check is in five languages. It reads from a fixed reply, as the real client reads from the network, and prints the same 19 lines in each, including the awkward cases at the end.
+
+<div className="l-wide">
+  <CodeBlock listings={props.code.range} checkedLabel="Run in all five languages: same 19 lines each. SHA-1 checked against RFC 3174 test vectors and node:crypto. Not checked: the real service, which the lesson never calls." />
+</div>
+
+**The tools in each language.** SHA-1 is in every standard toolbox: Python's hashlib, Node's crypto, Go's crypto/sha1, OpenSSL in C, and the `sha1` crate in Rust (version 0.10.6, from the RustCrypto project; RustSec lists no advisory for the crate). None of them is the point of the listing, so none needed a library of its own.
+
+<Callout kind="pitfall" title="Where first implementations go wrong">
+
+Hashing, but sending all 40 characters. Comparing in different cases: the reply is upper case, and a hash written in lower case never matches. Treating a row with count 0 as a hit. Treating an empty reply, or a failed one, as "not breached": that turns every outage into "all passwords are clean". Skipping the line break at the end of each line, so the last count fails to turn into a number. Hashing the password before normalising it, so that an accented letter typed two ways gives two hashes.
+
+</Callout>
+
+<Callout kind="security" title="Try to beat it before you trust it">
+
+The output prints each of these and the listing handles them. An empty reply has no rows. A suffix written in lower case matches. A line of junk, a line with no digits in its count and a line of the wrong length are skipped, not trusted. A suffix that appears twice keeps its first row, so a repeated line cannot change the answer. A padding row asked for by its own suffix gives 0, not a hit. The empty password hashes to `DA39A...`, so it can be checked too. Two things stay yours to do: never write the password or its full hash to a log (a log of prefixes alone is far less dangerous), and put a time limit on the request, as the next level shows.
+
+</Callout>
+
+<Check
+  question="The reply has a line for your suffix with the count 0. Your code says the password is breached. What is the most likely mistake?"
+  options={[
+    "It checked only whether the suffix is present, not whether the count is at least 1",
+    "It sent too few characters",
+    "It used lower-case hex",
+  ]}
+  answer={0}
+  whys={[
+    null,
+    "Too few characters would make the reply bigger. It would not turn a clean password into a breached one.",
+    "Lower-case hex would make a real match miss, so it would turn a breached password into a clean one. This is the opposite mistake.",
+  ]}
+  hints={["A count of 0 is what padding rows say."]}
+>
+Padding rows exist, so being present is not enough. Count at least 1.
+</Check>
+
+<ExplainBack
+  prompt="Explain why an empty or failed reply must not be treated as 'not breached', and what the function should return instead."
+  points={[
+    "A real reply always has rows, so an empty one means the service or the network failed",
+    "Treating it as clean would accept every password while the service is down",
+    "The function should say unknown, and the caller decides what that means",
+  ]}
+>
+A real prefix always gets rows back. An empty 200, a timeout or an error means the check did not happen. If that were counted as clean, an outage would let Bob choose `password`. So the check returns unknown, and the caller decides, which is the next level.
+</ExplainBack>
+
+</Level>
+
+<Level id="expert">
+
+### The check beside a local list, and what happens when the service is down
+
+The range query is one of three layers a real sign-up uses. The first is the length rule from the last lesson. The second is a **local list**: common passwords such as `password` and `123456`, and words tied to your service, such as the user's name or the site's name. NIST names these as context-specific words. It is cheap, it needs no network, and it works when the service is down. The third is the range query, for everything the local list does not know.
+
+<div className="l-wide">
+  <BlocklistStepper listings={props.code.blocklist} />
+</div>
+
+The second listing is that whole screen. It prints sign-up with the service up, sign-up with it down, and a login, and ends with a bucket size.
+
+<div className="l-wide">
+  <CodeBlock listings={props.code.blocklist} checkedLabel="Run in all five languages: same 16 lines each. Not checked: Unicode normalisation (the listings use ASCII only; Python and Node have NFC built in, C, Go and Rust need a library) and the real service." />
+</div>
+
+Normalising here has two parts. For the range query, the password is normalised to NFC and hashed *as typed*, in its own case: `Password` and `password` have different hashes, and the service has both. For the local list, the password is folded to lower case, and again without trailing digits and symbols, so that `Password1234567` meets `password`. The second form is only for the local list. The service looks at whole passwords, as NIST asks, not parts of them.
+
+### When the service is down
+
+A request to a third party can fail. At sign-up you must decide what the failure means, and there are two answers.
+
+**Fail open:** accept the password anyway. **Fail closed:** refuse it until the check works.
+
+The listing decides this way, and it decides by what each choice costs.
+
+- **An ordinary account, at sign-up: fail open, then check again later.** Refusing every sign-up while a free service has an outage makes that outage yours. The local list and the length rule still ran. The password is accepted and marked as not yet checked, and a background job checks it when the service is back. If it turns out to be breached, the person is asked to change it at their next login.
+- **A privileged account, at sign-up or change: fail closed.** For an administrator or an account that can move money, one unchecked password costs more than a short delay, so the change waits.
+- **At login: always let the person in.** Nothing about the check can make an honest sign-in worse, and the check is only a reason to ask for a change.
+- **A reply with nothing in it is a failure, not a clean result.** The listing's third step treats it as unknown, whatever the status code says.
+
+Whatever you choose, set a short time limit on the request (a second or two) so a slow service cannot slow every sign-up, and record every unknown result so you can see an outage in your own numbers.
+
+### Real code and the real clients
+
+The listings use only what each language ships with. In a real project, use a maintained client. Three that can be named, with what is confirmed about each:
+
+- **Spring Security** (Java) 6.3 and later has `HaveIBeenPwnedRestApiPasswordChecker`, an implementation of its `CompromisedPasswordChecker`. Its documentation says it uses the Search by Range method, and the reference shows how to turn a match into a redirect to a password reset.
+- **hibp** for JavaScript and TypeScript, version 16.0.1 under the MIT licence, has `pwnedPassword(password, options)`, which resolves to the count, and `pwnedPasswordRange` for the raw bucket. Its option `addPadding` defaults to `false`, so padding is something you turn on.
+- **The service itself** is plain HTTPS and needs no client at all. If you would rather not contact it, the Pwned Passwords Downloader keeps a local copy of the hashes, so the check never leaves your network, at the price of a large local list to keep updated.
+
+A direct call in Python, with a time limit, padding, and an unknown result for any failure. It is not run on this page, because the lesson's checks never contact the service.
+
+```python
+import hashlib, urllib.request
+
+def breach_count(password):
+    h = hashlib.sha1(password.encode("utf-8")).hexdigest().upper()
+    req = urllib.request.Request(
+        "https://api.pwnedpasswords.com/range/" + h[:5],
+        headers={"Add-Padding": "true", "User-Agent": "example-signup-check"},
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=2) as r:
+            body = r.read().decode("ascii")
+    except OSError:
+        return None                      # unknown, never "clean"
+    for line in body.splitlines():
+        suffix, _, count = line.partition(":")
+        if suffix == h[5:] and count.isdigit():
+            return int(count)            # a padding row says 0
+    return 0
+```
+
+The structure is the one you built. Add a normalising step before the hash, and a rule at the call site for `None`.
+
+### Break it: what does a watcher learn?
+
+The lab compares three queries for the same password, with a scale model of the service: 200,000 made-up passwords, not 800 million, so 3 characters give a crowd of about the same shape as 5 do for the real one. Build the corpus first. It takes about a second.
+
+<BreakIt />
+
+Try these in order. Start with `sunshine0`, which is in the corpus. The plain-hash query lets the watcher read the password. The 3-character prefix, `CD6`, leaves 46 candidates out of the 200,000. Now look at the third card: without padding, the size of the reply narrows 4,096 prefixes to 13. Switch padding on. The size changes on every ask, and every one of the 4,096 prefixes could have produced it. Then slide the prefix down to 1 and 2 and turn padding on. The reply already holds thousands of rows, more than padding aims for, so padding changes nothing. It only helps where the real reply is smaller than the padded one.
+
+<Callout kind="security" title="What this does not solve">
+
+A prefix hides the password from a service that holds hundreds of millions of hashes. It does not hide that *a* password was checked, or from where. It does not defend against a service that is itself lying, since the service could answer "not found" for everything. And it does not help if the page that does the hashing has been tampered with. The listing's job is the check, not trust in the other side.
+
+</Callout>
+
+### Interview questions
+
+<Deeper title="Why not just send the password hash to the service?">
+
+A hash of a password is fast and unsalted, and attackers keep tables of hashes of every common password. A service that receives `5BAA61E4...` can look it up and read `password`. So can anyone watching. The prefix protects because it points at hundreds of hashes, not one.
+
+</Deeper>
+
+<Deeper title="What is k-anonymity, and what is k here?">
+
+Hiding in a group of k that look the same to the observer. Here k is the number of hashes that share the 5-character prefix, about 763 on average if the service holds 800 million, from 800,000,000 divided by 16 to the 5th power. It is an average: some buckets are bigger and some smaller, and the group is not equally likely, since one hash in it may be far more common.
+
+</Deeper>
+
+<Deeper title="SHA-1 is broken. Why does Pwned Passwords still use it?">
+
+The break is a collision attack that forges a document matching another's hash. This lookup has no document to forge: a match means a password is on a list. The hash is only an index, and it is the 5-character cut, not the strength of SHA-1, that protects the password. The service also cannot salt it, because a lookup needs the same hash for the same password every time.
+
+</Deeper>
+
+<Deeper title="What does the Add-Padding header do and why would a client use it?">
+
+It asks the service to add rows with a count of 0 until the reply has a random number of rows between 800 and 1,000. The reply is encrypted, but its length is visible to a watcher, and the length follows the bucket. Padding makes the length random. The client throws away the rows with count 0. It is off unless asked for, and the hibp library's option defaults to off.
+
+</Deeper>
+
+<Deeper title="A user's password appears in the list at their next login. What should happen?">
+
+Sign them in, because they typed the right password and the account is theirs. Then require a new password before anything else, and say why. NIST says a verifier shall force a change if there is evidence that the password is compromised, and a match is that evidence. Refusing the sign-in or locking the account only hurts the honest person.
+
+</Deeper>
+
+<Deeper title="The breach service is down. Do you fail open or closed?">
+
+It depends on what an unchecked password costs. For an ordinary account, fail open: accept, mark it unchecked, and check again later, so that an outage of a third party does not become yours. For a privileged account, fail closed for now. Never treat an empty or failed reply as "not breached". The local list and the length rule still apply either way.
+
+</Deeper>
+
+<Deeper title="How is a breached-password check different from a strength meter?">
+
+A strength meter estimates how hard a password is to guess. A breach check asks a different question: is it already known? A strong-looking password that has leaked is worthless, and a plain one that has never leaked is not on any attacker's list. NIST asks for the blocklist and no character-type rules, and OWASP names the Pwned Passwords service as one way to do it.
+
+</Deeper>
+
+<Deeper title="Can a site check its existing users' passwords in bulk?">
+
+Not from what it stores. The site keeps a slow salted hash, which cannot be turned into the SHA-1 the service understands. It can only check when the plain password is in front of it: at sign-up, a change, and a login. Checking at login and acting on a match covers existing users within one login each.
+
+</Deeper>
+
+<Recap title="Checking passwords against breaches on one page">
+
+#### Why
+
+- Credential stuffing tries leaked pairs from other sites. Reuse makes them work, and a perfect login does not stop it.
+- NIST SP 800-63B-4: at sign-up and change, compare the whole password with a blocklist of common, expected or compromised values. On a match, require another secret and give the reason.
+
+#### How
+
+- SHA-1 of the password as UTF-8, in upper-case hex, 40 characters. Cut it after 5.
+- Send the 5-character prefix: `GET /range/5BAA6`. Keep the 35-character suffix.
+- Reply: one line of suffix, a colon and a count. Search it yourself. A count of 0 is padding.
+- 16 to the 5th power is 1,048,576 prefixes. At 800 million passwords, about 763 hashes share one.
+- `Add-Padding: true` gives a random reply length of 800 to 1,000 rows, so the size does not point at a prefix.
+
+#### What to do
+
+- Sign-up or change: refuse, say why. Login: sign in, ask for a new password.
+- Service down: ordinary accounts accept and check again later, privileged accounts wait, login always works. Empty or failed means unknown.
+- Local list first, with context words. Time limit on the request. Never log the password or the full hash.
+
+</Recap>
+
+</Level>
+
+## What's next
+
+A password that has passed every check still has to be remembered after the login, or Alice would have to type it on every click. The next lesson, [sessions and cookies](/learn/computer-science/authentication/sessions/sessions-and-cookies), is about what the site hands back after a good sign-in, and how it keeps that safe.
+
+One challenge before you go. In the break-it lab, pick a password that is not in the corpus, such as one of your own. Write down what the plain-hash query still gives away even though the watcher cannot read the password from it, and which of the other two queries gives away less. Then check it in the lab.

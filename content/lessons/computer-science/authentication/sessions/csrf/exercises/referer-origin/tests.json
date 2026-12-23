@@ -1,0 +1,74 @@
+{
+  "title": "refererOrigin: is the Referer ours?",
+  "entry": {
+    "ts": "refererOrigin",
+    "python": "referer_origin"
+  },
+  "hints": [
+    "The Referer is a whole address, such as https://example.com/account?x=1. Its origin is only the first part.",
+    "Cut the address at the first /, ? or #. What is left is the origin. Compare that with app.",
+    "Match ^(https?://[^/?#]+) on the lower-cased address and compare the match with app using ===. A starts-with test accepts https://example.com.evil.example/."
+  ],
+  "tests": [
+    {
+      "name": "a page on our own origin",
+      "args": [
+        "https://example.com/account?x=1",
+        "https://example.com"
+      ],
+      "expected": true
+    },
+    {
+      "name": "missing",
+      "args": [
+        null,
+        "https://example.com"
+      ],
+      "expected": false
+    },
+    {
+      "name": "another site",
+      "args": [
+        "https://evil.example/transfer",
+        "https://example.com"
+      ],
+      "expected": false
+    },
+    {
+      "name": "a look-alike that starts with our name",
+      "args": [
+        "https://example.com.evil.example/",
+        "https://example.com"
+      ],
+      "expected": false
+    },
+    {
+      "name": "not an address",
+      "args": [
+        "not a url",
+        "https://example.com"
+      ],
+      "expected": false
+    },
+    {
+      "name": "upper case host is still ours",
+      "args": [
+        "HTTPS://EXAMPLE.COM/x",
+        "https://example.com"
+      ],
+      "expected": true
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 3,
+      "output": true,
+      "why": "startsWith accepts https://example.com.evil.example/ because it begins with the app's origin. Cut the address down to its origin and compare the whole thing."
+    },
+    {
+      "test": 5,
+      "output": false,
+      "why": "Host names are not case sensitive. Make the address lower case before comparing."
+    }
+  ]
+}

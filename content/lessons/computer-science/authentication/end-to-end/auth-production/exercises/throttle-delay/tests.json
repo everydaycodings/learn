@@ -1,0 +1,75 @@
+{
+  "title": "Delay the next guess",
+  "entry": {
+    "ts": "delay",
+    "python": "delay"
+  },
+  "hints": [
+    "Four wrong tries are free. From the fifth, the wait is 1 second, then 2, 4, 8.",
+    "The wait is 2 to the power (failures minus 5). Write that with ** in both languages.",
+    "Cap it: a wait of days would lock the real owner out. Use min(900, ...)."
+  ],
+  "tests": [
+    {
+      "name": "no failures",
+      "args": [
+        0
+      ],
+      "expected": 0
+    },
+    {
+      "name": "the fourth is still free",
+      "args": [
+        4
+      ],
+      "expected": 0
+    },
+    {
+      "name": "the fifth waits 1 second",
+      "args": [
+        5
+      ],
+      "expected": 1
+    },
+    {
+      "name": "the eighth waits 8",
+      "args": [
+        8
+      ],
+      "expected": 8
+    },
+    {
+      "name": "the fourteenth waits 512",
+      "args": [
+        14
+      ],
+      "expected": 512
+    },
+    {
+      "name": "the fifteenth is capped at 900",
+      "args": [
+        15
+      ],
+      "expected": 900
+    },
+    {
+      "name": "forty failures are still 900",
+      "args": [
+        40
+      ],
+      "expected": 900
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 5,
+      "output": 1024,
+      "why": "Nothing stops the doubling. At 15 failures the wait is 1024 seconds and it keeps growing, so a long attack would lock the owner out for days. Add the cap."
+    },
+    {
+      "test": 2,
+      "output": 0,
+      "why": "The free tries are four, so the fifth failure is the first one that waits. Check the < 5 and the exponent."
+    }
+  ]
+}

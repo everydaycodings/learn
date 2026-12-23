@@ -1,0 +1,66 @@
+{
+  "title": "Is this flag on the cookie?",
+  "entry": {
+    "ts": "hasFlag",
+    "python": "has_flag"
+  },
+  "hints": [
+    "Split the line on semicolons. The first piece is name=value. The rest are attributes.",
+    "Compare each attribute with the whole flag, ignoring case and spaces. Skip the first piece.",
+    "In both languages: split on \";\", drop the first piece, trim and lower-case each, and look for the flag."
+  ],
+  "tests": [
+    {
+      "name": "on, with its case changed",
+      "args": [
+        "a=1; Path=/; httponly",
+        "HttpOnly"
+      ],
+      "expected": true
+    },
+    {
+      "name": "off",
+      "args": [
+        "a=1; Secure; Path=/",
+        "HttpOnly"
+      ],
+      "expected": false
+    },
+    {
+      "name": "a cookie named httponly is not the flag",
+      "args": [
+        "httponly=1; Secure",
+        "HttpOnly"
+      ],
+      "expected": false
+    },
+    {
+      "name": "a value is not a flag",
+      "args": [
+        "a=1; SameSite=Lax",
+        "Lax"
+      ],
+      "expected": false
+    },
+    {
+      "name": "the flag with spaces around it",
+      "args": [
+        "a=1;   Secure  ",
+        "Secure"
+      ],
+      "expected": true
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 2,
+      "output": true,
+      "why": "The search looked at the cookie name too, so a cookie called httponly passed for one with the flag. Look only at what follows the first semicolon."
+    },
+    {
+      "test": 3,
+      "output": true,
+      "why": "A flag must match a whole attribute. Lax is the value of SameSite, not an attribute of its own."
+    }
+  ]
+}

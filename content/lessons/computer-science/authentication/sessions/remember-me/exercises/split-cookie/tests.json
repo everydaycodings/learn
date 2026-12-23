@@ -1,0 +1,52 @@
+{
+  "title": "Split a remember-me cookie",
+  "entry": {
+    "ts": "splitCookie",
+    "python": "split_cookie"
+  },
+  "hints": [
+    "The cookie is two values joined by one character. Which one?",
+    "Every language has a function that cuts a string at a character and gives a list.",
+    "In TypeScript: value.split(\":\"). In Python: value.split(\":\")."
+  ],
+  "tests": [
+    {
+      "name": "alice's cookie on day 0",
+      "args": [
+        "b40fa6ad1c2d:a342e5d8eadd1f845348569f3f47fbd5a02e817879fcf18f897a8e2a580f7b41"
+      ],
+      "expected": [
+        "b40fa6ad1c2d",
+        "a342e5d8eadd1f845348569f3f47fbd5a02e817879fcf18f897a8e2a580f7b41"
+      ]
+    },
+    {
+      "name": "the cookie after one use: same selector, new validator",
+      "args": [
+        "b40fa6ad1c2d:95b4f9fd20940abbb109b14c8c9b7648761eda4cab44648543d695ae2b76b87c"
+      ],
+      "expected": [
+        "b40fa6ad1c2d",
+        "95b4f9fd20940abbb109b14c8c9b7648761eda4cab44648543d695ae2b76b87c"
+      ]
+    },
+    {
+      "name": "a value with no colon is one piece",
+      "args": [
+        "hello"
+      ],
+      "expected": [
+        "hello"
+      ]
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 0,
+      "output": [
+        "b40fa6ad1c2d:a342e5d8eadd1f845348569f3f47fbd5a02e817879fcf18f897a8e2a580f7b41"
+      ],
+      "why": "You returned the whole value as one piece, so the selector and the validator are still stuck together. Cut it at the colon."
+    }
+  ]
+}

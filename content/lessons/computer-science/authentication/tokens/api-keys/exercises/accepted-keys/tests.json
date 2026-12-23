@@ -1,0 +1,150 @@
+{
+  "title": "acceptedKeys: which keys work during a rotation",
+  "entry": {
+    "ts": "acceptedKeys",
+    "python": "accepted_keys"
+  },
+  "hints": [
+    "Three conditions must all hold for a key: it has started, it has not ended, it is not revoked.",
+    "An end time of null means no end. Compare with now only when it is a number.",
+    "The end time is the first moment the key stops working, so use now < until, not now <= until."
+  ],
+  "tests": [
+    {
+      "name": "before the new key exists",
+      "args": [
+        [
+          {
+            "id": "old",
+            "from": 0,
+            "until": 200,
+            "revoked": false
+          },
+          {
+            "id": "new",
+            "from": 100,
+            "until": null,
+            "revoked": false
+          }
+        ],
+        50
+      ],
+      "expected": [
+        "old"
+      ]
+    },
+    {
+      "name": "overlap: both work",
+      "args": [
+        [
+          {
+            "id": "old",
+            "from": 0,
+            "until": 200,
+            "revoked": false
+          },
+          {
+            "id": "new",
+            "from": 100,
+            "until": null,
+            "revoked": false
+          }
+        ],
+        150
+      ],
+      "expected": [
+        "old",
+        "new"
+      ]
+    },
+    {
+      "name": "exactly when the old key ends",
+      "args": [
+        [
+          {
+            "id": "old",
+            "from": 0,
+            "until": 200,
+            "revoked": false
+          },
+          {
+            "id": "new",
+            "from": 100,
+            "until": null,
+            "revoked": false
+          }
+        ],
+        200
+      ],
+      "expected": [
+        "new"
+      ]
+    },
+    {
+      "name": "the new key was revoked",
+      "args": [
+        [
+          {
+            "id": "old",
+            "from": 0,
+            "until": 200,
+            "revoked": false
+          },
+          {
+            "id": "new",
+            "from": 100,
+            "until": null,
+            "revoked": true
+          }
+        ],
+        150
+      ],
+      "expected": [
+        "old"
+      ]
+    },
+    {
+      "name": "no keys at all",
+      "args": [
+        [],
+        10
+      ],
+      "expected": []
+    },
+    {
+      "name": "a key with no end",
+      "args": [
+        [
+          {
+            "id": "a",
+            "from": 0,
+            "until": null,
+            "revoked": false
+          }
+        ],
+        1000000
+      ],
+      "expected": [
+        "a"
+      ]
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 2,
+      "output": [
+        "old",
+        "new"
+      ],
+      "why": "The key was still accepted at the second its end time arrives. The end time is the first moment it no longer works, so compare with less than, not less than or equal."
+    },
+    {
+      "test": 3,
+      "output": [
+        "old",
+        "new"
+      ],
+      "why": "The revoked flag was ignored. A revoked key must stop working at once, whatever its end time says."
+    }
+  ]
+}

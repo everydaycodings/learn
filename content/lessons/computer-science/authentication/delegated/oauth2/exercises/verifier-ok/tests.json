@@ -1,0 +1,77 @@
+{
+  "title": "verifierOk: the server's PKCE check",
+  "entry": {
+    "ts": "verifierOk",
+    "python": "verifier_ok"
+  },
+  "hints": [
+    "Two checks. First the verifier's shape: 43 to 128 characters, each one a letter, digit, - . _ or ~. Then the hash: base64url(sha256(utf8(verifier))) must equal the stored challenge.",
+    "Check the shape first and return false if it fails. A short verifier has too few possible values to be a secret, even if its hash happens to match.",
+    "A regular expression does the shape: ^[A-Za-z0-9\\-._~]{43,128}$ in TypeScript, re.fullmatch with the same pattern without ^ and $ in Python."
+  ],
+  "tests": [
+    {
+      "name": "RFC 7636 Appendix B pair",
+      "args": [
+        "dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk",
+        "E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM"
+      ],
+      "expected": true
+    },
+    {
+      "name": "one bit different in the first byte",
+      "args": [
+        "dRnetZaY4SRO-2F82ay6uxfVJExo177xWlkEWVKFjHg",
+        "E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM"
+      ],
+      "expected": false
+    },
+    {
+      "name": "the challenge sent as the verifier (the plain method)",
+      "args": [
+        "E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM",
+        "E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM"
+      ],
+      "expected": false
+    },
+    {
+      "name": "42 characters with a matching challenge is still too short",
+      "args": [
+        "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "elOGB_2quSlplZKfRRVlu7gULhhEEXMiqv0rPXawGv8"
+      ],
+      "expected": false
+    },
+    {
+      "name": "129 characters is too long",
+      "args": [
+        "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "wSywJKLlVRzKDgj86PHF4xRVXMP-9jKe6ZSj23UhZq4"
+      ],
+      "expected": false
+    },
+    {
+      "name": "128 characters is the longest allowed",
+      "args": [
+        "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "aDbPE7rEAOkQUHHNavRwhN-srU5eMCyUv-0k4BOvtz4"
+      ],
+      "expected": true
+    },
+    {
+      "name": "a + is not an allowed character",
+      "args": [
+        "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa+",
+        "iwXbWFm6ct1JDeJlZO8FYEXe0UbbNRVyu6etiydm5O8"
+      ],
+      "expected": false
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 3,
+      "output": true,
+      "why": "You checked the hash but not the shape. RFC 7636 requires at least 43 characters, enough to be a secret. A short verifier with the right hash must still fail."
+    }
+  ]
+}

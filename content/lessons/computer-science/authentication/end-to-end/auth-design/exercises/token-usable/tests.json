@@ -1,0 +1,92 @@
+{
+  "title": "Can this emailed token be spent?",
+  "entry": {
+    "ts": "tokenUsable",
+    "python": "token_usable"
+  },
+  "hints": [
+    "Three things must hold together: the purpose matches, the token is unused, and it has not expired.",
+    "Unused means usedAt is null (None in Python). Not expired means now is before expiresAt, and at expiresAt it is already dead.",
+    "purpose === wanted && usedAt === null && now < expiresAt. In Python: purpose == wanted and used_at is None and now < expires_at."
+  ],
+  "tests": [
+    {
+      "name": "a fresh reset token, used for a reset",
+      "args": [
+        "reset_password",
+        "reset_password",
+        null,
+        3600,
+        10
+      ],
+      "expected": true
+    },
+    {
+      "name": "a reset token cannot verify an email",
+      "args": [
+        "reset_password",
+        "verify_email",
+        null,
+        3600,
+        10
+      ],
+      "expected": false
+    },
+    {
+      "name": "a spent token",
+      "args": [
+        "reset_password",
+        "reset_password",
+        5,
+        3600,
+        10
+      ],
+      "expected": false
+    },
+    {
+      "name": "one second before it expires",
+      "args": [
+        "verify_email",
+        "verify_email",
+        null,
+        3600,
+        3599
+      ],
+      "expected": true
+    },
+    {
+      "name": "exactly at the expiry time",
+      "args": [
+        "verify_email",
+        "verify_email",
+        null,
+        3600,
+        3600
+      ],
+      "expected": false
+    },
+    {
+      "name": "long after",
+      "args": [
+        "change_email",
+        "change_email",
+        null,
+        3600,
+        99999
+      ],
+      "expected": false
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 2,
+      "output": true,
+      "why": "The used flag is never looked at, so the link works again and again until it expires. A copy in a mail archive is a standing key."
+    },
+    {
+      "test": 1,
+      "output": true,
+      "why": "The purpose is ignored. A password-reset link now also passes as a verification link, so whoever holds one can spend it for the other."
+    }
+  ]
+}

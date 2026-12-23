@@ -1,0 +1,482 @@
+import { OidcScrolly } from "@/components/lesson/oidc/scrolly"
+import { IdTokenLab } from "@/components/lesson/oidc/idlab"
+import { OidcStepper } from "@/components/lesson/oidc/stepper"
+import { BreakLab } from "@/components/lesson/oidc/breaklab"
+import { LinkLab } from "@/components/lesson/oidc/linklab"
+import { ScrollyStep } from "@/components/lesson/scrolly"
+import { Predict } from "@/components/lesson/predict"
+import { CodeBlock } from "@/components/lesson/code-block"
+import { Callout } from "@/components/lesson/callout"
+import { Term } from "@/components/lesson/term"
+import { Check } from "@/components/lesson/check"
+import { Deeper } from "@/components/lesson/deeper"
+import { PullQuote } from "@/components/lesson/pull-quote"
+import { Level } from "@/components/lesson/level"
+import { Exercise } from "@/components/lesson/exercise"
+import { ExplainBack } from "@/components/lesson/explain-back"
+import { Recap } from "@/components/lesson/recap"
+
+<Level id="idea">
+
+### A passport at the gym desk
+
+You want to join a gym. The desk could make you fill in a form, pick a password and prove your email. Or it could say: show me your passport. The passport was made by a government that already checked who you are. The desk only checks that the passport is real, that it is yours and that it has not run out.
+
+That is "Sign in with example.com". Alice wants to use printshop.example, a site that prints photo books. She already has an account at example.com. Printshop does not ask her to make a new password. It sends her to example.com, and example.com sends back a signed note that says who she is. This lesson is about that note and the checks printshop must run on it.
+
+Where the passport story stops being true: a passport works in any country, for anyone who holds it. The note Alice's browser carries is made for one app and one sign-in. A note made for another gym, or for last Tuesday, must be refused, and a good part of this lesson is how.
+
+### Why OAuth alone is not a login
+
+[The OAuth 2.0 lesson](/learn/computer-science/authentication/delegated/oauth2) showed how an app gets permission without a password. In short: the app sends the user to the provider with a random <Term id="pkce">PKCE</Term> secret hidden as a hash, the user signs in there, the browser comes back with a one-use code, and the app swaps the code and the secret for an <Term id="accesstoken">access token</Term> on a direct connection. The access token says what the app may do, for example read Alice's photos.
+
+It does not say who is at the keyboard. Think of a hotel key card. It opens a door. It does not carry a name, and it does not say which hotel's lobby you got it in. An app that treats "I got a valid access token" as "this is Alice" can be fooled by a token that was made for a different app and handed over by someone else.
+
+<Term id="oidc">OpenID Connect</Term> (OIDC) fixes this by adding four things to the same flow:
+
+1. A <Term id="scope">scope</Term> called <code>openid</code>. Printshop adds the word to its request, and that tells the provider "this is a sign-in".
+2. An <Term id="idtoken">ID token</Term>, a signed note about the sign-in. It comes back next to the access token.
+3. A <Term id="userinfo">UserInfo endpoint</Term>, an address where the app can ask for more facts about Alice, using the access token.
+4. A set of standard <Term id="claim">claims</Term>: agreed names for facts such as <code>email</code>, <code>name</code> and <code>picture</code>.
+
+In the words of the standard, printshop is the <Term id="rp">relying party</Term> and example.com is the <Term id="op">OpenID provider</Term>.
+
+<PullQuote>An access token says what an app may do. An ID token says who signed in, for which app, and when.</PullQuote>
+
+### The note, claim by claim
+
+An ID token is a JSON Web Token (JWT): a small piece of JSON, signed. [The signed tokens lesson](/learn/computer-science/cryptography/protocols/tokens-and-jwt) shows the format. In one sentence: three parts joined by dots, a header, the claims and a signature, each written in base64url, which is a way to carry text using only letters, digits, - and _. [The digital signatures lesson](/learn/computer-science/cryptography/signatures/digital-signatures) explains the signature. In one sentence: the provider signs with a private key that only it holds, and anyone with its public key can check the signature but cannot make one.
+
+The claims in Alice's token say, in plain words:
+
+- <Term id="iss">iss</Term>: example.com made this note.
+- <Term id="sub">sub</Term>: it is about person 248289761001. That is example.com's own id for Alice. It is not her email.
+- <Term id="aud">aud</Term>: it was made for printshop-web, the id example.com gave printshop.
+- <Term id="exp">exp</Term> and <Term id="iat">iat</Term>: when it stops being good and when it was made. Here that is 600 seconds, ten minutes.
+- <Term id="nonce">nonce</Term>: it answers request n-0S6_WzA2Mjf3kQp9XvTg. Printshop made that value up before sending Alice away and kept it in her session.
+
+Below is that token, with printshop's checks on the right. Edit any claim. Then choose who signed the edited token. Three things to try: change sub to bob and keep example.com's old signature. Set the nonce to anything else and let example.com sign it. Sign with your own key.
+
+<IdTokenLab />
+
+Notice what the signature does and does not do. Whatever you type, "my own key" fails at check 4: only example.com's key fits. But when example.com itself signs a token for another app, a token with a real signature, check 6 (aud) refuses it, and when it signs one with another nonce, check 8 does. Each check stops something that the checks before it let through.
+
+<Check
+  question="You change aud to another app's id and choose the button Example.com signs what I typed. Which check refuses the token?"
+  options={[
+    "The signature check: the token was edited",
+    "The aud check: the token is genuine, but it is for someone else",
+    "The exp check",
+    "None: a genuine signature is always enough",
+  ]}
+  whys={[
+    "Example.com signed the new claims, so the signature fits them.",
+    null,
+    "Nothing about time changed.",
+    "A real signature proves who made the token. It does not prove the token was made for printshop.",
+  ]}
+  hints={["Which statement in the token says who it is for?"]}
+  answer={1}
+>
+  The signature proves example.com made the note. The audience says the note is for another app, so printshop must not use it to sign anyone in.
+</Check>
+
+<Check
+  question="Why does printshop store a nonce in Alice's session before it sends her away?"
+  options={[
+    "So example.com can recognise Alice",
+    "So that only a token made for this very sign-in matches, and an old genuine token does not",
+    "So the token is encrypted",
+    "So the code can be used twice",
+  ]}
+  whys={[
+    "Example.com recognises Alice by her own sign-in there. The nonce is printshop's value.",
+    null,
+    "The nonce is a plain value inside the signed token. It does not encrypt anything.",
+    "The nonce has nothing to do with the code. It ties the token to one sign-in.",
+  ]}
+  hints={["Where does printshop find the nonce again, and what must it equal?"]}
+  answer={1}
+>
+  The nonce comes back inside the signed token. If it is not the one in this browser's session, the token belongs to some other sign-in.
+</Check>
+
+<ExplainBack
+  prompt="In your own words: why is an access token not enough to sign Alice in, and what does the ID token add?"
+  points={[
+    "An access token says what the app may do. It names no person and no app it was made for.",
+    "OpenID Connect adds the openid scope, the ID token, UserInfo and standard claims.",
+    "The ID token is signed and says who (iss and sub), for whom (aud), when (exp, iat) and for which sign-in (nonce).",
+    "A real signature is not enough: printshop also checks who it is for, how fresh it is and which sign-in it belongs to.",
+  ]}
+>
+  OAuth gives printshop an access token, which says what it may do for Alice but not that she is the one present. OpenID Connect adds the openid scope and an ID token: a signed note from example.com saying that person 248289761001 signed in, for printshop, a moment ago, in answer to printshop's own request. Printshop checks the signature first, then that the note is from the right provider, for the right app, still fresh, and carries the nonce it stored. Only then does it believe the note.
+</ExplainBack>
+
+</Level>
+
+<Level id="how">
+
+### One sign-in, six stops
+
+Scroll through one sign-in. Each stop adds one idea. The figure on the right changes with the text.
+
+<OidcScrolly>
+
+<ScrollyStep show="why">
+
+Start with the two tokens side by side. The access token is for example.com's other servers, such as the photo API: "this app may read these photos". The ID token is for printshop: "someone signed in at example.com, and it was this person". Printshop never has to call anything to learn who signed in. The answer is in the note.
+
+The UserInfo endpoint is the other way to learn about Alice. Printshop sends the access token to it and gets claims back, such as her name and email. Two rules apply. The <code>sub</code> in the UserInfo answer must exactly equal the <code>sub</code> in the ID token, and if they differ the answer must not be used. And which claims come back depends on the scopes: <code>profile</code> asks for name, picture and similar, <code>email</code> for <code>email</code> and <code>email_verified</code>, <code>address</code> and <code>phone</code> for their own claims.
+
+</ScrollyStep>
+
+<ScrollyStep show="flow">
+
+The flow is the OAuth authorization code flow with the scope <code>openid</code> added. Before sending Alice away, printshop makes a random <Term id="nonce">nonce</Term>, a random state (that is the same cross-site protection you met in [the CSRF lesson](/learn/computer-science/authentication/sessions/csrf)) and a PKCE secret, and keeps all three in her session on its server. The request carries the state, the nonce and the hash of the PKCE secret.
+
+Alice signs in at example.com. Printshop never sees her password, and that is half the point: it has no password to leak. The browser returns with a one-use code and the same state. Printshop checks the state is one it issued, then calls example.com's token address directly, over HTTPS, with the code and the PKCE secret, and receives the tokens.
+
+<Predict
+  answer="2"
+  hint="Think about what the attacker needs: a token that passes every check and belongs to a different sign-in."
+  why={<>Two of the three. A token from an earlier sign-in carries an old nonce, so it fails the nonce check. A token from a different app fails the aud check. A token printshop fetched itself, over HTTPS, in this sign-in, is the one that should pass.</>}
+  choices={[
+    { value: "1", label: "One" },
+    { value: "2", label: "Two" },
+    { value: "3", label: "Three" },
+  ]}
+>
+  Printshop receives three tokens at the end of three different events: an old one from Alice&apos;s sign-in last week, one made for a different app, and the one it just fetched in this sign-in. How many of them should its checks refuse?
+</Predict>
+
+</ScrollyStep>
+
+<ScrollyStep show="token">
+
+Here is the ID token. The header says how it was signed (<code>alg</code> is ES256, which means the ECDSA signature scheme on the P-256 curve with the SHA-256 hash, the one [the signatures lesson](/learn/computer-science/cryptography/signatures/digital-signatures) built) and with which key (<Term id="kid">kid</Term> k1). The claims are the facts, and each has a plain meaning.
+
+Two of them need care. <Term id="authtime">auth_time</Term> is when Alice last typed her password at example.com, here 50 seconds before the token was made. If she had been signed in all morning, it would be hours old, and a bank-like app could say "no, ask her again". <Term id="azp">azp</Term> is usually missing. When it is there it must also be printshop's id.
+
+The <code>sub</code> deserves the most care. The standard calls the pair of <code>iss</code> and <code>sub</code> the only guaranteed unique identifier for a person. <code>email</code>, <code>name</code> and <code>preferred_username</code> must not be used as one. The reason is level 4's account trap.
+
+</ScrollyStep>
+
+<ScrollyStep show="check">
+
+Now the checks. This is the list from section 3.1.3.7 of the standard, put in the order that never reads a claim before the signature has passed. Here every check passes for Alice's token.
+
+1. Three parts, and both JSON parts are objects.
+2. The algorithm is exactly the one printshop expects. The token does not get to choose.
+3. The <code>kid</code> names a key in the provider's key set.
+4. The signature verifies, with that key, over the first two parts as they arrived.
+5. <code>iss</code> equals the provider printshop asked, letter for letter.
+6. <code>aud</code> holds printshop's id and no other audience, and <code>azp</code>, if present, is printshop's id.
+7. The time is before <code>exp</code> (plus a little <Term id="leeway">leeway</Term>).
+8. The <code>nonce</code> is there and equals the one in this session.
+
+The standard lists the issuer check before the signature. With one provider that is a formality. With several providers the app reads <code>iss</code> only to pick which keys to use, and acts on nothing until the signature has passed. The order above is the same checks, with that reading kept harmless.
+
+Core also says a token fetched straight from the token address, over a secure connection, may be accepted on the strength of that connection alone. Do not lean on that: verify the signature every time, and refuse <code>alg: none</code>. A sign-in app has no reason to accept an unsigned token.
+
+</ScrollyStep>
+
+<ScrollyStep show="discovery">
+
+Where does printshop get example.com's key? Not from the token, which could carry any key it likes. From <Term id="discovery">discovery</Term>. Printshop is configured with one address, the issuer. It adds <code>/.well-known/openid-configuration</code> and gets a JSON document that lists the endpoints and the <Term id="jwks">jwks_uri</Term>.
+
+Two rules. The <code>issuer</code> in the document must equal the address it was fetched from, or the app must not use the document: otherwise a document at one address could name another provider's keys. And the key list must come over HTTPS.
+
+The key list is a <Term id="jwks">JWKS</Term>: public keys, each with a key id. An ES256 key is a point on the curve, so it has an <code>x</code> and a <code>y</code>, written in base64url. Never a private key.
+
+</ScrollyStep>
+
+<ScrollyStep show="rotate">
+
+Providers change their signing keys from time to time, which is called <Term id="rotation">rotation</Term>, so that a leaked or old key stops mattering. They publish the new key next to the old one first, then start signing with it, and drop the old key when its tokens have expired.
+
+Printshop has a copy of the keys. A token arrives with a <code>kid</code> that is not in the copy. The rule: fetch the key set again, once, and check again. If the kid is still unknown, refuse. Two details: rate-limit the refetch, so a flood of tokens with invented ids cannot make printshop hammer example.com, and never fetch from an address taken from the token.
+
+<Predict
+  answer="b"
+  hint="Printshop's copy was made before example.com added k2."
+  why={<>Printshop sees an unknown kid, fetches the key set once, and finds k2. The new copy is k1 and k2. Alice is signed in with no error and no deploy.</>}
+  choices={[
+    { value: "a", label: "Alice is refused until printshop is restarted" },
+    { value: "b", label: "One refetch, and Alice is signed in" },
+    { value: "c", label: "Printshop skips the signature check for k2" },
+  ]}
+>
+  Example.com rotates to k2 at noon. Alice signs in at 12:01. What happens at printshop?
+</Predict>
+
+</ScrollyStep>
+
+<ScrollyStep show="link">
+
+The last stop is the one that goes wrong most often in real products. Printshop must decide which of its accounts this token belongs to. The key is <code>iss</code> plus <code>sub</code>.
+
+The tempting key is the email, because it is human-readable and printshop may already have emails from a sign-up form. But an email in a token is only text the provider chose to put there. Some providers let the user type any address and never check it. Others give an address to a new person after the old owner leaves. A relying party that merges accounts on the email lets the wrong person in: Mallory makes an account at a weak provider with alice's address, signs in with a perfectly valid token, and printshop opens alice's account. The lab in level 4 lets you do it. Even a verified email is a value that can change hands, so it can be a contact detail, never the key.
+
+</ScrollyStep>
+
+</OidcScrolly>
+
+### Logging out, in plain words
+
+Signing out of printshop ends printshop's own session. It does not sign Alice out of example.com. So she clicks "Sign in with example.com" again and walks straight in, with no password, because example.com still knows her. Whether that matters depends on the app. Two parts of the standard handle the other cases.
+
+<Deeper title="How does an app sign the user out of the provider too?">
+
+**RP-initiated logout.** Printshop sends Alice's browser to the provider's <code>end_session_endpoint</code>, which is in the discovery document. It passes the old ID token as <code>id_token_hint</code>, so the provider knows which session, and optionally a <code>post_logout_redirect_uri</code> and a <code>state</code>. The provider must send the browser back only to a redirect address that exactly matches one the app registered, and it asks Alice before ending her session if the hint is missing or does not match her session.
+
+**Back-channel logout.** The other direction: when Alice signs out at example.com, or an administrator ends her sessions, example.com sends a direct request to an address printshop registered, carrying a <code>logout_token</code>. It is a signed JWT, like an ID token. Printshop checks it the same way: signature, <code>iss</code>, <code>aud</code>, <code>iat</code>, <code>exp</code>. It must also contain an <code>events</code> claim with the back-channel logout member, and a <code>sub</code> or a <code>sid</code> (a session id). It must not contain a <code>nonce</code>. That last rule exists so that a logout token can never be accepted as an ID token. Printshop then ends the matching sessions.
+
+</Deeper>
+
+<Deeper title="Where do SAML and company single sign-on fit?">
+
+<Term id="saml">SAML</Term> is the older standard for the same job, common in company tools. The shape is the same: the app sends the user to the company's identity provider, who signs the user in and sends back a signed statement (an XML document called an assertion, not a JSON token) that says who they are, for which app and until when. The app checks the signature, the audience and the times, and starts its own session. This is <Term id="sso">single sign-on</Term>: one sign-in at the company's provider opens many apps.
+
+Many companies run one identity provider and let it speak SAML to old apps and OpenID Connect to new ones. Signed XML is harder to check correctly than a signed JWT, so SAML is another place to use a maintained library and never to write the checks yourself.
+
+</Deeper>
+
+<Check
+  question="Printshop receives an ID token whose header says alg HS256, although it is configured for ES256. What does it do?"
+  options={[
+    "Check the signature as HS256, using the provider's public key as the secret",
+    "Refuse it: the app decides the algorithm, not the token",
+    "Check ES256 first and HS256 if that fails",
+    "Accept it if the claims look right"
+  ]}
+  whys={[
+    "This is the algorithm confusion attack. A public key is public, so anyone can compute an HMAC with it. Libraries that pick the method from the header have been tricked this way.",
+    null,
+    "Trying methods until one passes lets the attacker choose the weakest one.",
+    "Claims are not believed until the signature is checked, and the signature method is not the token's choice.",
+  ]}
+  hints={["Who should decide how a signature is checked: the one who wants to be believed, or the one who is checking?"]}
+  answer={1}
+>
+  The relying party is configured with the algorithm it accepts for each provider and refuses everything else. That closes both <code>alg: none</code> and the confusion between a public-key and a shared-secret method.
+</Check>
+
+<ExplainBack
+  prompt="Walk through what printshop does between Alice clicking the button and her seeing her own page. Say what it stores and what it checks."
+  points={[
+    "It stores a state, a nonce and a PKCE secret in her session, then redirects with the openid scope.",
+    "It gets the keys through discovery and the jwks_uri, and refetches once for an unknown kid.",
+    "It checks the signature first, then iss, aud (and azp), exp and nonce.",
+    "It finds her account by iss plus sub, then starts its own session cookie.",
+  ]}
+>
+  Printshop makes a state, a nonce and a PKCE secret, keeps them in Alice's session and sends her to example.com with the openid scope. She signs in there. The browser comes back with a code and the state. Printshop checks the state, swaps the code and the PKCE secret for tokens over HTTPS, and validates the ID token: the algorithm is ES256, the kid is in the key set it fetched through discovery (one refetch if not), the signature verifies, then iss, aud, exp and the nonce are checked. It finds Alice's account by iss plus sub, and then starts an ordinary session for her, like in the sessions lesson.
+</ExplainBack>
+
+</Level>
+
+<Level id="build">
+
+### Build the checks, one at a time
+
+Each exercise is one check, written on its own. The last puts all of them together with a real signature check, which is given to you so that the exercise stays about the checks. The tokens in the tests use the same test key, the same claims and the same clock as the listing below: 1700000100.
+
+First, reading. A token is three parts, and the claims are the middle one. Reading is not checking: nothing here proves who made the token.
+
+<Exercise data={props.exercises["read-claims"]}>Return the claims of an ID token as an object.</Exercise>
+
+Next, the key an account is stored under. The pair, never the email.
+
+<Exercise data={props.exercises["account-key"]}>Return the issuer and the sub, joined with a bar.</Exercise>
+
+The audience. A token that also names another app is refused, because another app is a party printshop has no reason to trust.
+
+<Exercise data={props.exercises["audience-ok"]}>True when every audience is our client id and azp, if present, is ours too.</Exercise>
+
+Time. Two claims, with 30 seconds of leeway for clocks that disagree.
+
+<Exercise data={props.exercises["time-ok"]}>Return ok, expired or issued in the future.</Exercise>
+
+The nonce. The bug here has a long history: two missing values are equal.
+
+<Exercise data={props.exercises["nonce-ok"]}>True when the token carries the nonce the session stored.</Exercise>
+
+Now all of it in order.
+
+<Exercise data={props.exercises["validate"]}>Validate the token and return accepted or the first reason to refuse.</Exercise>
+
+### See it run
+
+Here is the same validator as a listing in five languages. It makes a test key pair, builds real tokens, and checks eleven cases, among them a token signed with Mallory&apos;s key and a token made for another app. First it checks the ES256 signature of the example in RFC 7515 appendix A.3, so you know the verification code is right before it judges anything of ours. Change the nonce under the player to see the last step flip.
+
+<div className="l-wide">
+  <OidcStepper listings={props.code.idtoken} />
+</div>
+
+### The full listing
+
+<div className="l-wide">
+  <CodeBlock listings={props.code.idtoken} checkedLabel="Run in all five languages: the signature of RFC 7515 appendix A.3 verified, and the same eleven answers from every language." />
+</div>
+
+<Callout kind="pitfall" title="Where first implementations go wrong">
+
+- **Decoding the claims and using them before the signature is checked.** Reading is fine, acting is not.
+- **Letting the token pick the algorithm** (the <code>alg</code> field), or the key (a <code>jku</code> or <code>jwk</code> field that carries an address or a key).
+- **Comparing the nonce when it is missing on both sides.** Nothing stored must mean refuse.
+- **Checking only that your id is in <code>aud</code>.** Every audience must be yours.
+- **Checking the time with the wrong boundary.** exp is the first second the token is no longer good.
+- **Reaching the signature check with a base64 decoder that forgives.** The listing refuses padding, spaces and stray bits.
+- **Matching accounts by email.** The next level has the lab.
+
+</Callout>
+
+<Callout kind="security" title="This listing checks one provider with one algorithm, on purpose">
+A real app has a configuration per provider: its issuer, its client id, the one algorithm it accepts, and a key set it fetched itself. The listing hard-codes one of each, which is the same shape. If you add a second provider, keep its keys in a separate list so that a token from provider two can never be checked with provider one&apos;s key.
+</Callout>
+
+<Check
+  question="Why does the listing check the signature before it checks the issuer, the audience or the time?"
+  options={[
+    "Because signatures are the cheapest check",
+    "Because until the signature is verified, anyone could have written those claims",
+    "Because the standard forbids reading claims",
+    "Because the nonce depends on it",
+  ]}
+  whys={[
+    "It is the most expensive one: two multiplications on an elliptic curve.",
+    null,
+    "Reading is fine. Believing is not.",
+    "The nonce is compared with a value from the session, not with the signature.",
+  ]}
+  hints={["Think of someone who can write any claims they like."]}
+  answer={1}
+>
+  Every claim is a statement the signature has not yet vouched for. The cheap shape and algorithm checks come first, but the first check that believes any claim is the signature.
+</Check>
+
+</Level>
+
+<Level id="expert">
+
+### Use it and break it
+
+The second listing is a whole sign-in in one process, in all five languages. Example.com is a provider with a discovery document, a key set and a rotation. Printshop is a relying party with a table of sessions (the state and nonce for each sign-in in progress), a cache of keys and a table of accounts. It runs a first sign-in, rotates the key, signs Alice in again, then tries four attacks, and they print as failures: a genuine token made for another app, a replayed token from an earlier sign-in, a forged token with no signature, and the account trap with the email.
+
+<div className="l-wide">
+  <CodeBlock listings={props.code["oidc-login"]} checkedLabel="Run in all five languages. The same eleven lines are printed by each, including the refetch after rotation and the four refused attacks." />
+</div>
+
+Read the output line by line. <code>login 2</code> shows the whole rotation story in one line: unknown key k2, the key set fetched again, accepted. <code>callback twice</code> is a free extra: the state works once. <code>by email</code> and <code>by iss + sub</code> are the last two lines, and the difference is one comparison.
+
+### Break printshop yourself
+
+Choose how careful printshop is. Each attack is a real kind of token made by the code in the listing: a token for another app, an old one, an expired one, an unsigned one, one signed by Mallory with k1 written in, and a genuine token from a second provider that printshop also trusts. Leave one check out and see which attack gets in.
+
+<BreakLab />
+
+From the table: leaving out the nonce lets in the replayed token; leaving out <code>aud</code> lets in the token for another app; leaving out <code>exp</code> lets in the old token; leaving out <code>iss</code> lets in a token from the second provider, which signs with a key printshop does trust; leaving out the signature check lets Mallory in; and an app that believes the token lets in the unsigned token too. Notice that skipping <code>iss</code> alone only matters when the app trusts more than one provider, which is why the checks stay on for every one.
+
+### The account trap
+
+Printshop has one account: Alice's, made when she first signed in with example.com. Choose how printshop matches the next sign-in to an account, and what happens. Run all three scenes with both settings before you read on.
+
+<LinkLab />
+
+Matching on the email fails twice. In scene 2 it hands Mallory alice&apos;s account, because his provider lets him write her address. In scene 3 it makes Alice lose hers, because her address at example.com changed and nobody told printshop. Matching on iss plus sub handles all three scenes. The email stays useful as a contact detail printshop can update.
+
+Some providers give an app a different <code>sub</code> to each app (the standard calls these pairwise identifiers), which is another reason a <code>sub</code> from one app is no use for matching an account in another. It is only unique inside the issuer that wrote it.
+
+### Libraries: use one, then test it like an attacker
+
+In production, use a maintained library for the protocol and the checks. The OpenID Foundation keeps a list of certified implementations, and certification means the library passed the Foundation&apos;s conformance tests for a profile. Versions below were checked in December 2026.
+
+<table className="oi-tbl oi-libs">
+  <caption>Maintained relying party libraries, and what each leaves to you</caption>
+  <thead><tr><th scope="col">Language</th><th scope="col">Library, version</th><th scope="col">Status and what to check</th></tr></thead>
+  <tbody>
+    <tr><th scope="row">JavaScript</th><td>openid-client 6.9.1</td><td>Its README says it passed the Basic relying party conformance profile (also two FAPI profiles). Needs Node.js 20 or newer.</td></tr>
+    <tr><th scope="row">Python</th><td>Authlib 1.10.0</td><td>Its Flask client, registered with <code>server_metadata_url</code> and the openid scope, parses the ID token for you. Its documentation says the signature is checked against the provider&apos;s advertised algorithms and unsigned tokens are refused, and that the nonce is checked when one was sent. Check its certification status on the list, and test it either way.</td></tr>
+    <tr><th scope="row">Go</th><td>coreos/go-oidc 3.22.0, and zitadel/oidc 3.56.0</td><td>go-oidc verifies signature, client id and expiry, and its documentation says it does NOT check the nonce: that is yours. zitadel/oidc appears on the certified list, at an older version (0.15.7).</td></tr>
+    <tr><th scope="row">Rust</th><td>openidconnect 4.1.0</td><td>Its example passes the nonce into the call that returns the claims: <code>claims(&amp;verifier, &amp;nonce)</code>. Look up its certification status on the list.</td></tr>
+    <tr><th scope="row">C, behind a web server</th><td>mod_auth_openidc 2.4.20.6</td><td>An Apache module, listed as certified at versions 2.3.1, 2.4.4 and 2.4.12.1. It does the whole flow in the server, so your code receives the verified claims.</td></tr>
+  </tbody>
+</table>
+
+None of these are run on this page: the listings above use only the standard libraries and one elliptic curve library per language, so that every step is visible. Whichever library you pick, give it your own break-it cases before you trust it: a token for another app, a replayed nonce, an expired token, alg none and an unknown kid. Each of those should fail, and the lab above names the check that stops it.
+
+Production notes, from the lesson in one place:
+
+- Configure one issuer, one client id and one algorithm per provider. Take keys only from the provider&apos;s own jwks_uri, over HTTPS.
+- Cache the key set, refetch once on an unknown kid, and rate-limit that fetch.
+- Make a new random nonce and state for every sign-in, store them server side, and delete them when used.
+- Use PKCE for every client, as [the OAuth lesson](/learn/computer-science/authentication/delegated/oauth2) says.
+- Do not send the ID token to other services as if it were an access token. It is made for printshop.
+- After the checks, start your own session with a fresh cookie, as [the sessions lesson](/learn/computer-science/authentication/sessions/sessions-and-cookies) built, and key the account by iss plus sub.
+
+### Interview questions
+
+<Deeper title="What does OpenID Connect add to OAuth 2.0, and why is OAuth alone not authentication?">
+OAuth 2.0 is about authorization: it gives an app an access token that says what it may do for a user. It does not define a way to learn who the user is, and a token made for another app could be offered as proof. OpenID Connect adds the <code>openid</code> scope, the signed ID token (who, for which app, when, in answer to which request), the UserInfo endpoint and standard claims. It also defines discovery and the key set, so an app can verify the token.
+</Deeper>
+
+<Deeper title="List the checks on an ID token, in order, and say what each one stops.">
+Shape and algorithm (the app picks the algorithm; stops alg none and confusion), key by kid (stops unknown keys), signature (stops forgery and edits), iss (a token from another provider), aud and azp (a genuine token for another app), exp (an old token), nonce (a token from another sign-in, replay). Auth_time and acr are also checked when the app asked for them.
+</Deeper>
+
+<Deeper title="Why identify a user by iss plus sub and not by email?">
+The standard says the pair is the only guaranteed unique identifier, and that email, phone and username must not be used as one. An email can be written by a weak provider, changed by the user or reused by a new person. Matching on it can open another user's account (the account trap), or orphan the user's own account when the address changes.
+</Deeper>
+
+<Deeper title="What is the nonce for, and how is it different from state?">
+The state ties the browser's return to the sign-in that started it and protects the redirect against forged requests. The nonce ties the ID token to the sign-in, so a genuine token from an earlier one is refused. Both are random, stored on the server in the session, and used once. A missing nonce must never match a missing stored value.
+</Deeper>
+
+<Deeper title="A token arrives with a kid you have never seen. What do you do?">
+Fetch the provider's key set again, once, rate-limited, from the jwks_uri you configured, and check again. If the kid is still unknown, refuse. Never fetch keys from an address in the token and never skip the signature.
+</Deeper>
+
+<Deeper title="What is algorithm confusion and how do you prevent it?">
+A library that reads alg from the token and uses whatever key it is handed can be told to treat a public key as an HMAC secret, which anyone can use to make a valid-looking token. Prevent it by configuring the accepted algorithm per provider, refusing alg none, and using key objects that are tied to an algorithm.
+</Deeper>
+
+<Deeper title="How does logout work with OpenID Connect?">
+Ending printshop's session does not end the provider's. RP-initiated logout sends the browser to the provider's end_session_endpoint with the old ID token as id_token_hint and a registered redirect. Back-channel logout lets the provider post a signed logout token to the app, which validates it like an ID token (and refuses one that contains a nonce) and ends the matching sessions.
+</Deeper>
+
+<Deeper title="Where does SAML fit?">
+It solves the same problem with signed XML assertions, mostly for company single sign-on. The app redirects to an identity provider, receives an assertion, and checks signature, audience and times. Companies often put one identity provider in front that speaks SAML to old apps and OpenID Connect to new ones. Use a maintained library for either.
+</Deeper>
+
+<Recap title="OpenID Connect on one page">
+
+#### The idea
+- An access token says what an app may do. An ID token says who signed in, for whom and when.
+- OIDC adds the openid scope, the ID token, UserInfo and standard claims to the OAuth code flow.
+
+#### The checks, in order
+- Shape, algorithm (the app decides), kid, signature, iss, aud and azp, exp, nonce.
+- Claims are believed only after the signature. Nonce missing on both sides means refuse.
+
+#### Keys
+- Discovery gives the endpoints and jwks_uri. The issuer in the document must match its address.
+- Unknown kid: refetch once, rate-limited. Refuse alg none and never let the token choose the algorithm.
+
+#### Accounts and logout
+- Key accounts by iss plus sub. An email is a contact detail, never the key.
+- Logging out of the app leaves the provider's session. RP-initiated and back-channel logout end it.
+
+#### In practice
+- Use a maintained library, then test it with a token for another app, a replayed nonce, an expired token, alg none and an unknown kid.
+- go-oidc leaves the nonce to you. Authlib and openidconnect compare it for you.
+
+</Recap>
+
+</Level>
+
+## What's next
+
+Alice can now sign in with example.com and printshop knows exactly what it checked. The next subtopic is the end-to-end implementation, starting with [designing auth for a real app](/learn/computer-science/authentication/end-to-end/auth-design), then building production authentication in a backend with a real library, from the sign-up form to cookies, sessions, sign-in with another provider, logout and the tests that prove it. Everything in this topic goes into that build.
+
+A challenge before you go: add a second algorithm to the validator, RS256, with its own key list per provider. Then make sure a token that says RS256 is refused by a provider configured for ES256, and the other way around.

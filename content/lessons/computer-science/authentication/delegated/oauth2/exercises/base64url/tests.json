@@ -1,0 +1,103 @@
+{
+  "title": "base64url: bytes as URL-safe text",
+  "entry": {
+    "ts": "base64url",
+    "python": "base64url"
+  },
+  "hints": [
+    "Ordinary base64 uses the characters + and /, which mean something else inside a URL, and ends with = signs to fill the last group. base64url swaps two characters and drops the padding.",
+    "Replace every + with - and every / with _. Then remove the = signs at the end.",
+    "In TypeScript: btoa(...).replaceAll(\"+\", \"-\").replaceAll(\"/\", \"_\").replaceAll(\"=\", \"\"). In Python: .replace twice, then .rstrip(\"=\")."
+  ],
+  "tests": [
+    {
+      "name": "RFC 7636 Appendix B: the 32 octets give the code_verifier",
+      "args": [
+        [
+          116,
+          24,
+          223,
+          180,
+          151,
+          153,
+          224,
+          37,
+          79,
+          250,
+          96,
+          125,
+          216,
+          173,
+          187,
+          186,
+          22,
+          212,
+          37,
+          77,
+          105,
+          214,
+          191,
+          240,
+          91,
+          88,
+          5,
+          88,
+          83,
+          132,
+          141,
+          121
+        ]
+      ],
+      "expected": "dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk"
+    },
+    {
+      "name": "bytes 251, 255, 254 would be +//+ in base64",
+      "args": [
+        [
+          251,
+          255,
+          254
+        ]
+      ],
+      "expected": "-__-"
+    },
+    {
+      "name": "one byte: two characters and no ==",
+      "args": [
+        [
+          255
+        ]
+      ],
+      "expected": "_w"
+    },
+    {
+      "name": "two bytes: three characters and no =",
+      "args": [
+        [
+          1,
+          2
+        ]
+      ],
+      "expected": "AQI"
+    },
+    {
+      "name": "no bytes, no text",
+      "args": [
+        []
+      ],
+      "expected": ""
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 1,
+      "output": "+//+",
+      "why": "You wrote ordinary base64. The + and / characters are not safe inside a URL: swap them for - and _."
+    },
+    {
+      "test": 2,
+      "output": "/w==",
+      "why": "The padding is still there. base64url as used by PKCE has no = at the end."
+    }
+  ]
+}

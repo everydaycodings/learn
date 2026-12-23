@@ -43,6 +43,17 @@ import { meta as authnMeta } from "@/content/lessons/computer-science/authentica
 import { meta as loginMeta } from "@/content/lessons/computer-science/authentication/passwords/password-login/meta"
 import { meta as sessionMeta } from "@/content/lessons/computer-science/authentication/sessions/sessions-and-cookies/meta"
 import { meta as totpMeta } from "@/content/lessons/computer-science/authentication/multi-factor/totp/meta"
+import { meta as breachMeta } from "@/content/lessons/computer-science/authentication/passwords/breached-passwords/meta"
+import { meta as csrfMeta } from "@/content/lessons/computer-science/authentication/sessions/csrf/meta"
+import { meta as rememberMeta } from "@/content/lessons/computer-science/authentication/sessions/remember-me/meta"
+import { meta as pushMeta } from "@/content/lessons/computer-science/authentication/multi-factor/sms-and-push/meta"
+import { meta as bearerMeta } from "@/content/lessons/computer-science/authentication/tokens/bearer-tokens/meta"
+import { meta as apikeyMeta } from "@/content/lessons/computer-science/authentication/tokens/api-keys/meta"
+import { meta as oauthMeta } from "@/content/lessons/computer-science/authentication/delegated/oauth2/meta"
+import { meta as oidcMeta } from "@/content/lessons/computer-science/authentication/delegated/openid-connect/meta"
+import { meta as authplanMeta } from "@/content/lessons/computer-science/authentication/end-to-end/auth-design/meta"
+import { meta as authbuildMeta } from "@/content/lessons/computer-science/authentication/end-to-end/auth-build/meta"
+import { meta as authprodMeta } from "@/content/lessons/computer-science/authentication/end-to-end/auth-production/meta"
 import { Nutshell } from "@/components/lesson/aes/nutshell"
 import { ModesHero } from "@/components/lesson/modes/hero"
 import { ChachaHero } from "@/components/lesson/chacha/hero"
@@ -86,6 +97,17 @@ import { AuthnHero } from "@/components/lesson/authn/hero"
 import { LoginHero } from "@/components/lesson/login/hero"
 import { SessionHero } from "@/components/lesson/session/hero"
 import { TotpHero } from "@/components/lesson/totp/hero"
+import { BreachHero } from "@/components/lesson/breach/hero"
+import { CsrfHero } from "@/components/lesson/csrf/hero"
+import { RememberHero } from "@/components/lesson/remember/hero"
+import { PushHero } from "@/components/lesson/push/hero"
+import { BearerHero } from "@/components/lesson/bearer/hero"
+import { ApikeyHero } from "@/components/lesson/apikey/hero"
+import { OauthHero } from "@/components/lesson/oauth/hero"
+import { OidcHero } from "@/components/lesson/oidc/hero"
+import { AuthplanHero } from "@/components/lesson/authplan/hero"
+import { AuthbuildHero } from "@/components/lesson/authbuild/hero"
+import { AuthprodHero } from "@/components/lesson/authprod/hero"
 
 export type { LessonDef }
 
@@ -347,6 +369,72 @@ export const lessonRegistry: Record<string, LessonDef> = {
     meta: totpMeta,
     Hero: TotpHero,
     load: () => import("@/content/lessons/computer-science/authentication/multi-factor/totp/lesson.mdx"),
+  },
+  "computer-science/authentication/passwords/breached-passwords": {
+    dir: "content/lessons/computer-science/authentication/passwords/breached-passwords",
+    meta: breachMeta,
+    Hero: BreachHero,
+    load: () => import("@/content/lessons/computer-science/authentication/passwords/breached-passwords/lesson.mdx"),
+  },
+  "computer-science/authentication/sessions/csrf": {
+    dir: "content/lessons/computer-science/authentication/sessions/csrf",
+    meta: csrfMeta,
+    Hero: CsrfHero,
+    load: () => import("@/content/lessons/computer-science/authentication/sessions/csrf/lesson.mdx"),
+  },
+  "computer-science/authentication/sessions/remember-me": {
+    dir: "content/lessons/computer-science/authentication/sessions/remember-me",
+    meta: rememberMeta,
+    Hero: RememberHero,
+    load: () => import("@/content/lessons/computer-science/authentication/sessions/remember-me/lesson.mdx"),
+  },
+  "computer-science/authentication/multi-factor/sms-and-push": {
+    dir: "content/lessons/computer-science/authentication/multi-factor/sms-and-push",
+    meta: pushMeta,
+    Hero: PushHero,
+    load: () => import("@/content/lessons/computer-science/authentication/multi-factor/sms-and-push/lesson.mdx"),
+  },
+  "computer-science/authentication/tokens/bearer-tokens": {
+    dir: "content/lessons/computer-science/authentication/tokens/bearer-tokens",
+    meta: bearerMeta,
+    Hero: BearerHero,
+    load: () => import("@/content/lessons/computer-science/authentication/tokens/bearer-tokens/lesson.mdx"),
+  },
+  "computer-science/authentication/tokens/api-keys": {
+    dir: "content/lessons/computer-science/authentication/tokens/api-keys",
+    meta: apikeyMeta,
+    Hero: ApikeyHero,
+    load: () => import("@/content/lessons/computer-science/authentication/tokens/api-keys/lesson.mdx"),
+  },
+  "computer-science/authentication/delegated/oauth2": {
+    dir: "content/lessons/computer-science/authentication/delegated/oauth2",
+    meta: oauthMeta,
+    Hero: OauthHero,
+    load: () => import("@/content/lessons/computer-science/authentication/delegated/oauth2/lesson.mdx"),
+  },
+  "computer-science/authentication/delegated/openid-connect": {
+    dir: "content/lessons/computer-science/authentication/delegated/openid-connect",
+    meta: oidcMeta,
+    Hero: OidcHero,
+    load: () => import("@/content/lessons/computer-science/authentication/delegated/openid-connect/lesson.mdx"),
+  },
+  "computer-science/authentication/end-to-end/auth-design": {
+    dir: "content/lessons/computer-science/authentication/end-to-end/auth-design",
+    meta: authplanMeta,
+    Hero: AuthplanHero,
+    load: () => import("@/content/lessons/computer-science/authentication/end-to-end/auth-design/lesson.mdx"),
+  },
+  "computer-science/authentication/end-to-end/auth-build": {
+    dir: "content/lessons/computer-science/authentication/end-to-end/auth-build",
+    meta: authbuildMeta,
+    Hero: AuthbuildHero,
+    load: () => import("@/content/lessons/computer-science/authentication/end-to-end/auth-build/lesson.mdx"),
+  },
+  "computer-science/authentication/end-to-end/auth-production": {
+    dir: "content/lessons/computer-science/authentication/end-to-end/auth-production",
+    meta: authprodMeta,
+    Hero: AuthprodHero,
+    load: () => import("@/content/lessons/computer-science/authentication/end-to-end/auth-production/lesson.mdx"),
   },
 }
 

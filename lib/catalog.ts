@@ -186,6 +186,7 @@ export const subjects: Subject[] = [
             blurb: "The oldest proof still in use: how to accept one without ever being able to give it away.",
             lessons: [
               L("password-login", "A password login, done properly", "Sign-up, sign-in and reset: store a slow salted hash, compare safely, tell an attacker nothing, and make guessing slow.", 50, "2026-12-22", ["python", "c", "rust", "go", "ts"]),
+              L("breached-passwords", "Checking passwords against breaches", "How a site refuses passwords that have already leaked, without sending them anywhere: k-anonymity and the five-character range query.", 51, "2026-12-22", ["python", "c", "rust", "go", "ts"]),
             ],
           },
           {
@@ -194,6 +195,8 @@ export const subjects: Subject[] = [
             blurb: "After one login, how a server keeps knowing it is you on every later request.",
             lessons: [
               L("sessions-and-cookies", "Sessions and cookies: staying logged in", "How a server remembers you after one login: a random session ID in a cookie, the flags that guard it, and fixation, theft and logout.", 53, "2026-12-22", ["python", "c", "rust", "go", "ts"]),
+              L("csrf", "Cross-site request forgery, in depth", "How another site can make your browser act for you, and the defences that stop it: SameSite, tokens, and checking where a request came from.", 53, "2026-12-22", ["python", "c", "rust", "go", "ts"]),
+              L("remember-me", "Remember me: logins that last for weeks", "How a long-lived login works without a long-lived password: split selector and validator tokens, rotation, theft detection and logging out everywhere.", 50, "2026-12-22", ["python", "c", "rust", "go", "ts"]),
             ],
           },
           {
@@ -202,6 +205,35 @@ export const subjects: Subject[] = [
             blurb: "A second proof, so a stolen password alone is not enough.",
             lessons: [
               L("totp", "Two-factor codes: how TOTP works", "The six digits in your authenticator app: a keyed hash of the time, cut down to a code, and why phishing still gets past it.", 50, "2026-12-22", ["python", "c", "rust", "go", "ts"]),
+              L("sms-and-push", "Text codes and push prompts, and how they are attacked", "SIM swaps, fake pages and prompt bombing: what goes wrong with codes by text and approve buttons, and how number matching helps.", 50, "2026-12-22", ["python", "c", "rust", "go", "ts"]),
+            ],
+          },
+          {
+            slug: "tokens",
+            title: "Tokens and API keys",
+            blurb: "Proof that travels with every request, for apps, APIs and programs.",
+            lessons: [
+              L("bearer-tokens", "Access and refresh tokens", "Short-lived access tokens, long-lived refresh tokens, rotation and reuse detection: how an API knows who is calling without a session.", 54, "2026-12-22", ["python", "c", "rust", "go", "ts"]),
+              L("api-keys", "API keys done properly", "Keys for programs, not people: how to make them, store only a hash, scope them, rotate them, and catch them when they leak.", 50, "2026-12-22", ["python", "c", "rust", "go", "ts"]),
+            ],
+          },
+          {
+            slug: "delegated",
+            title: "OAuth and OpenID Connect",
+            blurb: "Letting one service act for you, and logging in with an account you already have.",
+            lessons: [
+              L("oauth2", "OAuth 2.0: letting an app act for you", "The authorization code flow with PKCE, step by step: scopes, state, redirects, and the attacks each part was added to stop.", 53, "2026-12-22", ["python", "c", "rust", "go", "ts"]),
+              L("openid-connect", "OpenID Connect: logging in with another site", "How \"Sign in with\" works on top of OAuth 2.0: the ID token, its checks, discovery and keys, and the mistakes that let the wrong person in.", 50, "2026-12-22", ["python", "c", "rust", "go", "ts"]),
+            ],
+          },
+          {
+            slug: "end-to-end",
+            title: "End-to-end implementation",
+            blurb: "Everything so far, built for real: design, a working backend with a library, and what production needs.",
+            lessons: [
+              L("auth-design", "Designing auth for a real app", "Before any code: the accounts, flows, tables and threats of a production login system, and when to use a library or a hosted service.", 50, "2026-12-22", ["ts", "python"]),
+              L("auth-build", "Building it: Better Auth and FastAPI", "Sign-up, login, sessions, two-factor and social login, end to end, with maintained libraries in TypeScript and Python.", 51, "2026-12-22", ["ts", "python"]),
+              L("auth-production", "Taking auth to production", "Proxy-aware rate limits, secrets and rotation, email, logging and alerts, backups, tests and a launch checklist: what turns working auth into safe auth.", 53, "2026-12-22", ["ts", "python"]),
             ],
           },
         ],

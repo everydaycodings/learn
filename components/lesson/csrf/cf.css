@@ -1,0 +1,52 @@
+/* Cross-site request forgery lesson. Blue = data (balances, requests). Amber = the secret (cookie, token). Never colour alone: every state also has words. */
+.cf-hero { margin: 0; }
+.lesson .cf-hero-panel { padding: clamp(0.75rem, 2vw, 1.1rem); display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.9rem; }
+.cf-ends { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.75rem; }
+.cf-end, .cf-tab { display: grid; gap: 0.35rem; align-content: start; padding: 0.7rem 0.8rem; border: 1px solid var(--line-strong); border-radius: var(--r-sm); min-width: 0; }
+.cf-end h4, .cf-tab h4 { margin: 0; font-size: var(--t-sm); font-weight: 650; color: var(--ink-2); }
+.cf-end p, .cf-tab p { margin: 0; font-size: var(--t-sm); overflow-wrap: anywhere; }
+.cf-chip { display: inline-block; padding: 0.2rem 0.5rem; border-radius: var(--r-xs); font-size: var(--t-sm); overflow-wrap: anywhere; }
+.cf-chip--key { border: 2px solid var(--amber); background: color-mix(in oklab, var(--amber) 14%, var(--surface)); }
+.cf-chip--data { border: 1px solid color-mix(in oklab, var(--blue) 45%, var(--line)); background: color-mix(in oklab, var(--blue) 10%, var(--surface)); }
+.cf-empty { color: var(--ink-2); font-style: italic; }
+.cf-msgs { display: grid; gap: 0.5rem; margin: 0; padding: 0; list-style: none; }
+.cf-msgs li { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.15rem; padding: 0.5rem 0.7rem; border: 1px solid var(--line); border-left: 4px solid var(--blue); border-radius: var(--r-sm); transition: opacity 0.4s; }
+.cf-msgs li.is-off { opacity: 0.3; }
+.cf-dir { font-size: var(--t-xs); font-weight: 650; color: var(--ink-2); }
+.cf-msgs .mono { font-size: var(--t-sm); overflow-wrap: anywhere; }
+@media (prefers-reduced-motion: reduce) { .cf-msgs li { transition: none; } }
+
+/* figures */
+.cf-fig { display: grid; gap: 0.7rem; min-width: 0; }
+.cf-box { margin: 0; padding: 0.6rem 0.75rem; border: 1px solid var(--line-strong); border-radius: var(--r-sm); display: grid; gap: 0.2rem; min-width: 0; }
+.cf-box > b { font-size: var(--t-sm); color: var(--ink-2); font-weight: 650; }
+.cf-box .mono { font-size: var(--t-sm); overflow-wrap: anywhere; }
+.cf-box--key { border: 2px solid var(--amber); }
+.cf-pre { margin: 0; font-size: var(--t-sm); white-space: pre-wrap; overflow-wrap: anywhere; }
+.cf-tbl { width: 100%; border-collapse: collapse; font-size: var(--t-sm); }
+.cf-tbl caption { text-align: left; padding-bottom: 0.4rem; font-weight: 550; color: var(--ink-2); }
+.cf-tbl :is(th, td) { padding: 0.4rem 0.7rem 0.4rem 0; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
+.cf-tbl th { font-weight: 550; color: var(--ink-2); }
+.cf-matrix td.is-through { font-weight: 700; color: var(--ink); }
+.cf-scroll { overflow-x: auto; min-width: 0; }
+.cf-steps { display: grid; gap: 0.5rem; margin: 0; padding: 0; list-style: none; }
+.cf-steps li { display: grid; grid-template-columns: 6.5rem minmax(0, 1fr); gap: 0.6rem; font-size: var(--t-sm); padding-bottom: 0.45rem; border-bottom: 1px solid var(--line); }
+.cf-who { font-weight: 650; color: var(--ink-2); }
+
+/* labs */
+.lesson .cf-lab { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.9rem; }
+.cf-tabs { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.75rem; }
+@media (min-width: 40rem) { .cf-tabs { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.cf-opts { display: grid; gap: 0.1rem; align-content: start; margin: 0; padding: 0; border: 0; min-width: 0; }
+.cf-opts legend { padding: 0; margin-bottom: 0.3rem; font-size: var(--t-sm); font-weight: 550; color: var(--ink-2); }
+.cf-note { margin: 0; font-size: var(--t-sm); color: var(--ink-2); }
+.cf-ctl { display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: 0.6rem 1rem; }
+.cf-list { display: grid; gap: 0.5rem; margin: 0; padding: 0; list-style: none; }
+.cf-list > li { display: grid; gap: 0.15rem; padding: 0.55rem 0.7rem; border: 1px solid var(--line); border-radius: var(--r-sm); min-width: 0; }
+.cf-list > li > b { font-size: var(--t-md); }
+.cf-list .cf-tag { font-size: var(--t-sm); font-weight: 700; }
+.cf-list .cf-how, .cf-list .cf-why { font-size: var(--t-sm); color: var(--ink-2); }
+.cf-list .cf-tag .cf-why { font-weight: 400; }
+.cf-list > li.is-works { border-left: 4px solid var(--ink); }
+.cf-list > li.is-blocked { border-left: 4px double var(--line-strong); }
+.cf-fw tbody :is(th, td:nth-child(2)) { white-space: nowrap; }

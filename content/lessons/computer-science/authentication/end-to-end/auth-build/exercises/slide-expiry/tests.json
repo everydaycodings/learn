@@ -1,0 +1,71 @@
+{
+  "title": "Push the session forward?",
+  "entry": {
+    "ts": "slideExpiry",
+    "python": "slide_expiry"
+  },
+  "hints": [
+    "The time left is expiresAt - now. Right after a push it equals ttl.",
+    "More than a day has passed once the time left is below ttl - 86400. Then push; otherwise leave it.",
+    "In both languages: if expiresAt - now < ttl - 86400, return now + ttl, else return expiresAt."
+  ],
+  "tests": [
+    {
+      "name": "just signed in",
+      "args": [
+        604800,
+        0,
+        604800
+      ],
+      "expected": 604800
+    },
+    {
+      "name": "twelve hours later",
+      "args": [
+        604800,
+        43200,
+        604800
+      ],
+      "expected": 604800
+    },
+    {
+      "name": "exactly a day later",
+      "args": [
+        604800,
+        86400,
+        604800
+      ],
+      "expected": 604800
+    },
+    {
+      "name": "a day and a second later",
+      "args": [
+        604800,
+        86401,
+        604800
+      ],
+      "expected": 691201
+    },
+    {
+      "name": "three days later",
+      "args": [
+        604800,
+        259200,
+        604800
+      ],
+      "expected": 864000
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 1,
+      "output": 648000,
+      "why": "Same mistake: twelve hours is less than a day, so the expiry should stay."
+    },
+    {
+      "test": 2,
+      "output": 691200,
+      "why": "Exactly a day later is not yet more than a day, so the old expiry stays. The test is time left below ttl minus a day, with < and not <=."
+    }
+  ]
+}

@@ -1,0 +1,114 @@
+{
+  "title": "May this transition happen?",
+  "entry": {
+    "ts": "nextState",
+    "python": "next_state"
+  },
+  "hints": [
+    "Four events move the state: verify_email, lock, unlock, delete_account. Each has its own allowed starting states.",
+    "The seven other known events only make sense on an active account and leave it active. Everything else is \"refused\".",
+    "delete_account works from every state except deleted. The seven same-state events need state === \"active\"."
+  ],
+  "tests": [
+    {
+      "name": "verifying an unverified account",
+      "args": [
+        "unverified",
+        "verify_email"
+      ],
+      "expected": "active"
+    },
+    {
+      "name": "verifying twice is refused",
+      "args": [
+        "active",
+        "verify_email"
+      ],
+      "expected": "refused"
+    },
+    {
+      "name": "locking an active account",
+      "args": [
+        "active",
+        "lock"
+      ],
+      "expected": "locked"
+    },
+    {
+      "name": "unlocking a locked account",
+      "args": [
+        "locked",
+        "unlock"
+      ],
+      "expected": "active"
+    },
+    {
+      "name": "a locked account cannot change its password",
+      "args": [
+        "locked",
+        "change_password"
+      ],
+      "expected": "refused"
+    },
+    {
+      "name": "an unverified account cannot add an authenticator",
+      "args": [
+        "unverified",
+        "add_factor"
+      ],
+      "expected": "refused"
+    },
+    {
+      "name": "an active account may change its password and stays active",
+      "args": [
+        "active",
+        "change_password"
+      ],
+      "expected": "active"
+    },
+    {
+      "name": "a locked account may be deleted",
+      "args": [
+        "locked",
+        "delete_account"
+      ],
+      "expected": "deleted"
+    },
+    {
+      "name": "a deleted account cannot be deleted again",
+      "args": [
+        "deleted",
+        "delete_account"
+      ],
+      "expected": "refused"
+    },
+    {
+      "name": "nothing happens to a deleted account",
+      "args": [
+        "deleted",
+        "unlock"
+      ],
+      "expected": "refused"
+    },
+    {
+      "name": "an unknown event is refused",
+      "args": [
+        "active",
+        "make_admin"
+      ],
+      "expected": "refused"
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 4,
+      "output": "locked",
+      "why": "The same-state events are allowed in every state. A locked account just got its password changed: locking must stop that."
+    },
+    {
+      "test": 8,
+      "output": "deleted",
+      "why": "Delete is allowed from every state, including deleted. A second delete would run the scrub and write a second audit event for an account that is already gone."
+    }
+  ]
+}

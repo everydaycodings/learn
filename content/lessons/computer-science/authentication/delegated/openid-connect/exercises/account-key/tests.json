@@ -1,0 +1,58 @@
+{
+  "title": "The key an account is stored under",
+  "entry": {
+    "ts": "accountKey",
+    "python": "account_key"
+  },
+  "hints": [
+    "Two different people at two different providers can have the same sub. Two different people can also type the same email.",
+    "The pair that is unique is the issuer and the sub together.",
+    "Return iss, a bar, then sub. Never the email, not even as a fallback."
+  ],
+  "tests": [
+    {
+      "name": "alice at example.com",
+      "args": [
+        {
+          "iss": "https://accounts.example.com",
+          "sub": "248289761001",
+          "email": "alice@example.com"
+        }
+      ],
+      "expected": "https://accounts.example.com|248289761001"
+    },
+    {
+      "name": "mallory at the other provider, with alice's email",
+      "args": [
+        {
+          "iss": "https://login.other.example",
+          "sub": "m-77",
+          "email": "alice@example.com"
+        }
+      ],
+      "expected": "https://login.other.example|m-77"
+    },
+    {
+      "name": "the same sub at another provider is another person",
+      "args": [
+        {
+          "iss": "https://login.other.example",
+          "sub": "248289761001"
+        }
+      ],
+      "expected": "https://login.other.example|248289761001"
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 1,
+      "output": "alice@example.com",
+      "why": "The email is text the provider put in the token. Mallory's provider let him write alice's address, so his key collides with hers."
+    },
+    {
+      "test": 2,
+      "output": "248289761001",
+      "why": "Only the sub. A sub is unique inside one issuer, so the same string at another provider is another person. Add the issuer."
+    }
+  ]
+}

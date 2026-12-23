@@ -1,0 +1,58 @@
+/* OAuth lesson parts. Blue = data (codes, challenges, tokens in transit), amber = secrets that stay put (the verifier). Every state also has words. */
+.oa-fig { margin: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.8rem; min-width: 0; }
+.lesson .oa-fig.u-panel { padding: clamp(0.75rem, 2vw, 1.1rem); }
+.oa-lab { margin: 0; font-size: var(--t-sm); font-weight: 550; color: var(--ink-2); }
+.oa-note { margin: 0; font-size: var(--t-sm); color: var(--ink-2); line-height: 1.5; text-wrap: pretty; }
+.oa-text { margin: 0; font-size: var(--t-md); line-height: 1.55; text-wrap: pretty; }
+.oa-line { margin: 0; font-size: var(--t-sm); overflow-wrap: anywhere; line-height: 1.5; }
+.oa-bytes { margin: 0; font-size: var(--t-sm); overflow-wrap: anywhere; line-height: 1.6; }
+.oa-reply { color: var(--ink-2); }
+.oa-chan { margin: 0; font-size: var(--t-xs); font-weight: 650; letter-spacing: 0.02em; color: var(--ink-2); }
+.oa-msg { display: grid; gap: 0.35rem; padding: 0.6rem 0.75rem; border-left: 3px solid var(--blue); background: color-mix(in oklab, var(--blue) 7%, var(--surface)); border-radius: var(--r-xs); min-width: 0; }
+.oa-live { display: grid; gap: 0.6rem; min-width: 0; }
+.oa-count { font-size: var(--t-sm); color: var(--ink-2); }
+.oa-ctl { display: flex; flex-wrap: wrap; align-items: end; gap: 0.5rem 1rem; }
+.oa-ctl .u-field { flex: 1 1 14rem; }
+
+/* the four parties */
+.oa-parties { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.5rem; min-width: 0; }
+@media (max-width: 40rem) { .oa-parties { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.oa-party { display: grid; gap: 0.15rem; align-content: start; padding: 0.55rem 0.6rem; border: 1px solid var(--line-strong); border-radius: var(--r-sm); background: var(--surface); min-width: 0; overflow-wrap: anywhere; }
+.oa-party b { font-size: var(--t-sm); font-weight: 650; }
+.oa-role { font-size: var(--t-xs); color: var(--ink-2); }
+.oa-now { font-size: var(--t-xs); color: var(--ink-2); }
+.oa-party.is-on { border: 2px solid var(--blue); background: color-mix(in oklab, var(--blue) 12%, var(--surface)); }
+.oa-party.is-on .oa-now { color: var(--ink); font-weight: 650; }
+
+/* key and value rows, and plain tables */
+.oa-scroll { overflow-x: auto; min-width: 0; }
+.oa-kv, .oa-tbl { width: 100%; border-collapse: collapse; font-size: var(--t-sm); }
+.oa-kv :is(th, td), .oa-tbl :is(th, td) { padding: 0.4rem 0.7rem 0.4rem 0; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
+.oa-kv th, .oa-tbl th { font-weight: 550; color: var(--ink-2); }
+.oa-kv td:first-of-type { word-break: break-all; }
+.oa-tbl thead th { color: var(--ink); font-weight: 650; }
+.oa-note-cell { color: var(--ink-2); }
+.oa-yes { font-weight: 700; }
+.oa-no { color: var(--ink-2); }
+.oa-chip { display: inline; padding: 0.05rem 0.3rem; border-radius: var(--r-xs); border: 1px solid var(--blue); background: color-mix(in oklab, var(--blue) 14%, var(--surface)); overflow-wrap: anywhere; }
+.oa-chip--key { border-color: var(--amber); background: color-mix(in oklab, var(--amber) 22%, var(--surface)); }
+.oa-chip--lock { border-color: var(--lock); background: color-mix(in oklab, var(--lock) 14%, var(--surface)); }
+
+/* hero and lab */
+.oa-hero { margin: 0; }
+.lesson .oa-hero-panel { padding: clamp(0.75rem, 2vw, 1.1rem); display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.9rem; }
+.oa-msg-wrap { display: grid; gap: 0.5rem; min-width: 0; }
+.oa-flat { margin: 0; padding-left: 1.3rem; display: grid; gap: 0.25rem; font-size: var(--t-sm); }
+.lesson .oa-flat { list-style: decimal; }
+.lesson .oa-flat > li + li { margin-top: 0; }
+.lesson .oa-lab-panel { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; }
+.oa-opts { margin: 0; padding: 0; border: 0; display: grid; gap: 0.35rem; min-width: 0; }
+.oa-opts .u-toggle { align-items: flex-start; padding-block: 0.4rem; line-height: 1.35; }
+.oa-opts legend { padding: 0; margin-bottom: 0.3rem; }
+.lesson .oa-lab-panel .oa-tbl td, .lesson .oa-lab-panel .oa-tbl th { min-width: 7rem; }
+.oa-support { width: 100%; border-collapse: collapse; font-size: var(--t-sm); }
+.oa-support :is(th, td) { padding: 0.45rem 0.8rem 0.45rem 0; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); }
+.oa-support th { font-weight: 550; color: var(--ink-2); }
+.oa-hero .oa-parties { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.oa-holds { min-width: 30rem; }
+.oa-holds :is(th, td) { overflow-wrap: normal; }

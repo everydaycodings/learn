@@ -1,0 +1,456 @@
+import { CsrfScrolly } from "@/components/lesson/csrf/scrolly"
+import { AttackFigure } from "@/components/lesson/csrf/attack"
+import { TokenStepper } from "@/components/lesson/csrf/stepper"
+import { DecideLab } from "@/components/lesson/csrf/decide"
+import { BreakLab } from "@/components/lesson/csrf/breakit"
+import { ScrollyStep } from "@/components/lesson/scrolly"
+import { Predict } from "@/components/lesson/predict"
+import { CodeBlock } from "@/components/lesson/code-block"
+import { Callout } from "@/components/lesson/callout"
+import { Term } from "@/components/lesson/term"
+import { Check } from "@/components/lesson/check"
+import { Deeper } from "@/components/lesson/deeper"
+import { PullQuote } from "@/components/lesson/pull-quote"
+import { Level } from "@/components/lesson/level"
+import { Primer } from "@/components/lesson/primer"
+import { Exercise } from "@/components/lesson/exercise"
+import { ExplainBack } from "@/components/lesson/explain-back"
+import { Recap } from "@/components/lesson/recap"
+
+<Level id="idea">
+
+### A rubber stamp on the mail desk
+
+Picture a mail desk with one rule. Any letter addressed to example.com gets Alice's rubber stamp pressed onto it before it leaves. The clerk never asks who wrote the letter. If the address says example.com, the stamp goes on.
+
+That is how a browser treats a <Term id="cookie">cookie</Term>. Alice has logged in to example.com, so her browser holds a cookie that proves it. (How that works is in [the lesson on sessions and cookies](/learn/computer-science/authentication/sessions/sessions-and-cookies): after login the server gives the browser a long random id, and the browser sends it back on every request.) The browser adds the cookie to every request that goes to example.com. It does not matter whether Alice clicked something on example.com or whether some other page told her browser to send it.
+
+The analogy stops at one place. A real stamp is on the letter for anyone to see. Alice's cookie is added by her browser, and the page that wrote the letter never holds it and never sees it.
+
+Now the attack. Alice opens a page on evil.example. A hidden form on that page sends a POST to example.com/transfer. (A request has a method. GET asks to read something. POST sends something for the server to act on, such as a money transfer.) Her browser attaches her cookie, because the address says example.com. The server sees a valid cookie and a transfer request. It cannot tell this from the one Alice would have made herself. This is <Term id="csrf">cross-site request forgery</Term>, or CSRF.
+
+<Primer id="hex" />
+
+Two more things show up in the figure below. The cookie value is a long random id written in hex, and the figure shows only its first six characters. And the browser adds two headers that say where a request started: <code>Origin</code> holds the address of the page that started it (for example https://evil.example), and <code>Sec-Fetch-Site</code> says in one word how that page relates to the server: same-origin, same-site, cross-site, or none when the user typed the address. The browser fills in both, and a script on a page cannot change them.
+
+### Try it: click the button on evil.example
+
+Tab 1 is Alice's bank at example.com. Tab 2 is the evil page. Click the button in tab 2 and watch what travels. Then pick another defence and click again. Start with no defence.
+
+<AttackFigure />
+
+Look at what the attacker did not need. They never learned Alice's cookie. They never saw Alice's balance. They only needed her browser to send one request whose shape they could guess in advance: <code>to=mallory&amount=100</code>. That is the whole attack, and it also shows where the defences can work.
+
+- **Hold the cookie back.** The <Term id="samesite">SameSite</Term> setting on the cookie tells the browser not to attach it when the request starts on another site. The second choice in the figure does this.
+- **Ask for something only your own pages know.** The server puts a secret token in every form it serves and refuses a form without it. The attacker's page can send a request, but it cannot read the token, because the browser lets a page read answers only from its own <Term id="origin">origin</Term>. The third choice does this.
+- **Ask where the request came from.** The server reads Origin and Sec-Fetch-Site, which the browser filled in, and refuses a request that started somewhere else. The fourth choice does this.
+
+<Check
+  question="In the figure, the evil page's form sends the request. Which part of it does the attacker not control?"
+  options={[
+    "The text to=mallory&amount=100",
+    "Whether Alice's browser attaches her cookie",
+    "Which address the request goes to",
+  ]}
+  whys={[
+    "The attacker writes the form, so they choose these words.",
+    null,
+    "The attacker writes the form's action, so they choose the address.",
+  ]}
+  hints={["The attacker writes the page. Which part is decided by the browser's own rules, not by the page?"]}
+>
+The browser decides about the cookie, by where the request goes and by the cookie's SameSite setting. That is why the first defence lives in the cookie.
+</Check>
+
+<Check
+  question="The evil page cannot read the secret token from example.com. Why does that stop the attack?"
+  options={[
+    "The form needs the token, the attacker cannot get it, so the server refuses the form",
+    "The token makes the cookie unreadable",
+    "The browser refuses to send forms that hold tokens",
+  ]}
+  whys={[
+    null,
+    "The token and the cookie are separate. The cookie is still attached.",
+    "Browsers send forms with any fields. The refusal comes from the server, not the browser.",
+  ]}
+  hints={["Who does the checking: the browser or the server? And what does the server want to see?"]}
+>
+The server checks for the token and refuses a request without it. The attacker would have to read it from an example.com page, and the browser does not let evil.example read answers from example.com.
+</Check>
+
+<ExplainBack
+  prompt="In your own words: why does Alice's cookie travel with a request that an evil page started, and what are two ways a server can refuse that request?"
+  points={[
+    "The browser adds a site's cookie by where the request goes, not by who started it.",
+    "The attacker can send a request but cannot read the answer or the secret token.",
+    "One defence holds the cookie back (SameSite). Another asks for a secret token or checks where the request came from.",
+  ]}
+>
+Her browser attaches the example.com cookie to any request going to example.com, including one that a page on evil.example started, because the browser does not ask who started it. The server can refuse it in two ways. The cookie can carry SameSite, so the browser holds it back on requests from other sites. Or the server can ask for a secret token that only its own pages hold, or read the headers that say where the request started, and refuse any other site.
+</ExplainBack>
+
+</Level>
+
+<Level id="how">
+
+### What a page can send, and where the cookie stops
+
+Level 1 left four questions open. What exactly can an evil page send? Why does the browser let it? What do "site" and "origin" mean? And where does SameSite stop working? Scroll through the answers.
+
+<CsrfScrolly>
+<ScrollyStep show="dest">
+
+**The cookie goes by destination.** Every request to example.com carries the cookie for example.com. That holds for a form, for a picture and for a script. The page that started it can send these requests, but it cannot read the answers. The browser has a rule, the <em>same-origin policy</em>, that lets a page read answers only from its own origin. So the attacker is blind: they can act, and they cannot look. (CORS, in the next step, is the one way a server can allow reading.)
+
+Blind is enough for a transfer. It is not enough for an action that needs a value the attacker has never seen, and that gap is what a token uses.
+
+<Predict
+  answer="no"
+  hint="Think about who the browser shows the answer to."
+  why={<>The answer arrives in Alice's browser and is shown to her, or dropped. The evil page's script is not allowed to read it unless example.com sends CORS headers that allow evil.example. A page that cannot read the answer cannot read a token in it either.</>}
+  choices={[
+    { value: "yes", label: "Yes, it is a normal response" },
+    { value: "no", label: "No" },
+  ]}
+>
+  The hidden form posts to example.com and example.com answers 200. Can the script on the evil page read what the server sent back?
+</Predict>
+
+</ScrollyStep>
+<ScrollyStep show="simple">
+
+**Simple requests, preflight and CORS.** <Term id="cors">CORS</Term> is a set of headers by which a server tells browsers which other origins may read its answers. It also guards unusual requests. A <Term id="simple">simple request</Term> is one that an old HTML form could already send: GET, HEAD or POST, only harmless headers, and a body type of <code>application/x-www-form-urlencoded</code>, <code>multipart/form-data</code> or <code>text/plain</code>. The browser sends a simple request at once.
+
+For anything else, such as a DELETE, a JSON body, or a custom header, the browser first sends an OPTIONS request called a <Term id="preflight">preflight</Term> and sends the real request only if the answer agrees. This is why a required custom header such as <code>X-CSRF-Token</code> protects an API: a cross-site page cannot add it without a preflight, and example.com does not agree.
+
+<Callout kind="pitfall" title="CORS does not stop a form post">
+A form post is a simple request. It is sent before anyone is asked, and example.com runs it whether or not it sends any CORS headers. CORS decides what the page may read. Do not count it as a defence against forged posts. Also check what your server accepts: a fetch with the type <code>text/plain</code> is still a simple request, so a server that parses a JSON body whatever type it was sent as is open.
+</Callout>
+
+</ScrollyStep>
+<ScrollyStep show="site">
+
+**Site and origin are not the same thing.** An <Term id="origin">origin</Term> is scheme, host and port. A <Term id="site">site</Term> is the scheme plus the registrable domain, which is the one name you can register, found with the <Term id="psl">Public Suffix List</Term>. For blog.example.com the registrable domain is example.com, because com is a public suffix. For alice.github.io it is alice.github.io, because github.io is on the list: anyone can register a name under it, so each is a site of its own.
+
+Look at the table. The sibling subdomain is the same site but a different origin. Another port is the same site too. A different scheme is a different site, since browsers treat http and https as separate. This matters because the cookie rule (SameSite) compares <em>sites</em>, and the same-origin policy compares <em>origins</em>.
+
+<Deeper title="Where does the list of public suffixes come from?">
+It is a public list that browsers ship, kept at publicsuffix.org. Its first section holds suffixes such as com and co.uk, and a second section holds names that companies let customers register under, such as github.io. The lesson's code uses a six-entry stand-in so that you can read it in a minute. A real browser uses the full list, with thousands of entries.
+</Deeper>
+
+</ScrollyStep>
+<ScrollyStep show="lax">
+
+**Where SameSite=Lax stops.** Chrome treats a cookie with no SameSite value as Lax, and the OWASP cheat sheet says to set it yourself, because browsers differ. Lax is a good start. It is not a full defence, and the table shows three gaps:
+
+1. **A click on a link.** Lax sends the cookie when a link loads a whole page by GET. So a <em>GET that changes something</em> is open: an image or a link to <code>/transfer?to=mallory&amount=100</code> works. The cure is never to change anything on a GET.
+2. **A sibling subdomain.** blog.example.com is the same site as example.com, so no SameSite value holds the cookie back. If an attacker controls any subdomain (a forgotten test server, a comment page with a script hole, a takeover of a dangling name), they can post from there.
+3. **A temporary exception.** Chromium's own FAQ describes an exception for single sign-on: a Lax-by-default cookie that is at most two minutes old is still sent on a cross-site POST. The FAQ calls it purely temporary and says it will be removed. Do not build on it, and do not assume it is gone.
+
+SameSite=Strict closes the first gap and breaks something else: a link to your site from an email or another page arrives with no cookie, so the user looks logged out until they click again.
+
+</ScrollyStep>
+<ScrollyStep show="defences">
+
+**What to put on top.** The OWASP cheat sheet says to use your framework's built-in protection first. Otherwise it recommends tokens on every request that changes something, a synchronizer token if the app keeps sessions and a signed double-submit cookie if it does not, plus at least one other layer. The layers are the ones in the figure. <Term id="fetchmeta">Fetch Metadata</Term> is the third. Level 3 builds the first and the third, and level 4 breaks every one of them.
+
+Two cases need their own mention. **<Term id="logincsrf">Login CSRF</Term>** forges the login itself: the attacker makes Alice's browser log in as the attacker, so what Alice does next is saved in the attacker's account. The fix is a token on the login form too, tied to a short-lived anonymous session that is destroyed when the login succeeds. And for a very sensitive action, such as changing the password or sending a large transfer, ask for the password or a code again: a forged request cannot supply it.
+
+</ScrollyStep>
+</CsrfScrolly>
+
+<Check
+  question="A page on evil.example uses fetch to POST a body of type application/json to example.com. What does the browser do first?"
+  options={[
+    "Sends it at once, like a form",
+    "Sends an OPTIONS preflight, and sends the POST only if example.com agrees",
+    "Refuses it, because pages may not send JSON across origins",
+  ]}
+  whys={[
+    "A JSON body is not one of the three types a form could send, so it is not a simple request.",
+    null,
+    "Pages may send it, but only after the server agrees to the preflight.",
+  ]}
+  hints={["Open the second step of the figure above and find the JSON row."]}
+>
+JSON is not a simple type, so the browser asks first. If example.com sends no CORS headers, the POST never leaves the browser.
+</Check>
+
+<Check
+  question="Which of these does SameSite=Lax NOT protect against?"
+  options={[
+    "A hidden form post from evil.example",
+    "A post from blog.example.com, a sibling subdomain the attacker controls",
+    "A picture on evil.example whose address is a POST-only URL",
+  ]}
+  whys={[
+    "Lax keeps the cookie off a cross-site form post.",
+    null,
+    "A picture is a GET and not a whole-page navigation, so Lax keeps the cookie off it as well.",
+  ]}
+  hints={["Which of these comes from the same site as example.com?"]}
+>
+A sibling subdomain is the same site, so Lax sends the cookie. The token or the origin check has to catch it.
+</Check>
+
+<ExplainBack
+  prompt="In your own words: name two gaps in SameSite=Lax and say what covers each."
+  points={[
+    "A GET that changes something is let through on a link click: stop changing state on GET.",
+    "A sibling subdomain is the same site: a token, or an Origin or Fetch Metadata check, tells it apart.",
+    "SameSite is a second layer, not a replacement for a token.",
+  ]}
+>
+Lax still sends the cookie on a link click, so a GET that changes something is open. The cure is to change nothing on a GET. And a sibling subdomain such as blog.example.com is the same site, so Lax sends the cookie from there. A token, or a check of Origin or Sec-Fetch-Site, can tell the sibling from the real page, so the server keeps those on top of SameSite.
+</ExplainBack>
+
+</Level>
+
+<Level id="build">
+
+### Build the checks
+
+You will write the pieces in the order a server uses them: which requests need protecting, how to compare a token, how to sign one, and where a request came from. Each exercise runs in TypeScript or in Python.
+
+#### Which requests need a check
+
+Only requests that change something need protecting. The <Term id="safe">safe methods</Term> promise to only read: GET, HEAD, OPTIONS and TRACE (RFC 9110 calls them safe). Everything else may change something.
+
+<Exercise data={props.exercises["state-changing"]}>Return true unless the method is one of the four safe ones.</Exercise>
+
+A second helper is the one from level 2: how does the page that sends relate to the server?
+
+<Exercise data={props.exercises["relation"]}>Return same-origin, same-site or cross-site. The helper functions are given.</Exercise>
+
+#### Compare a token
+
+The server makes a token for each session when the session starts. It is 16 random bytes written as 32 hex characters: 128 bits, as long as the session id. It is kept with the session and put in every form. When a form comes back, the server compares. There are four ways to be wrong, and the check must refuse all of them: no token, an empty string, a token that belongs to another session, and a token that is one character off.
+
+<Exercise data={props.exercises["check-token"]}>Accept only the right token. Refuse missing and empty first, then compare every character without stopping early.</Exercise>
+
+Why <Term id="constanttime">compare without stopping early</Term>? A normal comparison stops at the first different character, so a wrong guess that starts right takes a little longer to refuse. With many tries an attacker can measure that and learn a secret one character at a time. The [lesson on timing attacks](/learn/computer-science/cryptography/attacks/timing-attacks) shows how. Here the token is also long and unguessable, so the risk is small, but the fix costs three lines and is the standard habit.
+
+#### The signed double-submit token
+
+A <Term id="synchronizer">synchronizer token</Term> needs a table: session to token. A server with no session table, or one that wants none on this path, can sign the token instead. The token has a random part, a dot and a tag. The tag is an <Term id="hmac">HMAC</Term> of the session id and the random part, made with a key only the server has. (An HMAC is a short tag that only someone with the key can make. [The HMAC lesson](/learn/computer-science/cryptography/message-auth/hmac) builds one.) The token goes into the form and into a cookie, and the server checks three things: the cookie and the form field are the same text, the shape is a random part and a tag, and the tag is the one the server computes for this session.
+
+The OWASP cheat sheet gives the recipe. Use HMAC-SHA-256 with a server-side key. Put in the HMAC input a value tied to the session and a random value, joined in an unambiguous way such as a length in front of each piece. Do not use something static, such as an email address, for the session value. And compare in constant time. It adds that a CSRF token is not an access token, so it needs no timestamp.
+
+The old version, the <Term id="doublesubmit">naive double-submit cookie</Term>, only asks whether the cookie and the form field agree. OWASP calls it discouraged. An attacker who can set a cookie for example.com, for instance from a sibling subdomain, sets a cookie to <code>planted</code>, posts a form that says <code>planted</code>, and the two agree. The signed token fails that attack, because <code>planted</code> has no tag that fits Alice's session.
+
+<Exercise data={props.exercises["signed-check"]}>Accept a token only when the cookie and field are the same and the tag after the dot is the one the server computed.</Exercise>
+
+#### Where did the request come from
+
+The browser tells the server, and the server compares. The <Term id="referer">Referer</Term> header holds the address of the page that led to the request. Compare its origin with the full origin of your app, never just the start of the text: <code>https://example.com.evil.example</code> starts with <code>https://example.com</code>.
+
+<Exercise data={props.exercises["referer-origin"]}>Say whether a Referer address comes from exactly the app's origin.</Exercise>
+
+Last, join the checks into one decision: safe method, then Sec-Fetch-Site, then Origin, then Referer, and refuse when none is there.
+
+<Exercise data={props.exercises["decide"]}>Write the decision function. The two helpers are given.</Exercise>
+
+### See the token code run
+
+The listing below makes a token per session, checks it, signs a token and checks that. Use the control under the player to change what the form sends back.
+
+<div className="l-wide">
+  <TokenStepper listings={props.code["csrf-token"]} />
+</div>
+
+### The full listing
+
+<div className="l-wide">
+  <CodeBlock listings={props.code["csrf-token"]} checkedLabel="Run in all five languages with the same output: issue, check (missing, empty, wrong, another session, one character off), sign, check signed (another session, planted cookie, changed field), and the naive check that a planted cookie passes; HMAC-SHA-256 itself is checked against RFC 4231" />
+</div>
+
+<Callout kind="pitfall" title="Where first implementations go wrong">
+- Comparing with <code>==</code> and forgetting that two empty strings are equal. The server that never issued a token accepts a request with none.
+- One token for everyone, or a token that is only the session id. The token must be unguessable by a page that cannot read it, and a different value from the cookie.
+- A token in a URL. It ends up in logs, in the browser history and in the Referer header of the next page. Send it in a hidden field or a header.
+- A synchronizer token kept in a cookie. OWASP says not to: the point is that it is stored on the server, not carried by the browser by itself.
+- Checking only POST. PUT, PATCH and DELETE change things too, which is why exercise 1 lists the safe ones and treats the rest as changing.
+- Letting a login keep the old token. Make a new one at login, as with the session id.
+</Callout>
+
+<Callout kind="security" title="Never change anything on a GET">
+Every check in this lesson lets safe methods through, and SameSite=Lax sends the cookie on a link click. A link that moves money, deletes something or logs a user out is open to every attack in the lab. The fix is not another token: it is to make that action a POST.
+</Callout>
+
+<Check
+  question="The server finds no stored token for the session, and the form comes back with an empty token. Why must the check refuse?"
+  options={[
+    "Two empty strings compare as equal, which would pass a request that has no token at all",
+    "Empty tokens are too short to be safe",
+    "Browsers never send empty tokens",
+  ]}
+  whys={[
+    null,
+    "Length is not the issue: the comparison would say equal.",
+    "A page can send any field, including an empty one.",
+  ]}
+  hints={["What does an equality test say for two empty strings?"]}
+>
+Equal strings compare equal even when both are empty. Refusing missing and empty first, and refusing when nothing was issued, closes that.
+</Check>
+
+</Level>
+
+<Level id="expert">
+
+### Which defence, for which app
+
+There is no best defence, only a fit. This table uses the OWASP order: framework first, then tokens, then more layers.
+
+<div className="cf-scroll">
+<table className="cf-tbl cf-fw">
+<caption>Choosing a defence by kind of app</caption>
+<thead><tr><th scope="col">Your app</th><th scope="col">Use</th><th scope="col">Add</th></tr></thead>
+<tbody>
+<tr><th scope="row">Pages and forms from a framework, with server sessions</th><td>The framework's own CSRF protection (a synchronizer token)</td><td>SameSite=Lax or Strict on the cookie, and an Origin or Sec-Fetch-Site check</td></tr>
+<tr><th scope="row">A single-page app that calls a JSON API with a cookie</th><td>A custom header such as X-CSRF-Token, plus a token behind it</td><td>An Origin or Sec-Fetch-Site check, and a strict CORS allow list</td></tr>
+<tr><th scope="row">Stateless: no session table</th><td>The signed double-submit token</td><td>The same layers as above</td></tr>
+<tr><th scope="row">An API that takes a token in the Authorization header, with no cookie</th><td>Nothing for CSRF: the browser does not add that header by itself</td><td>Guard against XSS, since a script can read and send it</td></tr>
+<tr><th scope="row">A very sensitive action</th><td>Ask for the password or a code again</td><td>Whatever the rest of the app uses</td></tr>
+</tbody>
+</table>
+</div>
+
+OWASP adds three warnings. Do not use a CAPTCHA as a CSRF defence, because it is meant to stop bots. Allow CORS only for origins you trust, and not with a pattern that matches every subdomain, because a taken-over subdomain then gets through. And XSS defeats all of these defences: a script that runs on example.com sends same-origin requests, with the cookie, and can read the token.
+
+### Use it: the decision from the headers
+
+This is the origin check as a function: method, then Sec-Fetch-Site, then Origin, then Referer, then a rule for when nothing is there. It is the same order as Go's <code>CrossOriginProtection</code>, which has no Referer step. The listing runs sixteen requests through it.
+
+<div className="l-wide">
+  <CodeBlock listings={props.code["origin-check"]} checkedLabel="Run in all five languages with the same output: sixteen requests, including a cross-site post, a sibling subdomain, a look-alike origin, Origin null, a Referer-only request and missing headers; the same order of checks as Go's net/http CrossOriginProtection" />
+</div>
+
+Build your own request and watch the decision.
+
+<DecideLab />
+
+Three choices in that function are policy, and each has a trade-off.
+
+- **Same-site.** Allowing it lets in every sibling subdomain, such as blog.example.com. The OWASP cheat sheet says to treat same-site conservatively unless you trust them all, and Go's <code>CrossOriginProtection</code> refuses it (only same-origin and none pass). The default here is to refuse.
+- **No headers at all.** OWASP says missing headers, and <code>Origin: null</code>, are not evidence of a same-origin request, so refuse unless another defence succeeded. Go's documentation says a request with neither header is assumed to be same-origin or not from a browser, and allows it. Both are defensible: Go only guards against browsers, and every browser it targets sends Sec-Fetch-Site. If non-browser clients such as scripts call your app with a cookie, use the strict rule with a token.
+- **The Referer.** It can be turned off by the page's Referrer-Policy, and a form post under some policies carries <code>Origin: null</code>. Use it as a last step, not a first one.
+
+### What real frameworks do
+
+Each row comes from the stack's own documentation, linked in its first cell. Settings and defaults change between versions, so read the page for yours.
+
+<div className="cf-scroll">
+<table className="cf-tbl cf-fw">
+<caption>CSRF in six stacks</caption>
+<thead><tr><th scope="col">Stack</th><th scope="col">What it does by default</th><th scope="col">What you do</th></tr></thead>
+<tbody>
+<tr><th scope="row"><a href="https://docs.djangoproject.com/en/5.2/ref/csrf/" className="u-link">Django</a></th><td>Middleware on by default. The secret lives in a cookie (or in the session with <code>CSRF_USE_SESSIONS</code>). The token in the form is masked differently on every response. It checks Origin against the host and <code>CSRF_TRUSTED_ORIGINS</code>, and on https it checks the Referer when there is no Origin. The secret changes at login.</td><td>Put <code>{"{% csrf_token %}"}</code> in every post form. Do not use <code>csrf_exempt</code> without a reason. Its docs warn that a sibling subdomain can set cookies for the whole domain.</td></tr>
+<tr><th scope="row"><a href="https://api.rubyonrails.org/classes/ActionController/RequestForgeryProtection/ClassMethods.html" className="u-link">Rails</a></th><td>An authenticity token that <code>protect_from_forgery</code> checks. What happens to an unverified request is set by <code>:with</code>, which is <code>:null_session</code> unless <code>default_protect_from_forgery</code> is on, as in new apps, when Rails raises an exception. A newer strategy, <code>protect_from_forgery using: :header_only</code>, relies on Sec-Fetch-Site alone and rejects requests without a valid header (This Week in Rails, 19 December 2025).</td><td>Keep the token in forms and in <code>csrf_meta_tags</code>. Check your Rails version for the header-only option before using it.</td></tr>
+<tr><th scope="row"><a href="https://docs.spring.io/spring-security/reference/servlet/exploits/csrf.html" className="u-link">Spring Security</a></th><td>On by default. A synchronizer token kept in the session. Optionally a cookie named <code>XSRF-TOKEN</code>, read from the header <code>X-XSRF-TOKEN</code> or the field <code>_csrf</code>.</td><td>Keep it on for anything that serves a browser. Its docs allow turning it off for a backend that does not serve browser traffic.</td></tr>
+<tr><th scope="row"><a href="https://expressjs.com/en/blog/2025-05-16-express-cleanup-legacy-packages" className="u-link">Express</a></th><td>Nothing. The <code>csurf</code> package is deprecated on npm, its repository is archived, and the Express team lists it among legacy packages it cleaned up in May 2025.</td><td>Use a maintained package such as <code>csrf-sync</code> (synchronizer token, needs a session) or <code>csrf-csrf</code> (signed double-submit), or write the check from this lesson.</td></tr>
+<tr><th scope="row"><a href="https://nextjs.org/docs/app/guides/data-security" className="u-link">Next.js Server Actions</a></th><td>Actions are called with POST only, and the server compares the Origin header with the Host header (or <code>X-Forwarded-Host</code>) and aborts when they differ.</td><td>Behind a proxy, list your hosts in <code>experimental.serverActions.allowedOrigins</code>. Check the user inside each action.</td></tr>
+<tr><th scope="row"><a href="https://pkg.go.dev/net/http#CrossOriginProtection" className="u-link">Go net/http</a></th><td>Nothing until you add it. Since Go 1.25, <code>http.NewCrossOriginProtection()</code> and its <code>Handler</code> reject non-safe cross-origin requests using Sec-Fetch-Site, and Origin against Host when that is missing. No tokens, no cookies.</td><td>Wrap your mux in <code>cop.Handler(mux)</code>. Add partners with <code>AddTrustedOrigin</code>. A refused request gets 403.</td></tr>
+</tbody>
+</table>
+</div>
+
+A small Go program run for this lesson put the handler in front of six requests. A cross-site POST, a POST from blog.example.com (same-site) and a POST with a hostile Origin and no Sec-Fetch-Site each got 403. A same-origin POST, a cross-site GET and a POST with no headers at all got 200. That matches the listing above with same-site refused, except in one place: with no headers at all Go allows the request and the strict rule refuses it.
+
+### Break it
+
+The lab replays four attacks against seven defences, with Alice's cookies set to the SameSite value you choose. "Session cookie only" is the control: it has no defence of its own. Make a guess before you start. Switch to Lax.
+
+<Predict
+  answer="12"
+  hint="Count the GET attack first: which rows let it through? Then the sibling and the planted cookie."
+  why={<>Twelve of the 28. The GET attack gets through all seven rows, because every defence lets safe methods pass. The sibling subdomain gets through two rows, the cookie-only row and the lenient Fetch Metadata row. The planted cookie gets through three: the cookie-only row, the naive double-submit and the lenient row. That is 7 + 2 + 3. With None it is 13, one more: Lax stops the cross-site form post for the cookie-only row, and every other row already refused it.</>}
+  choices={[
+    { value: "5", label: "5 of 28" },
+    { value: "12", label: "12 of 28" },
+    { value: "13", label: "13 of 28" },
+    { value: "20", label: "20 of 28" },
+  ]}
+>
+  With SameSite=Lax, how many of the 28 attack and defence pairs get through?
+</Predict>
+
+<BreakLab />
+
+Read the table in columns.
+
+- **GET with side effects.** It gets through every defence under None and Lax, because each of them lets safe methods pass. Under Strict, which keeps the cookie off every cross-site request, it is blocked. Without Strict, the cure is to stop changing state on GET.
+- **Sibling subdomain.** It gets through the cookie-only row, because SameSite cannot see the difference, and the lenient Fetch Metadata row, which allows same-site on purpose. Tokens, the Origin check and strict Fetch Metadata all refuse it.
+- **Planted cookie.** It gets through the naive double-submit, the cookie-only row and the lenient row. The signed token and the synchronizer token refuse it. The lab names the cookie <code>csrf</code>. A cookie with the <code>__Host-</code> prefix cannot be planted from a subdomain, which closes this attack for the naive scheme too, but OWASP still discourages the naive one, because it also falls to anyone who can change cookies on the network.
+- **Cross-site form post.** Under Lax and Strict the browser holds the cookie back and the attack fails even for the cookie-only row. Under None only the defences stop it.
+- **What the lab cannot show.** It has no XSS on example.com itself. There, every row is open.
+
+<Callout kind="pitfall" title="Login needs a token too">
+A login form has no session yet, so there is nothing to bind a token to. Give the visitor a short anonymous session, put a token in the login form, check it, and destroy the anonymous session when the login succeeds, so a new id is made (the same step that stops session fixation in the sessions lesson). Without it an attacker can log Alice in to the attacker's own account, and what she saves there is theirs to read.
+</Callout>
+
+### Interview questions
+
+<Deeper title="Explain CSRF in two sentences.">
+The browser adds a site's cookie to every request to that site, whichever page started the request. So a page on another site can make the victim's browser send a state-changing request with the victim's login, and the attacker only needs to guess the shape of the request, not read any answer. The defences make the request carry something the attacker cannot supply (a token) or let the server see where it started (Origin, Sec-Fetch-Site).
+</Deeper>
+
+<Deeper title="Is CORS a CSRF defence?">
+No. CORS decides which pages may read a response, and it adds a permission step for unusual requests. A simple request, such as a form post or a fetch with a text body, is sent before anyone is asked. A required custom header does work, indirectly, because it makes the request non-simple and so forces the preflight. But that is the header doing the work, and it only holds if the allowed origins are a short trusted list.
+</Deeper>
+
+<Deeper title="If I set SameSite=Lax, do I still need CSRF tokens?">
+By the OWASP guidance, yes, or another proper defence. SameSite is useful as defence in depth and does not replace one. Lax lets a GET through on a link click, so state changes on GET stay open. A sibling subdomain is the same site. And behaviour differs between browsers, and Chromium describes a temporary two-minute exception for cross-site POSTs with fresh cookies. Fetch Metadata with an Origin fallback is an alternative to tokens.
+</Deeper>
+
+<Deeper title="What is the difference between a site and an origin?">
+An origin is scheme, host and port. A site is scheme plus the registrable domain, found with the Public Suffix List. blog.example.com and example.com are one site and two origins. SameSite and Sec-Fetch-Site's same-site compare sites. The same-origin policy and Origin compare origins. The Public Suffix List makes alice.github.io and bob.github.io two sites.
+</Deeper>
+
+<Deeper title="Why is the naive double-submit cookie broken, and what fixes it?">
+It only checks that the cookie and the field agree, and nothing says the server made the value. An attacker who can set a cookie for the domain, from a sibling subdomain or on an unencrypted connection, chooses a value, sets the cookie and sends the same value in the form. The fix is to sign the token with a server key and bind it to the session, so the attacker has no tag that fits the victim. A <code>__Host-</code> cookie name also stops subdomain planting.
+</Deeper>
+
+<Deeper title="What does Sec-Fetch-Site give you that Origin does not?">
+Origin is left out of a same-origin GET and is <code>null</code> in sandboxed frames and under some Referrer-Policy values. Sec-Fetch-Site names the relation in one word, and has a same-site level that a bare Origin does not give. Both are filled in by the browser and cannot be set by a script. Support is broad (all major browsers since March 2023), so the origin check stays as the fallback for the rest.
+</Deeper>
+
+<Deeper title="How do you handle a request with no Origin, Referer or Sec-Fetch-Site?">
+Decide on purpose. OWASP says missing headers are not evidence of a same-origin request, so refuse unless another defence passed, such as a token. Go's CrossOriginProtection allows it, assuming a non-browser caller. A browser sends at least one of the headers on a post, so the allowed case is mostly scripts and old clients. If those can carry a session cookie, use the strict rule.
+</Deeper>
+
+<Deeper title="A JSON API with cookie login: how do you protect it?">
+Require a custom header such as X-CSRF-Token on every non-safe request, so a cross-site page needs a preflight, and keep a short list of allowed origins in CORS. Add an Origin or Sec-Fetch-Site check and SameSite on the cookie. Make sure the server does not accept a JSON body sent as <code>text/plain</code>, because that type is a simple request.
+</Deeper>
+
+<Recap title="Cross-site request forgery on one page">
+
+#### Why it works
+
+- The browser adds a cookie by where the request goes, not by who started it.
+- A page can send simple requests at once and cannot read the answers. CORS does not stop a form post.
+
+#### Where SameSite stops
+
+- Site is scheme plus registrable domain. Sibling subdomains are the same site.
+- Lax sends the cookie on a link click: never change state on GET.
+- Chromium's FAQ calls the two-minute Lax+POST exception temporary. Do not rely on it.
+
+#### The defences
+
+- Use the framework's protection first. Then a synchronizer token, or a signed double-submit token (HMAC-SHA-256 over the session id and a random value).
+- The naive double-submit is broken. Compare in constant time. Refuse missing and empty first.
+- Fetch Metadata (Sec-Fetch-Site) is the main signal, Origin and Referer the fallback. Compare the whole origin. Decide what to do when headers are missing.
+- A custom header protects an API through the preflight. Ask for a password again on very sensitive actions. Protect the login form too.
+- XSS on your own site defeats all of them.
+
+</Recap>
+
+</Level>
+
+## What's next
+
+Alice's session is now safe from forged requests, but it is still a single login that lasts as long as the idle and absolute clocks allow. The next lesson, [remember me: logins that last for weeks](/learn/computer-science/authentication/sessions/remember-me), builds the longer login that many sites offer, and shows what makes a long-lived cookie dangerous.
+
+A challenge before you go: add a second policy to the decision function, a list of paths such as <code>/webhooks/</code> that skip the check, as Go's <code>AddInsecureBypassPattern</code> does. Then ask which of the lab's attacks you have just made possible on those paths.

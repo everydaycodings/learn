@@ -550,6 +550,139 @@ function Totp() {
   )
 }
 
+/** A hash cut to five characters and sent for its range. */
+function BreachedPasswords() {
+  return (
+    <>
+      <text x="40" y="58" className="mf-mono">5baa6</text>
+      <text x="104" y="58" className="mf-mono" opacity="0.4">1e4c9b93f3f0…</text>
+      <path d="M60 68 V96 M54 90 L60 96 L66 90" className="mf-line" />
+      {[0, 1, 2, 3].map((i) => <rect key={i} x={36 + i * 52} y="104" width="44" height="22" rx="5" className={i === 2 ? "mf-fill" : "mf-soft"} />)}
+    </>
+  )
+}
+
+/** A hidden form on another site that sends a request with your cookie. */
+function Csrf() {
+  return (
+    <>
+      <rect x="28" y="36" width="96" height="78" rx="9" className="mf-cell" />
+      <rect x="44" y="84" width="64" height="18" rx="5" className="mf-fill" />
+      <path d="M132 75 H186 M180 70 L186 75 L180 80" className="mf-line" />
+      <rect x="196" y="36" width="56" height="78" rx="9" className="mf-soft" />
+      <text x="224" y="80" textAnchor="middle" className="mf-mono">?</text>
+    </>
+  )
+}
+
+/** A selector and a validator, the second replaced on each use. */
+function RememberMe() {
+  return (
+    <>
+      <rect x="34" y="56" width="90" height="38" rx="8" className="mf-cell" />
+      <text x="79" y="80" textAnchor="middle" className="mf-mono">sel</text>
+      <rect x="136" y="56" width="110" height="38" rx="8" className="mf-fill mf-pulse" />
+      <text x="191" y="80" textAnchor="middle" className="mf-mono mf-on-fill">validator</text>
+    </>
+  )
+}
+
+/** A stream of approve prompts on a phone. */
+function SmsAndPush() {
+  return (
+    <>
+      <rect x="104" y="18" width="72" height="116" rx="12" className="mf-cell" />
+      {[0, 1, 2].map((i) => <rect key={i} x="114" y={34 + i * 30} width="52" height="22" rx="5" className={i === 0 ? "mf-fill" : "mf-soft"} />)}
+    </>
+  )
+}
+
+/** A short access token and a long refresh token. */
+function BearerTokens() {
+  return (
+    <>
+      <rect x="34" y="44" width="70" height="26" rx="6" className="mf-fill" />
+      <rect x="34" y="84" width="210" height="26" rx="6" className="mf-cell" />
+      <path d="M114 57 H150" className="mf-line" />
+    </>
+  )
+}
+
+/** A key with a readable prefix and a secret tail. */
+function ApiKeys() {
+  return (
+    <>
+      <rect x="30" y="56" width="220" height="38" rx="8" className="mf-cell" />
+      <text x="44" y="80" className="mf-mono">sk_live_</text>
+      {Array.from({ length: 6 }, (_, i) => <circle key={i} cx={150 + i * 16} cy="75" r="5" className="mf-fill" />)}
+    </>
+  )
+}
+
+/** A redirect out and back with a code. */
+function Oauth2() {
+  return (
+    <>
+      <rect x="30" y="50" width="64" height="50" rx="8" className="mf-cell" />
+      <rect x="186" y="50" width="64" height="50" rx="8" className="mf-cell" />
+      <path d="M98 64 Q140 30 182 64 M176 58 L182 64 L174 66" className="mf-line" />
+      <path d="M182 88 Q140 122 98 88 M106 84 L98 88 L104 94" className="mf-line" />
+      <text x="140" y="118" textAnchor="middle" className="mf-mono">code</text>
+    </>
+  )
+}
+
+/** An ID token with its three parts. */
+function OpenidConnect() {
+  return (
+    <>
+      {[0, 1, 2].map((i) => <rect key={i} x={30 + i * 76} y="56" width="68" height="38" rx="7" className={i === 1 ? "mf-fill" : "mf-cell"} />)}
+      <text x="140" y="80" textAnchor="middle" className="mf-mono mf-on-fill">sub</text>
+    </>
+  )
+}
+
+/** Tables for users, sessions and factors, linked. */
+function AuthDesign() {
+  return (
+    <>
+      {[0, 1, 2].map((i) => (
+        <g key={i} transform={`translate(${28 + i * 84} ${36 + (i % 2) * 30})`}>
+          <rect width="64" height="56" rx="7" className="mf-cell" />
+          <rect width="64" height="14" rx="5" className={i === 0 ? "mf-fill" : "mf-soft"} />
+        </g>
+      ))}
+      <path d="M92 64 H112 M176 82 H196" className="mf-line" />
+    </>
+  )
+}
+
+/** A server answering with a session cookie. */
+function AuthBuild() {
+  return (
+    <>
+      <rect x="40" y="30" width="86" height="90" rx="9" className="mf-cell" />
+      {[0, 1, 2].map((i) => <rect key={i} x="52" y={44 + i * 22} width="62" height="12" rx="4" className="mf-soft" />)}
+      <path d="M134 75 H170 M164 70 L170 75 L164 80" className="mf-line" />
+      <rect x="178" y="56" width="72" height="38" rx="8" className="mf-fill" />
+    </>
+  )
+}
+
+/** A checklist, every item ticked. */
+function AuthProduction() {
+  return (
+    <>
+      {[0, 1, 2, 3].map((i) => (
+        <g key={i}>
+          <rect x="64" y={26 + i * 26} width="18" height="18" rx="4" className="mf-fill" />
+          <rect x="94" y={30 + i * 26} width={120 - i * 14} height="10" rx="4" className="mf-soft" />
+        </g>
+      ))}
+    </>
+  )
+}
+
 export const LESSON_ART: Record<string, () => React.JSX.Element> = {
   "aes-rounds": AesRounds,
   "block-modes": BlockModes,
@@ -562,6 +695,17 @@ export const LESSON_ART: Record<string, () => React.JSX.Element> = {
   "password-login": PasswordLogin,
   "sessions-and-cookies": SessionsAndCookies,
   totp: Totp,
+  "breached-passwords": BreachedPasswords,
+  csrf: Csrf,
+  "remember-me": RememberMe,
+  "sms-and-push": SmsAndPush,
+  "bearer-tokens": BearerTokens,
+  "api-keys": ApiKeys,
+  oauth2: Oauth2,
+  "openid-connect": OpenidConnect,
+  "auth-design": AuthDesign,
+  "auth-build": AuthBuild,
+  "auth-production": AuthProduction,
   steganalysis: Steganalysis,
   watermarks: Watermarks,
   "sha3-sponge": Sponge,

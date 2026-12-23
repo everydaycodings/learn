@@ -1,0 +1,42 @@
+{
+  "title": "code_challenge: the S256 challenge for a verifier",
+  "entry": {
+    "ts": "codeChallenge",
+    "python": "code_challenge"
+  },
+  "hints": [
+    "The challenge is made from the verifier in two steps: hash it with SHA-256, then write the hash as base64url. The prelude has sha256(bytes), utf8(text) and base64url(bytes).",
+    "sha256 wants a list of bytes, so turn the verifier text into bytes first with utf8(verifier). Hash the text as it is: do not decode it back to the 32 bytes it came from.",
+    "base64url(sha256(utf8(verifier))), in both languages."
+  ],
+  "tests": [
+    {
+      "name": "RFC 7636 Appendix B",
+      "args": [
+        "dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk"
+      ],
+      "expected": "E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM"
+    },
+    {
+      "name": "43 letters a",
+      "args": [
+        "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      ],
+      "expected": "ZtNPunH49FD35FWYhT5Tv8I7vRKQJ8uxMaL0_9eHjNA"
+    },
+    {
+      "name": "a verifier with every kind of allowed character",
+      "args": [
+        "Az09-._~Az09-._~Az09-._~Az09-._~Az09-._~"
+      ],
+      "expected": "r01B3mFKDZB5RTlvohe9e4FPBQTDHpOOVwivrjxGex0"
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 0,
+      "output": "dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk",
+      "why": "You returned the verifier itself. That is the plain method, and it shows the secret to anyone who sees the request. Hash it first."
+    }
+  ]
+}

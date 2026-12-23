@@ -1,0 +1,13 @@
+{
+  "name": "auth-e2e-node",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "dependencies": {
+    "better-auth": "1.7.31",
+    "hono": "5.0.5",
+    "@hono/node-server": "2.1.13"
+  }
+}

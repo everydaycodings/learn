@@ -1,0 +1,52 @@
+{
+  "title": "storedRow: keep a hash, not the secret",
+  "entry": {
+    "ts": "storedRow",
+    "python": "stored_row"
+  },
+  "hints": [
+    "The key splits on underscores into five pieces: exa, environment, id, secret, checksum. Which two do you need?",
+    "The id is stored as it is. The secret must not be.",
+    "Return [id, sha256Hex(secret)]."
+  ],
+  "tests": [
+    {
+      "name": "alice's key: the id and the hash of the secret",
+      "args": [
+        "exa_live_7390adca_b7d4f10e2b4865829fbcd9f613304d6a87a4c1de_5ac6b09d"
+      ],
+      "expected": [
+        "7390adca",
+        "d35f28482a6d8653e00229d57cd7fbc998633fdba71d525b26afe72ac6151e97"
+      ]
+    },
+    {
+      "name": "another key",
+      "args": [
+        "exa_live_a8c5e2ff_ec092643607d9ab7d4f10e2b4865829fbcd9f613_6d5546c5"
+      ],
+      "expected": [
+        "a8c5e2ff",
+        "e3328812dad38f364b5a44067499dea847486adf46c751d46bb10471ad02d4f4"
+      ]
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 0,
+      "output": [
+        "7390adca",
+        "b7d4f10e2b4865829fbcd9f613304d6a87a4c1de"
+      ],
+      "why": "The secret was stored as it is. Anyone who reads the table could then use the key. Hash it first."
+    },
+    {
+      "test": 0,
+      "output": [
+        "7390adca",
+        "989957c7d2a2d3663c04489c30e39bb519d85f889e9d49b884bae681ac64d638"
+      ],
+      "why": "The whole key was hashed. That is a workable design if the check hashes the whole key too, but this exercise, like the listing, hashes only the secret piece, and the tests expect that."
+    }
+  ]
+}

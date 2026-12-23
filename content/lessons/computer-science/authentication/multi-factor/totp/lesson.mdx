@@ -339,6 +339,6 @@ The window absorbs small errors. For larger ones, a server can note by how many 
 
 ## What's next
 
-Your second factor now proves alice has her phone. After sign-in, the site still needs to remember her across requests, and apps and APIs often do that with a signed token. The [tokens and JWT lesson](/learn/computer-science/cryptography/protocols/tokens-and-jwt) shows how such a token is built and where it goes wrong.
+An authenticator app is one kind of second factor. Many sites still send a code by text message, or ask you to tap Approve on your phone. The next lesson, [text codes and push prompts](/learn/computer-science/authentication/multi-factor/sms-and-push), shows how those work and how attackers get past them: SIM swaps, fake pages and prompt bombing.
 
 A challenge before you go: change the listing so a code is accepted only for the current step and the one before it (a window of one, only backward), then run the relay in the lab and see how many seconds it gives an attacker.

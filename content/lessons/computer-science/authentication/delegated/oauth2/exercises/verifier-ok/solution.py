@@ -1,0 +1,8 @@
+# The server's PKCE check: is `verifier` a valid code_verifier (43 to 128 characters from A-Z a-z 0-9 - . _ ~) whose S256 challenge equals `challenge`?
+# Given to you: sha256(bytes), utf8(text) and base64url(bytes).
+import re
+
+def verifier_ok(verifier, challenge):
+    if not re.fullmatch(r"[A-Za-z0-9\-._~]{43,128}", verifier):
+        return False
+    return base64url(sha256(utf8(verifier))) == challenge

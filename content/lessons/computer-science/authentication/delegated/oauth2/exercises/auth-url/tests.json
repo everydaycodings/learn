@@ -1,0 +1,62 @@
+{
+  "title": "authorizeUrl: the redirect to the authorization server",
+  "entry": {
+    "ts": "authorizeUrl",
+    "python": "authorize_url"
+  },
+  "hints": [
+    "A URL's query is name=value pairs joined by &. A value may contain characters that mean something in a URL, such as : / & = and a space, so each value is percent-encoded first.",
+    "Percent-encode the values only, not the names and not the & and = between them. A space becomes %20 and a colon becomes %3A.",
+    "encodeURIComponent(v) in TypeScript, quote(v, safe=\"\") in Python, inside the join."
+  ],
+  "tests": [
+    {
+      "name": "alice's request: the redirect URI is encoded",
+      "args": [
+        "https://example.com/oauth/authorize",
+        "printshop",
+        "https://printshop.example/callback",
+        "photos:read",
+        "CQgHBgUEAwIBAP_-_fz7-g",
+        "E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM"
+      ],
+      "expected": "https://example.com/oauth/authorize?response_type=code&client_id=printshop&redirect_uri=https%3A%2F%2Fprintshop.example%2Fcallback&scope=photos%3Aread&state=CQgHBgUEAwIBAP_-_fz7-g&code_challenge=E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM&code_challenge_method=S256"
+    },
+    {
+      "name": "two scopes are separated by a space, written %20",
+      "args": [
+        "https://example.com/oauth/authorize",
+        "printshop",
+        "https://printshop.example/callback",
+        "photos:read photos:write",
+        "af0ifjsldkj",
+        "E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM"
+      ],
+      "expected": "https://example.com/oauth/authorize?response_type=code&client_id=printshop&redirect_uri=https%3A%2F%2Fprintshop.example%2Fcallback&scope=photos%3Aread%20photos%3Awrite&state=af0ifjsldkj&code_challenge=E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM&code_challenge_method=S256"
+    },
+    {
+      "name": "a state with characters that mean something in a URL",
+      "args": [
+        "https://example.com/oauth/authorize",
+        "printshop",
+        "https://printshop.example/callback",
+        "photos:read",
+        "a b&c=d/é",
+        "E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM"
+      ],
+      "expected": "https://example.com/oauth/authorize?response_type=code&client_id=printshop&redirect_uri=https%3A%2F%2Fprintshop.example%2Fcallback&scope=photos%3Aread&state=a%20b%26c%3Dd%2F%C3%A9&code_challenge=E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM&code_challenge_method=S256"
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 0,
+      "output": "https://example.com/oauth/authorize?response_type=code&client_id=printshop&redirect_uri=https://printshop.example/callback&scope=photos:read&state=CQgHBgUEAwIBAP_-_fz7-g&code_challenge=E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM&code_challenge_method=S256",
+      "why": "The values were not encoded. The redirect URI's colon and slashes are now read as part of the authorization URL, and a state with & in it would add a parameter."
+    },
+    {
+      "test": 1,
+      "output": "https://example.com/oauth/authorize?response_type=code&client_id=printshop&redirect_uri=https://printshop.example/callback&scope=photos:read photos:write&state=af0ifjsldkj&code_challenge=E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM&code_challenge_method=S256",
+      "why": "A space in a URL is not allowed. Encode every value: the space in the scope list becomes %20."
+    }
+  ]
+}

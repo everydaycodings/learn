@@ -1,0 +1,339 @@
+import { FloodFigure } from "@/components/lesson/push/flood"
+import { PushScrolly } from "@/components/lesson/push/scrolly"
+import { PushStepper } from "@/components/lesson/push/stepper"
+import { PushLab } from "@/components/lesson/push/lab"
+import { ScrollyStep } from "@/components/lesson/scrolly"
+import { CodeBlock } from "@/components/lesson/code-block"
+import { Callout } from "@/components/lesson/callout"
+import { Term } from "@/components/lesson/term"
+import { Check } from "@/components/lesson/check"
+import { Deeper } from "@/components/lesson/deeper"
+import { PullQuote } from "@/components/lesson/pull-quote"
+import { Predict } from "@/components/lesson/predict"
+import { Level } from "@/components/lesson/level"
+import { Exercise } from "@/components/lesson/exercise"
+import { ExplainBack } from "@/components/lesson/explain-back"
+import { Recap } from "@/components/lesson/recap"
+
+<Level id="idea">
+
+### A code in a text, and a button on a phone
+
+Alice signs in to example.com with her password. The site then texts her phone: "your code is 709511". She types the six digits and she is in. This is a <Term id="oob">code sent out of band</Term>: the secret travels by a second channel, the phone network, and comes back through the first, the web page.
+
+The idea is the one from the [authenticator app lesson](/learn/computer-science/authentication/multi-factor/totp): a second <Term id="factor">factor</Term>, something alice has, so that a stolen password alone is no longer enough. A text code is the easiest second factor to start with. Alice installs nothing. Any phone works.
+
+The price is that the code is only as safe as the way it travels. The server cannot tell alice from whoever gets her messages. These are the ways in:
+
+- **SIM swap.** An attacker talks the phone company into moving alice's number to a SIM card (the chip that identifies a phone to the network) that they hold. The texts now reach them.
+- **Number porting.** Moving a number to another phone company is a normal service. Abused the same way, it gives the attacker the number.
+- **Interception in the network.** Phone companies pass calls and texts between them with an old signalling system called <Term id="ss7">SS7</Term>. OWASP lists interception through it among the reasons SMS is a weak factor.
+- **Malware on the phone.** An app with permission to read messages reads the code too.
+- **A fake page.** Alice types her password and the code into a page that looks like example.com. The page passes both to the real site at once.
+
+A sixth problem hits the site, not alice. <Term id="pumping">SMS pumping</Term> is fraud against your bill: an attacker asks your site to text codes to numbers they control and shares in the fees the carriers charge. You pay for every text.
+
+The two guides in this course take a clear view. NIST SP 800-63B revision 4 (final, August 2025) calls the phone network a <Term id="restricted">restricted authenticator</Term>: allowed only if the organisation accepts the risk, tells users, and offers at least one alternative that is not restricted. OWASP says not to use SMS for high-value or personal-data applications, and to plan a move to an app or a passkey.
+
+#### Email, and the button
+
+An <Term id="magiclink">email code or a magic link</Term> has the same shape. The server sends a one-time secret, and the inbox is the factor. Whoever can read alice's email has it.
+
+The other common choice is a push approval. Alice's phone shows "Approve sign-in?" with two buttons, and she taps Approve. It is smooth, and that is its weakness. If an attacker already has her password, they can sign in again and again. Each attempt makes her phone buzz. This is <Term id="bombing">prompt bombing</Term>, also called MFA fatigue. In September 2022 Uber published an update saying an attacker had repeatedly tried to sign in to a contractor's account, that each attempt sent a two-factor approval request which at first blocked access, and that eventually the contractor accepted one and the attacker got in.
+
+Try it. The attacker keeps pressing sign in. Alice is half asleep and taps approve on the prompt you choose. Then turn on <Term id="matching">number matching</Term>: now the login screen shows a number, and the phone only approves if alice types it.
+
+<div className="l-wide">
+  <FloodFigure />
+</div>
+
+With number matching the attacker still holds the number, but alice cannot see it, because it appears on the attacker's screen and not hers. The analogy is a bank teller who asks you to say the code word instead of nodding along. It stops being true if the attacker can show alice the screen. A fake page does exactly that, and the last level shows it.
+
+<Check
+  question="Alice's phone buzzes at 3 a.m. with an Approve prompt for a sign-in she did not start. What does it tell her?"
+  options={["Her phone is faulty", "Someone already has her password and is trying to use it", "The site is testing its servers"]}
+  answer={1}
+  whys={["A faulty phone does not start a login at example.com.", null, "The site only sends a prompt after someone enters the right password."]}
+  hints={["What does the attacker need before the site will send any prompt?"]}
+>
+A prompt is only sent after the password was accepted. If alice did not start it, the password is already in someone else's hands. She should deny it, report it and change the password.
+</Check>
+
+<ExplainBack
+  prompt="Explain to a friend why a text code can be stolen, and what prompt bombing is."
+  points={["A text goes to a phone number, so whoever controls the number gets it (SIM swap, porting, interception)", "A fake page can pass the code on at once", "Prompt bombing: the attacker has the password and sends prompts until alice taps yes", "Number matching asks for a number only the real login screen shows"]}
+>
+A text goes to a number, not to a person. If an attacker gets the number by a SIM swap or porting, or reads the network or the phone, they get the code. A fake page can also collect it and pass it on. For push approvals, an attacker with the password sends prompt after prompt until alice taps yes. Number matching helps, because she must type a number that is on the login screen, which the attacker holds.
+</ExplainBack>
+
+</Level>
+
+<Level id="how">
+
+### The life of a code, and where each method stands
+
+Here is a texted code from creation to check. Scroll, and the figure follows. Two basics matter first. The code must be random, so it cannot be guessed from the last one. And the server must be able to check it later without keeping it in the clear.
+
+<PushScrolly>
+
+<ScrollyStep show="send">
+
+**Sending.** The server makes six random digits. It takes four bytes from a secure random source, reads them as one number and keeps the last six digits, so that every code from 000000 to 999999 is equally likely. The next level shows why four bytes and why a cut-off. The [secure random lesson](/learn/computer-science/cryptography/keys/secure-random) covers where good random bytes come from.
+
+The digits and alice's number go to an SMS provider, a company that connects your server to the phone network. Voice works the same way with a spoken message.
+
+</ScrollyStep>
+
+<ScrollyStep show="store">
+
+**Storing.** The server keeps a record: a hash of the code, the second it expires and the number of tries left. A hash is a fingerprint of data that cannot be turned back into it. It does not keep the code. A plain hash of six digits would be useless though: there are only a million codes, and anyone with a stolen copy tries all of them in a moment. So the hash is keyed with <Term id="hmac">HMAC</Term>, using a secret the server keeps outside the database. The [HMAC lesson](/learn/computer-science/cryptography/message-auth/hmac) explains it. In one sentence: a keyed fingerprint can be computed only by someone who holds the key.
+
+NIST SP 800-63B-4 says the authentication is invalid unless completed within 10 minutes, a given secret works once, and the secret is at least six decimal digits from an approved random generator. This lesson uses 5 minutes.
+
+</ScrollyStep>
+
+<ScrollyStep show="check">
+
+**Checking.** When alice types her code, the server refuses in a fixed order: empty, no code, already used, expired, no tries left. Only then does it hash what she typed and compare. A wrong answer costs one try. A right answer marks the code used.
+
+Every answer is also limited from outside. NIST asks for a limit on consecutive failures on the account, and says that making a new code must not reset the count. Sends are limited too: this lesson allows one text every 30 seconds and three an hour. That protects alice's phone, your bill and the guess count.
+
+<Predict
+  answer="9"
+  hint="Three codes an hour, three tries each."
+  choices={[{ value: "3", label: "3 guesses" }, { value: "9", label: "9 guesses" }, { value: "1000", label: "1,000 guesses" }]}
+  why={<>Each new code has a fresh set of 3 tries, so 3 codes give 3 times 3 = 9 guesses an hour. Against 1,000,000 possible codes, that is 9 in 1,000,000. Without a send limit the count would grow with every request.</>}
+>
+A blind guesser can ask for 3 codes in an hour, with 3 tries on each. How many guesses is that?
+</Predict>
+
+</ScrollyStep>
+
+<ScrollyStep show="email">
+
+**Email codes and magic links.** The only change is the channel. The code travels in an email, or as a long random token in a link. It is stored hashed, expires and works once, exactly as above. The inbox is the factor, so it is only as strong as the email account. NIST SP 800-63B-4 goes further: it says email must not be used for out-of-band authentication, because it can be reached with only a password, intercepted in transit or rerouted. A code that confirms an address is a different job, and so is a recovery link.
+
+</ScrollyStep>
+
+<ScrollyStep show="push">
+
+**Push approval.** Alice's phone has an app registered to her account. When her password is accepted, the server sends it a prompt, and she answers. Two things make a push better than a text. It does not go over the phone network, and it can say where the sign-in comes from. Its weakness is that, in the simple form, one tap proves nothing about which sign-in she meant.
+
+With number matching, the login screen shows a number. Alice types it on her phone. Better prompts also show the app and the place of the sign-in. Microsoft Authenticator does both: its documentation says number matching is enabled for all Authenticator push notifications, and that the prompt can show the application name and a geographic location based on the IP address. Microsoft's March 2023 announcement said the service would enforce number matching for everyone after 8 May 2023. On the server side, NIST says a verifier that sends pushes should limit their rate or total since the last success, and OWASP says to cap prompts, to ask for number matching and to watch for many prompts in a short time.
+
+</ScrollyStep>
+
+<ScrollyStep show="relay">
+
+**A fake page.** Everything above can be passed along. A fake page logs in to the real site while alice watches, and copies back to the real site whatever she types. If it is a text code, the fake page shows a box and forwards the code. If it is a push with a number, the fake page shows her that same number. NIST says authenticators with manual entry of an output, such as out-of-band and one-time codes, must not be considered phishing-resistant, because the entry does not bind the output to the session.
+
+</ScrollyStep>
+
+</PushScrolly>
+
+#### Where each method stands
+
+NIST sorts methods in three groups that matter here: restricted, allowed, and phishing-resistant. Phishing resistance needs cryptographic authentication that ties the answer to the channel or the site name. At the second of its levels, AAL2, NIST says verifiers must offer at least one phishing-resistant option.
+
+<div className="pu-scroll">
+<table className="pu-tbl">
+<thead><tr><th scope="col">Method</th><th scope="col">NIST SP 800-63B-4</th><th scope="col">Stopped by a fake page?</th></tr></thead>
+<tbody>
+<tr><th scope="row">Text or voice code</th><td>Restricted. Needs risk acceptance, a notice and an unrestricted alternative.</td><td>No</td></tr>
+<tr><th scope="row">Email code or magic link</th><td>Must not be used for out-of-band authentication.</td><td>No</td></tr>
+<tr><th scope="row">Push approval (tap or number)</th><td>Allowed. Verifiers should limit how many prompts they send.</td><td>No</td></tr>
+<tr><th scope="row">Authenticator app code</th><td>Allowed. Manual entry, so not phishing-resistant.</td><td>No</td></tr>
+<tr><th scope="row">Passkey or security key</th><td>Phishing-resistant: the answer is bound to the site.</td><td>Yes</td></tr>
+</tbody>
+</table>
+</div>
+
+The passkey is the way out of the whole list. In one sentence, from the [passkeys lesson](/learn/computer-science/cryptography/protocols/passkeys): the device holds a private key that never leaves it and signs a challenge together with the site's name, so a fake site gets an answer the real site refuses. Nothing is typed, so there is nothing to forward.
+
+<Check
+  question="Number matching is on. An attacker has only alice's password, and no fake page. What can he do?"
+  options={["Sign in, since he sends the number", "Keep sending prompts, but cannot get her to approve one, because she has no number to type", "Read the number from alice's phone"]}
+  answer={1}
+  whys={["The number is shown to the attacker, but the prompt needs alice to type it, and she has never seen it.", null, "The number is on the screen where the sign-in started, not on her phone."]}
+  hints={["Who sees the number, and who must type it?"]}
+>
+The number is on the attacker's screen, and the phone asks alice to type it. She can only guess, one chance in 90 per prompt, and a wrong number ends that prompt.
+</Check>
+
+<ExplainBack
+  prompt="Describe what the server stores for a texted code and why."
+  points={["A keyed hash of the code, not the code", "The expiry second and the tries left, and a used flag", "The key stays outside the database", "Because a plain hash of six digits is undone in a million tries"]}
+>
+The server stores a keyed hash of the code, the expiry and the tries left, and a flag for used. A stolen database then holds nothing that can be turned back into the code. The key is kept outside the database, because a plain hash of six digits would be undone by trying all one million.
+</ExplainBack>
+
+</Level>
+
+<Level id="build">
+
+### Step by step
+
+Six small functions that build up to the full check. Time and random bytes are always passed in, so every result is the same each run, and the listing can be checked in five languages. In real code the bytes come from the operating system's secure random and the time from the clock.
+
+First, the one-line job: is this code dead?
+
+<Exercise data={props.exercises["is-expired"]}>Return true when <code>now</code> has reached the expiry second.</Exercise>
+
+Now the bias. Turning random numbers into six digits with a remainder is where first versions go wrong. A byte has 256 values. Turn it into a digit with <code>byte % 10</code> and the digits 0 to 5 get 26 inputs each while 6 to 9 get 25, because 256 leaves a remainder of 6 after dividing by 10. Count it yourself.
+
+<Exercise data={props.exercises["chances"]}>Return how many of the inputs 0 to <code>values - 1</code> give <code>code</code> after <code>% mod</code>.</Exercise>
+
+For a six-digit code from 3 bytes, the numbers run 0 to 16,777,215. After dividing by 1,000,000 the leftover is 777,216, so the codes 000000 to 777215 have 17 inputs and the rest 16. That is a code about 6 percent likelier than another. With 4 bytes the range is 4,294,967,296 and the leftover is 967,296, which is 4,295 inputs against 4,294: tiny, but still not equal. The fix is to throw away numbers at or above 4,294,000,000, the biggest multiple of 1,000,000 in range, and read the next four bytes. Then every code has exactly 4,294 inputs. This is called <Term id="rejection">rejection sampling</Term>.
+
+<Exercise data={props.exercises["code-from-bytes"]}>Make the code from the first good block of four bytes, or return nothing if every block is too big.</Exercise>
+
+Next, the limits on sends.
+
+<Exercise data={props.exercises["can-send"]}>Answer "too-soon", "limit" or "ok" for a new send.</Exercise>
+
+The full check. The hash helper is given, and the record comes in as a plain object.
+
+<Exercise data={props.exercises["check-code"]}>Return the answer and the record's new tries and used flag, refusing in the right order.</Exercise>
+
+And the push side: the same idea in three lines.
+
+<Exercise data={props.exercises["answer-prompt"]}>Approve a tap only if the prompt is fresh and, with number matching on, alice typed the number.</Exercise>
+
+### See it run
+
+Change what alice types and how long she waits. The listing runs one account through a send, three resends, a replaced code, a used code, three wrong tries and the expiry second.
+
+<div className="l-wide">
+  <PushStepper listings={props.code["otp-sms"]} />
+</div>
+
+### The full listing
+
+<div className="l-wide">
+  <CodeBlock listings={props.code["otp-sms"]} checkedLabel="Output compared across all five languages. HMAC-SHA-256 and SHA-256 are checked against node:crypto and RFC 4231 test cases in lib/push.check.ts; the counts of the bias are checked by counting every input." />
+</div>
+
+<Callout kind="pitfall" title="Where first implementations go wrong">
+Taking `random() % 1000000` with too few bytes, which favours low codes. Storing the code, or a plain hash of it. Comparing before checking the tries, so a locked code still answers guesses. Letting an empty box count as a try, which an attacker can use to lock alice out. Expiring at `now > expires`, one second late. Forgetting that a new code replaces the old one: the first code from a resend must stop working, as the listing shows. Sending the SMS inside the request and waiting for it, which makes a wrong-number request slower than a right one.
+</Callout>
+
+<Check
+  question="The listing refuses a code after 3 wrong tries. Alice asks for a new code, which has 3 fresh tries. What is still missing, according to NIST SP 800-63B-4?"
+  options={["Nothing, each code has its own tries", "A count of failures on the whole account that a new code does not reset", "A longer code"]}
+  answer={1}
+  whys={["NIST says generating a new secret must not reset the failed authentication count.", null, "Length is not the point. The count of failures is."]}
+  hints={["What does an attacker gain by asking for a fresh code every time?"]}
+>
+Per-code tries are only half of it. The listing also limits sends to three an hour, which bounds the damage, but a real system adds an account-wide count of failures, capped under NIST's limit of 100 consecutive failures, that new codes do not reset.
+</Check>
+
+<Callout kind="security" title="This is for learning">
+In production, do not write your own code sender and checker unless you must. A hosted verification service or a maintained library does the sending, expiry and fraud checks, and your effort goes into the limits, recovery and a better second factor. The next level names current choices.
+</Callout>
+
+</Level>
+
+<Level id="expert">
+
+### Use a provider or library, then try to break it
+
+These are current features, read from each project's own documentation in December 2026:
+
+<div className="pu-scroll">
+<table className="pu-tbl">
+<thead><tr><th scope="col">Tool</th><th scope="col">What it gives you</th><th scope="col">Notes</th></tr></thead>
+<tbody>
+<tr><th scope="row">Twilio Verify</th><td>A hosted service that makes, sends and checks the code. Voice and SMS channels.</td><td>Fraud Guard, its SMS pumping defence, is on by default and covers SMS only. Twilio says to disable voice channels you do not use, add delays between retries, limit by number range, user and address, use carrier lookup, restrict countries and watch conversion rates. It says no provider-side defence is guaranteed against a determined attacker.</td></tr>
+<tr><th scope="row">Better Auth, phone number plugin</th><td>Code sending and checking inside your own TypeScript backend.</td><td>Defaults: six digits, expiry 300 seconds, 3 attempts per code. You provide <code>sendOTP</code>. Its documentation says not to wait for it, because that slows the request and can leak timing.</td></tr>
+<tr><th scope="row">Microsoft Authenticator (Entra ID)</th><td>Push approval with number matching, and optionally the app name and place on the prompt.</td><td>Number matching is enabled for all Authenticator push notifications, with no user opt-out. The place comes from the IP address, and the documentation notes that phones can fake a location.</td></tr>
+</tbody>
+</table>
+</div>
+
+What a provider will not do for you is the policy: how many sends a person can ask for, what happens when the number changes, and what alice can do instead. NIST says that setting or changing the pre-registered phone number is the binding of a new authenticator, and verifiers should consider signs like a device swap, a SIM change or number porting before using the phone network.
+
+#### The server side of push, and an attack on it
+
+The listing runs push approval with and without number matching, a limit on prompts, expiry, one answer per prompt and a report button. It prints five bombing runs with the same alice and the same fixed random bytes as the lab below.
+
+<CodeBlock listings={props.code["push-verify"]} checkedLabel="Output compared across all five languages. The attacks shown are the ones the code defends against, and the relay is the one it cannot." />
+
+The first run shows the attacker getting in. Break it yourself. Choose when alice taps. Turn number matching on and off. Set a limit on prompts. Then give the attacker a fake page, so alice can read the number.
+
+<div className="l-wide">
+  <PushLab />
+</div>
+
+Read the pattern in the lab. A limit alone helps only if alice taps late: it caps the attempts, but one early mistaken tap still lets him in. Number matching is stronger because it fails every blind tap, yet a live fake page beats it. Prompts with the app and place help alice notice a stranger's sign-in. A report button lets her say "not me" and makes the server lock sending and ask for a password reset. None of them is the fix. The fix is a method where there is nothing to forward.
+
+<PullQuote>A code or a tap can be passed along. A signature that names the website cannot.</PullQuote>
+
+<Callout kind="security" title="What to do in production">
+Offer a passkey first, and keep a code or a push for those who cannot use one. For text codes: hash with a key, expire in minutes, allow few tries per code and an account-wide cap on failures, limit sends per person, per number range and per address, and watch the share of sends that end in a correct code (pumping makes it fall). Check the carrier for SIM changes where you can, and tell alice by another channel when her number or factor changes. For push: number matching, app and place on the prompt, a cap on prompts, a report button, and an alert when many prompts arrive in a short time. Never make approve the default button.
+</Callout>
+
+### Interview questions
+
+<Deeper title="How does a server verify a texted code without storing it?">
+It stores a keyed hash of the code, the expiry and the tries left. To check, it hashes what the user typed with the same key and compares. The key must stay outside the database, because without it a plain hash of six digits is undone by trying a million.
+</Deeper>
+
+<Deeper title="Why not make the code with random() % 1000000?">
+If the random numbers are not a multiple of 1,000,000, some codes get one more input and come up more often. From 3 bytes, 000000 to 777215 have 17 inputs against 16. Read 4 bytes and throw away numbers at or above 4,294,000,000, and every code has exactly 4,294 inputs. Use a secure random source, not a general one.
+</Deeper>
+
+<Deeper title="Name three ways to steal a texted code.">
+A SIM swap or number porting moves the number to the attacker's SIM. Interception in the phone network (SS7) can redirect messages. Malware on the phone reads them. A fake page relays the code in real time. Any of them gets the code without alice noticing.
+</Deeper>
+
+<Deeper title="What is SMS pumping and how do you defend?">
+An attacker triggers your site to send codes to premium-rate or attacker-controlled numbers and shares the fees, and you pay. Defend with limits per user, per address and per number range, restricted countries, a provider's fraud guard, carrier lookup, disabling voice if unused, and monitoring of the rate at which sends end in a correct code.
+</Deeper>
+
+<Deeper title="What is prompt bombing and what stops it?">
+The attacker has the password and signs in repeatedly, so the phone shows prompt after prompt until the user taps approve. Number matching makes a blind tap useless, a cap on prompts limits the attempts, showing the app and place helps the user decide, and a report button lets her flag it. A passkey removes the prompt altogether.
+</Deeper>
+
+<Deeper title="Does number matching stop a phishing page?">
+No. A page that logs in to the real site in real time shows the user the real number, and she types it. Number matching defeats blind approval, not relay. Only methods that bind the answer to the site, such as passkeys, stop it.
+</Deeper>
+
+<Deeper title="Where does NIST place SMS codes, and what must a verifier do?">
+It calls the phone network a restricted authenticator. The organisation must accept the risk, give users a notice, offer at least one unrestricted alternative, treat a number change as binding a new authenticator, and consider risk signals such as a SIM change or porting. NIST also keeps the right to change that status as the threat changes.
+</Deeper>
+
+<Deeper title="A user lost their phone. How do they recover safely?">
+With a recovery code stored as a hash, or a second registered factor. A recovery path that a call to support or an email can bypass becomes the weakest part, so it needs the same care as the factors it replaces, and every change of phone number should be notified by another channel.
+</Deeper>
+
+<Recap title="Text codes and push prompts on one page">
+
+#### Text, voice and email codes
+- Server makes six random digits, stores a keyed hash, the expiry, tries left and used, and sends the digits by a provider
+- Unbiased code: four bytes, throw away numbers at or above 4,294,000,000, keep the last six digits
+- NIST SP 800-63B-4: at most 10 minutes, one use, a limit on failures that a new code does not reset, phone network restricted, email not for out-of-band authentication
+- Refuse in order: empty, no code, used, expired, no tries, then compare
+
+#### Attacks
+- SIM swap, number porting, SS7 interception, malware on the phone, fake page relay
+- SMS pumping hits your bill: limit per user, address and number range
+
+#### Push approval
+- Prompt bombing: password in hand, prompts until alice taps yes
+- Number matching, app and place on the prompt, a cap on prompts, a report button
+- Microsoft Authenticator has number matching on for all push notifications
+- A live fake page can show alice the number, so it is not phishing-resistant
+
+#### The way out
+- Passkeys sign with the site's name, so there is nothing to forward
+- Keep text and push only as fallbacks
+
+</Recap>
+
+</Level>
+
+## What's next
+
+You can now send a code and a prompt carefully, and say what each does and does not stop. After a sign-in the site still needs to prove who is calling on every later request, and for apps and APIs that is often a token in a header. The [bearer tokens lesson](/learn/computer-science/authentication/tokens/bearer-tokens) shows how such a token is made, sent and kept safe.
+
+A challenge before you go: in the lab, alice taps approve on prompt 7 with no number matching. What is the largest prompt limit that still saves her? Work it out first, then check it in the lab.

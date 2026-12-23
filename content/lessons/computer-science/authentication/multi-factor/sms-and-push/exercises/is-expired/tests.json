@@ -1,0 +1,45 @@
+{
+  "title": "isExpired: is the code dead yet?",
+  "entry": {
+    "ts": "isExpired",
+    "python": "is_expired"
+  },
+  "hints": [
+    "Compare the two numbers.",
+    "The code is dead at the expiry second itself.",
+    "Return now >= expires, in both languages."
+  ],
+  "tests": [
+    {
+      "name": "one second before expiry",
+      "args": [
+        1299,
+        1300
+      ],
+      "expected": false
+    },
+    {
+      "name": "at the expiry second",
+      "args": [
+        1300,
+        1300
+      ],
+      "expected": true
+    },
+    {
+      "name": "long after",
+      "args": [
+        5000,
+        1300
+      ],
+      "expected": true
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 1,
+      "output": false,
+      "why": "You used > instead of >=. At the expiry second the code must already be dead, or it lives one second longer than the stored expiry says."
+    }
+  ]
+}

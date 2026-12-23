@@ -1,0 +1,74 @@
+{
+  "title": "What should the site do?",
+  "entry": {
+    "ts": "decide",
+    "python": "decide"
+  },
+  "hints": [
+    "Three cases: seen before, not seen, and unknown (null). Two events each.",
+    "At sign-up, a breached password is refused. At login the user has the right password, so they get in and are asked to change it.",
+    "Check null first, then count > 0, then the clean case, and branch on the event in each."
+  ],
+  "tests": [
+    {
+      "name": "sign-up with a breached password",
+      "args": [
+        "signup",
+        9800000
+      ],
+      "expected": "refuse: choose another"
+    },
+    {
+      "name": "sign-up with a clean one",
+      "args": [
+        "signup",
+        0
+      ],
+      "expected": "accept"
+    },
+    {
+      "name": "login, the password has appeared since sign-up",
+      "args": [
+        "login",
+        57
+      ],
+      "expected": "sign in, then ask for a new password"
+    },
+    {
+      "name": "login, clean",
+      "args": [
+        "login",
+        0
+      ],
+      "expected": "sign in"
+    },
+    {
+      "name": "sign-up, the service did not answer",
+      "args": [
+        "signup",
+        null
+      ],
+      "expected": "accept, check again later"
+    },
+    {
+      "name": "login, the service did not answer",
+      "args": [
+        "login",
+        null
+      ],
+      "expected": "sign in"
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 2,
+      "output": "refuse: choose another",
+      "why": "At login the person typed the right password. Refusing them locks them out of their own account; let them in and ask for a new password."
+    },
+    {
+      "test": 4,
+      "output": "refuse: check unavailable",
+      "why": "Refusing every sign-up while a third party is down puts that service in charge of whether you can sign up anyone. This lesson accepts and checks again later."
+    }
+  ]
+}

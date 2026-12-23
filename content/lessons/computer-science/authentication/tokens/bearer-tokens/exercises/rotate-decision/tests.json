@@ -1,0 +1,140 @@
+{
+  "title": "rotateDecision: what a refresh token gets",
+  "entry": {
+    "ts": "rotateDecision",
+    "python": "rotate_decision"
+  },
+  "hints": [
+    "Check in this order: never issued, family revoked, expired, and only then whether the token was used before.",
+    "A token that was used before and is shown again means two parties hold it. With detection on, answer \"revoke family\". With it off, only refuse it.",
+    "if rec.used return detect ? \"revoke family\" : \"refused: used before\"; otherwise \"issue new\". In Python the same with rec[\"used\"]."
+  ],
+  "tests": [
+    {
+      "name": "never issued",
+      "args": [
+        null,
+        false,
+        100,
+        true
+      ],
+      "expected": "unknown token"
+    },
+    {
+      "name": "first use",
+      "args": [
+        {
+          "used": false,
+          "expires": 1000
+        },
+        false,
+        100,
+        true
+      ],
+      "expected": "issue new"
+    },
+    {
+      "name": "first use, rotation without detection",
+      "args": [
+        {
+          "used": false,
+          "expires": 1000
+        },
+        false,
+        100,
+        false
+      ],
+      "expected": "issue new"
+    },
+    {
+      "name": "the family was revoked earlier",
+      "args": [
+        {
+          "used": false,
+          "expires": 1000
+        },
+        true,
+        100,
+        true
+      ],
+      "expected": "family revoked"
+    },
+    {
+      "name": "expired, never used",
+      "args": [
+        {
+          "used": false,
+          "expires": 1000
+        },
+        false,
+        1000,
+        true
+      ],
+      "expected": "expired"
+    },
+    {
+      "name": "used before, detection on: someone has a copy",
+      "args": [
+        {
+          "used": true,
+          "expires": 1000
+        },
+        false,
+        100,
+        true
+      ],
+      "expected": "revoke family"
+    },
+    {
+      "name": "used before, detection off",
+      "args": [
+        {
+          "used": true,
+          "expires": 1000
+        },
+        false,
+        100,
+        false
+      ],
+      "expected": "refused: used before"
+    },
+    {
+      "name": "used before and also expired: just expired",
+      "args": [
+        {
+          "used": true,
+          "expires": 1000
+        },
+        false,
+        1000,
+        true
+      ],
+      "expected": "expired"
+    },
+    {
+      "name": "used before in a family already revoked",
+      "args": [
+        {
+          "used": true,
+          "expires": 1000
+        },
+        true,
+        100,
+        true
+      ],
+      "expected": "family revoked"
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 5,
+      "output": "refused: used before",
+      "why": "You refused the old token but never revoked the family. The thief's newest token keeps working, so the attack goes on. With detection on, the answer is to revoke every token of the family."
+    },
+    {
+      "test": 6,
+      "output": "issue new",
+      "why": "You gave a new token to one that was used before, so a copy of an old token can be traded in again and again. Rotation only works if a used token gets nothing new."
+    }
+  ]
+}

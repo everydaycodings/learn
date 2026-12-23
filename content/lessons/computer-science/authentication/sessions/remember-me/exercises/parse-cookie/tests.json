@@ -1,0 +1,91 @@
+{
+  "title": "Refuse a malformed cookie",
+  "entry": {
+    "ts": "parseCookie",
+    "python": "parse_cookie"
+  },
+  "hints": [
+    "Write one pattern that describes the whole value: 12 characters from 0-9 and a-f, a colon, 64 characters from 0-9 and a-f.",
+    "The pattern must match the whole value, not a piece of it: anchor it with ^ at the start and $ at the end (in Python, re.fullmatch does the whole value for you).",
+    "If the pattern does not match, return null (None in Python). If it matches, split at the colon."
+  ],
+  "tests": [
+    {
+      "name": "alice's cookie",
+      "args": [
+        "b40fa6ad1c2d:a342e5d8eadd1f845348569f3f47fbd5a02e817879fcf18f897a8e2a580f7b41"
+      ],
+      "expected": [
+        "b40fa6ad1c2d",
+        "a342e5d8eadd1f845348569f3f47fbd5a02e817879fcf18f897a8e2a580f7b41"
+      ]
+    },
+    {
+      "name": "an empty value",
+      "args": [
+        ""
+      ],
+      "expected": null
+    },
+    {
+      "name": "just a word",
+      "args": [
+        "hello"
+      ],
+      "expected": null
+    },
+    {
+      "name": "capital letters (the server only issues lower case)",
+      "args": [
+        "B40FA6AD1C2D:A342E5D8EADD1F845348569F3F47FBD5A02E817879FCF18F897A8E2A580F7B41"
+      ],
+      "expected": null
+    },
+    {
+      "name": "a validator one character short",
+      "args": [
+        "b40fa6ad1c2d:a342e5d8eadd1f845348569f3f47fbd5a02e817879fcf18f897a8e2a580f7b4"
+      ],
+      "expected": null
+    },
+    {
+      "name": "a second colon",
+      "args": [
+        "b40fa6ad1c2d:a342e5d8eadd1f845348569f3f47fbd5a02e817879fcf18f897a8e2a580f7b41:x"
+      ],
+      "expected": null
+    },
+    {
+      "name": "a newline on the end",
+      "args": [
+        "b40fa6ad1c2d:a342e5d8eadd1f845348569f3f47fbd5a02e817879fcf18f897a8e2a580f7b41\n"
+      ],
+      "expected": null
+    },
+    {
+      "name": "the selector alone",
+      "args": [
+        "b40fa6ad1c2d"
+      ],
+      "expected": null
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 1,
+      "output": [
+        ""
+      ],
+      "why": "Splitting an empty value gives a list with one empty string, not null. Check the shape first."
+    },
+    {
+      "test": 5,
+      "output": [
+        "b40fa6ad1c2d",
+        "a342e5d8eadd1f845348569f3f47fbd5a02e817879fcf18f897a8e2a580f7b41",
+        "x"
+      ],
+      "why": "Your pattern matched a piece of the value. Anchor it at both ends so that anything extra, such as a second colon, fails."
+    }
+  ]
+}

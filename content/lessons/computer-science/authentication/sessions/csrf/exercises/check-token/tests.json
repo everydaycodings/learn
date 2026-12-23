@@ -1,0 +1,82 @@
+{
+  "title": "checkToken: accept only the right token",
+  "entry": {
+    "ts": "checkToken",
+    "python": "check_token"
+  },
+  "hints": [
+    "There are four ways to be wrong: no token, an empty token, another session's token, and a changed character.",
+    "Two empty strings are equal, which is the trap. Refuse an empty token before comparing.",
+    "Return false if got is missing or empty, if expected is empty, or if the lengths differ. Then OR together the differences of every pair of characters and accept only if the result is 0."
+  ],
+  "tests": [
+    {
+      "name": "the right token",
+      "args": [
+        "383f464d545b626970777e858c939aa1",
+        "383f464d545b626970777e858c939aa1"
+      ],
+      "expected": true
+    },
+    {
+      "name": "missing",
+      "args": [
+        "383f464d545b626970777e858c939aa1",
+        null
+      ],
+      "expected": false
+    },
+    {
+      "name": "an empty string",
+      "args": [
+        "383f464d545b626970777e858c939aa1",
+        ""
+      ],
+      "expected": false
+    },
+    {
+      "name": "bob's token, not alice's",
+      "args": [
+        "383f464d545b626970777e858c939aa1",
+        "6d747b828990979ea5acb3bac1c8cfd6"
+      ],
+      "expected": false
+    },
+    {
+      "name": "nothing issued and nothing sent",
+      "args": [
+        "",
+        ""
+      ],
+      "expected": false
+    },
+    {
+      "name": "one character changed",
+      "args": [
+        "383f464d545b626970777e858c939aa1",
+        "383f464d545b626970777e858c939aa0"
+      ],
+      "expected": false
+    },
+    {
+      "name": "a longer string that starts with the token",
+      "args": [
+        "383f464d545b626970777e858c939aa1",
+        "383f464d545b626970777e858c939aa100"
+      ],
+      "expected": false
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 4,
+      "output": true,
+      "why": "Two empty strings are equal. A server that never issued a token must refuse, so check for an empty expected token first."
+    },
+    {
+      "test": 6,
+      "output": true,
+      "why": "You only compared as far as the shorter string ended, so a longer string that starts with the token passed. Compare the lengths first."
+    }
+  ]
+}

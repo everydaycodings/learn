@@ -1,0 +1,410 @@
+import { KeyBuilder } from "@/components/lesson/apikey/builder"
+import { ApikeyScrolly } from "@/components/lesson/apikey/scrolly"
+import { ApikeyStepper } from "@/components/lesson/apikey/stepper"
+import { RotateLine } from "@/components/lesson/apikey/rotate"
+import { LeakLab } from "@/components/lesson/apikey/lab"
+import { ScrollyStep } from "@/components/lesson/scrolly"
+import { CodeBlock } from "@/components/lesson/code-block"
+import { Callout } from "@/components/lesson/callout"
+import { Term } from "@/components/lesson/term"
+import { Check } from "@/components/lesson/check"
+import { Deeper } from "@/components/lesson/deeper"
+import { PullQuote } from "@/components/lesson/pull-quote"
+import { Predict } from "@/components/lesson/predict"
+import { Level } from "@/components/lesson/level"
+import { Primer } from "@/components/lesson/primer"
+import { Exercise } from "@/components/lesson/exercise"
+import { ExplainBack } from "@/components/lesson/explain-back"
+import { Recap } from "@/components/lesson/recap"
+
+<Level id="idea">
+
+### Alice's script needs a way in
+
+Alice has an account at example.com, a service that keeps her invoices. Every night she wants a small script on her own server to download them. The script cannot type a password into a box, and it cannot tap "yes" on a phone. It needs something it can send by itself.
+
+So example.com lets her make an <Term id="apikey">API key</Term>. API stands for <Term id="api">application programming interface</Term>: the way one program asks another for something over the web. An API key is a long random secret. The script sends it with every request, and the server reads it as "this is the billing-report program, which belongs to Alice".
+
+Two things to notice. First, a key names a program or an account, not a person looking at a screen. Second, a key is a <Term id="bearer">bearer secret</Term>: the server cannot tell the real script from a thief who copied the text, because the text is all there is. Everything else in this lesson follows from those two facts.
+
+In the table, a <Term id="hash">hash</Term> is a fingerprint of some text: the same text always gives the same fingerprint, and nobody knows how to get the text back from it. A server can keep a hash of a secret instead of the secret.
+
+Here is how a key sits among the other things you have met. The <a href="/learn/computer-science/authentication/tokens/bearer-tokens">access and refresh tokens lesson</a> covers short-lived bearer tokens: a server hands one out after a sign-in, it works for minutes, and a longer-lived refresh token renews it.
+
+<div className="ak-scroll">
+<table className="ak-tbl">
+<thead><tr><th scope="col" /><th scope="col">Password</th><th scope="col">API key</th><th scope="col">Access token</th></tr></thead>
+<tbody>
+<tr><th scope="row">Who holds it</th><td>A person, in their head or a password manager</td><td>A program, in a config file or a secrets store</td><td>An app, after a sign-in</td></tr>
+<tr><th scope="row">Who makes it</th><td>The person, so it may be weak</td><td>The server, from a secure random generator</td><td>The server, after a sign-in</td></tr>
+<tr><th scope="row">How long it lasts</th><td>Until the person changes it</td><td>Until it expires or someone revokes it</td><td>Minutes</td></tr>
+<tr><th scope="row">How the server stores it</th><td>A slow hash, because guesses must be made expensive</td><td>A fast hash, because there is nothing to guess</td><td>Depends on the kind: see that lesson</td></tr>
+</tbody>
+</table>
+</div>
+
+A key is the odd one out: it lasts a long time and sits in files, so the care you take around it matters more than the key itself. That care is what "done properly" means here.
+
+#### When a key fits, and when it does not
+
+A key fits where a program you control talks to a service: server to server, a nightly job, a build that runs in a company's own pipeline, a developer trying an API from their laptop. The key stays on machines you control, and the people who can read it are people you chose.
+
+It does not fit anywhere the key travels to a stranger. Code that runs in a web page, and apps installed on phones, are copied to the user. They can read the key by opening the page's source or unpacking the app. A key that lives there is public, whatever you call it. A key also names a program, so it cannot tell you which of your ten thousand users did something. For people, use a sign-in and a session (see the <a href="/learn/computer-science/authentication/sessions/sessions-and-cookies">sessions and cookies lesson</a>), or OAuth (a standard for letting an app act for a user, covered in a later lesson) for letting an app act for them.
+
+<Callout kind="note" title="Some keys are made to be public">
+Stripe has two kinds of key. A secret key (starting <code>sk_</code> or <code>rk_</code>) is for servers. A publishable key (starting <code>pk_</code>) is meant for browsers and mobile apps: it names the account and can do only a limited set of things. The rule is not "never in a browser". The rule is that a key in a browser must be one that does no harm in anyone's hands. Source: Stripe's API keys page.
+</Callout>
+
+#### Build a key, piece by piece
+
+Alice's key is made of five pieces joined by underscores. Press the button to add them one at a time. When the key is finished, look at what the server keeps, and change one character to see what happens to a key that arrives damaged.
+
+The key is written in <Term id="hex">hex</Term>: two characters for each byte, using 0 to 9 and a to f.
+
+<Primer id="hex" />
+
+<div className="l-wide">
+  <KeyBuilder />
+</div>
+
+The piece to remember is the secret, 20 random bytes. That is 160 <Term id="bit">bits</Term>, so there are about 1.5 × 10⁴⁸ possible secrets, a number with 49 digits. Nobody can guess one. The id, the prefix and the checksum are there to make the key easy to find, easy to check and easy to spot, and none of them is secret.
+
+<Check
+  question="The server's table of keys is copied by a thief. Each row holds an id and a hash of the secret. What does the thief hold?"
+  options={["Every customer's working key", "Names and hashes that cannot be turned back into keys", "Only the checksums"]}
+  answer={1}
+  whys={["The keys were never stored. The server wrote down only a fingerprint of each secret, and a fingerprint cannot be turned back.", null, "The checksum is part of the key, not of the row."]}
+  hints={["Look at the second box in the builder. What did the server keep?"]}
+>
+The server keeps the id and a hash, so a stolen table gives the thief no key to send. Alice's script still holds the one copy of the full key, and she was shown it once.
+</Check>
+
+<ExplainBack
+  prompt="Explain to a friend what an API key is, where it belongs, and which part of it is secret."
+  points={["It identifies a program or account, not a person", "Whoever holds it is let in, so it must stay on servers you control", "Not in browsers or mobile apps, where users can read it", "Prefix, id and checksum are public helpers; the long random secret is the only secret", "The server stores a hash and shows the key once"]}
+>
+An API key is a long random secret that a program sends so the server knows which program or account is calling. Because anyone holding it is let in, it belongs on servers you control and never in a web page or phone app. The key is made of a readable prefix, a public id, a long random secret and a checksum. Only the secret is secret. The server keeps the id and a hash of the secret, and shows the full key to its owner once.
+</ExplainBack>
+
+</Level>
+
+<Level id="how">
+
+### One key, from the generator to the log
+
+Here is the life of Alice's key, one stop at a time. Scroll and the figure follows.
+
+<ApikeyScrolly>
+
+<ScrollyStep show="random">
+
+**The secret.** The server needs 20 bytes nobody can predict. They must come from a secure random generator: the operating system's source of unpredictable bytes. An ordinary random function (`Math.random`, Python's `random`) can be worked out from its earlier outputs, which is why the <a href="/learn/computer-science/cryptography/keys/secure-random">secure random lesson</a> says never to use them for secrets.
+
+20 bytes is 160 bits. The number is not magic. It is large enough that trying every possibility is out of the question, even for an attacker with a trillion guesses a second. The table shows both a short and a long secret. GitHub's engineering blog counts 178 bits for the random part of its OAuth tokens, which are 30 characters of letters and digits.
+
+</ScrollyStep>
+
+<ScrollyStep show="format">
+
+**The shape.** The key has five pieces joined by underscores. The <Term id="prefix">prefix</Term> <code>exa_</code> says whose key this is, so a person who finds it in a file knows where it belongs, and so a scanner can search for it. The word <code>live</code> or <code>test</code> names the <Term id="environment">environment</Term>: a test key must not open real data, and a live key must never be pasted into a test setup.
+
+The public id is 4 random bytes. It is there so the server can find the right row by id, without putting the secret in a query. The underscore is a good separator because it is not a hex character, so no piece can swallow it. GitHub's blog gives a related reason for its underscore: it is not one of the characters Base64 uses (a common way of writing bytes as text), so a token cannot be mistaken for a random string like a hash.
+
+We write the bytes in hex because it is easy to read. Real services pack more bits into each character. GitHub uses letters and digits (62 symbols, called base 62), which is why its keys are shorter for the same strength.
+
+</ScrollyStep>
+
+<ScrollyStep show="check">
+
+**The checksum.** The last piece is a <Term id="checksum">checksum</Term>: a <Term id="crc32">CRC-32</Term> of everything before it, written as 8 hex characters. It is not secret and it protects nothing. Its job is to catch mistakes, such as a typo, a copy that lost its last characters, or text that only looks like a key. CRC-32 catches every change that stays inside 32 bits in a row, which is 4 characters here. That covers every single-character typo and every swap of two neighbouring characters.
+
+GitHub's engineering blog gives the same reasons. Its tokens end in a 6-character CRC-32 checksum in base 62. GitHub writes that it can "check the token input matches the checksum and eliminate fake tokens without having to hit our database", and that a checksum "virtually eliminates false positives for secret scanning offline". The prefix does the other half: old GitHub tokens were 40 hex characters, "indistinguishable from other encoded data like SHA hashes" (SHA is a family of hash functions).
+
+<Predict
+  answer="no"
+  hint="A CRC-32 catches any change that stays within 32 bits in a row. Two neighbouring characters are 16 bits."
+  choices={[{ value: "yes", label: "Yes, the checksum still fits" }, { value: "no", label: "No, the checksum no longer fits" }]}
+  why={<>Swapping two different neighbouring characters changes a stretch of 16 bits, well inside the 32 a CRC-32 always detects. The lib check swaps every pair of different neighbours in alice&apos;s key, and each one fails the checksum.</>}
+>
+Two different neighbouring characters in the secret are swapped by a slip of the hand. Does the checksum still fit?
+</Predict>
+
+</ScrollyStep>
+
+<ScrollyStep show="store">
+
+**Keep only a hash.** The server shows the full key to Alice once, then writes down the id and a hash of the secret. A <Term id="hash">hash</Term> is a fingerprint: the same text always gives the same one, and nobody knows a way to go back. The server uses <Term id="sha256">SHA-256</Term> here. The hash for alice's key begins <code>d35f2848…</code>.
+
+This is the opposite of what the <a href="/learn/computer-science/cryptography/hashing/password-hashing">password hashing lesson</a> says, which is to use a deliberately slow hash. The reason is what the attacker is up against. A password is chosen by a person, so a short list of likely passwords is enough, and a slow hash makes each of those guesses cost more. A key's secret is 160 random bits. Even if the hash ran a trillion times a second, trying every possibility would take about 4.6 × 10²⁸ years (the first stop shows the working). Slowing the hash would add nothing, and it would cost something: the server hashes on every request, so a slow hash turns each request into work an attacker can ask for by the million.
+
+One stronger option exists: an <Term id="hmac">HMAC</Term> with a server key kept outside the database. Then a stolen table is useless even for testing guesses. The price is one more secret to look after, and losing it ends every key. For 160 random bits, plain SHA-256 is the usual choice.
+
+<Predict
+  answer="refused"
+  hint="The server hashes whatever secret arrives and compares the result with the stored hash."
+  choices={[{ value: "accepted", label: "Accepted: the hash is the secret" }, { value: "refused", label: "Refused" }]}
+  why={<>The thief sends the stored hash as if it were the secret. The server hashes it again and gets a different fingerprint, which does not match. The hash cannot be turned back into the secret, so only the real secret matches. The lab in the last level tries exactly this, with a valid checksum.</>}
+>
+A thief copies the table. For alice&apos;s row they build a key from her id, the first 40 characters of her stored hash, and a correct checksum. Does the server accept it?
+</Predict>
+
+</ScrollyStep>
+
+<ScrollyStep show="lookup">
+
+**Check a request.** A request arrives with the key in a header, usually <code>Authorization: Bearer</code> followed by the key. Never in the address of the page: OWASP's REST cheat sheet says keys must not appear in URLs, because they end up in web server logs. The server then does five things, in this order.
+
+1. **Read it.** Check the shape and the checksum. No table is needed, so a typo or an empty key is refused at no cost. (The figure's last column shows which requests reached the table.)
+2. **Find the row** by the public id. An id we never made is "unknown".
+3. **Hash the secret and compare** with the stored hash. A <Term id="constanttime">constant-time compare</Term> does not stop at the first different character. An early exit would tell an attacker how many leading characters of the hash matched. They cannot steer a hash, so it is of little use to them, but the careful compare costs nothing. See the <a href="/learn/computer-science/cryptography/attacks/timing-attacks">timing attacks lesson</a>.
+4. **Look at the row's flags:** revoked, expired.
+5. **Check the scope:** may this key do what the request asks?
+
+The order matters. The secret is checked before "revoked", so only a caller who really holds the key learns anything about its state. To the caller, every refusal is the same 401, the web's "unauthorized" answer. The reasons are for your own log, where a wrong secret on a real id is worth an alert: it means someone is guessing.
+
+</ScrollyStep>
+
+<ScrollyStep show="limits">
+
+**Scopes and limits.** The row holds more than a hash, and every extra field makes a stolen key smaller.
+
+- **Scopes** (<Term id="leastprivilege">least privilege</Term>): the key lists what it may do, here only <code>invoices:read</code>. A leaked read-only key cannot delete anything. Stripe's docs advise one key per service, each with only the permissions that service needs.
+- **Expiry:** an end time forces a replacement now and then. 7,776,000 seconds is 90 days.
+- **Last used:** updated on each accepted request. It finds keys nobody uses (end them) and, after a leak, shows when a stolen key was last used.
+- **Rate limits:** a cap on requests per key per minute. OWASP says to answer a flood with 429 Too Many Requests. It limits the harm a stolen key can do before someone notices.
+- **Address restrictions:** if a program always calls from the same servers, the row can list them and the server refuses the key from anywhere else. Stripe offers access policies by IP address, network and country. It only fits callers with stable addresses.
+- **A label** that says what the key is for, so a person looking at the list can tell which key to end.
+
+</ScrollyStep>
+
+<ScrollyStep show="rotate">
+
+**Rotation without downtime.** A key sits in config on several machines. They cannot all change in the same second, so replacing a key by "delete it, make a new one" fails requests in between. The fix is two keys at once.
+
+1. Make a second key for the same program. Both work.
+2. Roll the new key out, machine by machine.
+3. Watch the old key's last-used time. When it stops moving, end it, or set an end time and let it expire.
+
+Stripe's dashboard works this way: when you rotate a key, the old and new keys both work for up to 7 days, and Stripe advises ending the old key only after its request volume has been zero for a few hours or days. Rotate on a schedule, when someone with access leaves, and after any scare.
+
+</ScrollyStep>
+
+<ScrollyStep show="leak">
+
+**When a key leaks.** The usual way is a commit to a public repository. GitHub's <Term id="scanning">secret scanning</Term> reads code pushed to a repository and looks for text shaped like known keys. For many providers (its partners) GitHub tells the provider, who can act, such as by revoking the key. GitHub's <Term id="pushprotection">push protection</Term> checks earlier: it blocks the push that holds a secret, before the secret reaches the repository, and on GitHub.com it is on by default for pushes to public repositories.
+
+Those tools only help with keys they can recognise. That is the whole reason for a prefix and a checksum: a match is nearly always real, so alerts get acted on.
+
+Once a key is out, the order is: **revoke first**, because that is the only step that ends its power. Then hand out the replacement so the program keeps working, then read the last-used time and the logs to see whether anyone else used it, and last clean up. GitHub's own advice is to rotate the secret at once, and its page on removing sensitive data says that rewriting history does not help against copies already taken: forks keep the commit and cached views can show it by its hash.
+
+</ScrollyStep>
+
+</ApikeyScrolly>
+
+<Check
+  question="Why is the id part of the key, and not only the secret?"
+  options={["Because the secret alone is too short", "So the server can fetch one row without putting the secret in a query or a log", "So the checksum has more to cover", "Because hashes need an id"]}
+  answer={1}
+  whys={["The secret is 160 bits, long enough.", null, "The checksum covers the id, but that is not why it exists.", "A hash does not need one."]}
+  hints={["What would the server have to search by, if the key had only a secret?"]}
+>
+The public id names the row. The server finds it, hashes the secret it was sent, and compares with the stored hash. The secret is not used to search, so it does not show up in query logs or index scans. (Some systems look up by the hash of the whole key instead, which also works.)
+</Check>
+
+<Deeper title="Why not just encrypt the key and decrypt it when it arrives?">
+Because then the server could read every key, and so could anyone who got the encryption key along with the database. With a hash, the server never needs the secret again after the one time it shows it. A secret for one-time codes (see the <a href="/learn/computer-science/authentication/multi-factor/totp">TOTP lesson</a>) has to be recoverable, because the server must compute codes from it, so it is encrypted. An API key does not: the server only has to check that what arrives fits what it wrote down.
+</Deeper>
+
+<ExplainBack
+  prompt="Walk through what the server does when a request arrives with a key, in order, and say why the order matters."
+  points={["Read the shape and the checksum first, with no database", "Find the row by the public id", "Hash the secret and compare in constant time", "Then revoked, expired and scope", "The secret is checked before the state is revealed"]}
+>
+The server first reads the key: the shape and the checksum, which needs no database, so junk is refused cheaply. Then it finds the row by the public id. It hashes the secret it was sent and compares it with the stored hash without stopping at the first difference. Only then does it look at whether the key is revoked or expired, and whether its scope allows the request. Checking the secret before the flags means a guesser learns nothing about which ids exist or which were revoked.
+</ExplainBack>
+
+</Level>
+
+<Level id="build">
+
+### Step by step
+
+Six small pieces. Each is checked against the keys of this lesson, and every checksum is the standard CRC-32 (its check value for the text 123456789 is cbf43926, which the lesson's code is tested against). Where an exercise needs a checksum or a hash, it is given to you, so you write only the new part.
+
+First, a line: which environment is a key for?
+
+<Exercise data={props.exercises["key-env"]}>Return the second piece of a key, the environment.</Exercise>
+
+Now make one. The checksum goes last, and covers everything before it.
+
+<Exercise data={props.exercises["make-key"]}>Join the pieces with underscores and add the checksum of the text before it.</Exercise>
+
+Reading a key back is mostly refusing: the empty key, a wrong shape and a wrong checksum, in that order.
+
+<Exercise data={props.exercises["check-key"]}>Return "empty", "shape", "checksum" or "ok".</Exercise>
+
+Storing is the shortest and the most important.
+
+<Exercise data={props.exercises["stored-row"]}>Return the id and the SHA-256 hash of the secret piece.</Exercise>
+
+Then the check that puts it together. Watch the order.
+
+<Exercise data={props.exercises["verify-key"]}>Return "ok" or the first reason a key is refused, in the order the lesson gave.</Exercise>
+
+And the rule that makes rotation work: which of a program's keys count right now.
+
+<Exercise data={props.exercises["accepted-keys"]}>Return the ids of the keys that have started, have not ended and are not revoked.</Exercise>
+
+### See it run
+
+Change the key in the box and watch the same listing react. The listing makes alice's key, reads it, stores a hash and checks eight different requests. Its first lines print a real key from the secure generator and the checksum of 123456789.
+
+<div className="l-wide">
+  <ApikeyStepper listings={props.code.apikey} />
+</div>
+
+### The full listing
+
+<div className="l-wide">
+  <CodeBlock listings={props.code.apikey} checkedLabel="Output compared across all five languages. The CRC-32 line is checked against the standard value for 123456789, and the SHA-256 in the Python and TypeScript runs against the library's own." />
+</div>
+
+<Callout kind="pitfall" title="Where first implementations go wrong">
+Storing the secret, or the whole key, in a log line or an error message. Comparing hashes with <code>==</code>. Telling the caller why a key was refused: "revoked" and "unknown" tell a guesser which ids are real. Checking the flags before the secret. Letting a key with the wrong environment through to live data. Putting the key in the URL. Making the key from an ordinary random function.
+</Callout>
+
+<Check
+  question="A request has alice's id with a secret she never had. Which answer does the caller get?"
+  options={["unknown id", "wrong secret", "A plain 401, with no reason", "revoked"]}
+  answer={2}
+  whys={["The id exists, and saying 'unknown' only for missing ids would reveal which ids are real.", "That reason goes in the log. A caller who is told it learns that the id is real.", null, "The key is not revoked, and the secret is checked first anyway."]}
+  hints={["The reasons are for you. What does the caller need to know?"]}
+>
+Every refusal looks the same to the caller: 401, no reason. The listing prints the real reason so you can see it, and a real server writes it to its own log, not the response.
+</Check>
+
+<Callout kind="security" title="Write this for learning, not for production">
+Use this code to understand the parts. In production, use a maintained library or your platform's API key feature, and keep your effort for the parts around it: where keys are stored, rotation, and what happens when one leaks. The next level shows both.
+</Callout>
+
+</Level>
+
+<Level id="expert">
+
+### Rotate it for real
+
+Rotation is a small rule: a key works from its start time up to, but not including, its end time, and not at all once revoked. Try it. Choose how the old key is retired and when the program switches, and the figure counts the seconds the program's requests fail.
+
+<div className="l-wide">
+  <RotateLine />
+</div>
+
+With the grace period, the program can switch any time up to second 200 and never fails. Switch later, and it fails from second 200 to the moment it switches. Without a grace period, every second between the new key's creation and the switch is a failed request.
+
+The listing below does the whole sequence on the store: issue a second key, retire the first at a set time, scan a committed file for keys, revoke the leaked key first, check the last-used time and issue a replacement.
+
+<CodeBlock listings={props.code.rotate} checkedLabel="Output compared across all five languages: the grace period ends exactly at its end time, the scanner reports the key whose checksum fits and skips the typo, and the revoked key stays refused." />
+
+<Callout kind="pitfall" title="A restore can undo a revoke">
+Revoking changes a row in the live table. The server checks that table on every request, so the revoke works at once and copies of the key elsewhere (a repository, a chat, a backup of the code) can no longer open anything. But a database restored from a backup taken before the revoke brings the old row back, and with it a working key. After any restore, replay the revocations made since the backup, or keep revocations in a place the restore does not touch. The same goes for an end time set after the backup.
+</Callout>
+
+### What real platforms and libraries do
+
+<div className="ak-scroll">
+<table className="ak-tbl">
+<thead><tr><th scope="col">Where</th><th scope="col">What it does</th></tr></thead>
+<tbody>
+<tr><th scope="row">GitHub tokens</th><td>Prefixes (<code>ghp_</code>, <code>gho_</code>, <code>ghu_</code>, <code>ghs_</code>, <code>ghr_</code>) and a CRC-32 checksum in the last 6 characters, so tokens can be recognised and checked offline. Secret scanning, partner reporting and push protection sit on top.</td></tr>
+<tr><th scope="row">Stripe</th><td>Secret keys <code>sk_</code> and <code>rk_</code> (limited permissions), publishable keys <code>pk_</code>, <code>_test_</code> and <code>_live_</code> in the names. A live secret key is shown once. Rotating gives a grace period of up to 7 days. Access policies by IP address, network and country. One key per service is advised.</td></tr>
+<tr><th scope="row">Django REST framework API Key</th><td>A Django package. Its docs say keys are only visible at creation and are hashed before they go in the database.</td></tr>
+<tr><th scope="row">Better Auth API key plugin</th><td>A plugin for the Better Auth library with a custom prefix, rate limits, permissions, expiry and a server-side verify call.</td></tr>
+<tr><th scope="row">Key generation</th><td>Python <code>secrets.token_bytes</code>, Node <code>crypto.randomBytes</code>, Go <code>crypto/rand</code>, OpenSSL <code>RAND_bytes</code> and, in Rust, the operating system's generator through a crate such as <code>getrandom</code>. This lesson's Rust listing reads <code>/dev/urandom</code> directly, which works on Linux.</td></tr>
+</tbody>
+</table>
+</div>
+
+Prefer your platform's own feature or a maintained library to your own table. If you must build it, the listing is the shape of the work: key made from a secure generator, a hash in the table, a lookup by id, a constant-time compare, scopes, expiry, last used, revoke.
+
+### Break it
+
+Alice commits her config file to a public repository. Choose what is on line 2, and see what the two kinds of scanner do. Then press the button to revoke. Last, switch on "the table stores the secret itself" to see what a database theft costs in each design.
+
+<div className="l-wide">
+  <LeakLab />
+</div>
+
+Three things to take from it. The scanner that knows the prefix and the checksum reports only a key that is real, and skips a typo without a false alarm. The key with no prefix is invisible to anyone looking for keys: a run of 40 hex characters is also what a git commit id looks like in a SHA-1 repository. And the stolen table of hashes holds nothing to send: a key built from the hash has a correct checksum, since a checksum is public and anyone can compute it, and it is still refused.
+
+<Callout kind="security" title="What to do in production">
+Make keys with a secure random generator, 128 bits at least and 160 here, with a prefix and a checksum. Show the key once and keep only a hash. Give each program its own key, with the fewest scopes it needs and an expiry. Send keys in headers, never in URLs. Log last-used and the reason for each refusal. Turn on secret scanning and push protection. Rotate with two keys and a grace period. When one leaks: revoke, replace, investigate, clean up, in that order, and replay revocations after any restore.
+</Callout>
+
+### Interview questions
+
+<Deeper title="Why can you hash an API key with SHA-256 when passwords need a slow hash?">
+A password is chosen by a person and drawn from a short list of likely choices, so an attacker with the hash can try that list, and a slow hash makes each try cost more. An API key's secret is 160 random bits, with about 1.5 × 10⁴⁸ possibilities, so there is no short list. Even a trillion guesses a second would need about 4.6 × 10²⁸ years. A slow hash would add nothing and would make every request cost more. A short or guessable key secret would change the answer: a 24-bit secret falls in about 17 microseconds at that rate.
+</Deeper>
+
+<Deeper title="Why show the key only once?">
+Because the server does not have it. It stored a hash, and a hash cannot be turned back into the key. That is what makes a stolen table useless. The price is that a lost key cannot be recovered: the user makes a new one and ends the old.
+</Deeper>
+
+<Deeper title="How does the server find the right row, and why not search by the hash?">
+It reads the public id out of the key and fetches that row. Searching by the hash of the whole key also works and is common. The id has two advantages: the secret never appears in a query, and a wrong secret on a real id is a clear signal of someone guessing, which you can log or alert on.
+</Deeper>
+
+<Deeper title="What is the checksum for, and why does it not make the key safer?">
+It catches typos and cut-off copies without any database, and it lets a scanner tell a real key from random text, so alerts are rare and believed. It is not secret. Anyone can compute it, so it does not stop a thief who has the key. An attacker making guesses can add a correct checksum to every guess, so it does not slow them either.
+</Deeper>
+
+<Deeper title="Can an API key be used in a mobile app or a web page?">
+A secret one cannot. The user can read anything shipped to their device, so the key is public. Either use a key designed to be public (limited and tied to an origin or an app, like Stripe's publishable key), or have the app call your own server, which holds the secret key. And since a key names a program, not a person, it cannot say which user acted. Use a sign-in for users.
+</Deeper>
+
+<Deeper title="How do you rotate a key with no downtime?">
+Make a second key for the same program and let both work. Roll the new one out. Watch the old key's last-used time. When it stops moving, end it, or give it an end time at the start and let it expire. The old key must stay valid while any machine still holds it.
+</Deeper>
+
+<Deeper title="A live key was pushed to a public repository. What do you do, in what order?">
+Revoke it first: it is the only step that ends the key's power, and the server checks its live table on every request, so it works at once. Issue a replacement so the program keeps running. Then read the key's last-used time and the logs to see whether anyone else used it. Last, remove it from the code and, if you want, rewrite history. Rewriting does not remove copies already taken (forks, clones, cached views), which is why revoking comes first.
+</Deeper>
+
+<Deeper title="Why would a restored backup bring a revoked key back, and how do you prevent it?">
+A restore replaces the table with an older one, from before the revoke, so the row says the key is fine again. Replay the revocations made since the backup, or keep them in a store the restore does not touch. The same applies to any ended key. Old backups also hold old hashes and old rows, so treat them with the same care as the live table.
+</Deeper>
+
+<Recap title="API keys on one page">
+
+#### What a key is
+- A long random secret that names a program or an account, not a person
+- A bearer secret: whoever holds it is let in
+- For servers you control. Not for browsers or phone apps, unless it is a key made to be public
+
+#### Making one
+- 20 bytes from a secure random generator: 160 bits, about 1.5 × 10⁴⁸ possibilities
+- Prefix and environment, public id, secret, CRC-32 checksum, joined by underscores
+- The prefix and checksum let scanners find a key with almost no false alarms
+
+#### Storing and checking
+- Show once, keep the id and a SHA-256 hash of the secret
+- A fast hash is right because the secret is random and long. Slow hashes are for passwords
+- Read and check the checksum with no database, look up by id, compare hashes in constant time, then revoked, expired, scope
+- Tell the caller only 401. Log the real reason
+
+#### Limits and rotation
+- Scopes, expiry, last used, rate limits, address restrictions, one key per service
+- Rotate with two keys and a grace period. An end time is the first second a key fails
+
+#### A leak
+- Revoke first, replace, investigate, clean up
+- History rewriting does not touch forks and clones. A restore from before the revoke brings the key back
+
+</Recap>
+
+</Level>
+
+## What's next
+
+Your program can now prove it is Alice's billing script with a key the server never stored. The next lesson, [OAuth 2.0: letting an app act for you](/learn/computer-science/authentication/delegated/oauth2), covers the case a key cannot: a third-party app that wants to act for a user, without the user handing over a password or a long-lived key.
+
+A challenge before you go: add a rate limit to the listing, at most 5 accepted requests per key in any 60 seconds, answered with a refusal that names the limit, and see whether a revoked key still counts against it.

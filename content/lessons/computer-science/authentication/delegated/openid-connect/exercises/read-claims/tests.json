@@ -1,0 +1,54 @@
+{
+  "title": "Read the claims of an ID token",
+  "entry": {
+    "ts": "readClaims",
+    "python": "read_claims"
+  },
+  "hints": [
+    "A token is three parts joined by dots: header, claims, signature.",
+    "The claims are the middle part. The helper turns it into text, and the text is JSON.",
+    "Split on the dot, take index 1, decode it, parse it. Reading is not checking: nothing here proves who made the token."
+  ],
+  "tests": [
+    {
+      "name": "alice's token from example.com",
+      "args": [
+        "eyJhbGciOiJFUzI1NiIsImtpZCI6ImsxIiwidHlwIjoiSldUIn0.eyJpc3MiOiJodHRwczovL2FjY291bnRzLmV4YW1wbGUuY29tIiwic3ViIjoiMjQ4Mjg5NzYxMDAxIiwiYXVkIjoicHJpbnRzaG9wLXdlYiIsImV4cCI6MTcwMDAwMDYwMCwiaWF0IjoxNzAwMDAwMDAwLCJhdXRoX3RpbWUiOjE2OTk5OTk5NTAsIm5vbmNlIjoibi0wUzZfV3pBMk1qZjNrUXA5WHZUZyJ9.buhN6zTjtPK5SDsueJvGLIdMIRjL-KAvvXjukKevTDZwnN8rvfhKxYU3ng8TZE69_XAHdHyKiUyvY7fMhH9g2w"
+      ],
+      "expected": {
+        "iss": "https://accounts.example.com",
+        "sub": "248289761001",
+        "aud": "printshop-web",
+        "exp": 1700000600,
+        "iat": 1700000000,
+        "auth_time": 1699999950,
+        "nonce": "n-0S6_WzA2Mjf3kQp9XvTg"
+      }
+    },
+    {
+      "name": "a token with no nonce",
+      "args": [
+        "eyJhbGciOiJFUzI1NiIsImtpZCI6ImsxIiwidHlwIjoiSldUIn0.eyJpc3MiOiJodHRwczovL2FjY291bnRzLmV4YW1wbGUuY29tIiwic3ViIjoiMjQ4Mjg5NzYxMDAxIiwiYXVkIjoicHJpbnRzaG9wLXdlYiIsImV4cCI6MTcwMDAwMDYwMCwiaWF0IjoxNzAwMDAwMDAwLCJhdXRoX3RpbWUiOjE2OTk5OTk5NTB9.IZJYFrKtLwcElYIRIDrXOx0i4vwd78X9di6qmKq5IQG-KHlJ85Ffvic2dR1_NaOREXskXIjKZIv_pt9Rl-vuhg"
+      ],
+      "expected": {
+        "iss": "https://accounts.example.com",
+        "sub": "248289761001",
+        "aud": "printshop-web",
+        "exp": 1700000600,
+        "iat": 1700000000,
+        "auth_time": 1699999950
+      }
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 0,
+      "output": {
+        "alg": "ES256",
+        "kid": "k1",
+        "typ": "JWT"
+      },
+      "why": "This is the header, the first part: it says how the token was signed. The claims are the middle part."
+    }
+  ]
+}

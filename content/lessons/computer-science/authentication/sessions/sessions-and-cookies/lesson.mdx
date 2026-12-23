@@ -546,6 +546,6 @@ In a store they all share, such as a database or a cache like Redis, not in each
 
 ## What's next
 
-Alice's browser now proves who she is with a cookie, but a stolen password still opens the front door. The next lesson, [two-factor codes: how TOTP works](/learn/computer-science/authentication/multi-factor/totp), adds a second proof: the six digits from an authenticator app, made from a secret and the time.
+Alice's browser now proves who she is with a cookie, and it sends that cookie wherever the request goes, even when another site started it. The next lesson, [cross-site request forgery, in depth](/learn/computer-science/authentication/sessions/csrf), shows how a page on another site can act with alice's cookie, and every defence that stops it.
 
 A challenge before you go: extend the store with a limit of three sessions per user, so that a fourth login ends the oldest one. Then ask what happens to the idle clock of the session you ended.

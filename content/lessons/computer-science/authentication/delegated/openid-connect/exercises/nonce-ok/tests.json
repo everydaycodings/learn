@@ -1,0 +1,82 @@
+{
+  "title": "Is this the nonce we stored?",
+  "entry": {
+    "ts": "nonceOk",
+    "python": "nonce_ok"
+  },
+  "hints": [
+    "The nonce in the token must equal the one stored in this browser's session.",
+    "If nothing was stored, nothing can match: a token with no nonce must not be accepted just because both sides are empty.",
+    "Return false when stored is null or empty. Otherwise compare the token's nonce to it."
+  ],
+  "tests": [
+    {
+      "name": "the stored nonce",
+      "args": [
+        {
+          "nonce": "n-0S6_WzA2Mjf3kQp9XvTg"
+        },
+        "n-0S6_WzA2Mjf3kQp9XvTg"
+      ],
+      "expected": true
+    },
+    {
+      "name": "an old nonce from another sign-in",
+      "args": [
+        {
+          "nonce": "n-an-old-one"
+        },
+        "n-0S6_WzA2Mjf3kQp9XvTg"
+      ],
+      "expected": false
+    },
+    {
+      "name": "the token has no nonce",
+      "args": [
+        {},
+        "n-0S6_WzA2Mjf3kQp9XvTg"
+      ],
+      "expected": false
+    },
+    {
+      "name": "nothing stored, and the token has none",
+      "args": [
+        {},
+        null
+      ],
+      "expected": false
+    },
+    {
+      "name": "nothing stored, the token has one",
+      "args": [
+        {
+          "nonce": "n-0S6_WzA2Mjf3kQp9XvTg"
+        },
+        null
+      ],
+      "expected": false
+    },
+    {
+      "name": "an empty nonce on both sides",
+      "args": [
+        {
+          "nonce": ""
+        },
+        ""
+      ],
+      "expected": false
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 3,
+      "output": true,
+      "why": "Nothing was stored and the token has no nonce, and an absent value equals an absent value. Refuse when nothing was stored."
+    },
+    {
+      "test": 5,
+      "output": true,
+      "why": "Empty equals empty. An empty nonce is no nonce."
+    }
+  ]
+}

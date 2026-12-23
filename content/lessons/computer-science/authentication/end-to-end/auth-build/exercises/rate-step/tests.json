@@ -1,0 +1,109 @@
+{
+  "title": "Count one more attempt",
+  "entry": {
+    "ts": "rateStep",
+    "python": "rate_step"
+  },
+  "hints": [
+    "There are three cases: a new window, a full window, and room left.",
+    "A window is new when nothing was counted yet, or when window seconds have passed since it began. Then the count restarts at 1 and the window starts now.",
+    "If the count has reached the limit, answer false and change nothing. Otherwise add one."
+  ],
+  "tests": [
+    {
+      "name": "the first attempt",
+      "args": [
+        0,
+        0,
+        100,
+        10,
+        60
+      ],
+      "expected": [
+        true,
+        1,
+        100
+      ]
+    },
+    {
+      "name": "room left",
+      "args": [
+        3,
+        100,
+        110,
+        10,
+        60
+      ],
+      "expected": [
+        true,
+        4,
+        100
+      ]
+    },
+    {
+      "name": "the eleventh attempt",
+      "args": [
+        10,
+        100,
+        110,
+        10,
+        60
+      ],
+      "expected": [
+        false,
+        10,
+        100
+      ]
+    },
+    {
+      "name": "the window has just ended",
+      "args": [
+        10,
+        100,
+        160,
+        10,
+        60
+      ],
+      "expected": [
+        true,
+        1,
+        160
+      ]
+    },
+    {
+      "name": "one second before it ends",
+      "args": [
+        10,
+        100,
+        159,
+        10,
+        60
+      ],
+      "expected": [
+        false,
+        10,
+        100
+      ]
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 2,
+      "output": [
+        true,
+        11,
+        100
+      ],
+      "why": "The attempt was allowed and counted although the limit was reached. Check count against limit before adding one."
+    },
+    {
+      "test": 4,
+      "output": [
+        true,
+        11,
+        100
+      ],
+      "why": "Same mistake, one second before the window ends: at the limit the answer is false and the count stays 10."
+    }
+  ]
+}

@@ -1,0 +1,80 @@
+{
+  "title": "signedCheck: cookie, field and tag",
+  "entry": {
+    "ts": "signedCheck",
+    "python": "signed_check"
+  },
+  "hints": [
+    "Two things must hold: the cookie and the submitted field are the same text, and the tag inside the token is the tag the server computed.",
+    "Split the submitted token at the dot. The first part is random, the second the tag.",
+    "After the cookie check: split submitted on \".\", require exactly 2 pieces, and compare the second to expectedTag with the given sameText."
+  ],
+  "tests": [
+    {
+      "name": "a token the server made for alice",
+      "args": [
+        "767d848b9299a0a7aeb5bcc3cad1d8df.f29f0a5314dea368ec8bacb8e07099dbc12bf5621eedce1323a499629165e8f2",
+        "767d848b9299a0a7aeb5bcc3cad1d8df.f29f0a5314dea368ec8bacb8e07099dbc12bf5621eedce1323a499629165e8f2",
+        "f29f0a5314dea368ec8bacb8e07099dbc12bf5621eedce1323a499629165e8f2"
+      ],
+      "expected": true
+    },
+    {
+      "name": "an attacker plants a cookie and sends the same text",
+      "args": [
+        "planted",
+        "planted",
+        "f29f0a5314dea368ec8bacb8e07099dbc12bf5621eedce1323a499629165e8f2"
+      ],
+      "expected": false
+    },
+    {
+      "name": "cookie and field differ",
+      "args": [
+        "767d848b9299a0a7aeb5bcc3cad1d8df.f29f0a5314dea368ec8bacb8e07099dbc12bf5621eedce1323a499629165e8f2",
+        "767d848b9299a0a7aeb5bcc3cad1d8df.f29f0a5314dea368ec8bacb8e07099dbc12bf5621eedce1323a499629165e8f20",
+        "f29f0a5314dea368ec8bacb8e07099dbc12bf5621eedce1323a499629165e8f2"
+      ],
+      "expected": false
+    },
+    {
+      "name": "a valid shape with a tag from another session",
+      "args": [
+        "767d848b9299a0a7aeb5bcc3cad1d8df.0ffa38c14f0ced0164c061c51337a2d760a27c9ac0874a6ada52c43083c5addd",
+        "767d848b9299a0a7aeb5bcc3cad1d8df.0ffa38c14f0ced0164c061c51337a2d760a27c9ac0874a6ada52c43083c5addd",
+        "f29f0a5314dea368ec8bacb8e07099dbc12bf5621eedce1323a499629165e8f2"
+      ],
+      "expected": false
+    },
+    {
+      "name": "an empty cookie and an empty field",
+      "args": [
+        "",
+        "",
+        "f29f0a5314dea368ec8bacb8e07099dbc12bf5621eedce1323a499629165e8f2"
+      ],
+      "expected": false
+    },
+    {
+      "name": "two dots",
+      "args": [
+        "767d848b9299a0a7aeb5bcc3cad1d8df.f29f0a5314dea368ec8bacb8e07099dbc12bf5621eedce1323a499629165e8f2.x",
+        "767d848b9299a0a7aeb5bcc3cad1d8df.f29f0a5314dea368ec8bacb8e07099dbc12bf5621eedce1323a499629165e8f2.x",
+        "f29f0a5314dea368ec8bacb8e07099dbc12bf5621eedce1323a499629165e8f2"
+      ],
+      "expected": false
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 1,
+      "output": true,
+      "why": "Only the cookie and the field were compared, and an attacker can make those two agree. The tag after the dot must be the one the server computed."
+    },
+    {
+      "test": 3,
+      "output": true,
+      "why": "A tag that is valid for another session must not pass here. Compare with expectedTag, which is computed for this session."
+    }
+  ]
+}

@@ -1,0 +1,97 @@
+{
+  "title": "canSend: resend limits",
+  "entry": {
+    "ts": "canSend",
+    "python": "can_send"
+  },
+  "hints": [
+    "Two rules, checked one after the other. The first is about the last send only.",
+    "The second counts how many sends are less than 3600 seconds old, not how many there are in all.",
+    "If the list is not empty and now - last < GAP, answer too-soon. Then count the sends with now - t < 3600 and compare with PER_HOUR."
+  ],
+  "tests": [
+    {
+      "name": "nothing sent yet",
+      "args": [
+        [],
+        5
+      ],
+      "expected": "ok"
+    },
+    {
+      "name": "29 seconds after the last send",
+      "args": [
+        [
+          1000
+        ],
+        1029
+      ],
+      "expected": "too-soon"
+    },
+    {
+      "name": "exactly 30 seconds after",
+      "args": [
+        [
+          1000
+        ],
+        1030
+      ],
+      "expected": "ok"
+    },
+    {
+      "name": "three sends in the hour",
+      "args": [
+        [
+          1000,
+          1040,
+          1100
+        ],
+        1200
+      ],
+      "expected": "limit"
+    },
+    {
+      "name": "the oldest send is exactly an hour old",
+      "args": [
+        [
+          1000,
+          1040,
+          1100
+        ],
+        4600
+      ],
+      "expected": "ok"
+    },
+    {
+      "name": "one second earlier it still counts",
+      "args": [
+        [
+          1000,
+          1040,
+          1100
+        ],
+        4599
+      ],
+      "expected": "limit"
+    },
+    {
+      "name": "too soon wins over the limit",
+      "args": [
+        [
+          1000,
+          1040,
+          1100
+        ],
+        1105
+      ],
+      "expected": "too-soon"
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 4,
+      "output": "limit",
+      "why": "You counted every send ever made. Only sends less than 3600 seconds old count, so after an hour the oldest one drops out."
+    }
+  ]
+}

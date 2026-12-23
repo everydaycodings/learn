@@ -1,0 +1,172 @@
+{
+  "title": "Redeem and rotate",
+  "entry": {
+    "ts": "redeem",
+    "python": "redeem"
+  },
+  "hints": [
+    "decide already says whether the cookie is good. If it is not, return its answer with three nulls. Only the good case needs new work.",
+    "A good cookie keeps its selector and gets a new validator: the fresh value you are passed. The table must then hold the hash of the fresh validator, not the old one.",
+    "Return [\"ok\", user, selector + \":\" + fresh, sha256Hex(fresh)]. The user is rows[selector][0]."
+  ],
+  "tests": [
+    {
+      "name": "first use: the cookie turns into a new one",
+      "args": [
+        {
+          "b40fa6ad1c2d": [
+            "alice",
+            "e5dfc3915fcea15c8f3992de39a8797bcc5cb1916a450e19d5c65789e55a0169",
+            2592000
+          ]
+        },
+        "b40fa6ad1c2d:a342e5d8eadd1f845348569f3f47fbd5a02e817879fcf18f897a8e2a580f7b41",
+        86400,
+        "95b4f9fd20940abbb109b14c8c9b7648761eda4cab44648543d695ae2b76b87c"
+      ],
+      "expected": [
+        "ok",
+        "alice",
+        "b40fa6ad1c2d:95b4f9fd20940abbb109b14c8c9b7648761eda4cab44648543d695ae2b76b87c",
+        "2770d700b14378cd21288dc8c7760ea5d1378b96075d52d425dd2040fc74f129"
+      ]
+    },
+    {
+      "name": "second use, with the new cookie",
+      "args": [
+        {
+          "b40fa6ad1c2d": [
+            "alice",
+            "2770d700b14378cd21288dc8c7760ea5d1378b96075d52d425dd2040fc74f129",
+            2592000
+          ]
+        },
+        "b40fa6ad1c2d:95b4f9fd20940abbb109b14c8c9b7648761eda4cab44648543d695ae2b76b87c",
+        172800,
+        "d8b0ee12fd3eaeb77d3a7061852ed50401abab0d7b28be97c34dab4c09540e72"
+      ],
+      "expected": [
+        "ok",
+        "alice",
+        "b40fa6ad1c2d:d8b0ee12fd3eaeb77d3a7061852ed50401abab0d7b28be97c34dab4c09540e72",
+        "3f743f7db06f0c320d5aa29d82a5d5f5eee511beb840657e1d0bb067827f33e7"
+      ]
+    },
+    {
+      "name": "the first cookie comes back after rotation: a copy",
+      "args": [
+        {
+          "b40fa6ad1c2d": [
+            "alice",
+            "2770d700b14378cd21288dc8c7760ea5d1378b96075d52d425dd2040fc74f129",
+            2592000
+          ]
+        },
+        "b40fa6ad1c2d:a342e5d8eadd1f845348569f3f47fbd5a02e817879fcf18f897a8e2a580f7b41",
+        172800,
+        "d8b0ee12fd3eaeb77d3a7061852ed50401abab0d7b28be97c34dab4c09540e72"
+      ],
+      "expected": [
+        "theft",
+        null,
+        null,
+        null
+      ]
+    },
+    {
+      "name": "a cookie on its expiry day",
+      "args": [
+        {
+          "b40fa6ad1c2d": [
+            "alice",
+            "e5dfc3915fcea15c8f3992de39a8797bcc5cb1916a450e19d5c65789e55a0169",
+            2592000
+          ]
+        },
+        "b40fa6ad1c2d:a342e5d8eadd1f845348569f3f47fbd5a02e817879fcf18f897a8e2a580f7b41",
+        2592000,
+        "95b4f9fd20940abbb109b14c8c9b7648761eda4cab44648543d695ae2b76b87c"
+      ],
+      "expected": [
+        "expired",
+        null,
+        null,
+        null
+      ]
+    },
+    {
+      "name": "an unknown selector",
+      "args": [
+        {
+          "b40fa6ad1c2d": [
+            "alice",
+            "e5dfc3915fcea15c8f3992de39a8797bcc5cb1916a450e19d5c65789e55a0169",
+            2592000
+          ]
+        },
+        "ffffffffffff:0000000000000000000000000000000000000000000000000000000000000000",
+        86400,
+        "95b4f9fd20940abbb109b14c8c9b7648761eda4cab44648543d695ae2b76b87c"
+      ],
+      "expected": [
+        "unknown",
+        null,
+        null,
+        null
+      ]
+    },
+    {
+      "name": "an empty cookie",
+      "args": [
+        {
+          "b40fa6ad1c2d": [
+            "alice",
+            "e5dfc3915fcea15c8f3992de39a8797bcc5cb1916a450e19d5c65789e55a0169",
+            2592000
+          ]
+        },
+        "",
+        86400,
+        "95b4f9fd20940abbb109b14c8c9b7648761eda4cab44648543d695ae2b76b87c"
+      ],
+      "expected": [
+        "malformed",
+        null,
+        null,
+        null
+      ]
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 0,
+      "output": [
+        "ok",
+        "alice",
+        "b40fa6ad1c2d:a342e5d8eadd1f845348569f3f47fbd5a02e817879fcf18f897a8e2a580f7b41",
+        "e5dfc3915fcea15c8f3992de39a8797bcc5cb1916a450e19d5c65789e55a0169"
+      ],
+      "why": "You gave back the cookie that came in, so nothing rotated: a copy of it would work for as long as the original. Build a new cookie from the selector and the fresh validator."
+    },
+    {
+      "test": 0,
+      "output": [
+        "ok",
+        "alice",
+        "b40fa6ad1c2d:95b4f9fd20940abbb109b14c8c9b7648761eda4cab44648543d695ae2b76b87c",
+        "e5dfc3915fcea15c8f3992de39a8797bcc5cb1916a450e19d5c65789e55a0169"
+      ],
+      "why": "The new cookie holds the fresh validator, but the table still holds the old hash, so the new cookie would never match. Store the hash of the fresh validator."
+    },
+    {
+      "test": 2,
+      "output": [
+        "ok",
+        "alice",
+        "b40fa6ad1c2d:d8b0ee12fd3eaeb77d3a7061852ed50401abab0d7b28be97c34dab4c09540e72",
+        "3f743f7db06f0c320d5aa29d82a5d5f5eee511beb840657e1d0bb067827f33e7"
+      ],
+      "why": "You only turned malformed and unknown cookies away, so a copy with an old validator was let in and given a new cookie. Every answer except ok must return the reason and three nulls."
+    }
+  ]
+}

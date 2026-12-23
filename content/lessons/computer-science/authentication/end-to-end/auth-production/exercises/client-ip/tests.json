@@ -1,0 +1,94 @@
+{
+  "title": "Which address is the person at?",
+  "entry": {
+    "ts": "clientIp",
+    "python": "client_ip"
+  },
+  "hints": [
+    "Two decisions: is the header believable at all, and which entry in it do you take?",
+    "Believe it only if the peer, the machine that connected, is in the trusted list. Otherwise the answer is the peer.",
+    "Go through the hops from the last to the first and return the first one that is not a proxy of ours. The left end is whatever the client wrote."
+  ],
+  "tests": [
+    {
+      "name": "one proxy in front",
+      "args": [
+        "203.0.113.7",
+        "10.0.0.5",
+        [
+          "10.0.0.5"
+        ]
+      ],
+      "expected": "203.0.113.7"
+    },
+    {
+      "name": "the client forged the left end",
+      "args": [
+        "198.51.100.9, 203.0.113.7",
+        "10.0.0.5",
+        [
+          "10.0.0.5"
+        ]
+      ],
+      "expected": "203.0.113.7"
+    },
+    {
+      "name": "two of our proxies in a row",
+      "args": [
+        "203.0.113.7, 10.0.0.9",
+        "10.0.0.5",
+        [
+          "10.0.0.5",
+          "10.0.0.9"
+        ]
+      ],
+      "expected": "203.0.113.7"
+    },
+    {
+      "name": "a direct connection ignores the header",
+      "args": [
+        "9.9.9.9",
+        "203.0.113.99",
+        [
+          "10.0.0.5"
+        ]
+      ],
+      "expected": "203.0.113.99"
+    },
+    {
+      "name": "no header",
+      "args": [
+        "",
+        "10.0.0.5",
+        [
+          "10.0.0.5"
+        ]
+      ],
+      "expected": "10.0.0.5"
+    },
+    {
+      "name": "every hop is ours",
+      "args": [
+        "10.0.0.9",
+        "10.0.0.5",
+        [
+          "10.0.0.5",
+          "10.0.0.9"
+        ]
+      ],
+      "expected": "10.0.0.5"
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 1,
+      "output": "198.51.100.9",
+      "why": "You took the first entry. The client writes the left end of the header and our proxy adds its own entry on the right, so the first one can be anything. Read from the right."
+    },
+    {
+      "test": 3,
+      "output": "9.9.9.9",
+      "why": "You read the header without asking who sent it. A person who connects straight to your server can write any header, so check the peer first."
+    }
+  ]
+}

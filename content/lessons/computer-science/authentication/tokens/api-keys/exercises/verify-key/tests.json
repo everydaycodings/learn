@@ -1,0 +1,223 @@
+{
+  "title": "verifyKey: the full check, in the right order",
+  "entry": {
+    "ts": "verifyKey",
+    "python": "verify_key"
+  },
+  "hints": [
+    "After checkKey says ok, the secret piece is parts[3] and the id is parts[2]. The id picks the row.",
+    "Order matters. First the row (unknown), then the secret (wrong), then the row's flags (revoked, scope). A guesser who has not got the secret right must not learn that a key is revoked.",
+    "Compare sha256Hex(secret) with row.hash using sameText, never ==."
+  ],
+  "tests": [
+    {
+      "name": "alice's key reading invoices",
+      "args": [
+        {
+          "7390adca": {
+            "hash": "d35f28482a6d8653e00229d57cd7fbc998633fdba71d525b26afe72ac6151e97",
+            "scopes": [
+              "invoices:read"
+            ],
+            "revoked": false
+          },
+          "a8c5e2ff": {
+            "hash": "e3328812dad38f364b5a44067499dea847486adf46c751d46bb10471ad02d4f4",
+            "scopes": [
+              "invoices:read"
+            ],
+            "revoked": true
+          }
+        },
+        "exa_live_7390adca_b7d4f10e2b4865829fbcd9f613304d6a87a4c1de_5ac6b09d",
+        "invoices:read"
+      ],
+      "expected": "ok"
+    },
+    {
+      "name": "an empty key",
+      "args": [
+        {
+          "7390adca": {
+            "hash": "d35f28482a6d8653e00229d57cd7fbc998633fdba71d525b26afe72ac6151e97",
+            "scopes": [
+              "invoices:read"
+            ],
+            "revoked": false
+          },
+          "a8c5e2ff": {
+            "hash": "e3328812dad38f364b5a44067499dea847486adf46c751d46bb10471ad02d4f4",
+            "scopes": [
+              "invoices:read"
+            ],
+            "revoked": true
+          }
+        },
+        "",
+        "invoices:read"
+      ],
+      "expected": "empty"
+    },
+    {
+      "name": "one character changed",
+      "args": [
+        {
+          "7390adca": {
+            "hash": "d35f28482a6d8653e00229d57cd7fbc998633fdba71d525b26afe72ac6151e97",
+            "scopes": [
+              "invoices:read"
+            ],
+            "revoked": false
+          },
+          "a8c5e2ff": {
+            "hash": "e3328812dad38f364b5a44067499dea847486adf46c751d46bb10471ad02d4f4",
+            "scopes": [
+              "invoices:read"
+            ],
+            "revoked": true
+          }
+        },
+        "exa_live_7390adca_b7d4f10e2b4865829fbcd9f613304d6a87a4c1de_5ac6b090",
+        "invoices:read"
+      ],
+      "expected": "checksum"
+    },
+    {
+      "name": "a good-looking key with an id we never made",
+      "args": [
+        {
+          "7390adca": {
+            "hash": "d35f28482a6d8653e00229d57cd7fbc998633fdba71d525b26afe72ac6151e97",
+            "scopes": [
+              "invoices:read"
+            ],
+            "revoked": false
+          },
+          "a8c5e2ff": {
+            "hash": "e3328812dad38f364b5a44067499dea847486adf46c751d46bb10471ad02d4f4",
+            "scopes": [
+              "invoices:read"
+            ],
+            "revoked": true
+          }
+        },
+        "exa_live_ddfa1734_213e5b7895b2cfec092643607d9ab7d4f10e2b48_ffc084ef",
+        "invoices:read"
+      ],
+      "expected": "unknown"
+    },
+    {
+      "name": "alice's id with another secret",
+      "args": [
+        {
+          "7390adca": {
+            "hash": "d35f28482a6d8653e00229d57cd7fbc998633fdba71d525b26afe72ac6151e97",
+            "scopes": [
+              "invoices:read"
+            ],
+            "revoked": false
+          },
+          "a8c5e2ff": {
+            "hash": "e3328812dad38f364b5a44067499dea847486adf46c751d46bb10471ad02d4f4",
+            "scopes": [
+              "invoices:read"
+            ],
+            "revoked": true
+          }
+        },
+        "exa_live_7390adca_ec092643607d9ab7d4f10e2b4865829fbcd9f613_c585d511",
+        "invoices:read"
+      ],
+      "expected": "wrong"
+    },
+    {
+      "name": "a revoked key with the right secret",
+      "args": [
+        {
+          "7390adca": {
+            "hash": "d35f28482a6d8653e00229d57cd7fbc998633fdba71d525b26afe72ac6151e97",
+            "scopes": [
+              "invoices:read"
+            ],
+            "revoked": false
+          },
+          "a8c5e2ff": {
+            "hash": "e3328812dad38f364b5a44067499dea847486adf46c751d46bb10471ad02d4f4",
+            "scopes": [
+              "invoices:read"
+            ],
+            "revoked": true
+          }
+        },
+        "exa_live_a8c5e2ff_ec092643607d9ab7d4f10e2b4865829fbcd9f613_6d5546c5",
+        "invoices:read"
+      ],
+      "expected": "revoked"
+    },
+    {
+      "name": "a revoked key's id with the wrong secret",
+      "args": [
+        {
+          "7390adca": {
+            "hash": "d35f28482a6d8653e00229d57cd7fbc998633fdba71d525b26afe72ac6151e97",
+            "scopes": [
+              "invoices:read"
+            ],
+            "revoked": false
+          },
+          "a8c5e2ff": {
+            "hash": "e3328812dad38f364b5a44067499dea847486adf46c751d46bb10471ad02d4f4",
+            "scopes": [
+              "invoices:read"
+            ],
+            "revoked": true
+          }
+        },
+        "exa_live_a8c5e2ff_b7d4f10e2b4865829fbcd9f613304d6a87a4c1de_f2162349",
+        "invoices:read"
+      ],
+      "expected": "wrong"
+    },
+    {
+      "name": "alice's key asked to delete invoices",
+      "args": [
+        {
+          "7390adca": {
+            "hash": "d35f28482a6d8653e00229d57cd7fbc998633fdba71d525b26afe72ac6151e97",
+            "scopes": [
+              "invoices:read"
+            ],
+            "revoked": false
+          },
+          "a8c5e2ff": {
+            "hash": "e3328812dad38f364b5a44067499dea847486adf46c751d46bb10471ad02d4f4",
+            "scopes": [
+              "invoices:read"
+            ],
+            "revoked": true
+          }
+        },
+        "exa_live_7390adca_b7d4f10e2b4865829fbcd9f613304d6a87a4c1de_5ac6b09d",
+        "invoices:write"
+      ],
+      "expected": "scope"
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 6,
+      "output": "revoked",
+      "why": "Revoked was checked before the secret, so a guess at a revoked key's id is told \"revoked\" and learns that the id exists. Check the secret first."
+    },
+    {
+      "test": 4,
+      "output": "ok",
+      "why": "Only the id was looked at, and a key with the right id and any secret got in. The id is public. The hash of the secret is the proof."
+    },
+    {
+      "test": 7,
+      "output": "ok",
+      "why": "The scope was never checked, so a key that may only read was allowed to delete. Look at the scopes last."
+    }
+  ]
+}

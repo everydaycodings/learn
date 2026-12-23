@@ -1,0 +1,66 @@
+/* API keys lesson. Blue = data (id, checksum, rows). Amber = the secret. Never colour alone: every part is also named in words. */
+.ak-hero { margin: 0; }
+.lesson .ak-hero-panel { padding: clamp(0.75rem, 2vw, 1.1rem); display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.9rem; }
+.ak-ends { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.75rem; }
+.ak-end { display: grid; gap: 0.35rem; align-content: start; padding: 0.7rem 0.8rem; border: 1px solid var(--line-strong); border-radius: var(--r-sm); min-width: 0; }
+.ak-end h4 { margin: 0; font-size: var(--t-sm); font-weight: 650; color: var(--ink-2); }
+.ak-end p { margin: 0; font-size: var(--t-sm); overflow-wrap: anywhere; }
+.ak-empty { color: var(--ink-2); font-style: italic; }
+.ak-msgs { display: grid; gap: 0.5rem; margin: 0; padding: 0; list-style: none; }
+.ak-msgs li { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.15rem; padding: 0.5rem 0.7rem; border: 1px solid var(--line); border-left: 4px solid var(--blue); border-radius: var(--r-sm); transition: opacity 0.4s; }
+.ak-msgs li.is-off { opacity: 0.3; }
+.ak-dir { font-size: var(--t-xs); font-weight: 650; color: var(--ink-2); }
+.ak-msgs .mono { font-size: var(--t-sm); overflow-wrap: anywhere; }
+@media (prefers-reduced-motion: reduce) { .ak-msgs li { transition: none; } }
+
+/* the key, drawn in parts */
+.ak-key { display: flex; flex-wrap: wrap; align-items: stretch; gap: 0.25rem; margin: 0; padding: 0; list-style: none; }
+.ak-key > li { display: grid; gap: 0.1rem; padding: 0.25rem 0.45rem; border: 1px solid var(--line-strong); border-radius: var(--r-xs); min-width: 0; align-content: start; }
+.ak-key .mono { font-size: var(--t-sm); overflow-wrap: anywhere; }
+.ak-key .ak-name { font-size: var(--t-xs); color: var(--ink-2); font-family: inherit; }
+.ak-key > li.is-data { border-color: color-mix(in oklab, var(--blue) 50%, var(--line)); background: color-mix(in oklab, var(--blue) 9%, var(--surface)); }
+.ak-key > li.is-secret { border: 2px solid var(--amber); background: color-mix(in oklab, var(--amber) 13%, var(--surface)); }
+.ak-key > li.is-new { box-shadow: 0 0 0 2px var(--ink); }
+.ak-joined { margin: 0; font-size: var(--t-sm); overflow-wrap: anywhere; }
+
+/* figures */
+.ak-fig { display: grid; gap: 0.7rem; min-width: 0; }
+.ak-box { margin: 0; padding: 0.6rem 0.75rem; border: 1px solid var(--line-strong); border-radius: var(--r-sm); display: grid; gap: 0.2rem; min-width: 0; }
+.ak-box > b { font-size: var(--t-sm); color: var(--ink-2); font-weight: 650; }
+.ak-box .mono { font-size: var(--t-sm); overflow-wrap: anywhere; }
+.ak-box--key { border: 2px solid var(--amber); }
+.ak-tbl { width: 100%; border-collapse: collapse; font-size: var(--t-sm); }
+.ak-tbl caption { text-align: left; padding-bottom: 0.4rem; font-weight: 550; color: var(--ink-2); }
+.ak-tbl :is(th, td) { padding: 0.4rem 0.7rem 0.4rem 0; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
+.ak-tbl th { font-weight: 550; color: var(--ink-2); }
+.ak-tbl td.is-bad { font-weight: 700; }
+.ak-scroll { overflow-x: auto; min-width: 0; }
+.ak-note { margin: 0; font-size: var(--t-sm); color: var(--ink-2); }
+.ak-btns { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
+.ak-ctl { display: flex; flex-wrap: wrap; align-items: end; gap: 0.5rem 1rem; }
+.ak-ctl .u-field { flex: 1 1 11rem; }
+.ak-opts { display: grid; gap: 0.1rem; align-content: start; margin: 0; padding: 0; border: 0; min-width: 0; }
+.ak-opts legend { padding: 0; margin-bottom: 0.3rem; font-size: var(--t-sm); font-weight: 550; color: var(--ink-2); }
+
+/* the builder and the labs */
+.lesson .ak-lab { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; }
+.ak-two { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.1rem; }
+@media (min-width: 44rem) { .ak-two { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
+.ak-file { margin: 0; padding: 0.6rem 0.75rem; border: 1px solid var(--line-strong); border-radius: var(--r-sm); font-size: var(--t-sm); overflow-wrap: anywhere; white-space: pre-wrap; display: grid; gap: 0.15rem; }
+.ak-file > span { display: block; }
+.ak-file > span.is-hit { border-left: 4px solid var(--ink); padding-left: 0.4rem; font-weight: 700; }
+.ak-list { display: grid; gap: 0.5rem; margin: 0; padding: 0; list-style: none; }
+.ak-list > li { display: grid; gap: 0.15rem; padding: 0.55rem 0.7rem; border: 1px solid var(--line); border-radius: var(--r-sm); min-width: 0; font-size: var(--t-sm); overflow-wrap: anywhere; }
+.ak-list > li > b { font-size: var(--t-md); }
+.ak-list > li.is-works { border-left: 4px solid var(--ink); }
+.ak-list > li.is-blocked { border-left: 4px double var(--line-strong); }
+
+/* the rotation line */
+.ak-line { display: grid; gap: 0.35rem; margin: 0; padding: 0; list-style: none; }
+.ak-line > li { display: grid; grid-template-columns: 5.5rem minmax(0, 1fr); gap: 0.6rem; align-items: center; font-size: var(--t-sm); }
+.ak-bar { position: relative; height: 1.4rem; border: 1px solid var(--line-strong); border-radius: var(--r-xs); overflow: hidden; }
+.ak-bar > span { position: absolute; top: 0; bottom: 0; background: color-mix(in oklab, var(--blue) 30%, var(--surface)); border-left: 2px solid var(--ink); border-right: 2px solid var(--ink); }
+.ak-bar > i { position: absolute; top: -1px; bottom: -1px; width: 3px; background: var(--ink); }
+.ak-now { font-weight: 650; }
+
+.ak-tbl .num { white-space: nowrap; }

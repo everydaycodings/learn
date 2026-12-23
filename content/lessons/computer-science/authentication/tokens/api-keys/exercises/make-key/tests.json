@@ -1,0 +1,58 @@
+{
+  "title": "makeKey: put a checksum on the end",
+  "entry": {
+    "ts": "makeKey",
+    "python": "make_key"
+  },
+  "hints": [
+    "The body is already built for you. What goes between it and the checksum?",
+    "Call checksum on the body, not on the finished key (the checksum cannot cover itself).",
+    "Return the body, an underscore, then checksum(body)."
+  ],
+  "tests": [
+    {
+      "name": "alice's live key",
+      "args": [
+        "live",
+        "7390adca",
+        "b7d4f10e2b4865829fbcd9f613304d6a87a4c1de"
+      ],
+      "expected": "exa_live_7390adca_b7d4f10e2b4865829fbcd9f613304d6a87a4c1de_5ac6b09d"
+    },
+    {
+      "name": "the same id and secret for the test environment",
+      "args": [
+        "test",
+        "7390adca",
+        "b7d4f10e2b4865829fbcd9f613304d6a87a4c1de"
+      ],
+      "expected": "exa_test_7390adca_b7d4f10e2b4865829fbcd9f613304d6a87a4c1de_e7c1d792"
+    },
+    {
+      "name": "another key, so a copied answer fails",
+      "args": [
+        "live",
+        "a8c5e2ff",
+        "ec092643607d9ab7d4f10e2b4865829fbcd9f613"
+      ],
+      "expected": "exa_live_a8c5e2ff_ec092643607d9ab7d4f10e2b4865829fbcd9f613_6d5546c5"
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 0,
+      "output": "exa_live_7390adca_b7d4f10e2b4865829fbcd9f613304d6a87a4c1de5ac6b09d",
+      "why": "The checksum is glued on with no underscore, so the key has only four underscores and no reader can split it into five pieces."
+    },
+    {
+      "test": 0,
+      "output": "exa_live_7390adca_b7d4f10e2b4865829fbcd9f613304d6a87a4c1de_fc91e060",
+      "why": "The checksum was made from the secret alone. It has to cover everything before it, so a change to the id or the environment is caught too."
+    },
+    {
+      "test": 0,
+      "output": "exa_live_7390adca_b7d4f10e2b4865829fbcd9f613304d6a87a4c1de_a7328aa1",
+      "why": "The checksum was made from the body plus the underscore that comes after it. The reader checks the text before the last underscore, so the two never agree."
+    }
+  ]
+}

@@ -1,0 +1,35 @@
+{
+  "title": "keyEnv: read the environment off a key",
+  "entry": {
+    "ts": "keyEnv",
+    "python": "key_env"
+  },
+  "hints": [
+    "Split the text on the underscore character. The pieces come out in the order they were written.",
+    "The first piece (index 0) is the service name. Which index is the environment?",
+    "In TypeScript: key.split(\"_\")[1]. In Python: key.split(\"_\")[1]."
+  ],
+  "tests": [
+    {
+      "name": "alice's key is for the live environment",
+      "args": [
+        "exa_live_7390adca_b7d4f10e2b4865829fbcd9f613304d6a87a4c1de_5ac6b09d"
+      ],
+      "expected": "live"
+    },
+    {
+      "name": "the same key made for testing",
+      "args": [
+        "exa_test_7390adca_b7d4f10e2b4865829fbcd9f613304d6a87a4c1de_e7c1d792"
+      ],
+      "expected": "test"
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 0,
+      "output": "exa",
+      "why": "That is the service name, the first piece. Counting starts at 0, so the environment is the piece at index 1."
+    }
+  ]
+}

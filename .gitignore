@@ -46,3 +46,12 @@ next-env.d.ts
 
 # python bytecode (lesson listings)
 __pycache__/
+
+# example backends
+examples/**/node_modules/
+examples/**/.venv/
+examples/**/*.db
+
+# copies of lesson listings, written by examples/auth-e2e/check.sh
+examples/auth-e2e/node/src/
+examples/auth-e2e/python/app/

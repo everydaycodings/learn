@@ -1,0 +1,62 @@
+/* Push and text-code lesson parts. Blue = data (codes, hashes, numbers), amber = the key the server keeps. Every state also has words; nothing relies on colour alone. */
+.pu-fig { margin: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.85rem; min-width: 0; }
+.pu-lab { margin: 0; font-size: var(--t-sm); font-weight: 550; color: var(--ink-2); }
+.pu-note { margin: 0; font-size: var(--t-sm); color: var(--ink-2); line-height: 1.5; text-wrap: pretty; }
+.pu-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.85rem; min-width: 0; }
+@media (max-width: 40rem) { .pu-two { grid-template-columns: minmax(0, 1fr); } }
+.pu-box { border: 1px solid var(--line-strong); border-radius: var(--r-sm); padding: 0.7rem 0.8rem; display: grid; gap: 0.45rem; min-width: 0; background: var(--surface); align-content: start; }
+.pu-box h4 { margin: 0; font-size: var(--t-sm); font-weight: 650; color: var(--ink-2); }
+.pu-text { font-family: var(--font-mono), ui-monospace, monospace; font-size: var(--t-sm); overflow-wrap: anywhere; }
+.pu-key { background: color-mix(in oklab, var(--amber) 22%, var(--surface)); border: 1px solid var(--amber); border-radius: var(--r-xs); padding: 0.1rem 0.35rem; }
+.pu-data { background: color-mix(in oklab, var(--blue) 14%, var(--surface)); border: 1px solid color-mix(in oklab, var(--blue) 45%, var(--line)); border-radius: var(--r-xs); padding: 0.1rem 0.35rem; }
+
+/* digits of a code */
+.pu-code { display: flex; gap: 0.3rem; margin: 0; padding: 0; list-style: none; }
+.pu-code li { width: 2rem; padding: 0.35rem 0; text-align: center; font-family: var(--font-mono), ui-monospace, monospace; font-size: var(--t-xl); font-weight: 650; line-height: 1; border: 1px solid color-mix(in oklab, var(--blue) 45%, var(--line)); border-radius: var(--r-sm); background: color-mix(in oklab, var(--blue) 12%, var(--surface)); }
+.pu-code--sm li { width: 1.45rem; padding: 0.22rem 0; font-size: var(--t-md); }
+
+/* a phone with a stack of messages or prompts */
+.pu-phone { border: 2px solid var(--ink-2); border-radius: var(--radius); padding: 0.55rem 0.55rem 0.7rem; display: grid; gap: 0.4rem; min-width: 0; background: var(--surface); align-content: start; }
+.pu-phone > h4 { margin: 0; font-size: var(--t-xs); font-weight: 650; color: var(--ink-2); text-align: center; letter-spacing: 0.02em; }
+.pu-stack { margin: 0; padding: 0; list-style: none; display: grid; gap: 0.3rem; }
+.pu-msg { border: 1px solid var(--line-strong); border-radius: var(--r-sm); padding: 0.4rem 0.55rem; font-size: var(--t-sm); line-height: 1.35; background: var(--bg); min-width: 0; overflow-wrap: anywhere; }
+.pu-msg b { font-weight: 650; }
+.pu-msg.is-now { border: 2px solid var(--blue); background: color-mix(in oklab, var(--blue) 12%, var(--surface)); }
+.pu-msg.is-old { opacity: 0.65; }
+.pu-big { font-family: var(--font-mono), ui-monospace, monospace; font-size: var(--t-2xl); font-weight: 700; line-height: 1.1; }
+
+/* record table */
+.pu-rec { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 0.25rem 0.8rem; margin: 0; font-size: var(--t-sm); }
+.pu-rec dt { color: var(--ink-2); font-weight: 550; }
+.pu-rec dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+.pu-bars { display: grid; gap: 0.3rem; margin: 0; padding: 0; list-style: none; }
+.pu-bars li { display: grid; grid-template-columns: 7.5rem minmax(0, 1fr) max-content; gap: 0.5rem; align-items: center; font-size: var(--t-sm); }
+.pu-bars i { display: block; height: 0.9rem; border-right: 2px solid var(--blue); background: color-mix(in oklab, var(--blue) 40%, var(--surface)); border-radius: var(--r-xs); }
+
+/* flow rows and logs */
+.pu-flow { margin: 0; padding: 0; list-style: none; display: grid; gap: 0.35rem; }
+.pu-flow li { display: grid; grid-template-columns: 1.6rem minmax(0, 1fr); gap: 0.5rem; align-items: start; font-size: var(--t-sm); line-height: 1.4; }
+.pu-flow li > b { width: 1.6rem; height: 1.6rem; display: grid; place-items: center; border: 1px solid var(--line-strong); border-radius: var(--r-xs); font-size: var(--t-xs); }
+.pu-flow li.is-hit > b { border: 2px solid var(--blue); background: color-mix(in oklab, var(--blue) 18%, var(--surface)); }
+.pu-log { margin: 0; padding: 0; list-style: none; display: grid; gap: 0.3rem; font-size: var(--t-sm); line-height: 1.5; }
+.pu-log li { padding-left: 0.9rem; border-left: 2px solid var(--line-strong); }
+
+/* hero and labs */
+.pu-hero { margin: 0; }
+.lesson .pu-hero-panel { padding: clamp(0.75rem, 2vw, 1.1rem); display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.9rem; }
+.lesson .pu-lab-panel { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.1rem; }
+.pu-ctl { display: flex; flex-wrap: wrap; align-items: end; gap: 0.5rem 1.25rem; }
+.pu-ctl .u-field { flex: 1 1 12rem; }
+.pu-seg { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.pu-tbl { width: 100%; border-collapse: collapse; font-size: var(--t-sm); }
+.pu-tbl :is(th, td) { padding: 0.45rem 0.8rem 0.45rem 0; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); }
+.pu-tbl th { font-weight: 550; color: var(--ink-2); }
+.pu-scroll { overflow-x: auto; min-width: 0; }
+
+/* the prose list rules must not reach the figures' lists */
+.lesson :is(.pu-code, .pu-stack, .pu-flow, .pu-log, .pu-bars) { list-style: none; padding: 0; margin: 0; }
+.lesson :is(.pu-code, .pu-stack, .pu-flow, .pu-bars) > li + li { margin-top: 0; }
+.lesson .pu-log > li + li { margin-top: 0; }
+@media (max-width: 40rem) {
+  .pu-bars li { grid-template-columns: 5.5rem minmax(0, 1fr) max-content; }
+}

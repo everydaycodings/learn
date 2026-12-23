@@ -1,0 +1,96 @@
+{
+  "title": "Where may the browser go after login?",
+  "entry": {
+    "ts": "safeRedirect",
+    "python": "safe_redirect"
+  },
+  "hints": [
+    "Two kinds of target are fine: a path on this site, and an address on a trusted origin. Everything else goes to \"/\".",
+    "A path starts with one slash. A browser reads \"//evil.example\" and \"/\\evil.example\" as another site.",
+    "An origin matches only when the target is exactly it, or it is followed by a slash, a question mark or a hash. \"https://example.com.evil.example\" must not match."
+  ],
+  "tests": [
+    {
+      "name": "a path",
+      "args": [
+        "/dashboard?tab=2",
+        [
+          "https://example.com"
+        ]
+      ],
+      "expected": "/dashboard?tab=2"
+    },
+    {
+      "name": "two slashes",
+      "args": [
+        "//evil.example/x",
+        [
+          "https://example.com"
+        ]
+      ],
+      "expected": "/"
+    },
+    {
+      "name": "slash and backslash",
+      "args": [
+        "/\\evil.example",
+        [
+          "https://example.com"
+        ]
+      ],
+      "expected": "/"
+    },
+    {
+      "name": "our origin",
+      "args": [
+        "https://example.com/app",
+        [
+          "https://example.com"
+        ]
+      ],
+      "expected": "https://example.com/app"
+    },
+    {
+      "name": "a longer name that starts the same",
+      "args": [
+        "https://example.com.evil.example/",
+        [
+          "https://example.com"
+        ]
+      ],
+      "expected": "/"
+    },
+    {
+      "name": "a script link",
+      "args": [
+        "javascript:alert(1)",
+        [
+          "https://example.com"
+        ]
+      ],
+      "expected": "/"
+    },
+    {
+      "name": "empty",
+      "args": [
+        "",
+        [
+          "https://example.com"
+        ]
+      ],
+      "expected": "/"
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 1,
+      "output": "//evil.example/x",
+      "why": "A target starting with // is a link to another site, so it cannot count as a path on this one. The browser would take the user to evil.example."
+    },
+    {
+      "test": 2,
+      "output": "/\\evil.example",
+      "why": "Browsers treat a backslash like a slash, so /\\evil.example also leaves the site."
+    }
+  ]
+}

@@ -1,0 +1,81 @@
+{
+  "title": "answerPrompt: approve only with the number",
+  "entry": {
+    "ts": "answerPrompt",
+    "python": "answer_prompt"
+  },
+  "hints": [
+    "Two reasons to refuse, one reason to approve.",
+    "A prompt that waited more than 60 seconds is dead whatever she types.",
+    "If matching is on, typed must equal number. If matching is off, typed does not matter."
+  ],
+  "tests": [
+    {
+      "name": "no number matching: a bare tap approves",
+      "args": [
+        93,
+        null,
+        false,
+        5
+      ],
+      "expected": "approved"
+    },
+    {
+      "name": "matching, alice makes up 42",
+      "args": [
+        93,
+        42,
+        true,
+        5
+      ],
+      "expected": "wrong-number"
+    },
+    {
+      "name": "matching, she types the shown 93",
+      "args": [
+        93,
+        93,
+        true,
+        5
+      ],
+      "expected": "approved"
+    },
+    {
+      "name": "matching, she types nothing",
+      "args": [
+        93,
+        null,
+        true,
+        5
+      ],
+      "expected": "wrong-number"
+    },
+    {
+      "name": "the right number, 61 seconds late",
+      "args": [
+        93,
+        93,
+        true,
+        61
+      ],
+      "expected": "expired"
+    },
+    {
+      "name": "60 seconds is still in time",
+      "args": [
+        93,
+        93,
+        true,
+        60
+      ],
+      "expected": "approved"
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 1,
+      "output": "approved",
+      "why": "You approved without checking the number, so with number matching on a blind tap still lets the attacker in. When matching is on, compare typed with number."
+    }
+  ]
+}

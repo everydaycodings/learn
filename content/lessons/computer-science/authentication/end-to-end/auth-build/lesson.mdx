@@ -1,0 +1,358 @@
+import { FlowMap } from "@/components/lesson/authbuild/flowmap"
+import { AuthbuildScrolly } from "@/components/lesson/authbuild/scrolly"
+import { AuthbuildStepper } from "@/components/lesson/authbuild/stepper"
+import { BreakLab } from "@/components/lesson/authbuild/lab"
+import { ScrollyStep } from "@/components/lesson/scrolly"
+import { Predict } from "@/components/lesson/predict"
+import { CodeBlock } from "@/components/lesson/code-block"
+import { Callout } from "@/components/lesson/callout"
+import { Term } from "@/components/lesson/term"
+import { Check } from "@/components/lesson/check"
+import { Deeper } from "@/components/lesson/deeper"
+import { PullQuote } from "@/components/lesson/pull-quote"
+import { Level } from "@/components/lesson/level"
+import { Exercise } from "@/components/lesson/exercise"
+import { ExplainBack } from "@/components/lesson/explain-back"
+import { Recap } from "@/components/lesson/recap"
+
+<Level id="idea">
+
+### A hotel with a very good front desk
+
+A hotel front desk checks your passport, gives you a key card, writes your name in the book and, when you leave, cancels the card. A good desk does this the same careful way every time. It does not decide which doors in the building need a key, and it does not lock them. That is the building manager's job.
+
+A login <Term id="library">library</Term> is the front desk. It hashes passwords, makes and expires sessions, checks one-time codes and builds the link for an email (you send the email). It does not know your routes. If you add a page called `/billing` and forget to ask the library who is visiting, anyone can open it. (The analogy stops there: a hotel desk watches the lobby, but a library only runs when your code calls it.)
+
+This lesson builds the whole thing for example.com, twice, so you can compare. Alice signs up, proves her email, signs in, adds a second factor, signs out, and resets her password. The two stacks are:
+
+- **TypeScript with Better Auth**, a library that already contains the login routes. We run it inside a small web framework called Hono.
+- **Python with FastAPI**, a framework that contains no login code at all. We assemble the parts: pwdlib for passwords, pyotp for codes, Authlib for the provider login, and the tables from [the last lesson](/learn/computer-science/authentication/end-to-end/auth-design). That lesson planned six tables (users, accounts, sessions, verification tokens, two-factor and audit events) and an account lifecycle. Better Auth makes its own versions of the first five, and we add the sixth.
+
+Earlier lessons covered the pieces, and each gets a one-line reminder where it appears. [Authentication](/learn/computer-science/authentication/auth-basics/what-is-authentication) is proving who you are. A [session](/learn/computer-science/authentication/sessions/sessions-and-cookies) is a table row found again by a random id in a <Term id="cookie">cookie</Term>. [TOTP](/learn/computer-science/authentication/multi-factor/totp) is the six-digit code from an authenticator app. [OpenID Connect](/learn/computer-science/authentication/delegated/openid-connect) lets another service vouch for the person.
+
+### What the library does, and what stays yours
+
+<table className="ab-tbl">
+  <caption>Who does what</caption>
+  <thead><tr><th scope="col">The library does</th><th scope="col">You still do</th></tr></thead>
+  <tbody>
+    <tr><td>Slow-hashes the password and checks it</td><td>Choose the hash settings (Better Auth&apos;s default is weaker than OWASP&apos;s advice)</td></tr>
+    <tr><td>Makes the session and writes the cookie</td><td>Choose the cookie name and flags, and put the session check in front of each of your routes</td></tr>
+    <tr><td>Builds the email link and the one-use token</td><td>Send the email, and never put the link in a log</td></tr>
+    <tr><td>Checks a TOTP code or an ID token</td><td>Stop a code being used twice, and decide who may link to whom</td></tr>
+    <tr><td>Has a cross-site check and a rate limit</td><td>Turn them on, test them, and tell them which proxy header to trust</td></tr>
+  </tbody>
+</table>
+
+### Follow one request
+
+Every request passes up to four layers, in this order. Pick one and see which it passes.
+
+<div className="l-wide">
+  <FlowMap />
+</div>
+
+<Check
+  question="You add a route GET /billing that shows the invoice of the signed-in user. Which layer protects it?"
+  options={["The library, automatically", "The session check, which you must add", "The rate limit"]}
+  answer={1}
+  whys={["A library cannot see routes you wrote after it was installed. Nothing runs unless you call it.", null, "A rate limit slows down repeated tries. It does not say who is asking."]}
+  hints={["Which layer answers 'who is this?'"]}
+>
+Only the session check turns the cookie into a person. It runs when your route asks for it, so a route without it is open to everyone.
+</Check>
+
+<ExplainBack
+  prompt="In your own words: what does a login library do for you, and what does it leave to you? Name the four layers a request passes."
+  points={["The library does the hashing, tokens, codes and cookie writing", "You choose settings, send the email and protect each route", "Four layers: cross-site check, rate limit, the library step, the session check"]}
+>
+A library does the hard cryptographic work so you do not have to write it. It cannot see your routes, send your mail or pick your settings. A request goes through the cross-site check, the rate limit, the library&apos;s own step (hash, token, code), and later requests through the session check.
+</ExplainBack>
+
+</Level>
+
+<Level id="how">
+
+### Alice's journey, one table at a time
+
+Below, each step shows what both stacks hold afterwards: the rows in each table and the cookies in the browser. We captured these by running both servers, so they are what actually happened. Scroll, and watch what is bold. Bold means it changed.
+
+<AuthbuildScrolly>
+
+<ScrollyStep show="sign-up">
+
+**Sign up.** Alice sends her name, email and a password. Both servers store a user who is not yet verified and an account row holding an <Term id="argon2id">Argon2id</Term> hash, never the password. Neither sets a cookie: she has not proved the mailbox, so she gets no session. Both reply the same whether the address is new or already taken.
+
+<Predict
+  answer={0}
+  hint="Look at the Cookies row of the figure before you answer."
+  why="Sign-up creates no session in either stack, because requireEmailVerification (Better Auth) and our status check (FastAPI) both refuse until the email is proven."
+  choices={[{ value: 0, label: "0" }, { value: 1, label: "1" }]}
+>
+How many session rows exist right after sign-up?
+</Predict>
+
+</ScrollyStep>
+
+<ScrollyStep show="verify">
+
+**Open the link in the email.** Better Auth mails a signed token that expires after an hour and stores nothing, so the click is a GET. Our FastAPI code mails a random token and stores its hash, so the page POSTs it. A POST matters because mail scanners open links, and a scanner must not be able to spend a one-use token.
+
+</ScrollyStep>
+
+<ScrollyStep show="sign-in">
+
+**Sign in.** The password is checked, a session row is made and the cookie `__Host-session` is set. Better Auth&apos;s row holds the random token itself, and its cookie adds a signature made with the server secret. Ours holds only a SHA-256 hash of the id, so the table cannot be turned back into cookies.
+
+</ScrollyStep>
+
+<ScrollyStep show="enable">
+
+**Start two-factor.** Alice types her password again, because adding a factor is a sensitive action. The server makes a secret, stores it encrypted and returns a link for her authenticator app. The factor does not count yet.
+
+</ScrollyStep>
+
+<ScrollyStep show="confirm">
+
+**Confirm with a first code.** One valid code proves the app really holds the secret, and only then is two-factor switched on. This is why a half-finished set-up never locks anyone out. Better Auth also replaces her session with a new token here.
+
+</ScrollyStep>
+
+<ScrollyStep show="sign-out">
+
+**Sign out.** The session row is deleted and the cookie cleared. The row is the real thing. A copy of the old cookie now points at nothing.
+
+<Predict
+  answer={0}
+  hint="The browser forgot the cookie. What about a copy someone saved?"
+  why="Sign-out deletes the row. A saved copy of the cookie finds no row and gets 401, which the tests check in both stacks."
+  choices={[{ value: 0, label: "401, the row is gone" }, { value: 1, label: "200, until seven days pass" }]}
+>
+What does the server say to a saved copy of Alice&apos;s old cookie?
+</Predict>
+
+</ScrollyStep>
+
+<ScrollyStep show="challenge">
+
+**Sign in again.** The password is right, but Alice has a second factor, so no session is made. The server hands back a short-lived pending-login cookie (`__Host-two-factor`) and waits for a code. Better Auth stores two hashed rows for it: the pending login and a counter of wrong tries.
+
+</ScrollyStep>
+
+<ScrollyStep show="code">
+
+**Send the code.** A valid code spends the pending login and creates the session. Wrong codes count against the pending login, five at most. Each code is also marked spent, so it cannot be used again, which is the point of the next lab.
+
+</ScrollyStep>
+
+<ScrollyStep show="forgot">
+
+**Forgot the password.** The reply is the same whether or not the address has an account. If it does, a one-use token is stored hashed and mailed. Better Auth stores it as plain text unless you set <code>verification.storeIdentifier</code> to hashed, so we do.
+
+</ScrollyStep>
+
+<ScrollyStep show="reset">
+
+**Choose a new password.** The token is spent, a new hash replaces the old one, and every session of Alice&apos;s is deleted. Anyone who had the old password, or a stolen cookie, is signed out. Her own browser still holds a cookie, now useless.
+
+</ScrollyStep>
+
+<ScrollyStep show="oidc">
+
+**Sign in with a provider.** The server makes a <Term id="state">state</Term>, a <Term id="nonce">nonce</Term> and a secret code verifier, sends the browser to the provider, and keeps the state. When the browser returns with a code, the server checks the state once, swaps the code for an ID token and checks the token&apos;s signature, issuer, audience, expiry and nonce. Only then does it match the provider&apos;s verified email to Alice&apos;s row and make a session.
+
+</ScrollyStep>
+
+</AuthbuildScrolly>
+
+<Deeper title="Why does Better Auth verify by GET and the Python code by POST?">
+Better Auth&apos;s verification token is a signed message that says &quot;this email is verified&quot;. Opening it twice changes nothing, so a scanner opening it is harmless. Our Python token is a one-use random value, so a scanner opening it would spend it before Alice does. Using POST means the page Alice sees makes the call, not the link itself.
+</Deeper>
+
+<Deeper title="Why store a hash of the session id?">
+A session id is a password the server hands out. If the table holds the ids, anyone who reads the table (a backup, an injection) can use them. If it holds only SHA-256 hashes of ids that are 256 random bits, nobody can go from hash back to id. The hash is fast to compute because the input is already random, unlike a password. OWASP&apos;s session cheat sheet describes storing a one-way verifier for this reason.
+</Deeper>
+
+<Check
+  question="Alice resets her password while her phone is still signed in. What happens to the phone?"
+  options={["Nothing, its session is separate", "It is signed out, because every session row is deleted at the reset", "It keeps working until it expires"]}
+  answer={1}
+  whys={["Both stacks delete all of the user's sessions on a reset, so the phone is gone too.", null, "Expiry is only the last resort. The reset removes the rows at once."]}
+  hints={["Think about why someone resets a password: perhaps somebody else knew it."]}
+>
+A reset usually means the old password may be known to someone else. Deleting every session removes anyone who already got in with it.
+</Check>
+
+<ExplainBack
+  prompt="Describe what is in the database and the cookie jar after Alice signs up, after she verifies, and after she signs in."
+  points={["Sign-up: an unverified user and a password hash, no session, no cookie", "Verify: the user becomes verified, the token is spent", "Sign-in: one session row, and the __Host-session cookie"]}
+>
+After sign-up there is a user (not verified), an account with an Argon2id hash and, in Python, a stored token hash. There is no session and no cookie. After verification the user is verified and the token is spent. After sign-in there is one session row and the browser holds `__Host-session`.
+</ExplainBack>
+
+</Level>
+
+<Level id="build">
+
+### Six small decisions
+
+Most of the safety in an auth system sits in a few tiny functions. Each one below is a decision we make around the library, and each is used in the listings. They run in the page, with no imports, in TypeScript or Python.
+
+<Exercise data={props.exercises["has-flag"]}>Return true when the cookie line has the flag as an attribute.</Exercise>
+
+<Exercise data={props.exercises["origin-allowed"]}>Allow reads, and refuse writes that are cross-site or name another origin.</Exercise>
+
+<Exercise data={props.exercises["rate-step"]}>Count one attempt in a fixed window and refuse the one after the limit.</Exercise>
+
+<Exercise data={props.exercises["safe-redirect"]}>Return the target only if it stays on this site or a trusted origin, otherwise &quot;/&quot;.</Exercise>
+
+<Exercise data={props.exercises["token-state"]}>Say whether a one-use link is ok, used or expired.</Exercise>
+
+<Exercise data={props.exercises["slide-expiry"]}>Push the session expiry forward only when more than a day has passed.</Exercise>
+
+### See the set-up run
+
+The set-up file is the one place where you choose settings. Step through it, and try the controls. Each piece in the figure is the same code that the tests run.
+
+<div className="l-wide">
+  <AuthbuildStepper listings={props.code.authconfig} />
+</div>
+
+<Callout kind="pitfall" title="Defaults that change with NODE_ENV">
+In Better Auth 1.7.31 three defaults depend on the environment. The rate limiter is on only when NODE_ENV is production. Cookies get Secure and the <code>__Secure-</code> prefix only for an https base URL or in production. The origin check is switched off when NODE_ENV is test. A test suite that runs with the wrong value will happily pass with no protection. Write each setting out, as the listing does, and test it.
+</Callout>
+
+### The routes
+
+The routes file is the HTTP app. In Better Auth the sign-up, sign-in and reset routes already exist, so the TypeScript file lists the ones it chooses to expose and returns 404 for everything else. The FastAPI file writes each route. The names inside the tabs match step for step.
+
+<div className="l-wide">
+  <CodeBlock listings={props.code.authroutes} checkedLabel="Run against Better Auth 1.7.31 and FastAPI 0.168.4 with fake email and a fake identity provider" />
+</div>
+
+<Callout kind="pitfall" title="The route you forgot to guard">
+The library gives you a way to ask who is signed in. It does not ask for you. Put the guard where all your protected routes pass, and test one: a request with no cookie to each route must get 401. A cookie with a changed signature, a cookie after sign-out and an expired session must too. The tests do all four.
+</Callout>
+
+### The client
+
+The last file plays Alice. It is a stand-in for a browser: it keeps cookies and sends the headers a browser sends. Run against both servers, it produces the same 17 lines of log.
+
+<div className="l-wide">
+  <CodeBlock listings={props.code.authclient} checkedLabel="Run against both stacks: Alice's whole journey, in the same order" />
+</div>
+
+<Callout kind="security" title="Never log a token, a code or a link">
+A verification link, a reset link and a session id are all passwords for a short while. Anything that writes them to a log, an error report or an analytics tool hands them to whoever reads it. Our example servers print the email link to the console because they have no mail service, and that line is for a laptop only. The audit table stores the event, the user and the address. A test searches every row for Alice&apos;s passwords and every token, and finds none.
+</Callout>
+
+<Check
+  question="Your staging server runs with NODE_ENV=staging. Better Auth&apos;s rate limiter is not configured. What is the state?"
+  options={["It limits like production", "It is off, because the default is on only for production", "It limits sign-in only"]}
+  answer={1}
+  whys={["Production means NODE_ENV equals production exactly.", null, "The sign-in rule is part of the limiter. If the limiter is off, so is the rule."]}
+  hints={["Re-read the pitfall above."]}
+>
+Staging is not production to the library, so nothing limits attempts there. Setting <code>rateLimit.enabled: true</code> makes it the same everywhere.
+</Check>
+
+</Level>
+
+<Level id="expert">
+
+### Use it in your own app
+
+The listings are plain files, so the pieces move. In a Next.js or Express app you mount Better Auth&apos;s handler on the path <code>/api/auth/*</code>, as the routes file does with Hono, and read the session with <code>auth.api.getSession</code> wherever a route needs it. Direct <code>auth.api</code> calls skip the origin checks, so your own state-changing routes need their own, as ours has. In a FastAPI app you include the router and add <code>current_user</code> as a dependency of each protected route. To use Postgres, swap the SQLite connection for a pool and the migration step for your migration tool.
+
+To run each server by hand, from the repository&apos;s <code>examples/auth-e2e</code> folder, after <code>sh check.sh authconfig authroutes authclient</code> has copied the listings in:
+
+<table className="ab-tbl">
+  <caption>Starting the two servers</caption>
+  <tbody>
+    <tr><th scope="row">Better Auth</th><td><code>cd node &amp;&amp; BETTER_AUTH_SECRET=$(openssl rand -base64 32) node server.ts</code></td></tr>
+    <tr><th scope="row">FastAPI</th><td><code>cd python &amp;&amp; AUTH_SECRET=$(openssl rand -base64 32) .venv/bin/uvicorn serve:app --port 3001</code></td></tr>
+  </tbody>
+</table>
+
+Both set <code>__Host-</code> cookies marked Secure, so use https or a browser that treats localhost as secure. Both print the email links to the console.
+
+### Break it
+
+Each setting below stops one attack. Turn some off and the table shows which attack now gets in. The results are not guesses. The tests in both stacks run all five attacks with everything on, and then once more with each setting off. With everything on none works, and with one setting off only its own attack does.
+
+<div className="l-wide">
+  <BreakLab />
+</div>
+
+<Callout kind="note" title="What this found in Better Auth">
+Better Auth&apos;s two-factor documentation does not mention replay, and 1.7.31 accepts the same code a second time inside its window of about 90 seconds (this period and one either side). We added a before hook that records each used code. Better Auth also ships a good defence we did not have to write: with <code>requireEmailVerification</code> on, an existing address gets the same reply as a new one. The Python code copies that.
+</Callout>
+
+<Check
+  question="You turn the rate limit off but keep everything else. Which attack from the lab now works?"
+  options={["Posting from another site", "Eleven password guesses in a row", "Reading the cookie from a script"]}
+  answer={1}
+  whys={["That is stopped by the origin check, which is still on.", null, "That is stopped by HttpOnly, which is still on."]}
+  hints={["A rate limit is about how many tries, not where a request comes from."]}
+>
+With no limit the attacker simply keeps guessing. Each of the other settings is still doing its own job.
+</Check>
+
+### Interview questions
+
+<Deeper title="Why not write the login code yourself?">
+Every piece is easy to write once and easy to get subtly wrong: a timing difference that shows which emails exist, a reset token that works twice, a cookie that lacks one flag. A maintained library has had those bugs found, and you get its fixes by upgrading. You still own the settings and the routes, which is where this lesson found most of its problems.
+</Deeper>
+
+<Deeper title="Better Auth hashes with scrypt by default. Is that a problem?">
+Its scrypt uses 32 MiB (16384 × 16 × 128 bytes), below OWASP&apos;s scrypt minimum of 128 MiB. OWASP&apos;s Argon2id minimum is 19 MiB with 2 passes, so Argon2id at 64 MiB and 3 passes is comfortably above. The library takes your own hash and verify functions, which is how we use Argon2id, and a test checks that a hash made by Node verifies in Python and the other way round.
+</Deeper>
+
+<Deeper title="What does the __Host- prefix guarantee?">
+The browser refuses to store the cookie unless it is marked Secure, has Path=/ and has no Domain. A sibling subdomain, or a page on plain http, cannot overwrite it. It cannot stop a script that is already running in your own page, which is what HttpOnly is for.
+</Deeper>
+
+<Deeper title="Why return the same reply for an existing address at sign-up?">
+A different reply (&quot;address taken&quot;) lets anyone test a list of emails against your service. Both stacks answer 200 or 202 with the same body for a new and an existing address. The password is still hashed in both cases so the time does not give it away. The real owner is not emailed, and nothing changes in their account.
+</Deeper>
+
+<Deeper title="How would you stop a TOTP code being replayed?">
+Remember each (user, code) pair for as long as the code could still be valid, and refuse a pair already seen. Do it with a primary key so that two simultaneous requests cannot both succeed: the second insert fails. Our tables keep pairs for 120 seconds, longer than the roughly 90 seconds a code is accepted.
+</Deeper>
+
+<Deeper title="What stops an attacker who starts a provider login and sends the callback link to Alice?">
+The state is bound to the browser that started the login: it is stored in a cookie there and in the database, and the callback must present both. Alice&apos;s browser has no such cookie, so the callback is refused and nobody is signed in. The test does this with two browsers.
+</Deeper>
+
+<Deeper title="A user signs in with the provider, but a password account with their email already exists. What should happen?">
+If the provider says the email is verified and the existing account is verified, link them. If the existing account was never verified, someone else may have created it with their own password, so it must not be trusted: Better Auth refuses to link, and our Python code deletes that password account before linking. If the provider does not say the email is verified, do not link at all.
+</Deeper>
+
+<Deeper title="Why check the Origin when SameSite=Lax already blocks cross-site cookies?">
+SameSite is one defence and can be loosened by mistake, by older browsers, or by a same-site attacker such as a sibling subdomain. The Origin and Sec-Fetch-Site headers are a second check on the server, and OWASP's session guidance calls SameSite defence in depth, not a replacement for checking requests. The lab shows what the Origin check alone stops.
+</Deeper>
+
+<Recap title="Building auth with a library on one page">
+#### What the library gives you
+- Password hashing, sessions, cookies, email tokens, TOTP and ID-token checks, behind settings.
+- It cannot see your routes. You add the session check to each one.
+
+#### What you decide
+- Argon2id at 64 MiB and 3 passes (or OWASP&apos;s minimum), not the library default.
+- Cookie `__Host-session` with HttpOnly, Secure and SameSite=Lax.
+- Origin and Sec-Fetch-Site check, rate limit on, written out and tested.
+- Email verified before any session. Same reply for known and unknown addresses.
+- Reset tokens hashed, one use, fifteen minutes, every session deleted on use.
+- Each TOTP code spent once, five wrong tries per login.
+- Provider login: state once and tied to the browser, nonce, signature, issuer, audience.
+
+#### What the tests proved
+- Both stacks pass 5 attack probes with everything on, and each setting turned off opens only its own attack.
+- Better Auth 1.7.31 accepts a replayed TOTP code. Our hook stops it.
+</Recap>
+
+</Level>
+
+## What's next
+
+The next lesson, [production-grade auth](/learn/computer-science/authentication/end-to-end/auth-production), takes this code and asks what has to change before real users arrive: secrets and key rotation, backups, alerts, recovery and what to watch. Before that, a small challenge: add a route <code>POST /me/password</code> that changes the password. Which of the four layers does it need, which of the six small decisions applies, and what must it do to the user&apos;s other sessions?

@@ -1,0 +1,101 @@
+{
+  "title": "Is this token for our app?",
+  "entry": {
+    "ts": "audienceOk",
+    "python": "audience_ok"
+  },
+  "hints": [
+    "aud is a text, or a list of texts. Make both into a list first.",
+    "The token is for us only if every entry is our client id. One extra entry is an audience we do not trust.",
+    "Return true when the list is not empty, every entry equals the client, and azp is either missing or equal to the client too."
+  ],
+  "tests": [
+    {
+      "name": "one audience, ours",
+      "args": [
+        {
+          "aud": "printshop-web"
+        },
+        "printshop-web"
+      ],
+      "expected": true
+    },
+    {
+      "name": "one audience, another app",
+      "args": [
+        {
+          "aud": "photoprint-app"
+        },
+        "printshop-web"
+      ],
+      "expected": false
+    },
+    {
+      "name": "a list holding only ours",
+      "args": [
+        {
+          "aud": [
+            "printshop-web"
+          ]
+        },
+        "printshop-web"
+      ],
+      "expected": true
+    },
+    {
+      "name": "a list holding ours and another app",
+      "args": [
+        {
+          "aud": [
+            "printshop-web",
+            "photoprint-app"
+          ]
+        },
+        "printshop-web"
+      ],
+      "expected": false
+    },
+    {
+      "name": "ours, but azp names another app",
+      "args": [
+        {
+          "aud": "printshop-web",
+          "azp": "photoprint-app"
+        },
+        "printshop-web"
+      ],
+      "expected": false
+    },
+    {
+      "name": "ours, and azp is ours",
+      "args": [
+        {
+          "aud": "printshop-web",
+          "azp": "printshop-web"
+        },
+        "printshop-web"
+      ],
+      "expected": true
+    },
+    {
+      "name": "no aud at all",
+      "args": [
+        {},
+        "printshop-web"
+      ],
+      "expected": false
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 3,
+      "output": true,
+      "why": "Only checked that our id is in the list. A token that also names another app is rejected by the spec: every audience must be one we trust."
+    },
+    {
+      "test": 4,
+      "output": true,
+      "why": "azp was ignored. When it is present it must be our client id too."
+    }
+  ]
+}

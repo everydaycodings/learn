@@ -1,0 +1,58 @@
+{
+  "title": "Does this validator match the table?",
+  "entry": {
+    "ts": "matches",
+    "python": "matches"
+  },
+  "hints": [
+    "The database never saw the validator, only its hash. What must you do to the validator that came in before you can compare?",
+    "Hash it with sha256Hex, then compare the two hashes with same (the constant-time compare you are given), never with ==.",
+    "Return same(sha256Hex(offered), storedHash)."
+  ],
+  "tests": [
+    {
+      "name": "the right validator",
+      "args": [
+        "e5dfc3915fcea15c8f3992de39a8797bcc5cb1916a450e19d5c65789e55a0169",
+        "a342e5d8eadd1f845348569f3f47fbd5a02e817879fcf18f897a8e2a580f7b41"
+      ],
+      "expected": true
+    },
+    {
+      "name": "the validator after rotation does not match the old hash",
+      "args": [
+        "e5dfc3915fcea15c8f3992de39a8797bcc5cb1916a450e19d5c65789e55a0169",
+        "95b4f9fd20940abbb109b14c8c9b7648761eda4cab44648543d695ae2b76b87c"
+      ],
+      "expected": false
+    },
+    {
+      "name": "a thief who read the table and offers the hash as the validator",
+      "args": [
+        "e5dfc3915fcea15c8f3992de39a8797bcc5cb1916a450e19d5c65789e55a0169",
+        "e5dfc3915fcea15c8f3992de39a8797bcc5cb1916a450e19d5c65789e55a0169"
+      ],
+      "expected": false
+    },
+    {
+      "name": "an empty validator",
+      "args": [
+        "e5dfc3915fcea15c8f3992de39a8797bcc5cb1916a450e19d5c65789e55a0169",
+        ""
+      ],
+      "expected": false
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 0,
+      "output": false,
+      "why": "You compared the validator with the hash directly. They are never equal, so even alice would be refused. Hash the validator first."
+    },
+    {
+      "test": 2,
+      "output": true,
+      "why": "Comparing without hashing lets the stored hash itself log in. The table must be useless to a thief, so hash what came in and compare hashes."
+    }
+  ]
+}

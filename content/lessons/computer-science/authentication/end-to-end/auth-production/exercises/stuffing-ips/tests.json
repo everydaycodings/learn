@@ -1,0 +1,124 @@
+{
+  "title": "Spot credential stuffing",
+  "entry": {
+    "ts": "stuffingIps",
+    "python": "stuffing_ips"
+  },
+  "hints": [
+    "Credential stuffing tries many accounts, so count different accounts per address, not tries.",
+    "Keep a set of accounts for each address. A set ignores repeats.",
+    "Keep the addresses whose set has at least limit members, and sort them."
+  ],
+  "tests": [
+    {
+      "name": "three accounts from one address",
+      "args": [
+        [
+          [
+            "203.0.113.7",
+            "a"
+          ],
+          [
+            "203.0.113.7",
+            "b"
+          ],
+          [
+            "203.0.113.7",
+            "c"
+          ]
+        ],
+        3
+      ],
+      "expected": [
+        "203.0.113.7"
+      ]
+    },
+    {
+      "name": "Alice's typos on one account",
+      "args": [
+        [
+          [
+            "198.51.100.4",
+            "alice"
+          ],
+          [
+            "198.51.100.4",
+            "alice"
+          ],
+          [
+            "198.51.100.4",
+            "alice"
+          ]
+        ],
+        3
+      ],
+      "expected": []
+    },
+    {
+      "name": "two accounts is under the limit",
+      "args": [
+        [
+          [
+            "203.0.113.7",
+            "a"
+          ],
+          [
+            "203.0.113.7",
+            "b"
+          ]
+        ],
+        3
+      ],
+      "expected": []
+    },
+    {
+      "name": "two addresses, sorted",
+      "args": [
+        [
+          [
+            "9.9.9.9",
+            "a"
+          ],
+          [
+            "9.9.9.9",
+            "b"
+          ],
+          [
+            "203.0.113.7",
+            "a"
+          ],
+          [
+            "203.0.113.7",
+            "b"
+          ],
+          [
+            "198.51.100.4",
+            "a"
+          ]
+        ],
+        2
+      ],
+      "expected": [
+        "203.0.113.7",
+        "9.9.9.9"
+      ]
+    },
+    {
+      "name": "no failures",
+      "args": [
+        [],
+        3
+      ],
+      "expected": []
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 1,
+      "output": [
+        "198.51.100.4"
+      ],
+      "why": "You counted tries. Three typos on one account looks like three tries, so Alice would raise the alarm. Count different accounts with a set."
+    }
+  ]
+}

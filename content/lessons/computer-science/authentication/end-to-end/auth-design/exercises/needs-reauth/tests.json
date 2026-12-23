@@ -1,0 +1,82 @@
+{
+  "title": "Is this a sensitive action?",
+  "entry": {
+    "ts": "needsReauth",
+    "python": "needs_reauth"
+  },
+  "hints": [
+    "Two things must be true: the action is on the sensitive list, and the last login is too old.",
+    "Too old means 300 seconds or more. Exactly 300 counts as old.",
+    "sensitive.includes(action) && secondsSinceLogin >= 300."
+  ],
+  "tests": [
+    {
+      "name": "changing the password after 10 minutes",
+      "args": [
+        "change_password",
+        600
+      ],
+      "expected": true
+    },
+    {
+      "name": "changing the password right after logging in",
+      "args": [
+        "change_password",
+        20
+      ],
+      "expected": false
+    },
+    {
+      "name": "299 seconds is still fresh",
+      "args": [
+        "delete_account",
+        299
+      ],
+      "expected": false
+    },
+    {
+      "name": "300 seconds is stale",
+      "args": [
+        "delete_account",
+        300
+      ],
+      "expected": true
+    },
+    {
+      "name": "linking a provider an hour later",
+      "args": [
+        "link_provider",
+        3600
+      ],
+      "expected": true
+    },
+    {
+      "name": "reading the inbox needs no fresh login",
+      "args": [
+        "read_inbox",
+        90000
+      ],
+      "expected": false
+    },
+    {
+      "name": "a password reset is proved by the emailed token",
+      "args": [
+        "reset_password",
+        90000
+      ],
+      "expected": false
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 5,
+      "output": true,
+      "why": "The list of sensitive actions is ignored, so every request after five minutes demands the password. Only the actions that can lock alice out or hand her account over should ask."
+    },
+    {
+      "test": 3,
+      "output": false,
+      "why": "The comparison is > and not >=. A login exactly 300 seconds old is already stale, so the boundary request slips through."
+    }
+  ]
+}

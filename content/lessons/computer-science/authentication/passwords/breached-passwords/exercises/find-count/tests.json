@@ -1,0 +1,66 @@
+{
+  "title": "Find your suffix in the reply",
+  "entry": {
+    "ts": "findCount",
+    "python": "find_count"
+  },
+  "hints": [
+    "Go through the lines. Each one is parsed for you.",
+    "When the line's suffix equals the one we hold, that line's count is the answer. If no line matches, the answer is 0.",
+    "Compare s with the upper-case suffix, return count on a match, and 0 after the loop."
+  ],
+  "tests": [
+    {
+      "name": "password is in its reply",
+      "args": [
+        "075B2ADBE5876BD30689A245D5279EF4200:269\n1296C967D993C36654644B3C11D89D855A3:346\n1E4C9B93F3F0682250B6CF8331B7EE68FD8:9800000\n302F4D97B83682169D02C574D212D0D0AB3:170\n37D0DF52384A679C93E3D01E8A83A202D76:236\nA8C7011220CC902D9FFC5B6FDD8904088B0:51\nE8F5CB3F02BDF672D1686C692F47C1D4F48:163\nF61166034634547BAD770328C44B56D4F16:373",
+        "1E4C9B93F3F0682250B6CF8331B7EE68FD8"
+      ],
+      "expected": 9800000
+    },
+    {
+      "name": "a suffix that is not in the reply",
+      "args": [
+        "075B2ADBE5876BD30689A245D5279EF4200:269\n1296C967D993C36654644B3C11D89D855A3:346\n1E4C9B93F3F0682250B6CF8331B7EE68FD8:9800000\n302F4D97B83682169D02C574D212D0D0AB3:170\n37D0DF52384A679C93E3D01E8A83A202D76:236\nA8C7011220CC902D9FFC5B6FDD8904088B0:51\nE8F5CB3F02BDF672D1686C692F47C1D4F48:163\nF61166034634547BAD770328C44B56D4F16:373",
+        "00000000000000000000000000000000000"
+      ],
+      "expected": 0
+    },
+    {
+      "name": "our suffix given in lower case",
+      "args": [
+        "075B2ADBE5876BD30689A245D5279EF4200:269\n1296C967D993C36654644B3C11D89D855A3:346\n1E4C9B93F3F0682250B6CF8331B7EE68FD8:9800000\n302F4D97B83682169D02C574D212D0D0AB3:170\n37D0DF52384A679C93E3D01E8A83A202D76:236\nA8C7011220CC902D9FFC5B6FDD8904088B0:51\nE8F5CB3F02BDF672D1686C692F47C1D4F48:163\nF61166034634547BAD770328C44B56D4F16:373",
+        "1e4c9b93f3f0682250b6cf8331b7ee68fd8"
+      ],
+      "expected": 9800000
+    },
+    {
+      "name": "a padding row counts as 0",
+      "args": [
+        "075B2ADBE5876BD30689A245D5279EF4200:269\n1296C967D993C36654644B3C11D89D855A3:346\n1E4C9B93F3F0682250B6CF8331B7EE68FD8:9800000\n302F4D97B83682169D02C574D212D0D0AB3:170\n37D0DF52384A679C93E3D01E8A83A202D76:236\nA8C7011220CC902D9FFC5B6FDD8904088B0:51\nE8F5CB3F02BDF672D1686C692F47C1D4F48:163\nF61166034634547BAD770328C44B56D4F16:373\r\n00000000000000000000000000000000000:0",
+        "00000000000000000000000000000000000"
+      ],
+      "expected": 0
+    },
+    {
+      "name": "an empty reply",
+      "args": [
+        "",
+        "1E4C9B93F3F0682250B6CF8331B7EE68FD8"
+      ],
+      "expected": 0
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 0,
+      "output": 1,
+      "why": "This tests only whether the text is somewhere in the reply, so it can only say 1 or 0. The count is the number after the colon: return it."
+    },
+    {
+      "test": 2,
+      "output": 0,
+      "why": "The suffix was compared as given, so a lower-case suffix never matches. Make it upper case, as the lines are."
+    }
+  ]
+}

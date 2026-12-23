@@ -1,0 +1,61 @@
+{
+  "title": "redirectOk: exact match only",
+  "entry": {
+    "ts": "redirectOk",
+    "python": "redirect_ok"
+  },
+  "hints": [
+    "RFC 9700 says the server compares redirect URIs by exact string matching.",
+    "Exact means every character, including the trailing slash, the query and the letter case. No prefix rule, no pattern, no wildcard.",
+    "given === registered in TypeScript, given == registered in Python."
+  ],
+  "tests": [
+    {
+      "name": "the same text",
+      "args": [
+        "https://printshop.example/callback",
+        "https://printshop.example/callback"
+      ],
+      "expected": true
+    },
+    {
+      "name": "one slash more",
+      "args": [
+        "https://printshop.example/callback",
+        "https://printshop.example/callback/"
+      ],
+      "expected": false
+    },
+    {
+      "name": "a longer host that starts the same (an attacker's site)",
+      "args": [
+        "https://printshop.example/callback",
+        "https://printshop.example.evil.example/cb"
+      ],
+      "expected": false
+    },
+    {
+      "name": "a query added to the registered URI",
+      "args": [
+        "https://printshop.example/callback",
+        "https://printshop.example/callback?next=https://evil.example"
+      ],
+      "expected": false
+    },
+    {
+      "name": "the scheme in capitals",
+      "args": [
+        "https://printshop.example/callback",
+        "HTTPS://printshop.example/callback"
+      ],
+      "expected": false
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 1,
+      "output": true,
+      "why": "You accepted a URI that is not the registered one. Any rule looser than exact text, such as a prefix test, lets an attacker find a URI that passes and is his."
+    }
+  ]
+}

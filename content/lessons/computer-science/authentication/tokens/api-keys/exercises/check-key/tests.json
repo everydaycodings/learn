@@ -1,0 +1,94 @@
+{
+  "title": "checkKey: turn away bad keys before any database",
+  "entry": {
+    "ts": "checkKey",
+    "python": "check_key"
+  },
+  "hints": [
+    "Three refusals, in order: empty, shape, checksum. Anything left is ok.",
+    "For shape: five pieces, the first is exa, the second live or test, lengths 8, 40 and 8, and only lower case hex characters in the last three.",
+    "For the checksum, call checksum on the key without its last underscore and piece (everything before the last underscore) and compare with the last piece."
+  ],
+  "tests": [
+    {
+      "name": "alice's key is fine",
+      "args": [
+        "exa_live_7390adca_b7d4f10e2b4865829fbcd9f613304d6a87a4c1de_5ac6b09d"
+      ],
+      "expected": "ok"
+    },
+    {
+      "name": "a test key is fine too",
+      "args": [
+        "exa_test_7390adca_b7d4f10e2b4865829fbcd9f613304d6a87a4c1de_e7c1d792"
+      ],
+      "expected": "ok"
+    },
+    {
+      "name": "an empty key",
+      "args": [
+        ""
+      ],
+      "expected": "empty"
+    },
+    {
+      "name": "the last character cut off (66 characters)",
+      "args": [
+        "exa_live_7390adca_b7d4f10e2b4865829fbcd9f613304d6a87a4c1de_5ac6b09"
+      ],
+      "expected": "shape"
+    },
+    {
+      "name": "capital letters in the secret",
+      "args": [
+        "exa_live_7390adca_B7D4F10E2B4865829FBCD9F613304D6A87A4C1DE_5ac6b09d"
+      ],
+      "expected": "shape"
+    },
+    {
+      "name": "another service's prefix",
+      "args": [
+        "exb_live_7390adca_b7d4f10e2b4865829fbcd9f613304d6a87a4c1de_5ac6b09d"
+      ],
+      "expected": "shape"
+    },
+    {
+      "name": "one character changed",
+      "args": [
+        "exa_live_7390adca_b7d4f10e2b4865829fbcd9f613304d6a87a4c1de_5ac6b090"
+      ],
+      "expected": "checksum"
+    },
+    {
+      "name": "live changed to test by hand",
+      "args": [
+        "exa_test_7390adca_b7d4f10e2b4865829fbcd9f613304d6a87a4c1de_5ac6b09d"
+      ],
+      "expected": "checksum"
+    },
+    {
+      "name": "an extra piece on the end",
+      "args": [
+        "exa_live_7390adca_b7d4f10e2b4865829fbcd9f613304d6a87a4c1de_5ac6b09d_00"
+      ],
+      "expected": "shape"
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 4,
+      "output": "checksum",
+      "why": "Capital letters passed the shape check because only lengths were looked at, so the key reached the checksum, which then failed. Check that every character of the last three pieces is a lower case hex digit."
+    },
+    {
+      "test": 2,
+      "output": "shape",
+      "why": "An empty key has one piece, so it fails the shape check. It works, but the log then calls a missing key a malformed one. Give it its own answer."
+    },
+    {
+      "test": 0,
+      "output": "checksum",
+      "why": "The checksum was made from the whole key, its own checksum included, so a good key never fits. Leave off the last underscore and piece first."
+    }
+  ]
+}

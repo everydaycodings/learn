@@ -1,0 +1,116 @@
+{
+  "title": "checkClaims: expiry and audience",
+  "entry": {
+    "ts": "checkClaims",
+    "python": "check_claims"
+  },
+  "hints": [
+    "Three refusals, in this order: exp that is not a whole number, a token whose exp has come, and an audience that is not the one wanted.",
+    "exp is the first second the token no longer works, so a token with exp equal to now is already expired.",
+    "if now >= exp return \"expired\"; if aud != want return \"wrong audience\"; otherwise \"ok\". Do the same in Python."
+  ],
+  "tests": [
+    {
+      "name": "a good token",
+      "args": [
+        1700000900,
+        "api.example.com",
+        1700000000,
+        "api.example.com"
+      ],
+      "expected": "ok"
+    },
+    {
+      "name": "one second before exp is still good",
+      "args": [
+        1700000900,
+        "api.example.com",
+        1700000899,
+        "api.example.com"
+      ],
+      "expected": "ok"
+    },
+    {
+      "name": "at exp the token is already refused",
+      "args": [
+        1700000900,
+        "api.example.com",
+        1700000900,
+        "api.example.com"
+      ],
+      "expected": "expired"
+    },
+    {
+      "name": "long after exp",
+      "args": [
+        1700000900,
+        "api.example.com",
+        1700009999,
+        "api.example.com"
+      ],
+      "expected": "expired"
+    },
+    {
+      "name": "a token for another service",
+      "args": [
+        1700000900,
+        "billing.example.com",
+        1700000000,
+        "api.example.com"
+      ],
+      "expected": "wrong audience"
+    },
+    {
+      "name": "exp written as text",
+      "args": [
+        "1700000900",
+        "api.example.com",
+        1700000000,
+        "api.example.com"
+      ],
+      "expected": "bad exp"
+    },
+    {
+      "name": "exp missing",
+      "args": [
+        null,
+        "api.example.com",
+        1700000000,
+        "api.example.com"
+      ],
+      "expected": "bad exp"
+    },
+    {
+      "name": "exp with a fraction",
+      "args": [
+        1700000900.5,
+        "api.example.com",
+        1700000000,
+        "api.example.com"
+      ],
+      "expected": "bad exp"
+    },
+    {
+      "name": "expired and also the wrong audience: expiry is reported first",
+      "args": [
+        1700000900,
+        "billing.example.com",
+        1700009999,
+        "api.example.com"
+      ],
+      "expected": "expired"
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 2,
+      "output": "ok",
+      "why": "You refused only when now is later than exp. exp is the first second the token no longer works, so at now equal to exp it must already be refused. Use >= instead of >."
+    },
+    {
+      "test": 4,
+      "output": "ok",
+      "why": "You never compared the audience. A token signed for billing.example.com would open the API at api.example.com. Compare aud with the audience this server wants."
+    }
+  ]
+}

@@ -1,0 +1,65 @@
+/* OpenID Connect lesson. Blue = data (tokens, claims). Amber = the signing key. Never colour alone: every pass or fail also has a word. */
+.oi-hero { margin: 0; }
+.lesson .oi-hero-panel { padding: clamp(0.75rem, 2vw, 1.1rem); display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.9rem; }
+.oi-ends { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.75rem; }
+.oi-end { display: grid; gap: 0.35rem; align-content: start; padding: 0.7rem 0.8rem; border: 1px solid var(--line-strong); border-radius: var(--r-sm); min-width: 0; }
+.oi-end h4 { margin: 0; font-size: var(--t-sm); font-weight: 650; color: var(--ink-2); }
+.oi-end p { margin: 0; font-size: var(--t-sm); overflow-wrap: anywhere; }
+.oi-chip { display: inline-block; padding: 0.2rem 0.5rem; border: 1px solid color-mix(in oklab, var(--blue) 45%, var(--line)); border-radius: var(--r-xs); background: color-mix(in oklab, var(--blue) 10%, var(--surface)); font-size: var(--t-sm); overflow-wrap: anywhere; }
+.oi-chip--key { border: 2px solid var(--amber); background: color-mix(in oklab, var(--amber) 14%, var(--surface)); }
+.oi-empty { color: var(--ink-2); font-style: italic; }
+.oi-msgs { display: grid; gap: 0.5rem; margin: 0; padding: 0; list-style: none; }
+.oi-msgs li { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.15rem; padding: 0.5rem 0.7rem; border: 1px solid var(--line); border-left: 4px solid var(--blue); border-radius: var(--r-sm); transition: opacity 0.3s; }
+.oi-msgs li[data-dir="back"] { border-left-style: double; }
+.oi-msgs li.is-off { opacity: 0.3; }
+.oi-dir { font-size: var(--t-xs); font-weight: 650; color: var(--ink-2); }
+.oi-msgs .mono { font-size: var(--t-sm); overflow-wrap: anywhere; }
+@media (prefers-reduced-motion: reduce) { .oi-msgs li { transition: none; } }
+
+/* figures */
+.oi-fig { display: grid; gap: 0.7rem; min-width: 0; }
+.oi-box { margin: 0; padding: 0.6rem 0.75rem; border: 1px solid var(--line-strong); border-radius: var(--r-sm); display: grid; gap: 0.2rem; min-width: 0; }
+.oi-box > b { font-size: var(--t-sm); color: var(--ink-2); font-weight: 650; }
+.oi-box .mono, .oi-box > span { font-size: var(--t-sm); overflow-wrap: anywhere; white-space: pre-wrap; }
+.oi-box--key { border: 2px solid var(--amber); }
+.oi-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.7rem; }
+.oi-tbl { width: 100%; border-collapse: collapse; font-size: var(--t-sm); }
+.oi-tbl caption { text-align: left; padding-bottom: 0.4rem; font-weight: 550; color: var(--ink-2); }
+.oi-tbl :is(th, td) { padding: 0.4rem 0.7rem 0.4rem 0; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
+.oi-tbl th { font-weight: 550; color: var(--ink-2); }
+.oi-tbl td.is-bad { font-weight: 700; }
+.oi-libs th[scope="row"] { white-space: nowrap; }
+.oi-scroll { overflow-x: auto; min-width: 0; }
+.oi-strip { display: flex; flex-wrap: wrap; gap: 0.25rem 0; margin: 0; font-size: var(--t-sm); overflow-wrap: anywhere; }
+.oi-strip span { padding: 0.15rem 0.4rem; border: 1px solid var(--line-strong); min-width: 0; }
+.oi-strip span:first-child { border-radius: var(--r-xs) 0 0 var(--r-xs); }
+.oi-strip span:last-child { border-radius: 0 var(--r-xs) var(--r-xs) 0; }
+.oi-strip .oi-sigpart { border: 2px solid var(--amber); }
+.oi-strip .oi-part-label { border: 0; padding: 0 0.4rem 0 0; font-weight: 650; color: var(--ink-2); font-family: inherit; }
+
+/* the checklist */
+.oi-checks { display: grid; gap: 0.35rem; margin: 0; padding: 0; list-style: none; counter-reset: oi; }
+.oi-checks > li { display: grid; grid-template-columns: 1.4rem 5.4rem minmax(0, 1fr); gap: 0.1rem 0.5rem; align-items: baseline; padding: 0.45rem 0.6rem; border: 1px solid var(--line); border-radius: var(--r-sm); font-size: var(--t-sm); }
+.oi-checks > li::before { counter-increment: oi; content: counter(oi); font-weight: 650; color: var(--ink-2); }
+.oi-checks .oi-st { font-weight: 700; }
+.oi-checks .oi-note { grid-column: 3; color: var(--ink-2); overflow-wrap: anywhere; }
+.oi-checks > li[data-status="pass"] { border-left: 4px solid var(--blue); }
+.oi-checks > li[data-status="fail"] { border: 2px solid var(--ink); }
+.oi-checks > li[data-status="skipped"] { border-left: 4px dashed var(--line-strong); }
+.oi-checks > li[data-status="unreached"] { opacity: 0.6; }
+
+/* labs */
+.lesson .oi-lab { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; }
+.oi-cols { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.1rem; }
+@media (min-width: 52rem) { .oi-cols { grid-template-columns: minmax(0, 17rem) minmax(0, 1fr); } }
+.oi-form { display: grid; gap: 0.6rem; align-content: start; min-width: 0; }
+.oi-opts { display: grid; gap: 0.1rem; align-content: start; margin: 0; padding: 0; border: 0; min-width: 0; }
+.oi-opts legend { padding: 0; margin-bottom: 0.3rem; font-size: var(--t-sm); font-weight: 550; color: var(--ink-2); }
+.oi-btns { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
+.oi-note { font-size: var(--t-sm); color: var(--ink-2); margin: 0; }
+.oi-list { display: grid; gap: 0.5rem; margin: 0; padding: 0; list-style: none; }
+.oi-list > li { display: grid; gap: 0.15rem; padding: 0.55rem 0.7rem; border: 1px solid var(--line); border-radius: var(--r-sm); min-width: 0; font-size: var(--t-sm); }
+.oi-list > li > b { font-size: var(--t-md); }
+.oi-list > li.is-in { border: 2px solid var(--ink); }
+.oi-list > li.is-out { border-left: 4px double var(--line-strong); }
+.oi-list .oi-why { color: var(--ink-2); }

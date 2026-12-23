@@ -1,0 +1,8 @@
+end-to-end/auth-design schema
+end-to-end/auth-design lifecycle
+end-to-end/auth-build authconfig
+end-to-end/auth-build authroutes
+end-to-end/auth-build authclient
+end-to-end/auth-production prodlimits
+end-to-end/auth-production prodaudit
+end-to-end/auth-production prodconfig

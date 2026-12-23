@@ -1,0 +1,92 @@
+{
+  "title": "codeFromBytes: six digits without bias",
+  "entry": {
+    "ts": "codeFromBytes",
+    "python": "code_from_bytes"
+  },
+  "hints": [
+    "The loop already makes the number v from each block of four bytes.",
+    "Only some blocks are good. Which ones? Look at the 4,294,000,000 in the task.",
+    "Return the code only if v < 4294000000, and otherwise let the loop go on to the next block."
+  ],
+  "tests": [
+    {
+      "name": "a small number keeps its zeros",
+      "args": [
+        [
+          0,
+          0,
+          0,
+          1
+        ]
+      ],
+      "expected": "000001"
+    },
+    {
+      "name": "the first block is too big, the second makes 709511",
+      "args": [
+        [
+          255,
+          255,
+          255,
+          255,
+          42,
+          92,
+          145,
+          7
+        ]
+      ],
+      "expected": "709511"
+    },
+    {
+      "name": "the only block is too big",
+      "args": [
+        [
+          255,
+          255,
+          255,
+          255
+        ]
+      ],
+      "expected": null
+    },
+    {
+      "name": "the last good number, 4,293,999,999",
+      "args": [
+        [
+          255,
+          241,
+          61,
+          127
+        ]
+      ],
+      "expected": "999999"
+    },
+    {
+      "name": "the first bad number, 4,294,000,000",
+      "args": [
+        [
+          255,
+          241,
+          61,
+          128
+        ]
+      ],
+      "expected": null
+    },
+    {
+      "name": "no bytes at all",
+      "args": [
+        []
+      ],
+      "expected": null
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 1,
+      "output": "967295",
+      "why": "You made a code from the first block even though it is too big. 4,294,967,295 mod 1,000,000 is 967,295, and codes below 967,296 would be a little likelier than the rest. Skip the block and try the next one."
+    }
+  ]
+}

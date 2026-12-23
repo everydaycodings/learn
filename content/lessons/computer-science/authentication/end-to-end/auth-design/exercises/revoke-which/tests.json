@@ -1,0 +1,126 @@
+{
+  "title": "Which sessions to revoke",
+  "entry": {
+    "ts": "revokeWhich",
+    "python": "revoke_which"
+  },
+  "hints": [
+    "Two groups of events end sessions. One keeps the session that is making the change. The other ends all of them.",
+    "Reset, lock and delete end all sessions, even the current one. Password change, email change and removing a factor end the others.",
+    "Return ids unchanged for the first group, ids without current for the second, and an empty list for everything else."
+  ],
+  "tests": [
+    {
+      "name": "password change keeps the session that made it",
+      "args": [
+        "change_password",
+        [
+          "s1",
+          "s2",
+          "s3"
+        ],
+        "s2"
+      ],
+      "expected": [
+        "s1",
+        "s3"
+      ]
+    },
+    {
+      "name": "password reset ends them all",
+      "args": [
+        "reset_password",
+        [
+          "s1",
+          "s2"
+        ],
+        "s2"
+      ],
+      "expected": [
+        "s1",
+        "s2"
+      ]
+    },
+    {
+      "name": "lock ends them all",
+      "args": [
+        "lock",
+        [
+          "s1",
+          "s2"
+        ],
+        "s1"
+      ],
+      "expected": [
+        "s1",
+        "s2"
+      ]
+    },
+    {
+      "name": "adding an authenticator ends none",
+      "args": [
+        "add_factor",
+        [
+          "s1",
+          "s2"
+        ],
+        "s1"
+      ],
+      "expected": []
+    },
+    {
+      "name": "removing one keeps only the current session",
+      "args": [
+        "remove_factor",
+        [
+          "s1",
+          "s2",
+          "s3"
+        ],
+        "s3"
+      ],
+      "expected": [
+        "s1",
+        "s2"
+      ]
+    },
+    {
+      "name": "a single session that is the current one",
+      "args": [
+        "change_email",
+        [
+          "s1"
+        ],
+        "s1"
+      ],
+      "expected": []
+    },
+    {
+      "name": "no sessions at all",
+      "args": [
+        "delete_account",
+        [],
+        "s1"
+      ],
+      "expected": []
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 0,
+      "output": [
+        "s1",
+        "s2",
+        "s3"
+      ],
+      "why": "Everything is revoked on a password change, including the session alice is using. She is logged out of the page that just thanked her."
+    },
+    {
+      "test": 1,
+      "output": [
+        "s1"
+      ],
+      "why": "A reset keeps the current session. After a reset the person has no session yet, and the one in hand could be the attacker's, so every session must go."
+    }
+  ]
+}

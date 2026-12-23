@@ -1,0 +1,66 @@
+{
+  "title": "Normalise an email for the unique key",
+  "entry": {
+    "ts": "normaliseEmail",
+    "python": "normalise_email"
+  },
+  "hints": [
+    "Three things make two spellings of one mailbox differ: capitals, spaces around it, and look-alike characters such as full-width letters.",
+    "Normalise first (the form called NFKC turns full-width letters into plain ones), then trim, then lower-case.",
+    "TypeScript: email.normalize(\"NFKC\").trim().toLowerCase(). Python: unicodedata.normalize(\"NFKC\", email).strip().lower()."
+  ],
+  "tests": [
+    {
+      "name": "capitals are folded",
+      "args": [
+        "Alice@Example.COM"
+      ],
+      "expected": "alice@example.com"
+    },
+    {
+      "name": "spaces around it are trimmed",
+      "args": [
+        "  alice@example.com \n"
+      ],
+      "expected": "alice@example.com"
+    },
+    {
+      "name": "full-width letters become plain ones",
+      "args": [
+        "ＡＬＩＣＥ@example.com"
+      ],
+      "expected": "alice@example.com"
+    },
+    {
+      "name": "a +tag is kept: it may be a different mailbox",
+      "args": [
+        "alice+news@example.com"
+      ],
+      "expected": "alice+news@example.com"
+    },
+    {
+      "name": "already clean",
+      "args": [
+        "alice@example.com"
+      ],
+      "expected": "alice@example.com"
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 1,
+      "output": "  alice@example.com \n",
+      "why": "Only lower-casing. The spaces and the newline stay in the key, so \"alice@example.com \" and \"alice@example.com\" become two accounts for one mailbox."
+    },
+    {
+      "test": 2,
+      "output": "ａｌｉｃｅ@example.com",
+      "why": "Trim and lower-case, but no NFKC. Full-width letters have their own code points, so a look-alike spelling slips past the unique key."
+    },
+    {
+      "test": 3,
+      "output": "alice@example.com",
+      "why": "Stripping the +tag. That rule belongs to one provider. On others alice+news and alice are different people, and the wrong rule merges them."
+    }
+  ]
+}

@@ -1,0 +1,148 @@
+{
+  "title": "Refuse to start",
+  "entry": {
+    "ts": "checkConfig",
+    "python": "check_config"
+  },
+  "hints": [
+    "The first three checks are written. The last one is about the list of trusted origins.",
+    "An origin is unsafe if it contains a star, or if it does not start with https://.",
+    "Use some (TypeScript) or any (Python) over the list, and push \"origins\" once."
+  ],
+  "tests": [
+    {
+      "name": "everything is safe",
+      "args": [
+        {
+          "secret": "q7Gm2xV9tLpZ4wKd8RbN1cYhXs6JeUa3",
+          "nodeEnv": "production",
+          "baseUrl": "https://example.com",
+          "origins": [
+            "https://example.com"
+          ]
+        }
+      ],
+      "expected": []
+    },
+    {
+      "name": "a short secret",
+      "args": [
+        {
+          "secret": "changeme",
+          "nodeEnv": "production",
+          "baseUrl": "https://example.com",
+          "origins": []
+        }
+      ],
+      "expected": [
+        "secret"
+      ]
+    },
+    {
+      "name": "development mode",
+      "args": [
+        {
+          "secret": "q7Gm2xV9tLpZ4wKd8RbN1cYhXs6JeUa3",
+          "nodeEnv": "development",
+          "baseUrl": "https://example.com",
+          "origins": []
+        }
+      ],
+      "expected": [
+        "mode"
+      ]
+    },
+    {
+      "name": "staging is not production",
+      "args": [
+        {
+          "secret": "q7Gm2xV9tLpZ4wKd8RbN1cYhXs6JeUa3",
+          "nodeEnv": "staging",
+          "baseUrl": "https://example.com",
+          "origins": []
+        }
+      ],
+      "expected": [
+        "mode"
+      ]
+    },
+    {
+      "name": "a plain http address",
+      "args": [
+        {
+          "secret": "q7Gm2xV9tLpZ4wKd8RbN1cYhXs6JeUa3",
+          "nodeEnv": "production",
+          "baseUrl": "http://example.com",
+          "origins": []
+        }
+      ],
+      "expected": [
+        "url"
+      ]
+    },
+    {
+      "name": "a wildcard origin",
+      "args": [
+        {
+          "secret": "q7Gm2xV9tLpZ4wKd8RbN1cYhXs6JeUa3",
+          "nodeEnv": "production",
+          "baseUrl": "https://example.com",
+          "origins": [
+            "https://example.com",
+            "*"
+          ]
+        }
+      ],
+      "expected": [
+        "origins"
+      ]
+    },
+    {
+      "name": "an origin on plain http",
+      "args": [
+        {
+          "secret": "q7Gm2xV9tLpZ4wKd8RbN1cYhXs6JeUa3",
+          "nodeEnv": "production",
+          "baseUrl": "https://example.com",
+          "origins": [
+            "http://example.org"
+          ]
+        }
+      ],
+      "expected": [
+        "origins"
+      ]
+    },
+    {
+      "name": "everything wrong, in order",
+      "args": [
+        {
+          "secret": "x",
+          "nodeEnv": "dev",
+          "baseUrl": "http://localhost",
+          "origins": [
+            "*"
+          ]
+        }
+      ],
+      "expected": [
+        "secret",
+        "mode",
+        "url",
+        "origins"
+      ]
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 5,
+      "output": [],
+      "why": "The origins list is never looked at, so a star passes. A wildcard lets any site count as yours: check every entry."
+    },
+    {
+      "test": 3,
+      "output": [],
+      "why": "You named one bad mode. Staging, test and an empty value are not production either, and the library treats them like development. Allow only the one good value."
+    }
+  ]
+}

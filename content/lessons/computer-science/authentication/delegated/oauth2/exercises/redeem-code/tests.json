@@ -1,0 +1,178 @@
+{
+  "title": "redeem: what the token endpoint checks, in order",
+  "entry": {
+    "ts": "redeem",
+    "python": "redeem"
+  },
+  "hints": [
+    "Walk down the list in the order given. Each check returns its own word the first time it fails. If none fails, the answer is \"ok\".",
+    "On \"ok\" the code must be marked used, so the next request with it gets \"used\". Do that last, only after every check passed: a failed attempt must not burn the code.",
+    "Expired means now is at or after grant.expires. For the verifier use the given verifierOk(verifier, challenge) with grant.challenge."
+  ],
+  "tests": [
+    {
+      "name": "everything right",
+      "args": [
+        {
+          "client": "printshop",
+          "redirect": "https://printshop.example/callback",
+          "challenge": "E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM",
+          "expires": 1700000060,
+          "used": false
+        },
+        {
+          "client_id": "printshop",
+          "redirect_uri": "https://printshop.example/callback",
+          "code_verifier": "dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk",
+          "now": 1700000002
+        }
+      ],
+      "expected": "ok"
+    },
+    {
+      "name": "the code was used before",
+      "args": [
+        {
+          "client": "printshop",
+          "redirect": "https://printshop.example/callback",
+          "challenge": "E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM",
+          "expires": 1700000060,
+          "used": true
+        },
+        {
+          "client_id": "printshop",
+          "redirect_uri": "https://printshop.example/callback",
+          "code_verifier": "dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk",
+          "now": 1700000002
+        }
+      ],
+      "expected": "used"
+    },
+    {
+      "name": "the code expired at the second it ends",
+      "args": [
+        {
+          "client": "printshop",
+          "redirect": "https://printshop.example/callback",
+          "challenge": "E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM",
+          "expires": 1700000060,
+          "used": false
+        },
+        {
+          "client_id": "printshop",
+          "redirect_uri": "https://printshop.example/callback",
+          "code_verifier": "dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk",
+          "now": 1700000060
+        }
+      ],
+      "expected": "expired"
+    },
+    {
+      "name": "one second before it expires",
+      "args": [
+        {
+          "client": "printshop",
+          "redirect": "https://printshop.example/callback",
+          "challenge": "E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM",
+          "expires": 1700000060,
+          "used": false
+        },
+        {
+          "client_id": "printshop",
+          "redirect_uri": "https://printshop.example/callback",
+          "code_verifier": "dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk",
+          "now": 1700000059
+        }
+      ],
+      "expected": "ok"
+    },
+    {
+      "name": "another client",
+      "args": [
+        {
+          "client": "printshop",
+          "redirect": "https://printshop.example/callback",
+          "challenge": "E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM",
+          "expires": 1700000060,
+          "used": false
+        },
+        {
+          "client_id": "photobook",
+          "redirect_uri": "https://printshop.example/callback",
+          "code_verifier": "dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk",
+          "now": 1700000002
+        }
+      ],
+      "expected": "client"
+    },
+    {
+      "name": "another redirect URI",
+      "args": [
+        {
+          "client": "printshop",
+          "redirect": "https://printshop.example/callback",
+          "challenge": "E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM",
+          "expires": 1700000060,
+          "used": false
+        },
+        {
+          "client_id": "printshop",
+          "redirect_uri": "https://printshop.example.evil.example/cb",
+          "code_verifier": "dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk",
+          "now": 1700000002
+        }
+      ],
+      "expected": "redirect"
+    },
+    {
+      "name": "a thief with no verifier",
+      "args": [
+        {
+          "client": "printshop",
+          "redirect": "https://printshop.example/callback",
+          "challenge": "E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM",
+          "expires": 1700000060,
+          "used": false
+        },
+        {
+          "client_id": "printshop",
+          "redirect_uri": "https://printshop.example/callback",
+          "code_verifier": "",
+          "now": 1700000002
+        }
+      ],
+      "expected": "pkce"
+    },
+    {
+      "name": "used wins over every other problem",
+      "args": [
+        {
+          "client": "printshop",
+          "redirect": "https://printshop.example/callback",
+          "challenge": "E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM",
+          "expires": 1700000060,
+          "used": true
+        },
+        {
+          "client_id": "printshop",
+          "redirect_uri": "https://printshop.example/callback",
+          "code_verifier": "",
+          "now": 1700000002
+        }
+      ],
+      "expected": "used"
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 2,
+      "output": "ok",
+      "why": "You did not check the time. An expired code must be refused, because a code that lives forever has forever to be stolen."
+    },
+    {
+      "test": 5,
+      "output": "ok",
+      "why": "You did not compare the redirect URI. The token request must repeat the one from the authorization request, which ties the code to where it was sent."
+    }
+  ]
+}

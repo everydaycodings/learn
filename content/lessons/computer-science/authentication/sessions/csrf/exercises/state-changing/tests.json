@@ -1,0 +1,68 @@
+{
+  "title": "isStateChanging: may this method change things?",
+  "entry": {
+    "ts": "isStateChanging",
+    "python": "is_state_changing"
+  },
+  "hints": [
+    "A request can read, or it can change. Which methods promise only to read?",
+    "Four methods are safe: GET, HEAD, OPTIONS and TRACE. Everything else may change something.",
+    "Return true unless the method is one of those four. In TypeScript: !list.includes(method). In Python: method not in list."
+  ],
+  "tests": [
+    {
+      "name": "GET only reads",
+      "args": [
+        "GET"
+      ],
+      "expected": false
+    },
+    {
+      "name": "POST is the form method",
+      "args": [
+        "POST"
+      ],
+      "expected": true
+    },
+    {
+      "name": "DELETE removes something",
+      "args": [
+        "DELETE"
+      ],
+      "expected": true
+    },
+    {
+      "name": "PUT replaces something",
+      "args": [
+        "PUT"
+      ],
+      "expected": true
+    },
+    {
+      "name": "HEAD is a GET without the body",
+      "args": [
+        "HEAD"
+      ],
+      "expected": false
+    },
+    {
+      "name": "an odd spelling is not trusted",
+      "args": [
+        "get"
+      ],
+      "expected": true
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 2,
+      "output": false,
+      "why": "Only POST is treated as changing. A DELETE, a PUT and a PATCH change things too. List the four safe methods and treat everything else as changing."
+    },
+    {
+      "test": 5,
+      "output": false,
+      "why": "You changed the method to upper case first. The server sees exactly what was sent, and a spelling it does not know is not safe. Match the exact text."
+    }
+  ]
+}

@@ -1,0 +1,486 @@
+import { FlowMap } from "@/components/lesson/authplan/flowmap"
+import { AuthplanScrolly } from "@/components/lesson/authplan/scrolly"
+import { LifecycleLab } from "@/components/lesson/authplan/lifecycle"
+import { ThreatTable } from "@/components/lesson/authplan/threats"
+import { SchemaStepper, LifecycleStepper } from "@/components/lesson/authplan/stepper"
+import { BreakItLab } from "@/components/lesson/authplan/breakit"
+import { ScrollyStep } from "@/components/lesson/scrolly"
+import { Predict } from "@/components/lesson/predict"
+import { CodeBlock } from "@/components/lesson/code-block"
+import { Callout } from "@/components/lesson/callout"
+import { Term } from "@/components/lesson/term"
+import { Check } from "@/components/lesson/check"
+import { Deeper } from "@/components/lesson/deeper"
+import { PullQuote } from "@/components/lesson/pull-quote"
+import { Level } from "@/components/lesson/level"
+import { Exercise } from "@/components/lesson/exercise"
+import { ExplainBack } from "@/components/lesson/explain-back"
+import { Recap } from "@/components/lesson/recap"
+
+<Level id="idea">
+
+### A shop is more than its front door
+
+Picture opening a small shop. The front door is what you draw first. Then the real list begins. Who gets a key? What happens when someone loses theirs? When a worker leaves, which locks change? Who is told when the locks change? How do you close the shop for good?
+
+A login system is the same. The login form is the front door. Behind it sit a dozen other jobs, and most break-ins use one of those, not the door. Where the shop picture stops being true: a shop's back room is not reachable from anywhere in the world at three in the morning. Every one of these jobs is.
+
+This lesson is the plan. It has no running server. It decides what example.com's login system must do, what it must remember, and what it must never allow. The next lesson, [building it with Better Auth and FastAPI](/learn/computer-science/authentication/end-to-end/auth-build), turns the plan into a working backend, and the one after it takes that backend to production. So the names here are the plain, standard ones: users, accounts, sessions, verification tokens, two-factor secrets, audit events.
+
+Our running example is alice at example.com, a small app. She goes through three moments:
+
+1. **Day 1.** She signs up with her email and a password, and clicks the link in the email we send.
+2. **Day 30.** She adds an authenticator app, the thing that shows a new six-digit code every 30 seconds.
+3. **Day 90.** She links "Sign in with Google", so that next time she can skip the password.
+
+Each moment is a **flow**: a short sequence of steps with a start and an end. Three moments hide many more flows, as you will see.
+
+You have met every part before. [What authentication is](/learn/computer-science/authentication/auth-basics/what-is-authentication) named the pieces: proving who you are with something you know, have or are. [Password login](/learn/computer-science/authentication/passwords/password-login) stored a slow hash of the password, never the password. [Sessions and cookies](/learn/computer-science/authentication/sessions/sessions-and-cookies) kept a login alive with a random id that points to a row on the server. [TOTP](/learn/computer-science/authentication/multi-factor/totp) made the six-digit codes, and [OpenID Connect](/learn/computer-science/authentication/delegated/openid-connect) let Google vouch for her. A <Term id="hash">hash</Term> is a fingerprint of some data: the same data always gives the same fingerprint, and nobody can get the data back from it. Now the parts have to live in one system.
+
+### Four questions before any design
+
+**Who logs in?** People in browsers, and programs. Programs, such as a script that calls example.com's API, use [API keys](/learn/computer-science/authentication/tokens/api-keys) or [access tokens](/learn/computer-science/authentication/tokens/bearer-tokens). This plan is for people. A program's key would add one more table of hashed keys, with an owner and a list of what it may do, and it needs none of the flows below.
+
+**Which methods?** A password, with a slow hash. An authenticator app (TOTP). "Sign in with" a provider, through <Term id="oidc">OpenID Connect</Term>. [Passkeys](/learn/computer-science/cryptography/protocols/passkeys) belong in a new system too, and they are the best of the four against phishing. They would add a table for each passkey's id and public key, so we leave them as a later row of the same pattern and keep this plan small.
+
+**How sure must a login make us?** NIST, the US standards body, grades this on three levels called <Term id="aal">authenticator assurance levels</Term>: AAL1 is one factor, AAL2 is two different factors, and AAL3 adds a hardware key that cannot be copied out and resists phishing. ([What authentication is](/learn/computer-science/authentication/auth-basics/what-is-authentication) has the longer version.) example.com is a small app, so ordinary login is AAL1 and a second <Term id="factor">factor</Term> is optional. Two things are stricter. Sensitive actions ask for the password again. Staff accounts must use two factors.
+
+**Which flows exist?** This is the question people skip. Eleven of them, for a system that lets people sign up, log in and keep an account for years: sign-up with email verification, login, logout, password change, password reset, email change, adding or removing an authenticator, recovery after a lost phone, linking or unlinking a provider, deleting the account, and the actions of staff.
+
+### The map of the flows
+
+Each flow reads or writes some of the seven <Term id="table">tables</Term> this plan will define. A table is a grid in a database: one row per thing, one column per fact. Each flow also has an attack waiting for it. Click through the eleven. Look at how different the attacks are, and at what the sign-up and delete flows touch.
+
+<div className="l-wide">
+  <FlowMap />
+</div>
+
+<Check
+  question="Which flow touches all seven tables?"
+  options={[
+    "Sign up",
+    "Password reset",
+    "Delete the account",
+    "Admin actions",
+  ]}
+  answer={2}
+  whys={[
+    "Sign-up creates the user, the password row, an emailed token and an audit event: four tables. There are no sessions to end yet.",
+    "A reset touches the user, the password row, a token, sessions and the audit log: five. It never touches the authenticator tables.",
+    null,
+    "Staff lock, unlock or end sessions: users, sessions and the audit log, three tables.",
+  ]}
+  hints={["Think about what has to disappear when a person leaves for good.", "A deleted person leaves nothing that could log in, and a record that they were here."]}
+>
+Deleting an account has to reach everything that could log in (password, sessions, links, the authenticator secret, recovery codes) and then leave a record. That makes it the flow with the widest reach, which is also why it needs the most care.
+</Check>
+
+<PullQuote>Sign-up and login are the flows people picture. Reset, change email, recovery and delete are where accounts are lost.</PullQuote>
+
+<ExplainBack
+  prompt="In your own words: what does a real login system have to do besides sign-up and login, and why plan it before writing code?"
+  points={[
+    "Eleven flows: sign-up, login, logout, password change, reset, email change, authenticator add and remove, recovery, provider link and unlink, delete, staff actions.",
+    "Each flow touches some tables and has a specific attack waiting for it.",
+    "The forgotten flows (reset, recovery, email change) are the common way in, so they get designed first.",
+    "Ask who logs in, with which methods, and how sure the login must be.",
+  ]}
+>
+  A real login system is eleven flows, not one form. Besides sign-up and login there are logout, changing the password, resetting it, changing the email, adding or removing an authenticator, recovering after a lost phone, linking a provider, deleting the account and the actions of staff. Each one reads or writes some tables, and each has its own attack, such as a stolen session changing the email or a reset link used twice. Planning first means the flows that are easy to forget get the same care as login, and the tables, checks and limits are chosen to match them.
+</ExplainBack>
+
+</Level>
+
+<Level id="how">
+
+### Seven tables, and why every column is there
+
+Here is the data model, one table at a time. Scroll, and the figure shows each table with the reason for each column. Three rules run through all of them, and the first one shows up right away.
+
+<AuthplanScrolly>
+<ScrollyStep show="users">
+
+#### users: one row per person
+
+A user row is a person. It has an id that never changes, a status, a creation time, and an email.
+
+The email is a contact address and nothing more. It is stored <Term id="normalise">normalised</Term>: spaces trimmed and capitals folded to lower case, so that "Alice@Example.COM " and "alice@example.com" are one mailbox. The column is <Term id="unique">UNIQUE</Term>, and a CHECK refuses a value that is not already lower case. People change their email, and an address can pass to a stranger years later. So nothing points at it. Every other table points at the user id.
+
+`email_verified_at` stays empty until alice spends a token mailed to that address. Any code that trusts the email checks it first.
+
+</ScrollyStep>
+<ScrollyStep show="accounts">
+
+#### accounts: one row per way to log in
+
+This is the table people merge into users, and the mistake costs them later. A person can log in several ways, and each way is a row: the password, the Google link, a passkey one day.
+
+A password row has the provider name `password`, the user id as its subject, and the hash. A Google row has the provider `google` and the <Term id="subject">subject</Term> that Google sends in its signed message: its own stable id for alice, which never changes and is never given to anyone else. The pair (provider, subject) is `UNIQUE`: one outside identity belongs to one user. A CHECK says a password row has a hash and no other row does.
+
+<Predict
+  answer="2"
+  hint="Count the ways alice can log in after day 90. The authenticator app is a second factor for the same login, not a way in."
+  why={<>Two rows: the password from day 1 and the Google link from day 90. The authenticator on day 30 gets a row in a different table, <code>two_factor</code>, because it is a second step after one of the ways in, not a way in by itself.</>}
+  choices={[
+    { value: "1", label: "1 row" },
+    { value: "2", label: "2 rows" },
+    { value: "3", label: "3 rows" },
+    { value: "4", label: "4 rows" },
+  ]}
+>
+How many rows does alice have in accounts after day 90?
+</Predict>
+
+</ScrollyStep>
+<ScrollyStep show="sessions">
+
+#### sessions: one row per logged-in browser
+
+You know the idea from [sessions and cookies](/learn/computer-science/authentication/sessions/sessions-and-cookies): the browser holds a random id, and the server holds the row. One change here: the table does not hold the id. It holds a hash of it.
+
+Why? Think of what happens when someone reads the whole table, through an injection bug or a backup that was left lying around. If the table holds the ids, every row is a working cookie. If it holds hashes, nobody can send a hash back as a cookie, because the server hashes whatever it receives and looks for the result. The id is 256 random bits, so there is nothing to guess and the fast SHA-256 is the right tool. Slow hashing is for passwords, which people choose badly.
+
+`auth_at` records when alice last proved who she is. It is what lets us ask for the password again before a sensitive action.
+
+</ScrollyStep>
+<ScrollyStep show="tokens">
+
+#### verification_tokens: the links in emails
+
+The link in "verify your email" and "reset your password" carries a random token. The same rule applies: we store the hash, so a copy of the table holds no link that works. Each row says what the token is for (`purpose`), when it dies (`expires_at`) and when it was spent (`used_at`). Without a purpose, a reset link could be spent as a verification link, and the other way round.
+
+</ScrollyStep>
+<ScrollyStep show="twofactor">
+
+#### two_factor and recovery_codes
+
+The authenticator secret is the shared key behind the six-digit codes. The server has to read it back to check a code, so it cannot be hashed. It is encrypted, and the key for that lives somewhere other than the database ([looking after keys](/learn/computer-science/cryptography/keys/key-management) covers where). `confirmed_at` stays empty until alice types one valid code: a setup she abandons halfway never locks her out.
+
+Recovery codes are the opposite case. They are used once and never read back, so they are hashed like passwords for the day the phone is lost.
+
+</ScrollyStep>
+<ScrollyStep show="audit">
+
+#### audit_events: what happened
+
+One row per thing that matters: sign-up, failed login, password change, lock. Rows are only added. When something goes wrong, this table is how you find out what.
+
+One column behaves differently from every other table. When a user is deleted, the sessions and passwords must go, but the history must not. So `user_id` here is `ON DELETE SET NULL`: the event stays, with the person blanked out.
+
+</ScrollyStep>
+<ScrollyStep show="map">
+
+#### The whole picture
+
+Every table points back at `users.id`. Look at the last line of the figure, then at the three rules below.
+
+</ScrollyStep>
+</AuthplanScrolly>
+
+**Rule 1: store a hash of anything that works as a key if it is copied.** Session ids, emailed tokens and recovery codes are all that. Passwords get a slow, salted hash ([storing passwords safely](/learn/computer-science/cryptography/hashing/password-hashing)). Only a secret the server must read back is encrypted instead.
+
+**Rule 2: one person, one row, many ways in.** Users are people. Accounts are logins. A provider login is matched on the pair (provider, subject), never on the email, because an email is a claim and a subject is an identity.
+
+**Rule 3: let the database refuse.** The unique keys, the CHECKs and the foreign keys are a second line of defence for the day application code has a bug. A <Term id="foreignkey">foreign key</Term> makes a column such as `sessions.user_id` point at a real row of users. With <Term id="cascade">ON DELETE CASCADE</Term>, deleting the user deletes the rows that point at it, so a person who is gone cannot stay logged in.
+
+<Check
+  question="Alice's email changes from alice@example.com to alice@work.example. Which design survives that without trouble?"
+  options={[
+    "accounts rows hold the email as the subject of the password login",
+    "Everything points at users.id, and the email is one cell of users",
+    "Sessions are keyed by the email",
+    "Each table keeps its own copy of the email",
+  ]}
+  answer={1}
+  whys={[
+    "Then a change of email means rewriting the key of the login, and a stranger who later gets the old address inherits a login with that name.",
+    null,
+    "Every session would have to be rewritten, and the cookie lookup would depend on something that changes.",
+    "Copies drift apart, and one of them will be stale on the day it matters.",
+  ]}
+  hints={["What is the one thing about alice that never changes?"]}
+>
+The user id never changes, so everything points at it. The email is an ordinary cell that can be rewritten, and a change of it touches one row.
+</Check>
+
+### The life of an account
+
+An account is not either "there" or "gone". It moves through four <Term id="statemachine">states</Term>:
+
+- **unverified**: she signed up, but nobody has shown that she can read that mailbox.
+- **active**: the normal state.
+- **locked**: suspended, by too many failures or by staff. She cannot log in.
+- **deleted**: final. Credentials wiped, email freed, the row kept so that history still points somewhere.
+
+Events move an account between states, and an event that is not on the list for a state is refused. Pick a state and an event below. Try "Reset password" on a locked account, and "Delete account" on a deleted one.
+
+<div className="l-wide">
+  <LifecycleLab />
+</div>
+
+### What each event must also do
+
+Moving the state is the easy half. Three more rules decide whether the system is safe.
+
+**End sessions.** A session that outlives the thing that justified it is an open door. A lock or a delete ends all of them. A password change ends all but the one alice is using, so a thief holding an old session is cut off and she is not. A reset ends every session, hers included: she has none yet, and any that exist cannot be trusted. OWASP's session cheat sheet asks for a new session id after a privilege change, and lists password changes as one, so the session that stays should get a fresh id as well.
+
+**Tell the person.** An email after a password, email or authenticator change is how alice hears that something happened that she did not do. The notice for an email change goes to the old address, because the old address is the one an attacker has not taken over.
+
+**Ask again before the sensitive ones.** A stolen session must not be enough to change the password, change the email, add the attacker's own authenticator, link a login or delete the account. <Term id="reauth">Re-authentication</Term> means alice proves herself again just before the action. example.com says "within the last 300 seconds". A reset is the one exception: the emailed token is the proof.
+
+### The threat model in one table
+
+The attacks in the earlier lessons now have a home. For each flow, the attack and the control that answers it, with the lesson that explains both.
+
+<ThreatTable />
+
+<Check
+  question="A stolen session cookie lets an attacker act as alice. Which pair of controls limits the damage most?"
+  options={[
+    "A longer cookie, and a longer password",
+    "Asking for the password again before sensitive actions, and ending other sessions on a password change",
+    "A shorter email address, and HttpOnly",
+    "Logging every request",
+  ]}
+  answer={1}
+  whys={[
+    "A longer cookie does not help once it is stolen: the attacker already has it.",
+    null,
+    "HttpOnly makes the cookie harder to steal from the page, which is good, but it does nothing once the cookie is stolen another way.",
+    "Logs help afterwards, and they stop nothing.",
+  ]}
+  hints={["Assume the cookie is already stolen. What do you want the thief unable to do, and what do you want alice able to do about it?"]}
+>
+The first control caps what a thief can do with the session (nothing that changes the account). The second lets alice cut the thief off by changing her password. Neither prevents the theft, and that is the point: they assume it happens.
+</Check>
+
+<ExplainBack
+  prompt="In your own words: why is the email not the login key, what do the four account states do, and what must a password change do besides storing the new hash?"
+  points={[
+    "Users are people with a stable id. Accounts are ways in. Email is a contact cell that changes.",
+    "Sessions, tokens and recovery codes are stored hashed. The authenticator secret is encrypted.",
+    "Unverified, active, locked, deleted: events not on the list are refused.",
+    "A password change ends other sessions, notifies alice and needed a fresh login first.",
+  ]}
+>
+  A user is a person with an id that never changes, and an email is just one cell of that row. Ways to log in live in accounts, so one person can have a password and a Google link. The things that work as keys when copied (session ids, tokens, recovery codes) are stored as hashes, and the authenticator secret is encrypted. An account is unverified, active, locked or deleted, and an event that is not allowed in the current state is refused. A password change must first make alice log in again, then store the hash, end every other session so a thief is cut off, and write an email and an audit event.
+</ExplainBack>
+
+</Level>
+
+<Level id="build">
+
+### Step by step
+
+Five small decisions make up the plan. You write each one in the editor below, in TypeScript or Python, and the tests tell you what you got wrong. The two listings after them run the same ideas against a real database.
+
+**Part 1: the key for an email.** The unique column needs one spelling per mailbox. Do three things in order: compatibility-normalise (this is the Unicode form called NFKC, which turns full-width letters such as ＡＬＩＣＥ into plain ones), trim, lower-case. Leave the part after a plus sign alone: one provider treats `alice+news` as alice, and another treats it as a different mailbox, so the wrong rule merges two people.
+
+<Exercise data={props.exercises["normalise-email"]}>Return the key to store and compare for this email.</Exercise>
+
+**Part 2: may this transition happen?** The rules are in the starter's comment and in the lab above. Four events move the state, seven keep it as it is but only on an active account, and a deleted account accepts nothing.
+
+<Exercise data={props.exercises["next-state"]}>Return the state the account ends in, or "refused".</Exercise>
+
+**Part 3: which sessions to end.** Three groups: end all but the current one, end all of them, end none.
+
+<Exercise data={props.exercises["revoke-which"]}>Return the ids to end, in their original order.</Exercise>
+
+**Part 4: is this action sensitive?** Seven actions need a login from the last 300 seconds. At exactly 300 seconds the login is already stale.
+
+<Exercise data={props.exercises["needs-reauth"]}>Return true when the person must type their password again.</Exercise>
+
+**Part 5: can this token be spent?** Right purpose, not spent yet, not expired. The real code does this inside one statement. Here you write the rule.
+
+<Exercise data={props.exercises["token-usable"]}>Return true when the emailed token can be spent now.</Exercise>
+
+### See it run: the schema
+
+The first listing creates the seven tables in SQLite and then tries to break them. SQLite ships with Node 24 (`node:sqlite`) and with Python (`sqlite3`), so the listing needs nothing else. The SQL is the plain kind that Postgres also accepts, with small changes noted at the top. Change the email under the player and watch the key stay the same.
+
+<div className="l-wide">
+  <SchemaStepper listings={props.code.schema} />
+</div>
+
+### The full schema listing
+
+<div className="l-wide">
+  <CodeBlock listings={props.code.schema} checkedLabel="Run on real SQLite in Node 24 and Python 3.12 by tests that try to break every constraint, spend a token twice, and delete a user with and without foreign keys switched on" />
+</div>
+
+<Callout kind="pitfall" title="Where first implementations go wrong">
+
+**Foreign keys that are off.** The `PRAGMA foreign_keys = ON` line is easy to forget in SQLite, where the setting belongs to each connection. The test in this lesson opens a connection without it, deletes a user, and the session is still there, logged in as nobody. Postgres and MySQL enforce foreign keys always, but check any other database you use.
+
+**Case-sensitive emails.** If the unique key is the raw text, `Alice@Example.com` and `alice@example.com` are two accounts, and sign-up lets a second person take a lookalike. The CHECK in the listing is a safety net, not a substitute for normalising in the code that runs first.
+
+**Check, then spend.** A SELECT for the token followed by a separate UPDATE lets two simultaneous requests both pass the check. One UPDATE with every condition in its WHERE clause lets one of them win.
+
+**A cascade with no index.** `ON DELETE CASCADE` looks for every row pointing at the deleted user. Without an index on the pointing column, that is a scan of the whole table, once per delete. The listing indexes accounts and sessions.
+
+</Callout>
+
+### See it run: the lifecycle
+
+The second listing is the state machine. The rules are one table of data, and one function checks the state, then the login age, then does everything in a single transaction. Pick a state, an event and a login age under the player to follow one request.
+
+<div className="l-wide">
+  <LifecycleStepper listings={props.code.lifecycle} />
+</div>
+
+### The full lifecycle listing
+
+<div className="l-wide">
+  <CodeBlock listings={props.code.lifecycle} checkedLabel="Run on real SQLite in Node 24 and Python 3.12: every state and event pair, session revocation, the fresh-login rule, the last-login guard, a delete that scrubs, and a rollback" />
+</div>
+
+<Callout kind="security" title="Look for the way around your own rule">
+Two details in the listing exist because the first draft had a hole. With no current session id, "end the others" passes a missing value to the query. In SQL, <code>id != NULL</code> is never true, so nothing would have been ended. The listing passes an empty string, so a missing value ends everything. The second: unlinking a provider checks that another way in remains, because without the check alice could remove her only login and never get back in.
+</Callout>
+
+<Check
+  question="The listing runs the state change, the session delete and the audit insert inside BEGIN and COMMIT. What does that protect against?"
+  options={[
+    "Nothing, it only makes the code faster",
+    "A crash between the steps: the password changes but the stolen session is never ended",
+    "Two users picking the same email",
+    "A wrong password",
+  ]}
+  answer={1}
+  whys={[
+    "A transaction costs a little time. It is there for correctness.",
+    null,
+    "That is the job of the UNIQUE constraint.",
+    "That is checked before the transaction starts.",
+  ]}
+  hints={["The test drops the audit table before a lock and checks what is left."]}
+>
+Either all of the changes happen or none do. The lesson's test breaks the last step on purpose and checks that the state, the sessions and the audit rows are exactly as before.
+</Check>
+
+</Level>
+
+<Level id="expert">
+
+### Build it, use a library, or buy it
+
+You now know what the plan asks for. Who writes it? There are three honest answers.
+
+<div className="ap-wrap l-wide">
+<table className="ap-tbl">
+<caption>Write it yourself, use a library, or use a hosted service</caption>
+<thead><tr><th scope="col"></th><th scope="col">Write it yourself</th><th scope="col">A library (Better Auth, or the pieces for FastAPI)</th><th scope="col">A hosted service (Auth0, Clerk, Firebase Authentication, Amazon Cognito, WorkOS, Supabase Auth)</th></tr></thead>
+<tbody>
+<tr><th scope="row">Control</th><td>All of it, including every mistake.</td><td>The code and the tables are yours to read and change. The library sets the defaults.</td><td>You configure what the vendor offers. You cannot change how it works inside.</td></tr>
+<tr><th scope="row">Cost</th><td>Your time, up front and for ever, on a part where bugs are expensive.</td><td>Free software. Your time to wire it in and to take every upgrade.</td><td>Often a free tier, then a price per active user. Read the current price page before you commit.</td></tr>
+<tr><th scope="row">Lock-in</th><td>None.</td><td>Low to medium. Users and password hashes are in your own database, so leaving means a migration you control.</td><td>Highest. Your users live in the vendor's store. Find out, before you sign, whether and in what format you can export the password hashes.</td></tr>
+<tr><th scope="row">Compliance</th><td>You gather the evidence for every control yourself.</td><td>The building blocks are reviewed in public, but you still have to show your own configuration is right.</td><td>The vendor's audit reports help your own audit. The responsibility for how you use it stays yours.</td></tr>
+<tr><th scope="row">Who gets paged</th><td>You, for everything.</td><td>You, for your outage, and for applying an upgrade when a flaw is announced in the library.</td><td>The vendor for their outage, while your login is down and you can only wait. You for your own integration.</td></tr>
+</tbody>
+</table>
+</div>
+
+None of the three is wrong. A team of three that must ship next week, with no one who has run auth before, can be well served by a hosted service. A product with unusual rules or strict data location needs one of the other two. Writing every part yourself is what the plan above should talk you out of: it is eleven flows, seven tables, a state machine and a threat table before the first user arrives.
+
+This subtopic uses a **library**, for three reasons. You see every table, row and cookie, so you learn what a hosted service hides. The data stays in your database, so the tests in this subtopic run in one process with no network and no account at a vendor. And the plan still has to be written, checked and understood by you, which is the skill that carries over to any of the three.
+
+### From this plan to the real tables
+
+Better Auth's database documentation names four core tables: user, session, account and verification. Its account table identifies a provider login by two columns, `providerId` and `accountId`, and a password login uses the provider `credential` with the user's id as the account id. That is exactly our users, sessions, accounts and verification tokens, with (provider, subject) as (providerId, accountId). Two-factor and the rest come from its plugins. FastAPI has no auth system of its own, so there the same tables are written by you, with a password-hashing library, server-side sessions in a cookie, a TOTP library and an OpenID Connect client. The [next lesson](/learn/computer-science/authentication/end-to-end/auth-build) builds both and shows where each one differs from this plan, which you should check for each setting rather than assume.
+
+### Break the design on purpose
+
+Each control in the plan stops one attack. Switch them off one at a time and read what gets through. Every outcome in this lab was run on a real SQLite database by the lesson's own check.
+
+<div className="l-wide">
+  <BreakItLab />
+</div>
+
+Notice that the first control, the unique pair, does not open a door on its own: it prevents two users from sharing one outside identity. The others each hand an attacker something concrete, and two of them (hashed session ids and revocation on a password change) matter only after another thing has already gone wrong. Good design assumes that thing will.
+
+<Check
+  question="You remove the check that a token is unused, but keep the one-hour expiry. Which attack comes back?"
+  options={[
+    "Guessing a token",
+    "Replaying a reset link found in a mail archive or proxy log within the hour",
+    "SQL injection",
+    "Session fixation",
+  ]}
+  answer={1}
+  whys={[
+    "Guessing depends on the token being short or predictable, and ours is 256 random bits.",
+    null,
+    "Injection is a hole in how queries are built.",
+    "Fixation is about the session id at login.",
+  ]}
+  hints={["What does a link do when it has been spent but has not yet expired?"]}
+>
+The expiry stops a stale link, and single use stops a spent one. Until the hour ends, a copy found in a log works again.
+</Check>
+
+### Interview questions
+
+<Deeper title="Why is the email not the primary key or the login key?">
+Because it changes, and because it can be handed to someone else later. Every table points at an id that never changes, and the email is one cell. A provider login is matched on (provider, subject), where the subject is the provider's stable id for the person. Matching a login on an email that nobody verified lets anyone who can set that address at a provider walk into the account.
+</Deeper>
+
+<Deeper title="How do you store session ids, and why?">
+Store a hash of the id, the same way you store a password but with a fast hash, because the id is 256 random bits and cannot be guessed offline. A copy of the table (injection, backup) then holds no usable cookie. You look up by hashing what the browser sends. The table is still sensitive, since user ids and times remain.
+</Deeper>
+
+<Deeper title="Walk through a safe password reset.">
+Alice asks for a link. The reply is the same whether or not the email has an account, in the same time, so the form cannot be used to find out who is a user. We store the hash of a random token with the purpose reset_password and a one-hour life, and mail the token. She opens the link, the token is spent in one UPDATE that checks purpose, use and expiry, and she sets a password that passes the same checks as sign-up. We end every session, write an audit event and email her that it happened. OWASP's forgot-password sheet asks for the same reply, random single-use expiring tokens and a notice by email.
+</Deeper>
+
+<Deeper title="Alice links Google, then later changes her email at Google. What happens to her login?">
+Nothing. The login is matched on (google, subject), and the subject does not change when the email does. If we had matched on the email, she would have lost the account, or a stranger who took over the old address would have gained it. We may update the contact email on our side after the provider reports a verified change, but only as data, never as the key.
+</Deeper>
+
+<Deeper title="Why can a locked account not use password reset?">
+Because a reset would let the person we just locked out undo the lock with an email. In the lifecycle only an unlock event moves out of locked, and that is decided by a rule or by staff. A user who is locked for repeated failures and a user locked by staff are two reasons, so a real system would also record why, and might let the first kind recover through reset. That is a policy choice, and the table makes it a one-line change.
+</Deeper>
+
+<Deeper title="How do you delete a user and still keep an audit trail?">
+Credentials and anything that can log in are removed: accounts, sessions, tokens, authenticator secret, recovery codes. The email is replaced so that the address can sign up again. The user row stays as a stub so that audit events and other tables keep a valid pointer, or the audit table uses ON DELETE SET NULL if the row is hard-deleted. Which personal data you may or must keep, and for how long, is a legal question for the place where you operate. Ask someone who knows it, then write the answer into the schema.
+</Deeper>
+
+<Deeper title="A team of three, shipping in a month, wants login. What do you recommend?">
+Say what you would need to know first: who the users are, what data is at risk, where it must be stored, and whether anyone on the team has run auth before. Without special needs, a hosted service or a well-maintained library gets them to a safe login faster than writing it, and either way the plan in this lesson is the checklist to hold the choice against: do they cover the flows, the sessions, the re-authentication, the revocation? Check that exporting users and hashes is possible before you commit, so the choice can be undone.
+</Deeper>
+
+<Deeper title="What does 'assume the session cookie is stolen' change in the design?">
+It moves effort from prevention to damage control. Sensitive actions need a fresh login, so a thief cannot change the password, email or authenticator. Changing the password ends other sessions, so alice can cut the thief off. Sessions have absolute and idle timeouts, and audit events show what the session did. Prevention (HttpOnly, Secure, SameSite, good XSS defences) still matters, and the design does not rely on it alone.
+</Deeper>
+
+<Recap title="Designing auth on one page">
+
+#### The questions first
+- Who logs in (people, programs), by which methods, how sure must the login be (AAL1, 2 or 3).
+- Eleven flows: sign-up, login, logout, password change, reset, email change, authenticator add and remove, recovery, link and unlink, delete, staff actions.
+
+#### The tables
+- <code>users</code>: a person, a normalised unique email, a status. The email is never the key.
+- <code>accounts</code>: one row per way in. Unique (provider, subject). A password row has a hash.
+- <code>sessions</code>, <code>verification_tokens</code>, <code>recovery_codes</code>: keyed by a hash, so a copy of the table holds no key. Tokens have a purpose, an expiry and a spent time.
+- <code>two_factor</code>: the secret, encrypted. <code>audit_events</code>: survives deletion.
+- Unique keys, CHECKs, foreign keys with cascades. In SQLite, switch foreign keys on.
+
+#### The lifecycle
+- Unverified, active, locked, deleted. An event not allowed in a state is refused.
+- Password change ends other sessions. Reset, lock and delete end all.
+- Notify, and ask for the password again before sensitive actions (300 seconds here).
+- Spend a token with one UPDATE. A transaction around the whole change.
+
+#### The choice
+- Write it, use a library, or buy hosted: control, cost, lock-in, compliance, who is paged.
+- This subtopic uses a library so that every table and cookie is visible.
+
+</Recap>
+
+</Level>
+
+## What's next
+
+You have the plan: eleven flows, seven tables, four states and a threat for every flow. The next lesson, [building it with Better Auth and FastAPI](/learn/computer-science/authentication/end-to-end/auth-build), turns it into a working backend in TypeScript and in Python, with sign-up, login, sessions, two-factor and social login, and tests that run the attacks from the table above against it.
+
+A challenge before you go: pick the flow "Link or unlink a provider" and write, in your own words, every row that changes in every table when alice links Google on day 90, and every check that has to pass first. Then compare it with the eleven-line table above and see what you missed.

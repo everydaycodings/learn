@@ -1,0 +1,66 @@
+{
+  "title": "Can this link still be used?",
+  "entry": {
+    "ts": "tokenState",
+    "python": "token_state"
+  },
+  "hints": [
+    "Two things can end a token: it was spent, or its time ran out.",
+    "Spent means usedAt is not null. Run out means now has reached expiresAt.",
+    "At the second named by expiresAt the token is already dead: ok only while expiresAt > now."
+  ],
+  "tests": [
+    {
+      "name": "fresh",
+      "args": [
+        200,
+        null,
+        100
+      ],
+      "expected": "ok"
+    },
+    {
+      "name": "spent",
+      "args": [
+        200,
+        150,
+        160
+      ],
+      "expected": "used"
+    },
+    {
+      "name": "late",
+      "args": [
+        200,
+        null,
+        250
+      ],
+      "expected": "expired"
+    },
+    {
+      "name": "the very second it expires",
+      "args": [
+        200,
+        null,
+        200
+      ],
+      "expected": "expired"
+    },
+    {
+      "name": "one second before",
+      "args": [
+        200,
+        null,
+        199
+      ],
+      "expected": "ok"
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 3,
+      "output": "ok",
+      "why": "The token still worked at the second it expires. A link that lasts until 200 is dead at 200, so compare with > and not >=."
+    }
+  ]
+}

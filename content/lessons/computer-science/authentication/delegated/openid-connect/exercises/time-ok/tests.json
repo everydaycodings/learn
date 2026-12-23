@@ -1,0 +1,125 @@
+{
+  "title": "Is the token current?",
+  "entry": {
+    "ts": "timeOk",
+    "python": "time_ok"
+  },
+  "hints": [
+    "Two claims matter: exp (when it stops being good) and iat (when it was made).",
+    "exp is the first second the token is no longer good, and leeway forgives a clock that is a little off. iat may not be ahead of now by more than the leeway.",
+    "Return expired when exp is missing, not a whole number, or now >= exp + leeway. Then return issued in the future when iat is missing, not a whole number, or iat > now + leeway. Otherwise ok."
+  ],
+  "tests": [
+    {
+      "name": "100 seconds after it was made",
+      "args": [
+        {
+          "exp": 1700000600,
+          "iat": 1700000000
+        },
+        1700000100,
+        30
+      ],
+      "expected": "ok"
+    },
+    {
+      "name": "30 seconds after exp: the leeway is used up",
+      "args": [
+        {
+          "exp": 1700000600,
+          "iat": 1700000000
+        },
+        1700000630,
+        30
+      ],
+      "expected": "expired"
+    },
+    {
+      "name": "29 seconds after exp: still inside the leeway",
+      "args": [
+        {
+          "exp": 1700000600,
+          "iat": 1700000000
+        },
+        1700000629,
+        30
+      ],
+      "expected": "ok"
+    },
+    {
+      "name": "no exp at all",
+      "args": [
+        {
+          "iat": 1700000000
+        },
+        1700000100,
+        30
+      ],
+      "expected": "expired"
+    },
+    {
+      "name": "exp as text",
+      "args": [
+        {
+          "exp": "1700000600",
+          "iat": 1700000000
+        },
+        1700000100,
+        30
+      ],
+      "expected": "expired"
+    },
+    {
+      "name": "made 200 seconds in the future",
+      "args": [
+        {
+          "exp": 1700000600,
+          "iat": 1700000300
+        },
+        1700000100,
+        30
+      ],
+      "expected": "issued in the future"
+    },
+    {
+      "name": "made 30 seconds ahead: the leeway covers it",
+      "args": [
+        {
+          "exp": 1700000600,
+          "iat": 1700000130
+        },
+        1700000100,
+        30
+      ],
+      "expected": "ok"
+    },
+    {
+      "name": "no iat",
+      "args": [
+        {
+          "exp": 1700000600
+        },
+        1700000100,
+        30
+      ],
+      "expected": "issued in the future"
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 1,
+      "output": "ok",
+      "why": "Used > where the rule is >=. exp is the first second the token is no longer good, so with 30 seconds of leeway the token dies at exp + 30, not one second later."
+    },
+    {
+      "test": 5,
+      "output": "ok",
+      "why": "iat was never looked at. A token that claims to be made in the future is refused too."
+    },
+    {
+      "test": 7,
+      "output": "ok",
+      "why": "A missing iat counts as wrong, not as fine."
+    }
+  ]
+}

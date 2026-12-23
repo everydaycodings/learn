@@ -1,0 +1,66 @@
+{
+  "title": "chances: how likely is each code?",
+  "entry": {
+    "ts": "chances",
+    "python": "chances"
+  },
+  "hints": [
+    "Every full round of mod inputs gives each code exactly one input. How many full rounds fit in values?",
+    "The leftover inputs (values % mod of them) are 0, 1, 2 and so on, so only the smallest codes get one more.",
+    "values // mod, plus 1 when code < values % mod."
+  ],
+  "tests": [
+    {
+      "name": "a byte (256 values) mod 10: digit 3",
+      "args": [
+        256,
+        10,
+        3
+      ],
+      "expected": 26
+    },
+    {
+      "name": "a byte mod 10: digit 8",
+      "args": [
+        256,
+        10,
+        8
+      ],
+      "expected": 25
+    },
+    {
+      "name": "three bytes mod 1,000,000: code 000000",
+      "args": [
+        16777216,
+        1000000,
+        0
+      ],
+      "expected": 17
+    },
+    {
+      "name": "three bytes mod 1,000,000: code 999999",
+      "args": [
+        16777216,
+        1000000,
+        999999
+      ],
+      "expected": 16
+    },
+    {
+      "name": "the cut-off 4,294,000,000: every code equal",
+      "args": [
+        4294000000,
+        1000000,
+        500000
+      ],
+      "expected": 4294
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 0,
+      "output": 25,
+      "why": "You counted only the full rounds. The leftover inputs are not spread evenly: they land on the smallest codes, which is the whole bias."
+    }
+  ]
+}

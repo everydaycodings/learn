@@ -1,0 +1,101 @@
+{
+  "title": "Is this request from our own site?",
+  "entry": {
+    "ts": "originAllowed",
+    "python": "origin_allowed"
+  },
+  "hints": [
+    "Three things decide it: the method, the Sec-Fetch-Site value and the Origin.",
+    "Reads are always allowed. For the rest, refuse any Sec-Fetch-Site other than same-origin and none, then compare the Origin with the base.",
+    "Order: GET, HEAD and OPTIONS return true first. Then the fetch site. Then the origin. An empty string means the header was missing."
+  ],
+  "tests": [
+    {
+      "name": "a read from anywhere",
+      "args": [
+        "GET",
+        "https://evil.example",
+        "cross-site",
+        "https://example.com"
+      ],
+      "expected": true
+    },
+    {
+      "name": "our own page posts",
+      "args": [
+        "POST",
+        "https://example.com",
+        "same-origin",
+        "https://example.com"
+      ],
+      "expected": true
+    },
+    {
+      "name": "a script with no browser headers",
+      "args": [
+        "POST",
+        "",
+        "",
+        "https://example.com"
+      ],
+      "expected": true
+    },
+    {
+      "name": "another site posts",
+      "args": [
+        "POST",
+        "https://evil.example",
+        "",
+        "https://example.com"
+      ],
+      "expected": false
+    },
+    {
+      "name": "the browser says cross-site, the Origin says ours",
+      "args": [
+        "POST",
+        "https://example.com",
+        "cross-site",
+        "https://example.com"
+      ],
+      "expected": false
+    },
+    {
+      "name": "same site, other subdomain",
+      "args": [
+        "POST",
+        "",
+        "same-site",
+        "https://example.com"
+      ],
+      "expected": false
+    },
+    {
+      "name": "typed into the address bar",
+      "args": [
+        "POST",
+        "",
+        "none",
+        "https://example.com"
+      ],
+      "expected": true
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 0,
+      "output": false,
+      "why": "Reads were checked like writes. A GET changes nothing, so it is allowed from anywhere."
+    },
+    {
+      "test": 4,
+      "output": true,
+      "why": "Only the Origin was checked. The browser also says who started the request in Sec-Fetch-Site, and cross-site must be refused even when the Origin looks right."
+    },
+    {
+      "test": 5,
+      "output": true,
+      "why": "A sibling subdomain is same-site but not same-origin. Refuse it too."
+    }
+  ]
+}

@@ -1,0 +1,196 @@
+{
+  "title": "checkCode: the full verify",
+  "entry": {
+    "ts": "checkCode",
+    "python": "check_code"
+  },
+  "hints": [
+    "The order matters. Empty comes first, so that nothing is spent. The refusals that need no hashing (used, expired, too many tries) come before the comparison.",
+    "A locked record must not tell anyone whether a guess was right, so too-many-tries is decided before you hash the typed code.",
+    "After the refusals: if hashCode(user, code) equals rec.hash, answer accepted with used true. Otherwise wrong with one try fewer."
+  ],
+  "tests": [
+    {
+      "name": "the right code",
+      "args": [
+        {
+          "hash": "98515eda0b251b1e7f972ceac2a2b482c2e99c0b5452a04ede48e9a3fb37908c",
+          "expires": 1300,
+          "triesLeft": 3,
+          "used": false
+        },
+        "alice",
+        "709511",
+        1100
+      ],
+      "expected": {
+        "result": "accepted",
+        "triesLeft": 3,
+        "used": true
+      }
+    },
+    {
+      "name": "a wrong code costs one try",
+      "args": [
+        {
+          "hash": "98515eda0b251b1e7f972ceac2a2b482c2e99c0b5452a04ede48e9a3fb37908c",
+          "expires": 1300,
+          "triesLeft": 3,
+          "used": false
+        },
+        "alice",
+        "000000",
+        1100
+      ],
+      "expected": {
+        "result": "wrong",
+        "triesLeft": 2,
+        "used": false
+      }
+    },
+    {
+      "name": "an empty answer costs nothing",
+      "args": [
+        {
+          "hash": "98515eda0b251b1e7f972ceac2a2b482c2e99c0b5452a04ede48e9a3fb37908c",
+          "expires": 1300,
+          "triesLeft": 3,
+          "used": false
+        },
+        "alice",
+        "   ",
+        1100
+      ],
+      "expected": {
+        "result": "empty",
+        "triesLeft": 3,
+        "used": false
+      }
+    },
+    {
+      "name": "the right code, but already used",
+      "args": [
+        {
+          "hash": "98515eda0b251b1e7f972ceac2a2b482c2e99c0b5452a04ede48e9a3fb37908c",
+          "expires": 1300,
+          "triesLeft": 3,
+          "used": true
+        },
+        "alice",
+        "709511",
+        1100
+      ],
+      "expected": {
+        "result": "used",
+        "triesLeft": 3,
+        "used": true
+      }
+    },
+    {
+      "name": "the right code, one second before expiry",
+      "args": [
+        {
+          "hash": "98515eda0b251b1e7f972ceac2a2b482c2e99c0b5452a04ede48e9a3fb37908c",
+          "expires": 1300,
+          "triesLeft": 3,
+          "used": false
+        },
+        "alice",
+        "709511",
+        1299
+      ],
+      "expected": {
+        "result": "accepted",
+        "triesLeft": 3,
+        "used": true
+      }
+    },
+    {
+      "name": "the right code, at the expiry second",
+      "args": [
+        {
+          "hash": "98515eda0b251b1e7f972ceac2a2b482c2e99c0b5452a04ede48e9a3fb37908c",
+          "expires": 1300,
+          "triesLeft": 3,
+          "used": false
+        },
+        "alice",
+        "709511",
+        1300
+      ],
+      "expected": {
+        "result": "expired",
+        "triesLeft": 3,
+        "used": false
+      }
+    },
+    {
+      "name": "the right code, but no tries left",
+      "args": [
+        {
+          "hash": "98515eda0b251b1e7f972ceac2a2b482c2e99c0b5452a04ede48e9a3fb37908c",
+          "expires": 1300,
+          "triesLeft": 0,
+          "used": false
+        },
+        "alice",
+        "709511",
+        1100
+      ],
+      "expected": {
+        "result": "too-many-tries",
+        "triesLeft": 0,
+        "used": false
+      }
+    },
+    {
+      "name": "spaces around the right code",
+      "args": [
+        {
+          "hash": "98515eda0b251b1e7f972ceac2a2b482c2e99c0b5452a04ede48e9a3fb37908c",
+          "expires": 1300,
+          "triesLeft": 3,
+          "used": false
+        },
+        "alice",
+        " 709511 ",
+        1100
+      ],
+      "expected": {
+        "result": "accepted",
+        "triesLeft": 3,
+        "used": true
+      }
+    },
+    {
+      "name": "the same code for another user",
+      "args": [
+        {
+          "hash": "98515eda0b251b1e7f972ceac2a2b482c2e99c0b5452a04ede48e9a3fb37908c",
+          "expires": 1300,
+          "triesLeft": 3,
+          "used": false
+        },
+        "bob",
+        "709511",
+        1100
+      ],
+      "expected": {
+        "result": "wrong",
+        "triesLeft": 2,
+        "used": false
+      }
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 6,
+      "output": {
+        "result": "accepted",
+        "triesLeft": 0,
+        "used": true
+      },
+      "why": "You compared the hashes before looking at the tries. A record with no tries left must refuse even the right code, or an attacker who has used up the tries can still tell, by the answer, when a guess is right."
+    }
+  ]
+}

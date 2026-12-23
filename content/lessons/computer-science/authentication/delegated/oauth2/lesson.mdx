@@ -1,0 +1,387 @@
+import { Sequence } from "@/components/lesson/oauth/sequence"
+import { OauthScrolly } from "@/components/lesson/oauth/scrolly"
+import { OauthStepper } from "@/components/lesson/oauth/stepper"
+import { OauthLab } from "@/components/lesson/oauth/lab"
+import { ScrollyStep } from "@/components/lesson/scrolly"
+import { CodeBlock } from "@/components/lesson/code-block"
+import { Callout } from "@/components/lesson/callout"
+import { Term } from "@/components/lesson/term"
+import { Check } from "@/components/lesson/check"
+import { Deeper } from "@/components/lesson/deeper"
+import { PullQuote } from "@/components/lesson/pull-quote"
+import { Predict } from "@/components/lesson/predict"
+import { Level } from "@/components/lesson/level"
+import { Primer } from "@/components/lesson/primer"
+import { Exercise } from "@/components/lesson/exercise"
+import { ExplainBack } from "@/components/lesson/explain-back"
+import { Recap } from "@/components/lesson/recap"
+
+<Level id="idea">
+
+### Alice wants her photos printed, not her password shared
+
+Alice keeps her photos at example.com. A shop called printshop.example prints photos on mugs and cushions. To print hers, the shop has to read them.
+
+The simplest way is for alice to type her example.com username and password into the shop's page. The shop then signs in as her, takes the photos and carries on. It works. It is also a bad deal for alice:
+
+- The shop gets everything the password opens: every photo, her messages, her settings. She wanted to share photos and nothing else.
+- It gets it for good. She cannot take back just the shop's access. The only way to cut it off is to change her password, which also breaks every other app she gave it to.
+- The shop has to keep her password to sign in again later, in a form it can replay. If the shop is breached, her password goes with it.
+- She learns to type her example.com password into pages that are not example.com. That habit is what phishing feeds on.
+
+What alice wants is a way to say: **this app may read my photos, for now, and nothing more**, without handing over the key to everything.
+
+Many cars come with a valet key. It starts the engine, but it does not open the boot or the glove box, and you can ask for it back. <Term id="oauth">OAuth 2.0</Term> gives printshop something like that for alice's photos: a <Term id="token">token</Term>. The analogy stops being true in three places. Nobody cuts a token; example.com's own server makes it on the spot after alice says yes. It can be limited to one kind of action, such as reading photos. And it can run out by itself (an hour, in this lesson) and be cancelled at any time without alice changing her password.
+
+#### Four parties, and one word for a permission
+
+OAuth gives each party a name, and the names are worth learning because every document uses them:
+
+- The <Term id="owner">resource owner</Term> is the person whose data it is. Here, alice.
+- The <Term id="client">client</Term> is the app that wants to act for her. Here, printshop.example.
+- The <Term id="asrv">authorization server</Term> signs alice in, asks her, and makes tokens. Here, example.com's sign-in pages.
+- The <Term id="rsrv">resource server</Term> holds the photos and checks every token before it answers. Here, the photo API at api.example.com.
+
+The token names a <Term id="scope">scope</Term>: one named permission, such as `photos:read`. The client asks for the scopes it needs, alice approves them on a <Term id="consent">consent</Term> screen, and the token holds exactly those.
+
+One more point, because it is the most common mix-up. OAuth 2.0 is about <Term id="authorization">authorization</Term>: what printshop may do. It is not about login. A token says "the holder may read photos". It does not say who alice is or that she is at the keyboard now. Letting an app learn who signed in is the job of <Term id="oidc">OpenID Connect</Term>, which sits on top of OAuth and is the next lesson.
+
+#### Walk through it
+
+Step through the whole trip. The four boxes show who is talking. Below them, a table shows who holds each secret after each step. The shaded line in every step is the real message. Level 2 reads them piece by piece, so do not worry about the details yet.
+
+Watch for two things. At no step does printshop hold alice's password. And the messages in steps 1 and 3 travel through alice's browser (the front channel), while steps 4 and 5 go straight from server to server (the back channel).
+
+<div className="l-wide">
+  <Sequence />
+</div>
+
+<Check
+  question="At the end of the walk, what does printshop hold?"
+  options={["Alice's password, so it can sign in again later", "A token for the photos, which names the permission and runs out", "Alice's session on example.com"]}
+  answer={1}
+  whys={["The password was typed only into example.com's page. printshop never saw it.", null, "A session belongs to alice's browser at example.com. printshop gets its own token instead."]}
+  hints={["Look at the first row of the table in the last step."]}
+>
+printshop holds an access token for `photos:read` and nothing else. example.com can refuse it later, and it stops working by itself after an hour.
+</Check>
+
+<ExplainBack
+  prompt="A friend says: why not just give the shop my password, if I trust it? Answer in your own words."
+  points={["The password opens everything, not only photos", "It cannot be taken back without changing the password everywhere", "The shop would have to store it, and a breach there leaks it", "A token is limited to one permission, expires, and can be cancelled on its own"]}
+>
+Trust is not the only issue. A password opens everything, and it lasts until alice changes it, which would also break her other apps. The shop would have to store it in a form it can replay, so a break-in at the shop leaks it. With OAuth, alice signs in only at example.com, and the shop receives a token that allows one thing, runs out, and can be cancelled without touching her password.
+</ExplainBack>
+
+</Level>
+
+<Level id="how">
+
+### The authorization code flow, message by message
+
+Here is the same trip with the real messages. Scroll, and the panel on the right follows. Each step names one thing the flow adds and the attack it exists for. The flow is the <Term id="grant">authorization code grant</Term> of RFC 6749, with PKCE added.
+
+<OauthScrolly>
+
+<ScrollyStep show="roles">
+
+**Roles and scopes again.** Four parties, as before. example.com decides which scopes exist and what a token with each of them may do. printshop asks for `photos:read`, and the token it ends up with can read photos and cannot add or change any.
+
+</ScrollyStep>
+
+<ScrollyStep show="authorize">
+
+**1. The request.** printshop sends alice's browser to example.com's authorization address with seven parameters (right). `response_type=code` asks for an authorization code, not a token. `client_id` says which app is asking. `scope` says what it wants. The last three, `state`, `code_challenge` and `code_challenge_method`, are the defences, and the next steps explain them.
+
+Every value is written in <Term id="pct">percent-encoding</Term>, so that characters which mean something in an address (a colon, a slash, an ampersand, a space) are not confused with the address itself. A space becomes `%20` and a colon becomes `%3A`, which is why the redirect address appears as `https%3A%2F%2Fprintshop.example%2Fcallback`. You build this address in level 3.
+
+Nothing here is secret. It travels through alice's browser, so anyone with access to it (her history, an extension, a screenshot) can read it.
+
+</ScrollyStep>
+
+<ScrollyStep show="code">
+
+**2. Consent, then the code.** example.com signs alice in and asks. When she allows it, example.com makes an <Term id="code">authorization code</Term> and sends her browser back to the <Term id="redirecturi">redirect URI</Term> with the code and the same `state` added.
+
+The redirect URI is the first thing to get exactly right. printshop registered it with example.com in advance, and example.com compares the one in the request with the registered one letter for letter. RFC 9700, the current security guidance, says authorization servers must use exact string matching (the only exception is the port number in the localhost addresses of native apps). If example.com accepted "anything that starts with printshop.example", the address `https://printshop.example.evil.example/cb` would pass, and alice's code would land on a server the attacker owns.
+
+The code is only a ticket. It lives for seconds (60 here; RFC 6749 recommends at most 10 minutes) and works once.
+
+<Predict
+  answer="no"
+  hint="Exact means every character, the trailing slash included."
+  choices={[{ value: "yes", label: "Yes, it is the same address" }, { value: "no", label: "No, it is not the registered text" }]}
+  why={<>The registered address is <code>https://printshop.example/callback</code>. With a slash added it is a different text, so an exact comparison refuses it, and example.com shows alice an error page without redirecting her anywhere. The lab in level 4 runs this.</>}
+>
+The registered redirect URI is `https://printshop.example/callback`. A request arrives with `https://printshop.example/callback/` (one slash more). Does an exact-match server accept it?
+</Predict>
+
+</ScrollyStep>
+
+<ScrollyStep show="token">
+
+**3. The swap.** Now printshop talks to example.com directly, with no browser between them, over <Term id="tls">TLS</Term>. This is the <Term id="backchannel">back channel</Term>. It sends the code, the redirect URI again and its `code_verifier`. example.com checks the code is known, unused and not expired, checks that the redirect URI is the one in the original request, and checks that the verifier hashes to the stored challenge. Only then does it answer with an access token.
+
+Why two steps, a code and then a token? The first goes through the <Term id="frontchannel">front channel</Term>, where alice's browser and everything on her device can see it. The second travels only server to server. The token never appears in an address. The old implicit grant skipped the swap and put the token in the redirect, which is the main reason it is no longer recommended.
+
+A client that can keep a secret also proves who it is here, with a client secret or a key. printshop in this lesson is a public client and sends none. The last step explains why.
+
+<Predict
+  answer="invalid_grant"
+  hint="The thief has the code and the redirect address, but he never saw the verifier."
+  choices={[{ value: "token", label: "An access token" }, { value: "invalid_grant", label: "invalid_grant" }, { value: "invalid_scope", label: "invalid_scope" }]}
+  why={<>The server hashes the verifier it was sent and compares it with the stored challenge. A thief with no verifier fails that check, and the answer is <code>invalid_grant</code> (the lab's first row shows the check that stops it). A bad scope would have been refused at the first step.</>}
+>
+A thief copies the code from alice's address bar and sends it to the token endpoint, with the right client_id and redirect URI but no verifier. What does example.com answer?
+</Predict>
+
+</ScrollyStep>
+
+<ScrollyStep show="api">
+
+**4. Using the token.** printshop calls the photo API with the header `Authorization: Bearer <token>`. This is a <Term id="bearer">bearer token</Term>: it works for whoever holds it, like cash, so it must travel only over TLS and stay out of logs. RFC 9700 says clients must not put access tokens in a URI query parameter, because addresses end up in history and logs.
+
+The photo API checks two things on every call. Is the token one it issued, still valid and not cancelled? If not, it answers 401. Does the token hold the scope this call needs? If not, it answers 403. The token is the whole permission, so the check cannot be skipped. Access tokens are kept short-lived on purpose. A refresh token gets a new one without bothering alice again, and the [access and refresh tokens lesson](/learn/computer-science/authentication/tokens/bearer-tokens) covers them.
+
+</ScrollyStep>
+
+<ScrollyStep show="state">
+
+**The `state` check.** Suppose an attacker starts a sign-in at printshop with his own example.com account, stops at the redirect, and keeps the callback address with his code in it. He then gets alice's browser to open that address, for example with a link in an email. This is <Term id="csrf">cross-site request forgery</Term>, and the [CSRF lesson](/learn/computer-science/authentication/sessions/csrf) covers the general idea. Without a check, printshop would swap the attacker's code for a token and link alice's printshop account to the attacker's example.com account.
+
+The defence is `state`. printshop makes a fresh random value for each sign-in, keeps it in alice's own session, and sends it in the request. The callback must bring it back unchanged. A callback with a different state, or none, did not come from the sign-in alice's session started, and printshop drops it before sending the code anywhere. RFC 9700 adds that the client should discard the state after its first use.
+
+</ScrollyStep>
+
+<ScrollyStep show="pkce">
+
+**PKCE.** A code can be stolen on the way back. On a phone, another app may have registered the same redirect address. On a computer, a browser extension, a log or a proxy may see the address bar. With only a code, the thief could swap it for a token before alice's app does.
+
+<Term id="pkce">PKCE</Term> (RFC 7636) closes that. Before the request, printshop makes a random <Term id="verifier">code_verifier</Term> and keeps it. It sends only the <Term id="challenge">code_challenge</Term>, which is `BASE64URL(SHA256(verifier))`: the SHA-256 fingerprint of the verifier, written as <Term id="b64url">base64url</Term>. A fingerprint cannot be turned back into the verifier. At the swap, printshop shows the verifier, and example.com hashes it and compares. A thief who has the code but not the verifier fails.
+
+The method is called S256. RFC 7636 also defines a method called `plain`, where the challenge is the verifier itself, for clients that cannot hash. It says a client that can use S256 must, and the security best practice (RFC 9700) and the OAuth 2.1 draft both point every client to S256. RFC 7636 asks for a verifier of at least 256 bits of randomness (32 random bytes). The right side shows the example values from the RFC.
+
+PKCE does not stop everything. An attacker who builds the authorization link himself uses his own verifier, so PKCE has nothing to refuse. Only the exact redirect check stops that. The lab in level 4 lets you see it.
+
+</ScrollyStep>
+
+<ScrollyStep show="grants">
+
+**Which grants, and which clients.** A <Term id="grant">grant</Term> is one way of getting a token. Today, three are in use. The authorization code grant with PKCE is for any app that has a person in front of it. The <Term id="cc">client credentials grant</Term> is for one server calling another with no person involved: the client proves who it is and gets a token for itself. The <Term id="device">device authorization grant</Term> (RFC 8628) is for a TV or a console: the device shows a short code and an address, alice enters the code on her phone and approves there, and meanwhile the device asks the token endpoint every 5 seconds or so whether she has finished (the RFC's default is 5 seconds, and a `slow_down` answer adds 5 more). RFC 9700 says clients should not use the <Term id="implicit">implicit grant</Term> and must not use the <Term id="ropc">password grant</Term>, which hands the user's password to the client.
+
+The last idea is the client type. A <Term id="confidential">confidential client</Term> runs on a server its owner controls, so it can keep a client secret. A <Term id="public">public client</Term> cannot. A mobile app or a single-page app is downloaded by every user, and the files, the memory and the network traffic of a device belong to its user. Anything inside the app, a secret included, can be read by anyone who has the app. RFC 9700 therefore says public clients must use PKCE, and it recommends PKCE for confidential clients too. For a browser app that needs a real secret, RFC 10017 (August 2026) recommends a small server of your own, called a backend for frontend, which acts as the confidential client.
+
+</ScrollyStep>
+
+</OauthScrolly>
+
+<Check
+  question="Why can a single-page app, whose code runs in alice's browser, not keep a client secret?"
+  options={["Browsers cannot send a secret over TLS", "The code is sent to every visitor, so anyone can open it and read the secret", "OAuth does not allow a client to have a secret"]}
+  answer={1}
+  whys={["TLS works the same in a browser. The problem is where the secret sits, not how it is sent.", null, "Confidential clients have secrets. A single-page app is simply not one of them."]}
+  hints={["Who receives the app's files?"]}
+>
+A secret is only secret if one party holds it. A single-page app is delivered to every visitor, so every visitor holds it. Such a client is public and relies on PKCE and the exact redirect check instead.
+</Check>
+
+<Check
+  question="The photo API receives a call with a token that holds photos:read, to a route that needs photos:write. What does it answer?"
+  options={["401: the token is not valid", "403: the token is valid but lacks the scope", "200, because the token is valid"]}
+  answer={1}
+  whys={["The token is a real one that the server issued, so it is valid. 401 is for tokens the server does not accept.", null, "A valid token is not enough. The scope has to cover the call."]}
+  hints={["Is the problem who is calling, or what the token allows?"]}
+>
+The token is genuine, so the answer is not 401. It lacks the permission, so the answer is 403 insufficient_scope.
+</Check>
+
+<Deeper title="What is OAuth 2.1, and is it an RFC yet?">
+OAuth 2.1 is a draft in the IETF's OAuth working group, <code>draft-ietf-oauth-v2-1</code>. At the end of December 2026 the latest revision is 18, dated 11 December 2026. The datatracker lists it as an active Internet-Draft, not an RFC, and its IESG state is "I-D Exists", which means the IESG has not begun to review it. The group's own milestone for sending it on is December 2026. It is not a new protocol. It replaces RFC 6749 and RFC 6750 with one document that collects the rules RFC 9700 already gives: PKCE for every client using the authorization code grant, with the plain method removed; exact redirect URI matching; no implicit grant; no password grant; no access tokens in the query string; and refresh tokens for public clients that are either sender-constrained or one-time-use. So code that follows RFC 9700 today is already written for OAuth 2.1. Libraries and products often say "OAuth 2.1 ready" for that reason, and the draft can still change before it is an RFC.
+</Deeper>
+
+<ExplainBack
+  prompt="Describe the five messages of the flow and say, for state and PKCE, what each would stop."
+  points={["Request through the browser with client_id, scope, state and the code challenge", "Alice signs in and consents at example.com", "Redirect back with the code and the state", "Direct swap of code plus verifier for a token", "state stops a planted callback; PKCE stops a copied code"]}
+>
+printshop sends alice's browser to example.com with its client_id, the scope, a random state and the challenge. Alice signs in at example.com and allows it. example.com redirects her browser to the registered address with a code and the same state. printshop checks the state, then sends the code and its verifier straight to the token endpoint, which checks that the verifier hashes to the challenge and returns a token. printshop uses the token on the photo API. The state check stops a callback that alice's session did not start. PKCE stops someone who only copied the code.
+</ExplainBack>
+
+</Level>
+
+<Level id="build">
+
+### Build the PKCE parts and the server's checks
+
+Six exercises, from one line to the checks a token endpoint makes. They are tested against the example in RFC 7636 Appendix B and against the rules of RFC 9700. Each one builds on the one before, and a helper is given wherever the part is not the point.
+
+A byte is a number from 0 to 255. The verifier starts as 32 of them.
+
+<Primer id="bits-and-bytes" />
+
+First the smallest part. The usual base64 writes bytes as letters and digits, but it uses `+` and `/` and fills the end with `=` signs, and those mean other things inside an address. Base64url fixes both.
+
+<Exercise data={props.exercises["base64url"]}>Turn a list of bytes into base64url text with no padding.</Exercise>
+
+Now the PKCE challenge. It uses a <a href="/learn/computer-science/cryptography/hashing/sha256-steps">SHA-256</a> hash, which turns any text into 32 bytes that cannot be turned back. Hash the verifier as text, as the RFC says, and write the result with the function you just made.
+
+<Exercise data={props.exercises["code-challenge"]}>Return BASE64URL(SHA256(verifier)).</Exercise>
+
+Next, the request that starts the flow: seven parameters, each value percent-encoded.
+
+<Exercise data={props.exercises["auth-url"]}>Build the authorization URL, with every value percent-encoded.</Exercise>
+
+Now the server's side. First the redirect check, which is short and decides more than it looks.
+
+<Exercise data={props.exercises["redirect-ok"]}>Return whether the redirect URI is exactly the registered one.</Exercise>
+
+Then the PKCE check at the token endpoint: shape first, then the hash.
+
+<Exercise data={props.exercises["verifier-ok"]}>Check the verifier's length and characters, then that its S256 challenge equals the stored one.</Exercise>
+
+Last, everything the token endpoint checks about a code, in the right order, including that a code works once.
+
+<Exercise data={props.exercises["redeem-code"]}>Return used, expired, client, redirect, pkce or ok, and mark the code used on ok.</Exercise>
+
+### See it run
+
+Choose what a caller presents at the token endpoint, and step through the code. The listing starts with the RFC 7636 example values, then runs the cases.
+
+<div className="l-wide">
+  <OauthStepper listings={props.code.pkce} />
+</div>
+
+### The full listing
+
+<div className="l-wide">
+  <CodeBlock listings={props.code.pkce} checkedLabel="Output compared across all five languages, and the challenge against the RFC 7636 Appendix B example" />
+</div>
+
+<Callout kind="pitfall" title="Where first implementations go wrong">
+Using the standard base64 alphabet, or leaving the `=` padding, so the challenge never matches. Hashing the 32 bytes instead of the 43 characters of text. Making the verifier or the state with a function that is not secure random (see <a href="/learn/computer-science/cryptography/keys/secure-random">secure random</a>). Encoding the redirect URI twice, or not at all. Comparing redirect URIs with `startsWith`, a pattern or after "cleaning" them. Skipping the length check on the verifier. Marking a code used before the checks pass, so any bad request burns it, or never marking it used at all.
+</Callout>
+
+<Check
+  question="A server issues the code, and later gets the token request with the right code, client and redirect URI but a verifier that hashes to something else. What should the code's state be afterwards?"
+  options={["Used, so the code can never be tried again", "Unused: only a request that passes every check marks it used", "Deleted, together with alice's consent"]}
+  answer={1}
+  whys={["Then one bad request from anyone who copied the code would make alice's own sign-in fail.", null, "Consent is a separate record, and a failed request does not cancel it."]}
+  hints={["What would a thief gain by sending one wrong request on purpose?"]}
+>
+The listing marks the code used only after everything passed, so a thief's wrong guess does not spoil alice's sign-in. The thief can keep guessing, but a 256-bit verifier makes that hopeless, and a rate limit on the token endpoint is a good idea anyway.
+</Check>
+
+<Callout kind="security" title="Never write the server side of this for real use">
+These parts exist so you understand them. In production, run an authorization server that has been reviewed by many people, or use a well-maintained library, and keep your own code to the parts around it. The next level names libraries and shows what each one still leaves to you.
+</Callout>
+
+</Level>
+
+<Level id="expert">
+
+### Use a library, then try to break it
+
+On the client side, do not write the verifier, state, URL or token request yourself. A maintained library makes them correctly, and checks responses. These are the current ones, with the latest version checked in December 2026:
+
+<div className="oa-scroll">
+<table className="oa-support">
+<thead><tr><th scope="col">Language</th><th scope="col">Library</th><th scope="col">Notes</th></tr></thead>
+<tbody>
+<tr><th scope="row">Python</th><td><code>Authlib</code> 1.10.0</td><td>Released 21 December 2026, needs Python 3.11 or later. Set <code>code_challenge_method=&quot;S256&quot;</code> and pass a <code>code_verifier</code>. <code>oauthlib</code> 4.0.1 (October 2026) is the lower-level choice. <code>requests-oauthlib</code> 2.0.0 dates from March 2024.</td></tr>
+<tr><th scope="row">TypeScript</th><td><code>openid-client</code> 6.9.1 or <code>oauth4webapi</code> 3.8.9</td><td>Both released 20 November 2026, same author. They give you <code>randomPKCECodeVerifier</code> and <code>calculatePKCECodeChallenge</code> and build the request. Despite its name, <code>openid-client</code> also does plain OAuth 2.0.</td></tr>
+<tr><th scope="row">Go</th><td><code>golang.org/x/oauth2</code> v0.38.0</td><td>6 November 2026. <code>oauth2.GenerateVerifier()</code>, <code>oauth2.S256ChallengeOption(verifier)</code> and <code>oauth2.VerifierOption(verifier)</code>.</td></tr>
+<tr><th scope="row">Rust</th><td><code>oauth2</code> 5.0.0</td><td>The latest release on crates.io, from January 2025. <code>PkceCodeChallenge::new_random_sha256()</code> makes the pair.</td></tr>
+<tr><th scope="row">C</th><td><code>liboauth2</code> 2.4.2</td><td>14 December 2026, Apache-2.0. An OAuth 2.x and OpenID Connect library from the OpenIDC project.</td></tr>
+</tbody>
+</table>
+</div>
+
+What a library will not do for you is the list that matters in practice. It will not register exact redirect URIs with the authorization server. It will not keep the verifier and state in alice's session between the two redirects, or compare the state for you if you bypass its callback function. It will not store the tokens safely, choose the narrowest scopes, or decide what to do when the token is cancelled. And it cannot make a public client keep a secret.
+
+For the server side, the usual advice holds: use an authorization server product or a reviewed library, and spend your own code on registering clients, consent screens and what your resource server does with scopes. The end-to-end implementation subtopic, coming after this one, builds all of this in a real backend with a library.
+
+#### One flow, eight attacks
+
+The listing runs the whole trip with an authorization server, a client and a photo API in one process. Then it makes eight attacks and prints which check stopped each one.
+
+<CodeBlock listings={props.code.flow} checkedLabel="Output compared across all five languages. Every attack shown is stopped by a named check in the listing's own code." />
+
+Now break it yourself. The lab runs five attacks against the same flow. Each defence has a switch. Turn one off and see which attack gets through, then look at what stopped it before.
+
+<div className="l-wide">
+  <OauthLab />
+</div>
+
+Four things to take from the lab. With every defence on, all five attacks fail. With PKCE off, only the stolen code gets through. With the exact redirect check off, the link the attacker built himself works, even with PKCE on, because he holds his own verifier. And with the state check off but PKCE on, the forged callback still fails, because the attacker's code is tied to his challenge and not to alice's verifier. RFC 9700 notes this as a side effect of PKCE. State stays worth having: it is the simple check that works with or without PKCE, and it is the first to refuse.
+
+<Callout kind="security" title="What to do in production">
+Use the authorization code grant with PKCE (S256) for every client that has a person in front of it. Register exact redirect URIs and let the server compare them as text, with no wildcards. Check state and drop it after one use. Keep tokens out of addresses and logs, and send them only over TLS. Ask for the narrowest scopes, and check the scope on every call at the resource server. Make codes short-lived and single-use, and revoke the tokens when a code is used twice. If your client talks to more than one authorization server, defend against mix-up (RFC 9700 says to use the <code>iss</code> value of RFC 9207). Prefer sender-constrained access tokens, such as DPoP (RFC 9449) or mutual TLS (RFC 8705). Rotate refresh tokens of public clients or sender-constrain them. For a browser app, follow RFC 10017 and consider a backend for frontend. Never use the implicit grant or the password grant.
+</Callout>
+
+### Interview questions
+
+<Deeper title="Why is OAuth 2.0 not an authentication protocol?">
+A token says what its holder may do. It does not say who the person is, how they signed in or whether they are present. An app that treats "I got a token" as proof of identity can be fooled, for instance by a token meant for another app. OpenID Connect adds an ID token that does say who signed in, and it is the right tool for login.
+</Deeper>
+
+<Deeper title="Walk through the authorization code flow with PKCE.">
+The client makes a verifier and its challenge, and a state. It sends the browser to the authorization endpoint with client_id, redirect_uri, scope, state and the challenge. The user signs in and consents. The server redirects to the registered redirect URI with a code and the state. The client checks the state, then posts the code, redirect URI, client_id and verifier to the token endpoint over TLS. The server checks the code, the binding and that SHA-256 of the verifier equals the challenge, and returns an access token. The client calls the API with that token as a bearer.
+</Deeper>
+
+<Deeper title="Why return a code and then a token, rather than the token in the redirect?">
+The redirect goes through the browser, so the browser, its extensions, history and logs can see it. A token there can be copied and used by anyone. The code is useless without the swap, and the swap happens on a direct connection and, with PKCE, needs a secret that never went through the browser. The implicit grant returned tokens in the redirect, and RFC 9700 tells clients not to use it.
+</Deeper>
+
+<Deeper title="What does PKCE protect against, and what does it not?">
+It protects against someone who steals the code on its way back: they cannot swap it without the verifier. It also happens to stop a forged callback that carries the attacker's code. It does not protect against an attacker who starts the flow himself with his own verifier and a redirect address he controls, if the server's redirect check is loose. It does not protect a token once it exists: a stolen access token still works for whoever holds it.
+</Deeper>
+
+<Deeper title="What is the difference between a public and a confidential client, and where does a single-page app keep its secret?">
+A confidential client runs where its owner controls the code and the memory, such as a server, and can keep a client secret. A public client, such as a mobile app or a single-page app, is delivered to every user, so a secret inside it is not secret. It uses PKCE and exact redirect matching instead. A single-page app has nowhere safe to keep a secret in the browser. If it needs one, put a server of your own in front as a backend for frontend (RFC 10017), which then acts as a confidential client.
+</Deeper>
+
+<Deeper title="What is state for, and is it still needed when you use PKCE?">
+State ties the callback to the sign-in that the user's session started, so a planted callback is dropped. With PKCE, a forged callback also fails, because its code is tied to another verifier, so for that attack the two overlap. State is still worth keeping: it is a plain check that does not depend on the server supporting PKCE, it fails first and cheaply, and apps often use it to remember where the user was.
+</Deeper>
+
+<Deeper title="Which grant would you use for a cron job that calls your own API, and which for a smart TV?">
+A cron job has no user, so the client credentials grant: the job proves who it is (with a secret or a key) and gets a token for itself. It must be a confidential client. A smart TV has no good keyboard and may not show a browser, so the device authorization grant (RFC 8628): the TV shows a code and an address, the user approves on a phone, and the TV polls the token endpoint.
+</Deeper>
+
+<Deeper title="A server accepts any redirect URI that starts with the registered one. What is the attack?">
+The attacker sends alice a link whose redirect_uri is, for example, <code>https://printshop.example.evil.example/cb</code>. It starts with the registered text, so the server accepts it, and after consent the code goes to the attacker's server. He built the link, so he holds his own verifier and can swap the code. PKCE does not stop this. Exact string matching does, which RFC 9700 requires.
+</Deeper>
+
+<Recap title="OAuth 2.0 with PKCE on one page">
+
+#### Roles
+- Resource owner (alice), client (printshop), authorization server (example.com sign-in), resource server (the photo API)
+- A scope is one named permission. The token holds exactly the scopes alice approved
+- OAuth is authorization. Login comes from OpenID Connect, the next lesson
+
+#### The flow
+- Request through the browser: client_id, redirect_uri, scope, state, code_challenge, method S256
+- Consent at the authorization server, then the code comes back in the redirect
+- The client swaps code plus verifier for a token on the back channel, then calls the API with the bearer token
+
+#### The defences, each for one attack
+- Exact redirect URI match: the code cannot be sent to an address the attacker picks
+- state: a planted callback is refused
+- PKCE: a copied code is useless without the verifier. challenge = BASE64URL(SHA256(verifier)), verifier of 43 to 128 characters, at least 256 bits of randomness
+- Code works once and is short-lived; a second use revokes the token
+- The API checks the scope on every call
+
+#### Today's grants and clients
+- Code with PKCE for every client with a person; client credentials for server to server; device grant (RFC 8628) for TVs
+- Implicit: do not use. Password grant: must not be used (RFC 9700)
+- Public clients (mobile, single-page) cannot keep a secret: PKCE, and a backend for frontend if a secret is needed
+- OAuth 2.1 is still an Internet-Draft (revision 18, 11 December 2026). It collects the RFC 9700 rules
+
+</Recap>
+
+</Level>
+
+## What's next
+
+Your app can now hold a token that lets it read alice's photos. It still does not know who alice is. [OpenID Connect](/learn/computer-science/authentication/delegated/openid-connect) adds that: an ID token that tells the client who signed in, and the rules for checking it. After that, the authentication topic ends with building all of this in a real backend with a library.
+
+A challenge before you go: in the `flow` listing, change the redirect check in `authorize` so it accepts any address that starts with the registered one, run it, and see which line of the output changes. Then say which line of the lab it matches.

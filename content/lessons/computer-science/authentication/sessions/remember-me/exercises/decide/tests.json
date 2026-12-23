@@ -1,0 +1,121 @@
+{
+  "title": "Decide what a cookie is worth",
+  "entry": {
+    "ts": "decide",
+    "python": "decide"
+  },
+  "hints": [
+    "Work down the list: wrong shape, unknown selector, wrong validator, past the expiry. The first one that applies is the answer. Two are done for you.",
+    "Compare the hash of the offered validator with row[1] using same. A mismatch with a known selector is \"theft\". Only then look at the expiry in row[2].",
+    "After the theft check: if now >= row[2] return \"expired\", otherwise \"ok\". Exactly at the expiry already counts as expired."
+  ],
+  "tests": [
+    {
+      "name": "alice's newest cookie, day 2",
+      "args": [
+        {
+          "b40fa6ad1c2d": [
+            "alice",
+            "2770d700b14378cd21288dc8c7760ea5d1378b96075d52d425dd2040fc74f129",
+            2592000
+          ]
+        },
+        "b40fa6ad1c2d:95b4f9fd20940abbb109b14c8c9b7648761eda4cab44648543d695ae2b76b87c",
+        172800
+      ],
+      "expected": "ok"
+    },
+    {
+      "name": "one second before the expiry",
+      "args": [
+        {
+          "b40fa6ad1c2d": [
+            "alice",
+            "2770d700b14378cd21288dc8c7760ea5d1378b96075d52d425dd2040fc74f129",
+            2592000
+          ]
+        },
+        "b40fa6ad1c2d:95b4f9fd20940abbb109b14c8c9b7648761eda4cab44648543d695ae2b76b87c",
+        2591999
+      ],
+      "expected": "ok"
+    },
+    {
+      "name": "exactly at the expiry",
+      "args": [
+        {
+          "b40fa6ad1c2d": [
+            "alice",
+            "2770d700b14378cd21288dc8c7760ea5d1378b96075d52d425dd2040fc74f129",
+            2592000
+          ]
+        },
+        "b40fa6ad1c2d:95b4f9fd20940abbb109b14c8c9b7648761eda4cab44648543d695ae2b76b87c",
+        2592000
+      ],
+      "expected": "expired"
+    },
+    {
+      "name": "the old cookie from before the rotation: a copy",
+      "args": [
+        {
+          "b40fa6ad1c2d": [
+            "alice",
+            "2770d700b14378cd21288dc8c7760ea5d1378b96075d52d425dd2040fc74f129",
+            2592000
+          ]
+        },
+        "b40fa6ad1c2d:a342e5d8eadd1f845348569f3f47fbd5a02e817879fcf18f897a8e2a580f7b41",
+        172800
+      ],
+      "expected": "theft"
+    },
+    {
+      "name": "a selector nobody was given",
+      "args": [
+        {
+          "b40fa6ad1c2d": [
+            "alice",
+            "2770d700b14378cd21288dc8c7760ea5d1378b96075d52d425dd2040fc74f129",
+            2592000
+          ]
+        },
+        "ffffffffffff:0000000000000000000000000000000000000000000000000000000000000000",
+        172800
+      ],
+      "expected": "unknown"
+    },
+    {
+      "name": "not a cookie",
+      "args": [
+        {
+          "b40fa6ad1c2d": [
+            "alice",
+            "2770d700b14378cd21288dc8c7760ea5d1378b96075d52d425dd2040fc74f129",
+            2592000
+          ]
+        },
+        "hello",
+        172800
+      ],
+      "expected": "malformed"
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 3,
+      "output": "ok",
+      "why": "Without the validator check, anyone who knows a selector gets in. A known selector with the wrong validator must be refused as theft."
+    },
+    {
+      "test": 2,
+      "output": "ok",
+      "why": "Without the expiry check a cookie works forever. The lifetime is fixed when the cookie is issued."
+    },
+    {
+      "test": 2,
+      "output": "ok",
+      "why": "At exactly the expiry second the cookie is already dead: use >=, not >."
+    }
+  ]
+}

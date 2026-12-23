@@ -1,0 +1,458 @@
+import { RememberCalendar } from "@/components/lesson/remember/calendar"
+import { RememberScrolly } from "@/components/lesson/remember/scrolly"
+import { RememberStepper } from "@/components/lesson/remember/stepper"
+import { RaceLab } from "@/components/lesson/remember/race"
+import { DevicesLab } from "@/components/lesson/remember/devices"
+import { LeakLab } from "@/components/lesson/remember/leak"
+import { ScrollyStep } from "@/components/lesson/scrolly"
+import { Predict } from "@/components/lesson/predict"
+import { CodeBlock } from "@/components/lesson/code-block"
+import { Callout } from "@/components/lesson/callout"
+import { Term } from "@/components/lesson/term"
+import { Check } from "@/components/lesson/check"
+import { Deeper } from "@/components/lesson/deeper"
+import { PullQuote } from "@/components/lesson/pull-quote"
+import { Level } from "@/components/lesson/level"
+import { Primer } from "@/components/lesson/primer"
+import { Exercise } from "@/components/lesson/exercise"
+import { ExplainBack } from "@/components/lesson/explain-back"
+import { Recap } from "@/components/lesson/recap"
+
+<Level id="idea">
+
+### A season pass you swap for a day pass
+
+At a ski resort you buy a season pass once. Every morning you show it at the office and swap it for a lift ticket that is good for that day. The lifts only ever see day tickets. If a day ticket is lost, it is worthless by evening.
+
+Alice wants the same from example.com. She uses her laptop every day and she is tired of typing her password every morning. In [the sessions lesson](/learn/computer-science/authentication/sessions/sessions-and-cookies) the site gave her a <Term id="session">session</Term>: a long random id in a <Term id="cookie">cookie</Term>, with a row on the server (alice, created at this time, last used at that time) that ends after 8 hours, which is 28,800 seconds. That is the day ticket. It is short on purpose.
+
+So how does Alice stay logged in for 30 days?
+
+The obvious answer is to make the session last 30 days. That is a bad idea, and the reason is the whole lesson. A session cookie is a key to the account, and a key that works for 30 days is a stolen key that works for 30 days. A script on the page, a shared computer, a backup of her laptop, a browser extension: any of them that copies the cookie once can act as Alice for a month, with no password, and the server cannot tell the copy from the original.
+
+The answer is the season pass. The server gives Alice a second, long-lived cookie, the <Term id="remember">remember-me cookie</Term>. It has one job: when the short session is over, the browser shows it and the server swaps it for a new short session. It is never used to do anything else. The lifts, meaning the pages and the actions, only ever see the day ticket.
+
+<PullQuote>A login that lasts weeks is a second cookie that can only start new short sessions.</PullQuote>
+
+Where the pass analogy stops being true: a paper pass cannot be in two places. A cookie can. If a thief copies it, Alice still has hers and the server sees nothing odd. Most of this lesson is about making a copy show itself.
+
+### What the cookie must look like
+
+The remember cookie carries a secret, so what it holds matters. Here are four designs that look fine and are not. Each is shown in level 2 with what goes wrong.
+
+- The cookie says `alice`. Anyone can type `bob`.
+- The cookie holds alice and her password hash. A stolen cookie hands over something that can be cracked offline.
+- The cookie holds one random token, and the database stores the same token. If the database leaks, every remembered login leaks.
+- The server looks the token up and compares it with an ordinary `==`. The time that takes can leak the secret one piece at a time.
+
+The design that works splits the cookie in two. It is written `selector:validator`. The <Term id="selector">selector</Term> is a label that finds Alice's row. The <Term id="validator">validator</Term> is the secret. The server stores only a <Term id="hash">hash</Term> of the validator, and it swaps the validator for a new one every time the cookie is used. Here is one, with the values the whole lesson uses:
+
+```
+__Host-remember=b40fa6ad1c2d:a342e5d8eadd1f845348569f3f47fbd5a02e817879fcf18f897a8e2a580f7b41
+```
+
+The selector is the 12 characters before the colon and the validator is the 64 after it. They are written in <Term id="hex">hex</Term>. Two short primers, if bytes and hex are new.
+
+<Primer id="bits-and-bytes" />
+
+<Primer id="hex" />
+
+So the validator is 32 bytes, which is 256 <Term id="bit">bits</Term>. There are 2 multiplied by itself 256 times possible validators, a number with 78 digits, about 1.2 × 10⁷⁷. Nobody guesses that. The selector is 12 hex characters, 48 bits, and it does not have to be secret.
+
+### Thirty days, with a thief
+
+Here are 30 days. Alice logged in on day 0 and ticked Remember me. Every morning at 09:00 her session from the day before is long over, so her laptop shows the remember cookie and gets a new session. On day 9 a thief copies the cookie. He tries it on days 10, 15, 20 and 25, and on day 30. Swapping is off at first.
+
+<Predict
+  answer="4"
+  hint="Look at the days he tries: 10, 15, 20, 25 and 30. The cookie was issued for 30 days, on day 0."
+  why={<>Four. Nothing tells his copy from Alice's cookie, so days 10, 15, 20 and 25 all work. On day 30 the cookie is exactly 30 days old, so it has expired, and for Alice too: she types her password.</>}
+  choices={[
+    { value: "0", label: "0 times" },
+    { value: "1", label: "1 time" },
+    { value: "4", label: "4 times" },
+    { value: "5", label: "5 times" },
+  ]}
+>
+  With no swapping, how many times does the thief get in?
+</Predict>
+
+<div className="l-wide">
+  <RememberCalendar />
+</div>
+
+Now turn swapping on. Every use of the cookie replaces the secret in it with a new one, and the old secret stops working. The thief's copy is now one step behind Alice's. The first time it is used after Alice has used hers, the server sees an old secret come back with a valid selector. Only a copy can do that. The server deletes the row, and the copy is dead. Alice has to type her password once, which is the price, and the signal.
+
+<Check
+  question="Why not make the normal session last 30 days?"
+  options={["Browsers refuse cookies that last that long.", "A copied session cookie would work for 30 days, with no password needed.", "The server cannot store a session for more than a day."]}
+  answer={1}
+  whys={["Browsers keep a cookie for as long as the server asks, up to a limit that is far more than 30 days.", null, "A row can sit in a table for as long as you like. Length is not a storage problem."]}
+  hints={["Think about what a thief gets from one copy."]}
+>
+The cookie is a key. A long-lived session makes a long-lived stolen key, so the long life goes into a second cookie that can only start short sessions, and that second cookie is made to give a copy away.
+</Check>
+
+<ExplainBack
+  prompt="In your own words: why does a site that wants 30-day logins not just make the session last 30 days, and what does the remember cookie do instead?"
+  points={[
+    "A session cookie is a key to the account. A 30-day session is a stolen key that works for 30 days.",
+    "The remember cookie is separate and can only start a new short session (8 hours here).",
+    "The server stores only a hash of its secret half, and swaps the secret on every use.",
+    "A copy of an old cookie shows itself when it comes back, and the server revokes the device.",
+  ]}
+>
+A site that wants a long login gives Alice two cookies. One is the ordinary session, short, which does the real work. The other, the remember cookie, lasts 30 days but can only be traded for a new session. It holds a selector (a label) and a validator (a secret), the server keeps only a hash of the validator, and each use swaps the validator. If an old validator comes back, someone has a copy, so the server deletes the row and Alice logs in again.
+</ExplainBack>
+
+</Level>
+
+<Level id="how">
+
+### The cookie is two halves
+
+Six stops. The figure beside each stop changes as you scroll. The cookies and hashes are the real ones from the code in level 3.
+
+<RememberScrolly>
+
+<ScrollyStep show="wrong">
+
+**Four designs that fail.** A cookie that says `alice` proves nothing, because the browser can write anything in a cookie. A cookie with her password hash gives a thief something to crack at leisure, on his own machine. A random token stored as it is in the database is the right idea in the wrong place: a copy of the database is a copy of every remembered login, and databases get copied (a leaked backup, a bug that lets a stranger read the table).
+
+The fourth is quieter. Comparing the offered token with the stored one using `==` stops at the first character that differs, so the time it takes says how many characters were right. Over a network that is faint and hard to use, and the [timing attacks lesson](/learn/computer-science/cryptography/attacks/timing-attacks) shows how attackers still get at it. A constant-time compare costs nothing, so use one.
+
+</ScrollyStep>
+
+<ScrollyStep show="split">
+
+**Split the cookie.** The idea comes from [a well-known article by Paragon Initiative](https://paragonie.com/blog/2015/04/secure-authentication-php-with-long-term-persistence). The cookie is `selector:validator`. The selector is a random label used to find the row, so the server never has to look a secret up. The validator is the secret. The table keeps the selector, the user, an expiry and the <Term id="hash">SHA-256</Term> hash of the validator.
+
+A hash is a fingerprint that cannot be run backwards. The server can check an offered validator by hashing it and comparing, but a thief who reads the table cannot turn a hash back into a validator. Hashing a 256-bit random value is enough on its own. The slow hashes of [the password lesson](/learn/computer-science/authentication/passwords/password-login) exist for passwords, which people choose and an attacker can guess. A validator is not guessable, so there is nothing for slowness to protect.
+
+</ScrollyStep>
+
+<ScrollyStep show="redeem">
+
+**Redeem it.** When a browser shows the cookie, the server works down five checks and stops at the first that fails. It refuses anything of the wrong shape before it touches the table. It looks up the selector. It hashes the offered validator and compares the hashes in <Term id="constanttime">constant time</Term>. It checks the expiry. Only then does it log Alice in.
+
+The order matters. The validator is checked before the expiry so that "expired" is only ever said to someone who held a real validator.
+
+<Predict
+  answer="expired"
+  hint="Both numbers are in seconds from the day of the login. The cookie was issued for 2,592,000 of them."
+  why={<>Expired. The check is <code>now &gt;= expires</code>, so the cookie is dead at the 30-day mark itself, not one second after.</>}
+  choices={[
+    { value: "ok", label: "Accepted" },
+    { value: "expired", label: "Expired" },
+  ]}
+>
+  A cookie issued at second 0 for 30 days (2,592,000 seconds) is shown at second 2,592,000 with the right validator. What does the server say?
+</Predict>
+
+</ScrollyStep>
+
+<ScrollyStep show="rotate">
+
+**Swap on every use.** On a good redeem the server makes a new validator, stores its hash, and sends back a new cookie with the same selector. The old validator no longer matches. The expiry does not move: swapping never gives a cookie a longer life, so a stolen copy cannot be kept alive by using it, and Alice types her password at least once in 30 days. (Some designs slide the expiry forward on each use. That is a choice, and it makes a login last as long as the user keeps coming back.)
+
+Swapping turns a silent copy into a loud one. Whichever of Alice and the thief comes second holds a cookie that is one step behind.
+
+</ScrollyStep>
+
+<ScrollyStep show="theft">
+
+**An old validator comes back.** The selector is known, the validator is not the current one. Alice cannot do this, because her browser holds the newest cookie. Only a holder of an older copy, or a guesser (one chance in a number with 78 digits), can. So the server assumes the cookie was copied and deletes that device's row. Both cookies, the copy and the original, now find nothing.
+
+This is [Spring Security's rule too](https://docs.spring.io/spring-security/site/docs/current/api/org/springframework/security/web/authentication/rememberme/PersistentTokenBasedRememberMeServices.html): its persistent-token class keeps a series and a token, generates a new token with the same series on each use, and throws a <code>CookieTheftException</code> when the series is found but the stored token is different from the one presented. (Spring says its approach is based on an earlier article called Improved Persistent Login Cookie Best Practice, which is where rotation and theft detection come from. Paragon's design adds the selector, the hash and the constant-time compare, and does not rotate.)
+
+</ScrollyStep>
+
+<ScrollyStep show="reauth">
+
+**A remembered login is a weaker login.** When Alice types her password, the server knows she is there. When a cookie arrives, the server only knows that someone holds the cookie. So a remembered login should be allowed to read, but not to do the things that would hurt most: change the password or the email address, or pay. For those the site asks for the password again, and accepts a password typed in the last few minutes (5 here, this lesson's choice and not a standard).
+
+OWASP says the same in its Session Management cheat sheet: require reauthentication after high-risk events such as a change to the password or the email address, and prompt for the primary credentials or a second factor.
+
+</ScrollyStep>
+
+</RememberScrolly>
+
+### What NIST says about long logins
+
+NIST SP 800-63B revision 4 (final, August 2025) is the US federal rulebook for logins, and many other sites use it as a yardstick. It sorts logins into three <Term id="aal">assurance levels</Term> and says how long a session may last before the user must prove themselves again:
+
+<div className="rm-scroll">
+<table className="rm-tbl">
+<caption>Reauthentication limits in SP 800-63B-4</caption>
+<thead><tr><th scope="col">Level</th><th scope="col">Overall limit</th><th scope="col">Idle limit</th></tr></thead>
+<tbody>
+<tr><th scope="row">AAL1</th><td>SHOULD be no more than 30 days</td><td>MAY be applied, not required</td></tr>
+<tr><th scope="row">AAL2</th><td>SHOULD be no more than 24 hours</td><td>SHOULD be no more than 1 hour</td></tr>
+<tr><th scope="row">AAL3</th><td>SHALL be no more than 12 hours</td><td>SHOULD be no more than 15 minutes</td></tr>
+</tbody>
+</table>
+</div>
+
+So 30 days is the outer limit NIST allows for the weakest level, and a login that lasts 30 days is a weak-level login whatever else the site does. NIST also says that cookies and similar "remember my browser" features SHALL NOT be used instead of authentication, except for one case at AAL2: when the idle limit has passed but the overall limit has not, the user may re-authenticate with only a password or a biometric comparison plus the session secret. The rules are written for federal systems, so for your own site read them as advice about what to expect from a remembered login.
+
+### Two tabs, one cookie
+
+There is a flaw in "any old validator means theft". Alice opens her laptop and her browser restores six tabs. All six send the remember cookie at once. The first request swaps the validator. The other five arrive carrying a validator that is now old. By the rule they are all thieves.
+
+The usual repair is a short <Term id="grace">grace period</Term>: the server keeps the hash of the validator it just replaced, and for 10 seconds it accepts that old validator, without giving a new cookie and without swapping again. The tabs get in, and the cookie in the browser (which is one shared jar) is the new one. Try it.
+
+<div className="l-wide">
+  <RaceLab />
+</div>
+
+The grace window is a trade. For 10 seconds a thief with a copy could also get in, once, for one short session and no new cookie. The longer the window, the more tabs it saves, and the more time a thief gets. Other designs exist: rotate only when the cookie is older than some number of minutes (fewer swaps, so fewer races), or keep the previous validator valid until the next swap. I did not find a framework manual that spells out what it does with parallel requests, so with whatever library you use, test it by sending two requests with the same cookie at once.
+
+<Check
+  question="A request arrives with a known selector and a validator that matches neither the current hash nor the one just replaced. What does the server do?"
+  options={["Treats it as a typing mistake and ignores it.", "Assumes the cookie was copied, deletes the device's row, and makes the user log in.", "Gives it a new cookie anyway."]}
+  answer={1}
+  whys={["Nobody types a validator. A wrong one with a real selector came from an old copy or an invention.", null, "That would hand a working cookie to whoever sent the wrong one."]}
+  hints={["Which two kinds of people can send a wrong validator with a real selector?"]}
+>
+Only someone holding an older cookie, or guessing, can. Either way the safe response is to end that device's token. The cost is one password for Alice.
+</Check>
+
+<Check
+  question="Alice is logged in through the remember cookie and asks to change her email address. What should the site do?"
+  options={["Allow it: she is logged in.", "Ask for her password again, because a remembered login is weaker evidence than a fresh one.", "Log her out for 30 days."]}
+  answer={1}
+  whys={["She is logged in as whoever holds the cookie, which might be a thief.", null, "That punishes the owner and does not stop the sensitive action."]}
+  hints={["What does the server know when a cookie arrives, compared with when a password arrives?"]}
+>
+A cookie proves that someone holds the cookie. A password typed a minute ago proves that someone who knows the password is there now. Changing the email address is the first step of taking over an account, so it asks for the second.
+</Check>
+
+<ExplainBack
+  prompt="In your own words: what is in the remember cookie and in the table, what happens on each use, and what the server does when an old cookie comes back."
+  points={[
+    "The cookie is selector:validator. The table has the selector, the user, an expiry and the hash of the validator.",
+    "A use checks shape, selector, hash (in constant time) and expiry, then swaps the validator. The expiry stays.",
+    "An old validator with a real selector means a copy: delete the device's row.",
+    "A short grace period saves two tabs from being called thieves. Sensitive actions ask for the password again.",
+  ]}
+>
+The cookie holds a selector and a validator. The table holds the selector, the user, the expiry and the SHA-256 hash of the validator, so a leaked table gives a thief nothing to send. Each use is checked: shape, selector, hash in constant time, expiry. If it passes, the validator is replaced and the old hash is kept for a few seconds. If a valid selector comes with an old validator after those seconds, someone copied the cookie, so the row is deleted and Alice types her password. Sensitive actions such as paying ask for the password again, because the cookie is weaker proof than a fresh login.
+</ExplainBack>
+
+</Level>
+
+<Level id="build">
+
+### Step by step
+
+All time here is a number of seconds that the caller passes in, and the random bytes are fixed values, so every result can be repeated. A real server calls a clock and a <Term id="csprng">secure random generator</Term> (see [the secure random lesson](/learn/computer-science/cryptography/keys/secure-random)). Alice logs in at second 0 and her cookie is `b40fa6ad1c2d:a342…`.
+
+**Part 1: cut the cookie.** The first piece is the smallest: the value is two pieces joined by a colon.
+
+<Exercise data={props.exercises["split-cookie"]}>Return the cookie as a list of two pieces: the selector and the validator.</Exercise>
+
+**Part 2: refuse anything else.** The value comes from the browser, so it can be anything: empty, too long, upper case, with a newline on the end. A well-formed cookie is exactly 12 lowercase hex characters, a colon, and 64 lowercase hex characters. Everything else is refused before the table is touched.
+
+<Exercise data={props.exercises["parse-cookie"]}>Return the two pieces for a well-formed cookie, and null for anything else.</Exercise>
+
+**Part 3: does the validator match?** The table holds a hash. The validator that came in is hashed, and the two hashes are compared with a constant-time compare, which is given. Watch the third test: a thief who read the table offers the hash itself as the validator.
+
+<Exercise data={props.exercises["matches"]}>Say whether the validator that came in matches the stored hash.</Exercise>
+
+**Part 4: decide.** Now all the checks in order, without changing anything yet: shape, selector, validator, expiry. The expiry is last and counts from the row. A row of `["alice", hash, 2592000]` is user, hash, expires.
+
+<Exercise data={props.exercises["decide"]}>Return ok, malformed, unknown, theft or expired.</Exercise>
+
+**Part 5: redeem and rotate.** The last piece: on ok, keep the selector, use the fresh validator you are given, and report the hash the table must now hold. On anything else, say why and give back nothing.
+
+<Exercise data={props.exercises["redeem"]}>Return the verdict, the user, the new cookie and the hash now stored.</Exercise>
+
+### See it run
+
+The stepper walks the real listing: issue, redeem, and the old cookie coming back. Change the gap under it to see where the grace period ends.
+
+<div className="l-wide">
+  <RememberStepper listings={props.code.remember} />
+</div>
+
+### The full listing
+
+The listing is the five parts joined, plus the grace period, which the exercises left out so that they stay small. It runs in all five languages and prints the same lines.
+
+<div className="l-wide">
+  <CodeBlock listings={props.code.remember} checkedLabel="Run in all five languages with the same output: issue, rotate, race, theft, empty and malformed cookies, an unknown selector, exact expiry and a wrong validator; SHA-256 of the same fixed values on each side" />
+</div>
+
+The header that stores the cookie in the browser is the one from the sessions lesson, with the long life:
+
+```
+Set-Cookie: __Host-remember=b40fa6ad1c2d:a342e5d8eadd1f845348569f3f47fbd5a02e817879fcf18f897a8e2a580f7b41; Max-Age=2592000; Path=/; Secure; HttpOnly; SameSite=Lax
+```
+
+`__Host-` makes the browser accept the cookie only if it is Secure, has `Path=/` and has no Domain. HttpOnly hides it from scripts. `SameSite=Lax` keeps it off requests started by other sites, except a click on a link. `Max-Age=2592000` is 30 days in seconds. A remember cookie that starts a session is still the target of forged requests, so the CSRF defences of [the next sessions lesson](/learn/computer-science/authentication/sessions/csrf) still apply to the session it creates.
+
+<Callout kind="pitfall" title="Where first implementations go wrong">
+The validator is stored as it is, so a leaked table is a pile of working cookies. The validator is compared with `==`. The selector and the validator are cut from one short random value, so that finding the first half gives away the second. The expiry is extended on every use, so a stolen copy never dies. The token is swapped but the old one is not remembered at all, so two tabs lock Alice out all day. A theft is detected and nothing is deleted, so the thief keeps trying. Each of these has a line in the listing that stops it.
+</Callout>
+
+<Callout kind="security" title="After a remembered login, make a new session id">
+Redeeming the remember cookie logs a browser in, so it must do what a password login does: throw away any session id that came with the request and create a new one (the fixation defence from the sessions lesson). Then log how the session started (by password or by the remember cookie), because level 4 needs that to decide when to ask for the password again.
+</Callout>
+
+<Check
+  question="What is wrong with comparing the offered validator to the stored hash with ==, without hashing it first?"
+  options={["Nothing, they are the same size.", "They are never equal, so Alice is refused. A careless fix that accepts the stored hash as the cookie turns the table into a set of keys.", "It is slower."]}
+  answer={1}
+  whys={["Same size, different things: one is the secret and the other is its fingerprint.", null, "Speed is not the problem."]}
+  hints={["Which of the two values is a hash, and which is not?"]}
+>
+The table holds a hash, so the validator must be hashed before the comparison. The exercise's second mistake shows the careless fix.
+</Check>
+
+</Level>
+
+<Level id="expert">
+
+### The devices page
+
+If a cookie can be stolen, the user needs a way to see what is out there. A devices page lists every remembered device with a name, the time it was last used and when it lapses, and lets Alice revoke one, log out everywhere else, or end them all. The listing's three small functions do exactly that. Notice what the page never shows: the validator, or its hash.
+
+<div className="l-wide">
+  <CodeBlock listings={props.code.devices} checkedLabel="Run in all five languages with the same output: list, revoke one, an attempt by another user, revoke all but one, password change, a leaked table, and a stolen copy with rotation off and on" />
+</div>
+
+Try the page. Each button calls the same functions as the listing.
+
+<div className="l-wide">
+  <DevicesLab />
+</div>
+
+Four rules the buttons illustrate. A revoke must check that the row belongs to the person asking, or anyone who learns a selector (from a screenshot or a log) can end other people's logins. A password change must revoke every remembered device, because the reason to change a password is often that someone else may have it. "Log out everywhere" keeps the device that asked, so the user is not thrown out of the page they are using. And a revocation is only as good as the table it lands in:
+
+<Callout kind="security" title="What revoke does not reach">
+Deleting a row changes the live table. A backup that still holds the row does not change, so restoring it brings revoked devices back to life. After any restore, re-apply the revocations since the backup (or delete every remember row, and let users sign in again). A cookie that someone already took keeps its value, but without a row on the server it opens nothing.
+</Callout>
+
+### Re-authentication in practice
+
+Record how each session began: by password or by the remember cookie, and when. Then a sensitive action asks one question.
+
+```
+allowed(action, via, age):
+    if the action is not sensitive: allow
+    if via is "password" and age <= 5 minutes: allow
+    otherwise: ask for the password
+```
+
+After the password, the session counts as password-fresh again. Which actions are sensitive is up to you. Changing the password, changing the email address, adding a second factor, viewing or exporting private data and paying are the usual ones, and OWASP lists password and email changes as the events that should always ask.
+
+### What real libraries do
+
+You will rarely write this table. You will configure a library. These are the facts I read in each project's own documentation. Check the version you use.
+
+<div className="rm-scroll">
+<table className="rm-tbl rm-fw">
+<caption>Long logins in three ecosystems</caption>
+<thead><tr><th scope="col">Library</th><th scope="col">How it remembers</th><th scope="col">What to check</th></tr></thead>
+<tbody>
+<tr><th scope="row"><a href="https://docs.spring.io/spring-security/reference/servlet/authentication/rememberme.html" className="u-link">Spring Security</a></th><td>The persistent token approach: a <code>persistent_logins</code> table with <code>username</code>, <code>series</code>, <code>token</code> and <code>last_used</code>. The username is not in the cookie. On each use a new token is generated with the same series, and a known series with a different token throws <code>CookieTheftException</code>. It checks the token's date against <code>tokenValiditySeconds</code>.</td><td>Expired rows are not deleted for you: the Javadoc says to run a batch job. Look at how your version stores the token, and test two parallel requests with one cookie.</td></tr>
+<tr><th scope="row"><a href="https://laravel.com/php/docs/12.x/authentication/sections/3-manually-authenticating-users.md" className="u-link">Laravel</a></th><td>Pass a boolean as the second argument of <code>attempt</code>. The <code>users</code> table needs a string <code>remember_token</code> column. The manual says the user stays authenticated indefinitely or until they log out. <code>Auth::viaRemember()</code> tells you whether this request came from the cookie.</td><td>One column on the user is one token for the user, not one per device. Decide whether "indefinitely" is acceptable, and read the Logging Out part for <code>logoutOtherDevices</code>.</td></tr>
+<tr><th scope="row"><a href="https://docs.djangoproject.com/en/5.2/topics/http/sessions/" className="u-link">Django</a></th><td>No separate remember cookie. Sessions are persistent by default, for as long as <code>SESSION_COOKIE_AGE</code>. Setting <code>SESSION_EXPIRE_AT_BROWSER_CLOSE</code> to True makes browser-length cookies. <code>request.session.set_expiry()</code> overrides this for one session.</td><td>"Remember me" here is a longer session, with the cost described in level 1. Some browsers restore session cookies after a restart, so browser-length is not a guarantee.</td></tr>
+</tbody>
+</table>
+</div>
+
+Spring is the closest to this lesson. Laravel's manual describes one column on the user, and Django lengthens the session. Which of these is right depends on what the account can do. The checklist for any stack:
+
+1. A separate remember cookie, `__Host-` named, Secure, HttpOnly, `Path=/`, no Domain, SameSite Lax.
+2. A selector and a validator, from the library or the operating system's random generator, with at least 128 bits in the validator (this lesson uses 256).
+3. Only a hash of the validator in the table, compared in constant time.
+4. A new validator on every use, a fixed expiry, and a short grace period.
+5. A known selector with a bad validator deletes the device's row.
+6. A devices page. A password change revokes every device.
+7. Sensitive actions ask for the password again.
+8. A cleanup job for expired rows, and a plan for restoring a backup.
+
+### Break it: a copy of the cookie
+
+Same 30 days, with the choices of level 1. Turn swapping off: the copy works every fifth day until the cookie expires. Turn it on, and choose who comes first on day 10.
+
+<div className="l-wide">
+  <RememberCalendar full />
+</div>
+
+Both orders end the same way for the thief: with rotation he gets in at most once, and only if he is first. The price is paid by Alice, who types her password once. That is the whole design: an attack that used to be invisible costs the owner a password and ends the attacker's access at the next visit. It does not stop a thief who uses the cookie first and keeps a session open for the rest of the day, and it does not stop a script in the page, which can ask the server to do things while Alice is there. Revoking limits how long a copy lives. It does not prevent theft.
+
+<a href="https://pages.nist.gov/800-63-4/sp800-63b/session/" className="u-link">NIST's session page</a> points to an emerging idea, device-bound session credentials, which uses cryptographic protocols that prove possession of a secret instead of sending a bearer token that can be copied.
+
+### Break it: a copy of the database
+
+The thief now has a copy of the whole table, selector, user and validator column. Compare what the two designs give him.
+
+<div className="l-wide">
+  <LeakLab />
+</div>
+
+With a hash, nothing in the table works as a cookie. He can use a table value as the validator, and the server hashes it, finds a hash of a hash, and deletes the row. That is a nuisance for Alice, not a break-in. He can still guess validators, but a guess at 256 random bits is hopeless, even for someone who holds every hash.
+
+### Interview questions
+
+<Deeper title="Why not just make the session cookie last 30 days?">
+A session cookie is a key, and a longer life is a longer-lived stolen key. A separate remember cookie can only be traded for a new short session, so the thing used on every request stays short, and the long-lived secret is used once a day and can be rotated and revoked on its own.
+</Deeper>
+
+<Deeper title="Why split the cookie into a selector and a validator?">
+So that the lookup uses a value that is not secret. The server finds the row by selector, then checks the validator by hash in constant time. A single secret token used for the lookup would put the secret into the database query. It also lets the server say "known selector, wrong validator", which is the theft signal.
+</Deeper>
+
+<Deeper title="Why store a SHA-256 hash and not a slow password hash?">
+A password hash is slow because passwords are chosen by people and an attacker can guess many of them. The validator is 256 random bits, so there is nothing to guess and nothing for slowness to protect. A fast hash is enough to make a leaked table useless, and it keeps the check cheap on every login.
+</Deeper>
+
+<Deeper title="How do you detect that a remember cookie was stolen?">
+Swap the validator on every use and keep only the current hash (and the one just replaced, for a few seconds). If the selector is known and the validator matches neither, a copy of an old cookie has come back, so delete the row. Whoever uses a cookie second after a copy is made triggers it, and Alice types her password once.
+</Deeper>
+
+<Deeper title="Two tabs send the same cookie at the same time. What goes wrong, and how do you fix it?">
+The first request swaps the validator and the second arrives with the old one, which looks like theft and locks Alice out. Keep the previous hash for a few seconds (10 here) and accept it once in that window, without a new cookie. The trade is that a thief inside the same window also gets in once. Another way is to swap only when the cookie is older than a few minutes.
+</Deeper>
+
+<Deeper title="What should happen when a user changes their password?">
+Every remembered device is revoked, the one that changed it included, and the current device gets a new remember cookie if the user asks for one. A password change usually means someone else may know the old password or hold a cookie. OWASP lists a password change as an event that should ask for reauthentication, too.
+</Deeper>
+
+<Deeper title="You restore last week's database backup. What about remembered logins?">
+Every row that was revoked since the backup is alive again, including rows deleted after a theft. Re-apply the revocations, or delete all remember rows after a restore. Revoking changes the live table, not backups. The same goes for password changes made since the backup.
+</Deeper>
+
+<Deeper title="Which actions should ask for the password again, and what does NIST say about remember my browser?">
+Changing the password or the email address, adding a second factor, paying, and exporting private data. NIST SP 800-63B-4 says cookies and similar "remember my browser" features shall not be used instead of authentication, with one exception at AAL2 when the idle limit has passed but the overall limit has not. It allows a reauthentication overall limit of up to 30 days at AAL1 (a SHOULD), 24 hours at AAL2 and 12 hours at AAL3 (a SHALL).
+</Deeper>
+
+<Recap title="Remember me on one page">
+
+#### The idea
+- A session is short on purpose. A separate remember cookie lasts 30 days and can only be traded for a new short session.
+- The season pass is not in two places, but a cookie is. Revocation limits a copy. It does not prevent theft.
+
+#### The design
+- The cookie is selector:validator. The selector (12 hex characters) finds the row. The validator (256 random bits) is the secret.
+- The table holds the selector, the user, an expiry and the SHA-256 hash of the validator, compared in constant time.
+- Each use swaps the validator and keeps the expiry. A known selector with an old validator deletes the row. A 10-second grace saves two tabs.
+
+#### Around it
+- A devices page lists name, label and times, and revokes one, all others, or all. Revoke checks ownership. A password change revokes every device.
+- A remembered login is weaker evidence. Sensitive actions ask for a password typed in the last few minutes.
+- NIST SP 800-63B-4: at most 30 days (SHOULD) at AAL1, 24 hours at AAL2, 12 hours at AAL3 (SHALL), and remember-my-browser is not a substitute for authentication.
+
+#### Break it
+- With no rotation a copy works until the expiry. With it, whoever comes second triggers revocation.
+- A leaked table of hashes is useless as cookies. A restored backup brings revoked rows back.
+
+</Recap>
+
+</Level>
+
+## What's next
+
+You now have a long login that gives away copies. The next lesson, [two-factor codes with TOTP](/learn/computer-science/authentication/multi-factor/totp), adds a second proof to the first: the six digits in an authenticator app, and the keyed hash of the time that makes them. Before you go, a challenge: open the 30-day calendar in level 4 with swapping on. On which day does Alice have to type her password if the thief comes back after her on day 10, and on which day if he comes back before her? Then say why.

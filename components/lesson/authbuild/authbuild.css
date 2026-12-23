@@ -1,0 +1,46 @@
+/* Building it: Better Auth and FastAPI. Blue = data, ink outlines tell roles apart. Never colour alone. */
+.ab-hero { margin: 0; }
+.lesson .ab-hero-panel { padding: clamp(0.75rem, 2vw, 1.1rem); display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.9rem; }
+.ab-lane { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.5rem; margin: 0; padding: 0; list-style: none; }
+.ab-layer { display: grid; gap: 0.2rem; align-content: start; padding: 0.6rem 0.7rem; border: 1px solid var(--line-strong); border-radius: var(--r-sm); font-size: var(--t-sm); line-height: 1.35; background: var(--surface); transition: background-color 0.3s, border-color 0.3s; min-width: 0; }
+.ab-layer b { font-size: var(--t-md); }
+.ab-layer.is-on { background: var(--blue-soft); border-color: var(--blue); border-width: 2px; padding: calc(0.6rem - 1px) calc(0.7rem - 1px); }
+.ab-layer .ab-mark { font-size: var(--t-xs); color: var(--ink-2); }
+.ab-req { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.8rem; font-size: var(--t-sm); }
+.ab-req code { padding: 0.15rem 0.4rem; border-radius: var(--r-xs); background: color-mix(in oklab, var(--blue) 12%, var(--surface)); }
+@media (max-width: 40rem) { .ab-lane { grid-template-columns: minmax(0, 1fr); } }
+
+.lesson .ab-panel { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.9rem; }
+.ab-opts { display: grid; gap: 0.4rem; margin: 0; padding: 0; border: 0; min-width: 0; }
+.ab-opts legend { padding: 0; font-size: var(--t-sm); font-weight: 600; color: var(--ink-2); margin-bottom: 0.3rem; }
+.ab-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+@media (max-width: 40rem) { .ab-two { grid-template-columns: minmax(0, 1fr); } }
+.ab-route-list { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.ab-code { font-family: var(--font-mono), ui-monospace, monospace; font-size: var(--t-sm); overflow-wrap: anywhere; }
+
+.ab-cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.75rem; }
+@media (max-width: 40rem) { .ab-cols { grid-template-columns: minmax(0, 1fr); } }
+.ab-col { display: grid; gap: 0.4rem; align-content: start; min-width: 0; padding: 0.7rem 0.8rem; border: 1px solid var(--line-strong); border-radius: var(--r-sm); }
+.ab-col h4 { margin: 0; font-size: var(--t-md); }
+.ab-dl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0.25rem 0.7rem; margin: 0; font-size: var(--t-sm); line-height: 1.4; }
+.ab-dl dt { color: var(--ink-2); }
+.ab-dl dd { margin: 0; overflow-wrap: anywhere; }
+.ab-dl dd.is-new { font-weight: 600; }
+.ab-jar { display: inline-block; padding: 0.1rem 0.45rem; border: 1px solid var(--blue); border-radius: var(--r-xs); background: var(--blue-soft); font-family: var(--font-mono), ui-monospace, monospace; font-size: var(--t-xs); }
+
+.ab-tbl { width: 100%; border-collapse: collapse; font-size: var(--t-sm); }
+.ab-tbl caption { text-align: left; padding-bottom: 0.5rem; font-weight: 550; color: var(--ink-2); }
+.ab-tbl :is(th, td) { padding: 0.45rem 0.8rem 0.45rem 0; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); }
+.ab-tbl th { font-weight: 550; color: var(--ink-2); }
+.ab-tbl td.is-in { font-weight: 700; }
+.ab-scroll { overflow-x: auto; min-width: 0; }
+.ab-cookie { display: block; padding: 0.6rem 0.75rem; border: 1px solid var(--line-strong); border-radius: var(--r-sm); background: color-mix(in oklab, var(--blue) 7%, var(--surface)); font-family: var(--font-mono), ui-monospace, monospace; font-size: var(--t-sm); overflow-wrap: anywhere; }
+.ab-flags { display: flex; flex-wrap: wrap; gap: 0.4rem 1rem; }
+.ab-tries { display: flex; flex-wrap: wrap; gap: 0.3rem; margin: 0; padding: 0; list-style: none; }
+.ab-tries li { min-width: 2.2rem; padding: 0.25rem 0.5rem; border: 1px solid var(--line-strong); border-radius: var(--r-xs); font-size: var(--t-xs); text-align: center; }
+.ab-tries li.is-no { border-style: dashed; font-weight: 700; }
+.ab-stp { display: grid; gap: 0.5rem; min-width: 0; }
+.ab-stp p { margin: 0; font-size: var(--t-sm); line-height: 1.45; }
+/* the scroll figure sits in a narrow sticky column: one stack at a time, labels in a fixed column */
+.ab-stp > .ab-cols { grid-template-columns: minmax(0, 1fr); }
+.ab-stp .ab-dl { grid-template-columns: 5.25rem minmax(0, 1fr); }

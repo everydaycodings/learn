@@ -498,12 +498,51 @@ function MultiFactor() {
   )
 }
 
+/** A token stamped onto each request. */
+function Tokens() {
+  return (
+    <>
+      {[0, 1, 2].map((i) => (
+        <g key={i} transform={`translate(${36 + i * 72} ${40 + (i % 2) * 22})`}>
+          <rect width="60" height="40" rx="7" className="mf-cell" />
+          <rect x="8" y="12" width="24" height="16" rx="4" className="mf-fill" />
+        </g>
+      ))}
+    </>
+  )
+}
+
+/** You, an app and a provider: a ticket passed between them. */
+function Delegated() {
+  return (
+    <>
+      <circle cx="54" cy="75" r="24" className="mf-cell" />
+      <rect x="116" y="51" width="48" height="48" rx="8" className="mf-cell" />
+      <circle cx="226" cy="75" r="24" className="mf-fill" />
+      <path d="M80 75 H110 M104 70 L110 75 L104 80 M170 75 H200 M194 70 L200 75 L194 80" className="mf-line" />
+    </>
+  )
+}
+
+/** Pieces joined into one working system. */
+function EndToEnd() {
+  return (
+    <>
+      {[0, 1, 2, 3].map((i) => <rect key={i} x={26 + i * 60} y="56" width="48" height="38" rx="8" className={i === 3 ? "mf-fill" : "mf-cell"} />)}
+      <path d="M74 75 H86 M134 75 H146 M194 75 H206" className="mf-line" />
+    </>
+  )
+}
+
 export const SUBTOPIC_ART: Record<string, () => React.JSX.Element> = {
   foundations: Foundations,
   "auth-basics": AuthBasics,
   passwords: Passwords,
   sessions: Sessions,
   "multi-factor": MultiFactor,
+  tokens: Tokens,
+  delegated: Delegated,
+  "end-to-end": EndToEnd,
   hidden: Hidden,
   symmetric: Symmetric,
   protocols: Protocols,

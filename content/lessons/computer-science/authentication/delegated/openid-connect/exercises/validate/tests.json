@@ -1,0 +1,334 @@
+{
+  "title": "Validate an ID token",
+  "entry": {
+    "ts": "validate",
+    "python": "validate"
+  },
+  "hints": [
+    "Work in the order of the lesson: shape, algorithm, key, signature, then the claims. Stop at the first failure and return its reason.",
+    "Find the key with the kid from the header. signatureOk checks the first two parts against the third. Then compare iss, check the audience, check exp with 30 seconds of leeway, and compare the nonce.",
+    "The order after the signature is iss, aud (and azp), exp, nonce. Your audience, expiry and nonce code from the earlier exercises goes straight in."
+  ],
+  "tests": [
+    {
+      "name": "genuine token",
+      "args": [
+        "eyJhbGciOiJFUzI1NiIsImtpZCI6ImsxIiwidHlwIjoiSldUIn0.eyJpc3MiOiJodHRwczovL2FjY291bnRzLmV4YW1wbGUuY29tIiwic3ViIjoiMjQ4Mjg5NzYxMDAxIiwiYXVkIjoicHJpbnRzaG9wLXdlYiIsImV4cCI6MTcwMDAwMDYwMCwiaWF0IjoxNzAwMDAwMDAwLCJhdXRoX3RpbWUiOjE2OTk5OTk5NTAsIm5vbmNlIjoibi0wUzZfV3pBMk1qZjNrUXA5WHZUZyJ9.buhN6zTjtPK5SDsueJvGLIdMIRjL-KAvvXjukKevTDZwnN8rvfhKxYU3ng8TZE69_XAHdHyKiUyvY7fMhH9g2w",
+        [
+          {
+            "kty": "EC",
+            "crv": "P-256",
+            "kid": "k1",
+            "use": "sig",
+            "alg": "ES256",
+            "x": "YP7UuiVanTHJYet0xjVtaMBJuJI7Yfps5mliLmDyn7Y",
+            "y": "eQP-EAi4vJmkGunpVii8ZPLxsgwtfp9Rd6PClNRGIpk"
+          }
+        ],
+        {
+          "iss": "https://accounts.example.com",
+          "aud": "printshop-web",
+          "nonce": "n-0S6_WzA2Mjf3kQp9XvTg"
+        },
+        1700000100
+      ],
+      "expected": "accepted"
+    },
+    {
+      "name": "only two parts",
+      "args": [
+        "eyJhbGciOiJFUzI1NiIsImtpZCI6ImsxIiwidHlwIjoiSldUIn0.eyJpc3MiOiJodHRwczovL2FjY291bnRzLmV4YW1wbGUuY29tIiwic3ViIjoiMjQ4Mjg5NzYxMDAxIiwiYXVkIjoicHJpbnRzaG9wLXdlYiIsImV4cCI6MTcwMDAwMDYwMCwiaWF0IjoxNzAwMDAwMDAwLCJhdXRoX3RpbWUiOjE2OTk5OTk5NTAsIm5vbmNlIjoibi0wUzZfV3pBMk1qZjNrUXA5WHZUZyJ9",
+        [
+          {
+            "kty": "EC",
+            "crv": "P-256",
+            "kid": "k1",
+            "use": "sig",
+            "alg": "ES256",
+            "x": "YP7UuiVanTHJYet0xjVtaMBJuJI7Yfps5mliLmDyn7Y",
+            "y": "eQP-EAi4vJmkGunpVii8ZPLxsgwtfp9Rd6PClNRGIpk"
+          }
+        ],
+        {
+          "iss": "https://accounts.example.com",
+          "aud": "printshop-web",
+          "nonce": "n-0S6_WzA2Mjf3kQp9XvTg"
+        },
+        1700000100
+      ],
+      "expected": "malformed"
+    },
+    {
+      "name": "alg none, no signature",
+      "args": [
+        "eyJhbGciOiJub25lIiwia2lkIjoiazEiLCJ0eXAiOiJKV1QifQ.eyJpc3MiOiJodHRwczovL2FjY291bnRzLmV4YW1wbGUuY29tIiwic3ViIjoiMjQ4Mjg5NzYxMDAxIiwiYXVkIjoicHJpbnRzaG9wLXdlYiIsImV4cCI6MTcwMDAwMDYwMCwiaWF0IjoxNzAwMDAwMDAwLCJhdXRoX3RpbWUiOjE2OTk5OTk5NTAsIm5vbmNlIjoibi0wUzZfV3pBMk1qZjNrUXA5WHZUZyJ9.",
+        [
+          {
+            "kty": "EC",
+            "crv": "P-256",
+            "kid": "k1",
+            "use": "sig",
+            "alg": "ES256",
+            "x": "YP7UuiVanTHJYet0xjVtaMBJuJI7Yfps5mliLmDyn7Y",
+            "y": "eQP-EAi4vJmkGunpVii8ZPLxsgwtfp9Rd6PClNRGIpk"
+          }
+        ],
+        {
+          "iss": "https://accounts.example.com",
+          "aud": "printshop-web",
+          "nonce": "n-0S6_WzA2Mjf3kQp9XvTg"
+        },
+        1700000100
+      ],
+      "expected": "algorithm"
+    },
+    {
+      "name": "alg HS256",
+      "args": [
+        "eyJhbGciOiJIUzI1NiIsImtpZCI6ImsxIiwidHlwIjoiSldUIn0.eyJpc3MiOiJodHRwczovL2FjY291bnRzLmV4YW1wbGUuY29tIiwic3ViIjoiMjQ4Mjg5NzYxMDAxIiwiYXVkIjoicHJpbnRzaG9wLXdlYiIsImV4cCI6MTcwMDAwMDYwMCwiaWF0IjoxNzAwMDAwMDAwLCJhdXRoX3RpbWUiOjE2OTk5OTk5NTAsIm5vbmNlIjoibi0wUzZfV3pBMk1qZjNrUXA5WHZUZyJ9.IkbT00bUwR_1kICNpZ92_qfJAULKOz_t8pzrF1Dhsgcc-4vXZUqXwrlI8TFHs3fsqrbY_pGxHGQMp8ON7Q3oAQ",
+        [
+          {
+            "kty": "EC",
+            "crv": "P-256",
+            "kid": "k1",
+            "use": "sig",
+            "alg": "ES256",
+            "x": "YP7UuiVanTHJYet0xjVtaMBJuJI7Yfps5mliLmDyn7Y",
+            "y": "eQP-EAi4vJmkGunpVii8ZPLxsgwtfp9Rd6PClNRGIpk"
+          }
+        ],
+        {
+          "iss": "https://accounts.example.com",
+          "aud": "printshop-web",
+          "nonce": "n-0S6_WzA2Mjf3kQp9XvTg"
+        },
+        1700000100
+      ],
+      "expected": "algorithm"
+    },
+    {
+      "name": "signed by a key the provider never published",
+      "args": [
+        "eyJhbGciOiJFUzI1NiIsImtpZCI6ImsyIiwidHlwIjoiSldUIn0.eyJpc3MiOiJodHRwczovL2FjY291bnRzLmV4YW1wbGUuY29tIiwic3ViIjoiMjQ4Mjg5NzYxMDAxIiwiYXVkIjoicHJpbnRzaG9wLXdlYiIsImV4cCI6MTcwMDAwMDYwMCwiaWF0IjoxNzAwMDAwMDAwLCJhdXRoX3RpbWUiOjE2OTk5OTk5NTAsIm5vbmNlIjoibi0wUzZfV3pBMk1qZjNrUXA5WHZUZyJ9.LAcAimT8Bwi7Qs9r58rcUB4CDAi53tTz36ccrlqRP0BfhVbts7CLSKodlZUhFbLjqUYerlgxxBR8tKJaU8ulZg",
+        [
+          {
+            "kty": "EC",
+            "crv": "P-256",
+            "kid": "k1",
+            "use": "sig",
+            "alg": "ES256",
+            "x": "YP7UuiVanTHJYet0xjVtaMBJuJI7Yfps5mliLmDyn7Y",
+            "y": "eQP-EAi4vJmkGunpVii8ZPLxsgwtfp9Rd6PClNRGIpk"
+          }
+        ],
+        {
+          "iss": "https://accounts.example.com",
+          "aud": "printshop-web",
+          "nonce": "n-0S6_WzA2Mjf3kQp9XvTg"
+        },
+        1700000100
+      ],
+      "expected": "unknown key"
+    },
+    {
+      "name": "Mallory signs and writes kid k1",
+      "args": [
+        "eyJhbGciOiJFUzI1NiIsImtpZCI6ImsxIiwidHlwIjoiSldUIn0.eyJpc3MiOiJodHRwczovL2FjY291bnRzLmV4YW1wbGUuY29tIiwic3ViIjoiMjQ4Mjg5NzYxMDAxIiwiYXVkIjoicHJpbnRzaG9wLXdlYiIsImV4cCI6MTcwMDAwMDYwMCwiaWF0IjoxNzAwMDAwMDAwLCJhdXRoX3RpbWUiOjE2OTk5OTk5NTAsIm5vbmNlIjoibi0wUzZfV3pBMk1qZjNrUXA5WHZUZyJ9.KZ0FhuY5VIVSLmmXap5pFxwoJ_moq8HprtJcy2K3sjtUaF4XWck7JmMecgzd62K_RHZaLFIL5DCtkHNnRfOw1w",
+        [
+          {
+            "kty": "EC",
+            "crv": "P-256",
+            "kid": "k1",
+            "use": "sig",
+            "alg": "ES256",
+            "x": "YP7UuiVanTHJYet0xjVtaMBJuJI7Yfps5mliLmDyn7Y",
+            "y": "eQP-EAi4vJmkGunpVii8ZPLxsgwtfp9Rd6PClNRGIpk"
+          }
+        ],
+        {
+          "iss": "https://accounts.example.com",
+          "aud": "printshop-web",
+          "nonce": "n-0S6_WzA2Mjf3kQp9XvTg"
+        },
+        1700000100
+      ],
+      "expected": "bad signature"
+    },
+    {
+      "name": "claims edited, old signature kept",
+      "args": [
+        "eyJhbGciOiJFUzI1NiIsImtpZCI6ImsxIiwidHlwIjoiSldUIn0.eyJpc3MiOiJodHRwczovL2FjY291bnRzLmV4YW1wbGUuY29tIiwic3ViIjoiMSIsImF1ZCI6InByaW50c2hvcC13ZWIiLCJleHAiOjE3MDAwMDA2MDAsImlhdCI6MTcwMDAwMDAwMCwiYXV0aF90aW1lIjoxNjk5OTk5OTUwLCJub25jZSI6Im4tMFM2X1d6QTJNamYza1FwOVh2VGcifQ.buhN6zTjtPK5SDsueJvGLIdMIRjL-KAvvXjukKevTDZwnN8rvfhKxYU3ng8TZE69_XAHdHyKiUyvY7fMhH9g2w",
+        [
+          {
+            "kty": "EC",
+            "crv": "P-256",
+            "kid": "k1",
+            "use": "sig",
+            "alg": "ES256",
+            "x": "YP7UuiVanTHJYet0xjVtaMBJuJI7Yfps5mliLmDyn7Y",
+            "y": "eQP-EAi4vJmkGunpVii8ZPLxsgwtfp9Rd6PClNRGIpk"
+          }
+        ],
+        {
+          "iss": "https://accounts.example.com",
+          "aud": "printshop-web",
+          "nonce": "n-0S6_WzA2Mjf3kQp9XvTg"
+        },
+        1700000100
+      ],
+      "expected": "bad signature"
+    },
+    {
+      "name": "another provider's token (right signature, wrong iss)",
+      "args": [
+        "eyJhbGciOiJFUzI1NiIsImtpZCI6ImsxIiwidHlwIjoiSldUIn0.eyJpc3MiOiJodHRwczovL2FjY291bnRzLmV4YW1wbGUub3JnIiwic3ViIjoiMjQ4Mjg5NzYxMDAxIiwiYXVkIjoicHJpbnRzaG9wLXdlYiIsImV4cCI6MTcwMDAwMDYwMCwiaWF0IjoxNzAwMDAwMDAwLCJhdXRoX3RpbWUiOjE2OTk5OTk5NTAsIm5vbmNlIjoibi0wUzZfV3pBMk1qZjNrUXA5WHZUZyJ9.rJIDE6j7DmpQS3yt7n0B5r5kFtAgfLeuEZ2ksJVVmPsLNmXeGm4-yjZODavjaLVIyLtHn6GfrZeYSaWv260yXQ",
+        [
+          {
+            "kty": "EC",
+            "crv": "P-256",
+            "kid": "k1",
+            "use": "sig",
+            "alg": "ES256",
+            "x": "YP7UuiVanTHJYet0xjVtaMBJuJI7Yfps5mliLmDyn7Y",
+            "y": "eQP-EAi4vJmkGunpVii8ZPLxsgwtfp9Rd6PClNRGIpk"
+          }
+        ],
+        {
+          "iss": "https://accounts.example.com",
+          "aud": "printshop-web",
+          "nonce": "n-0S6_WzA2Mjf3kQp9XvTg"
+        },
+        1700000100
+      ],
+      "expected": "wrong issuer"
+    },
+    {
+      "name": "a token made for another app",
+      "args": [
+        "eyJhbGciOiJFUzI1NiIsImtpZCI6ImsxIiwidHlwIjoiSldUIn0.eyJpc3MiOiJodHRwczovL2FjY291bnRzLmV4YW1wbGUuY29tIiwic3ViIjoiMjQ4Mjg5NzYxMDAxIiwiYXVkIjoicGhvdG9wcmludC1hcHAiLCJleHAiOjE3MDAwMDA2MDAsImlhdCI6MTcwMDAwMDAwMCwiYXV0aF90aW1lIjoxNjk5OTk5OTUwLCJub25jZSI6Im4tMFM2X1d6QTJNamYza1FwOVh2VGcifQ.3UDIfwWMad0odGgE_FDgB6GKWIDNWA9GrD5r2MSwfLCLk-vW62e4Qz5_ah9vAoOdQGR73zpRfzq14KW_R-H9Bg",
+        [
+          {
+            "kty": "EC",
+            "crv": "P-256",
+            "kid": "k1",
+            "use": "sig",
+            "alg": "ES256",
+            "x": "YP7UuiVanTHJYet0xjVtaMBJuJI7Yfps5mliLmDyn7Y",
+            "y": "eQP-EAi4vJmkGunpVii8ZPLxsgwtfp9Rd6PClNRGIpk"
+          }
+        ],
+        {
+          "iss": "https://accounts.example.com",
+          "aud": "printshop-web",
+          "nonce": "n-0S6_WzA2Mjf3kQp9XvTg"
+        },
+        1700000100
+      ],
+      "expected": "wrong audience"
+    },
+    {
+      "name": "700 seconds later",
+      "args": [
+        "eyJhbGciOiJFUzI1NiIsImtpZCI6ImsxIiwidHlwIjoiSldUIn0.eyJpc3MiOiJodHRwczovL2FjY291bnRzLmV4YW1wbGUuY29tIiwic3ViIjoiMjQ4Mjg5NzYxMDAxIiwiYXVkIjoicHJpbnRzaG9wLXdlYiIsImV4cCI6MTcwMDAwMDYwMCwiaWF0IjoxNzAwMDAwMDAwLCJhdXRoX3RpbWUiOjE2OTk5OTk5NTAsIm5vbmNlIjoibi0wUzZfV3pBMk1qZjNrUXA5WHZUZyJ9.buhN6zTjtPK5SDsueJvGLIdMIRjL-KAvvXjukKevTDZwnN8rvfhKxYU3ng8TZE69_XAHdHyKiUyvY7fMhH9g2w",
+        [
+          {
+            "kty": "EC",
+            "crv": "P-256",
+            "kid": "k1",
+            "use": "sig",
+            "alg": "ES256",
+            "x": "YP7UuiVanTHJYet0xjVtaMBJuJI7Yfps5mliLmDyn7Y",
+            "y": "eQP-EAi4vJmkGunpVii8ZPLxsgwtfp9Rd6PClNRGIpk"
+          }
+        ],
+        {
+          "iss": "https://accounts.example.com",
+          "aud": "printshop-web",
+          "nonce": "n-0S6_WzA2Mjf3kQp9XvTg"
+        },
+        1700000800
+      ],
+      "expected": "expired"
+    },
+    {
+      "name": "a nonce from an old sign-in",
+      "args": [
+        "eyJhbGciOiJFUzI1NiIsImtpZCI6ImsxIiwidHlwIjoiSldUIn0.eyJpc3MiOiJodHRwczovL2FjY291bnRzLmV4YW1wbGUuY29tIiwic3ViIjoiMjQ4Mjg5NzYxMDAxIiwiYXVkIjoicHJpbnRzaG9wLXdlYiIsImV4cCI6MTcwMDAwMDYwMCwiaWF0IjoxNzAwMDAwMDAwLCJhdXRoX3RpbWUiOjE2OTk5OTk5NTAsIm5vbmNlIjoibi1hbi1vbGQtb25lIn0.96utPPfMndXRvL2ilKMikGbO3mik0ce7_dW6g-P0EU23Ckj5Ec2dAW-7G2_ArcAVAcFnxvTmmRkZKzDTIOwiPw",
+        [
+          {
+            "kty": "EC",
+            "crv": "P-256",
+            "kid": "k1",
+            "use": "sig",
+            "alg": "ES256",
+            "x": "YP7UuiVanTHJYet0xjVtaMBJuJI7Yfps5mliLmDyn7Y",
+            "y": "eQP-EAi4vJmkGunpVii8ZPLxsgwtfp9Rd6PClNRGIpk"
+          }
+        ],
+        {
+          "iss": "https://accounts.example.com",
+          "aud": "printshop-web",
+          "nonce": "n-0S6_WzA2Mjf3kQp9XvTg"
+        },
+        1700000100
+      ],
+      "expected": "nonce mismatch"
+    },
+    {
+      "name": "no nonce in the token",
+      "args": [
+        "eyJhbGciOiJFUzI1NiIsImtpZCI6ImsxIiwidHlwIjoiSldUIn0.eyJpc3MiOiJodHRwczovL2FjY291bnRzLmV4YW1wbGUuY29tIiwic3ViIjoiMjQ4Mjg5NzYxMDAxIiwiYXVkIjoicHJpbnRzaG9wLXdlYiIsImV4cCI6MTcwMDAwMDYwMCwiaWF0IjoxNzAwMDAwMDAwLCJhdXRoX3RpbWUiOjE2OTk5OTk5NTB9.IZJYFrKtLwcElYIRIDrXOx0i4vwd78X9di6qmKq5IQG-KHlJ85Ffvic2dR1_NaOREXskXIjKZIv_pt9Rl-vuhg",
+        [
+          {
+            "kty": "EC",
+            "crv": "P-256",
+            "kid": "k1",
+            "use": "sig",
+            "alg": "ES256",
+            "x": "YP7UuiVanTHJYet0xjVtaMBJuJI7Yfps5mliLmDyn7Y",
+            "y": "eQP-EAi4vJmkGunpVii8ZPLxsgwtfp9Rd6PClNRGIpk"
+          }
+        ],
+        {
+          "iss": "https://accounts.example.com",
+          "aud": "printshop-web",
+          "nonce": "n-0S6_WzA2Mjf3kQp9XvTg"
+        },
+        1700000100
+      ],
+      "expected": "nonce mismatch"
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 2,
+      "output": "bad signature",
+      "why": "Refused, but for the wrong reason: the algorithm was never compared with ES256, so the token happened to fail one step later. The relying party decides the algorithm."
+    },
+    {
+      "test": 3,
+      "output": "accepted",
+      "why": "The header said HS256 and the token was accepted, because nothing compared alg with ES256. The token must never choose its own algorithm."
+    },
+    {
+      "test": 5,
+      "output": "accepted",
+      "why": "The signature was never checked, so a token signed by Mallory with a key id borrowed from k1 got in."
+    },
+    {
+      "test": 6,
+      "output": "accepted",
+      "why": "The signature was never checked, so editing the claims did nothing."
+    },
+    {
+      "test": 8,
+      "output": "accepted",
+      "why": "aud was never checked: a genuine token made for another app was accepted here."
+    },
+    {
+      "test": 11,
+      "output": "accepted",
+      "why": "The nonce was never checked, so a token without one (or an old one) was accepted."
+    }
+  ]
+}

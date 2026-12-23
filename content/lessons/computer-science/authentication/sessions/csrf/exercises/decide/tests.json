@@ -1,0 +1,125 @@
+{
+  "title": "decide: let the request through or not",
+  "entry": {
+    "ts": "decide",
+    "python": "decide"
+  },
+  "hints": [
+    "Work down a list: safe method, then Sec-Fetch-Site, then Origin, then Referer, then give up.",
+    "The starter forgets the last step: with no Sec-Fetch-Site and no Origin, the Referer decides.",
+    "Replace the last line with: return refererOrigin(referer, app). It is already false when the Referer is missing."
+  ],
+  "tests": [
+    {
+      "name": "GET passes",
+      "args": [
+        "GET",
+        "cross-site",
+        null,
+        null,
+        "https://example.com"
+      ],
+      "expected": true
+    },
+    {
+      "name": "same-origin form post",
+      "args": [
+        "POST",
+        "same-origin",
+        "https://example.com",
+        null,
+        "https://example.com"
+      ],
+      "expected": true
+    },
+    {
+      "name": "cross-site form post",
+      "args": [
+        "POST",
+        "cross-site",
+        "https://evil.example",
+        null,
+        "https://example.com"
+      ],
+      "expected": false
+    },
+    {
+      "name": "sibling subdomain, strict policy",
+      "args": [
+        "POST",
+        "same-site",
+        "https://blog.example.com",
+        null,
+        "https://example.com"
+      ],
+      "expected": false
+    },
+    {
+      "name": "older browser: Origin is ours",
+      "args": [
+        "POST",
+        null,
+        "https://example.com",
+        null,
+        "https://example.com"
+      ],
+      "expected": true
+    },
+    {
+      "name": "older browser: Origin is evil",
+      "args": [
+        "POST",
+        null,
+        "https://evil.example",
+        null,
+        "https://example.com"
+      ],
+      "expected": false
+    },
+    {
+      "name": "only a Referer, ours",
+      "args": [
+        "POST",
+        null,
+        null,
+        "https://example.com/account",
+        "https://example.com"
+      ],
+      "expected": true
+    },
+    {
+      "name": "only a Referer, a look-alike",
+      "args": [
+        "POST",
+        null,
+        null,
+        "https://example.com.evil.example/",
+        "https://example.com"
+      ],
+      "expected": false
+    },
+    {
+      "name": "no headers at all",
+      "args": [
+        "DELETE",
+        null,
+        null,
+        null,
+        "https://example.com"
+      ],
+      "expected": false
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 6,
+      "output": false,
+      "why": "With no Sec-Fetch-Site and no Origin, the Referer decides. The starter gives up one step too early."
+    },
+    {
+      "test": 3,
+      "output": true,
+      "why": "A request from a sibling subdomain is same-site, and the strict rule refuses it. Only same-origin and none pass."
+    }
+  ]
+}

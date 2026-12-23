@@ -1,0 +1,50 @@
+{
+  "title": "signToken: header, payload, signature",
+  "entry": {
+    "ts": "signToken",
+    "python": "sign_token"
+  },
+  "hints": [
+    "The token is three base64url parts joined by dots. The first two are given in the starter as input. Only the third is missing.",
+    "The third part is the HMAC-SHA-256 of the text input, with the key as bytes, written as base64url.",
+    "return input + \".\" + b64url(hmacSha256(toBytes(key), toBytes(input))). In Python the same with to_bytes, hmac_sha256 and b64url."
+  ],
+  "tests": [
+    {
+      "name": "alice's access token from the lesson's issuer",
+      "args": [
+        "{\"iss\":\"https://auth.example.com\",\"sub\":\"alice\",\"aud\":\"api.example.com\",\"scope\":\"read\",\"iat\":1700000000,\"exp\":1700000900}",
+        "example-api-signing-key-0123456789"
+      ],
+      "expected": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJodHRwczovL2F1dGguZXhhbXBsZS5jb20iLCJzdWIiOiJhbGljZSIsImF1ZCI6ImFwaS5leGFtcGxlLmNvbSIsInNjb3BlIjoicmVhZCIsImlhdCI6MTcwMDAwMDAwMCwiZXhwIjoxNzAwMDAwOTAwfQ.PVOI1uXGAScCYMiQJF2UrdqaVduO5Zvj2d7PxK0G7JQ"
+    },
+    {
+      "name": "a tiny payload",
+      "args": [
+        "{}",
+        "example-api-signing-key-0123456789"
+      ],
+      "expected": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.e30.i1URd8xd2g9Mco0dpj1TiEvsCI8uWFJ6a-6d35TkSXg"
+    },
+    {
+      "name": "another key gives another signature",
+      "args": [
+        "{\"iss\":\"https://auth.example.com\",\"sub\":\"alice\",\"aud\":\"api.example.com\",\"scope\":\"read\",\"iat\":1700000000,\"exp\":1700000900}",
+        "another-key-another-key-another-1"
+      ],
+      "expected": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJodHRwczovL2F1dGguZXhhbXBsZS5jb20iLCJzdWIiOiJhbGljZSIsImF1ZCI6ImFwaS5leGFtcGxlLmNvbSIsInNjb3BlIjoicmVhZCIsImlhdCI6MTcwMDAwMDAwMCwiZXhwIjoxNzAwMDAwOTAwfQ.bfPYNykKWQsVseg3FrGDpR1rIr2CexvdnEm9t-GlSH0"
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 0,
+      "output": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJodHRwczovL2F1dGguZXhhbXBsZS5jb20iLCJzdWIiOiJhbGljZSIsImF1ZCI6ImFwaS5leGFtcGxlLmNvbSIsInNjb3BlIjoicmVhZCIsImlhdCI6MTcwMDAwMDAwMCwiZXhwIjoxNzAwMDAwOTAwfQ.swR_Y-axedj2A0EFXXvIFGnFyyLSF8d-0CkrVW2WvM0",
+      "why": "You signed the raw payload. The signature has to cover the exact characters that travel, the two base64url parts joined by a dot, because that is what the server will check."
+    },
+    {
+      "test": 1,
+      "output": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.e30.i1URd8xd2g9Mco0dpj1TiEvsCI8uWFJ6a-6d35TkSXg=",
+      "why": "Your signature ends in an = sign. Tokens use base64url without padding, so the server will not accept it as the same signature."
+    }
+  ]
+}

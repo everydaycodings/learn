@@ -1,0 +1,87 @@
+{
+  "title": "relation: same origin, same site or cross-site",
+  "entry": {
+    "ts": "relation",
+    "python": "relation"
+  },
+  "hints": [
+    "Two pages are the same origin when scheme, host and port all match. Otherwise ask whether they are the same site.",
+    "Same site means the same scheme and the same registrable domain. registrable() is given to you.",
+    "Return \"same-site\" when a[0] === b[0] and registrable(a[1]) === registrable(b[1]). Otherwise \"cross-site\"."
+  ],
+  "tests": [
+    {
+      "name": "the page itself",
+      "args": [
+        "https://example.com",
+        "https://example.com"
+      ],
+      "expected": "same-origin"
+    },
+    {
+      "name": "a sibling subdomain is the same site",
+      "args": [
+        "https://blog.example.com",
+        "https://example.com"
+      ],
+      "expected": "same-site"
+    },
+    {
+      "name": "another site",
+      "args": [
+        "https://evil.example",
+        "https://example.com"
+      ],
+      "expected": "cross-site"
+    },
+    {
+      "name": "another port is another origin but the same site",
+      "args": [
+        "https://example.com:8443",
+        "https://example.com"
+      ],
+      "expected": "same-site"
+    },
+    {
+      "name": "http is another site from https",
+      "args": [
+        "http://example.com",
+        "https://example.com"
+      ],
+      "expected": "cross-site"
+    },
+    {
+      "name": "github.io is a public suffix: every user is their own site",
+      "args": [
+        "https://alice.github.io",
+        "https://bob.github.io"
+      ],
+      "expected": "cross-site"
+    },
+    {
+      "name": "a look-alike name is not the same site",
+      "args": [
+        "https://example.com.evil.example",
+        "https://example.com"
+      ],
+      "expected": "cross-site"
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 1,
+      "output": "cross-site",
+      "why": "A sibling subdomain is the same site. The scheme and the registrable domain are what counts, not the whole host name."
+    },
+    {
+      "test": 4,
+      "output": "same-site",
+      "why": "You left out the scheme. http://example.com and https://example.com are different sites."
+    },
+    {
+      "test": 5,
+      "output": "same-site",
+      "why": "You took the last two labels of the host. github.io is on the public suffix list, so alice.github.io and bob.github.io are different sites. Use registrable()."
+    }
+  ]
+}

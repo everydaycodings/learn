@@ -1,0 +1,61 @@
+{
+  "title": "How many prefixes are there?",
+  "entry": {
+    "ts": "bucketCount",
+    "python": "bucket_count"
+  },
+  "hints": [
+    "One hex character has 16 values. Two characters have 16 times 16.",
+    "That is 16 to the power of the number of characters.",
+    "Return 16 ** chars in both languages."
+  ],
+  "tests": [
+    {
+      "name": "no characters: one empty prefix",
+      "args": [
+        0
+      ],
+      "expected": 1
+    },
+    {
+      "name": "one character",
+      "args": [
+        1
+      ],
+      "expected": 16
+    },
+    {
+      "name": "four characters",
+      "args": [
+        4
+      ],
+      "expected": 65536
+    },
+    {
+      "name": "five characters: the real service",
+      "args": [
+        5
+      ],
+      "expected": 1048576
+    },
+    {
+      "name": "six characters",
+      "args": [
+        6
+      ],
+      "expected": 16777216
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 3,
+      "output": 80,
+      "why": "That adds 16 five times. Each extra character multiplies the count by 16, so it is 16 to the power of 5."
+    },
+    {
+      "test": 2,
+      "output": 16,
+      "why": "That counts bits. One hex character is 4 bits, so it has 16 values, not 2."
+    }
+  ]
+}

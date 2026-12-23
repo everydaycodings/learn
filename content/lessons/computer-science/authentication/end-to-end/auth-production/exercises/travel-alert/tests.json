@@ -1,0 +1,69 @@
+{
+  "title": "Impossible travel",
+  "entry": {
+    "ts": "impossible",
+    "python": "impossible"
+  },
+  "hints": [
+    "Speed is distance divided by time. Convert minutes to hours first.",
+    "A lookup from an address to a place can be wrong by hundreds of kilometres, so ignore anything under 500 km.",
+    "If minutes is 0, use 1 so that you never divide by zero."
+  ],
+  "tests": [
+    {
+      "name": "London to Sydney in two hours",
+      "args": [
+        16994,
+        120
+      ],
+      "expected": true
+    },
+    {
+      "name": "London to Paris in two hours",
+      "args": [
+        344,
+        120
+      ],
+      "expected": false
+    },
+    {
+      "name": "London to Sydney the next day",
+      "args": [
+        16994,
+        1440
+      ],
+      "expected": false
+    },
+    {
+      "name": "600 km in half an hour",
+      "args": [
+        600,
+        30
+      ],
+      "expected": true
+    },
+    {
+      "name": "400 km in a minute is a lookup error",
+      "args": [
+        400,
+        1
+      ],
+      "expected": false
+    },
+    {
+      "name": "600 km in no time at all",
+      "args": [
+        600,
+        0
+      ],
+      "expected": true
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 4,
+      "output": true,
+      "why": "Small distances count. An address-to-place lookup is wrong by more than 400 km often enough that this would raise false alarms all day: ignore distances up to 500 km."
+    }
+  ]
+}

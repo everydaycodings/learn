@@ -1,0 +1,136 @@
+{
+  "title": "verifyToken: every check, in the right order",
+  "entry": {
+    "ts": "verifyToken",
+    "python": "verify_token"
+  },
+  "hints": [
+    "Go in order: empty, three parts, read the header, then the algorithm, then the signature, and only after those the claims.",
+    "Algorithm: the header must say exactly HS256 (the server decides, not the token). Signature: compare signatureOf(parts[0] + \".\" + parts[1], key) with parts[2] using sameText.",
+    "After the signature: decode the payload with decodePart, return \"malformed\" if it is null, and return checkClaims(claims.exp, claims.aud, now, want). In Python the same with decode_part, signature_of, same_text and check_claims."
+  ],
+  "tests": [
+    {
+      "name": "alice's token at the second it was made",
+      "args": [
+        "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJodHRwczovL2F1dGguZXhhbXBsZS5jb20iLCJzdWIiOiJhbGljZSIsImF1ZCI6ImFwaS5leGFtcGxlLmNvbSIsInNjb3BlIjoicmVhZCIsImlhdCI6MTcwMDAwMDAwMCwiZXhwIjoxNzAwMDAwOTAwfQ.PVOI1uXGAScCYMiQJF2UrdqaVduO5Zvj2d7PxK0G7JQ",
+        "example-api-signing-key-0123456789",
+        1700000000,
+        "api.example.com"
+      ],
+      "expected": "ok"
+    },
+    {
+      "name": "one second before exp",
+      "args": [
+        "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJodHRwczovL2F1dGguZXhhbXBsZS5jb20iLCJzdWIiOiJhbGljZSIsImF1ZCI6ImFwaS5leGFtcGxlLmNvbSIsInNjb3BlIjoicmVhZCIsImlhdCI6MTcwMDAwMDAwMCwiZXhwIjoxNzAwMDAwOTAwfQ.PVOI1uXGAScCYMiQJF2UrdqaVduO5Zvj2d7PxK0G7JQ",
+        "example-api-signing-key-0123456789",
+        1700000899,
+        "api.example.com"
+      ],
+      "expected": "ok"
+    },
+    {
+      "name": "at exp",
+      "args": [
+        "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJodHRwczovL2F1dGguZXhhbXBsZS5jb20iLCJzdWIiOiJhbGljZSIsImF1ZCI6ImFwaS5leGFtcGxlLmNvbSIsInNjb3BlIjoicmVhZCIsImlhdCI6MTcwMDAwMDAwMCwiZXhwIjoxNzAwMDAwOTAwfQ.PVOI1uXGAScCYMiQJF2UrdqaVduO5Zvj2d7PxK0G7JQ",
+        "example-api-signing-key-0123456789",
+        1700000900,
+        "api.example.com"
+      ],
+      "expected": "expired"
+    },
+    {
+      "name": "empty token",
+      "args": [
+        "",
+        "example-api-signing-key-0123456789",
+        1700000000,
+        "api.example.com"
+      ],
+      "expected": "empty token"
+    },
+    {
+      "name": "only two parts",
+      "args": [
+        "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJodHRwczovL2F1dGguZXhhbXBsZS5jb20iLCJzdWIiOiJhbGljZSIsImF1ZCI6ImFwaS5leGFtcGxlLmNvbSIsInNjb3BlIjoicmVhZCIsImlhdCI6MTcwMDAwMDAwMCwiZXhwIjoxNzAwMDAwOTAwfQ",
+        "example-api-signing-key-0123456789",
+        1700000000,
+        "api.example.com"
+      ],
+      "expected": "malformed"
+    },
+    {
+      "name": "signed with the wrong key",
+      "args": [
+        "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJodHRwczovL2F1dGguZXhhbXBsZS5jb20iLCJzdWIiOiJhbGljZSIsImF1ZCI6ImFwaS5leGFtcGxlLmNvbSIsInNjb3BlIjoicmVhZCIsImlhdCI6MTcwMDAwMDAwMCwiZXhwIjoxNzAwMDAwOTAwfQ.PVOI1uXGAScCYMiQJF2UrdqaVduO5Zvj2d7PxK0G7JQ",
+        "another-key-another-key-another-1",
+        1700000000,
+        "api.example.com"
+      ],
+      "expected": "bad signature"
+    },
+    {
+      "name": "payload edited and also expired: the signature is reported first",
+      "args": [
+        "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJodHRwczovL2F1dGguZXhhbXBsZS5jb20iLCJzdWIiOiJhbGljZSIsImF1ZCI6ImFwaS5leGFtcGxlLmNvbSIsInNjb3BlIjoiYWRtaW4iLCJpYXQiOjE3MDAwMDAwMDAsImV4cCI6MTcwMDAwMDkwMH0.PVOI1uXGAScCYMiQJF2UrdqaVduO5Zvj2d7PxK0G7JQ",
+        "example-api-signing-key-0123456789",
+        1700005000,
+        "api.example.com"
+      ],
+      "expected": "bad signature"
+    },
+    {
+      "name": "algorithm none, no signature",
+      "args": [
+        "eyJhbGciOiJub25lIiwidHlwIjoiSldUIn0.eyJpc3MiOiJodHRwczovL2F1dGguZXhhbXBsZS5jb20iLCJzdWIiOiJhbGljZSIsImF1ZCI6ImFwaS5leGFtcGxlLmNvbSIsInNjb3BlIjoiYWRtaW4iLCJpYXQiOjE3MDAwMDAwMDAsImV4cCI6MTcwMDAwMDkwMH0.",
+        "example-api-signing-key-0123456789",
+        1700000000,
+        "api.example.com"
+      ],
+      "expected": "algorithm"
+    },
+    {
+      "name": "algorithm written hs256 in lower case",
+      "args": [
+        "eyJhbGciOiJoczI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJodHRwczovL2F1dGguZXhhbXBsZS5jb20iLCJzdWIiOiJhbGljZSIsImF1ZCI6ImFwaS5leGFtcGxlLmNvbSIsInNjb3BlIjoicmVhZCIsImlhdCI6MTcwMDAwMDAwMCwiZXhwIjoxNzAwMDAwOTAwfQ.9YhzxCzlHiHa9Mn2Zq3XKwOQAB_W2d566s928yILIiY",
+        "example-api-signing-key-0123456789",
+        1700000000,
+        "api.example.com"
+      ],
+      "expected": "algorithm"
+    },
+    {
+      "name": "right signature, token for billing",
+      "args": [
+        "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJodHRwczovL2F1dGguZXhhbXBsZS5jb20iLCJzdWIiOiJhbGljZSIsImF1ZCI6ImJpbGxpbmcuZXhhbXBsZS5jb20iLCJzY29wZSI6InJlYWQiLCJpYXQiOjE3MDAwMDAwMDAsImV4cCI6MTcwMDAwMDkwMH0.VRiKgz4z5FM2ZwcLNfXXTCHkT1KZS2jog07ZU-NeFvc",
+        "example-api-signing-key-0123456789",
+        1700000000,
+        "api.example.com"
+      ],
+      "expected": "wrong audience"
+    },
+    {
+      "name": "exp written as text",
+      "args": [
+        "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJodHRwczovL2F1dGguZXhhbXBsZS5jb20iLCJzdWIiOiJhbGljZSIsImF1ZCI6ImFwaS5leGFtcGxlLmNvbSIsInNjb3BlIjoicmVhZCIsImlhdCI6MTcwMDAwMDAwMCwiZXhwIjoiMTcwMDAwMDkwMCJ9.UTTBXSCY_r4Vyo0OaYrhdimaTqdV09bOvl-m1GS_l3c",
+        "example-api-signing-key-0123456789",
+        1700000000,
+        "api.example.com"
+      ],
+      "expected": "bad exp"
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 6,
+      "output": "expired",
+      "why": "You looked at the claims before the signature. The payload of a token with a bad signature is whatever the attacker wrote, so nothing in it is worth reading yet. Check the algorithm and the signature first."
+    },
+    {
+      "test": 7,
+      "output": "ok",
+      "why": "You let the token say it needs no signature. The server must decide the algorithm: anything other than HS256 is refused before the signature is looked at."
+    }
+  ]
+}

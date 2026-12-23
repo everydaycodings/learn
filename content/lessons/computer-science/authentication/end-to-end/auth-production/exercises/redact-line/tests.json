@@ -1,0 +1,68 @@
+{
+  "title": "Hide the secret in a log line",
+  "entry": {
+    "ts": "redactLine",
+    "python": "redact_line"
+  },
+  "hints": [
+    "A regular expression can match a key, an equals sign and a value.",
+    "Match password, token or code, then = and everything up to the next & or space, and put [redacted] after the =.",
+    "Put \\b in front so that a key such as decode is not touched."
+  ],
+  "tests": [
+    {
+      "name": "a token in a link",
+      "args": [
+        "POST /reset?token=abc123&x=1"
+      ],
+      "expected": "POST /reset?token=[redacted]&x=1"
+    },
+    {
+      "name": "a password",
+      "args": [
+        "user=alice password=hunter2 ok"
+      ],
+      "expected": "user=alice password=[redacted] ok"
+    },
+    {
+      "name": "a code",
+      "args": [
+        "code=123456"
+      ],
+      "expected": "code=[redacted]"
+    },
+    {
+      "name": "nothing to hide",
+      "args": [
+        "GET /health"
+      ],
+      "expected": "GET /health"
+    },
+    {
+      "name": "two secrets",
+      "args": [
+        "token=a code=b"
+      ],
+      "expected": "token=[redacted] code=[redacted]"
+    },
+    {
+      "name": "a longer key is left alone",
+      "args": [
+        "decode=5"
+      ],
+      "expected": "decode=5"
+    }
+  ],
+  "mistakes": [
+    {
+      "test": 1,
+      "output": "user=alice password=hunter2 ok",
+      "why": "Only token is handled. Passwords and codes are as private as tokens: add them to the pattern."
+    },
+    {
+      "test": 5,
+      "output": "decode=[redacted]",
+      "why": "Without \\b the pattern also matches the end of a longer key, so decode=5 was changed. Anchor the key at a word boundary."
+    }
+  ]
+}

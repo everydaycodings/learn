@@ -14,6 +14,8 @@ const eslintConfig = defineConfig([
     "next-env.d.ts",
     // Reader exercises: starters are unfinished on purpose.
     "content/**/exercises/**",
+    // Example backends with their own dependencies, checked by examples/auth-e2e/check.sh.
+    "examples/**",
   ]),
 ]);
 

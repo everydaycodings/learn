@@ -1,0 +1,414 @@
+import { ProxyPlay } from "@/components/lesson/authprod/proxyplay"
+import { AuthprodScrolly } from "@/components/lesson/authprod/scrolly"
+import { LimitsStepper, AuditStepper, ConfigStepper } from "@/components/lesson/authprod/stepper"
+import { BreakLab } from "@/components/lesson/authprod/lab"
+import { ChecklistMap, LaunchList, IncidentTable } from "@/components/lesson/authprod/checklist"
+import { ScrollyStep } from "@/components/lesson/scrolly"
+import { Predict } from "@/components/lesson/predict"
+import { CodeBlock } from "@/components/lesson/code-block"
+import { Callout } from "@/components/lesson/callout"
+import { Term } from "@/components/lesson/term"
+import { Check } from "@/components/lesson/check"
+import { Deeper } from "@/components/lesson/deeper"
+import { PullQuote } from "@/components/lesson/pull-quote"
+import { Level } from "@/components/lesson/level"
+import { Exercise } from "@/components/lesson/exercise"
+import { ExplainBack } from "@/components/lesson/explain-back"
+import { Recap } from "@/components/lesson/recap"
+
+<Level id="idea">
+
+### A restaurant that passed its own tasting
+
+A new restaurant cooks a tasting menu for friends in its own kitchen. Everything is perfect. On opening night the street fills with strangers. Some are rude, some try the back door, some copy the till receipts, and the delivery van that used to stop at the door now stops at a loading bay two streets away. The cooking did not get worse. The place around it changed. (The analogy stops there: a restaurant's strangers want dinner, and some of your strangers want your accounts.)
+
+Your login code is in the same position. The [last lesson](/learn/computer-science/authentication/end-to-end/auth-design) planned the tables and flows of a real login system. The [one before this](/learn/computer-science/authentication/end-to-end/auth-build) built it twice, in TypeScript with Better Auth and in Python with FastAPI, and tested five attacks against each. Everything worked on a laptop. This lesson is about what changes when it runs in <Term id="production">production</Term>, the live copy that real people use.
+
+Four things change:
+
+- **The visitors are strangers**, and some of them will guess passwords all night.
+- **A proxy stands in front of your app.** A <Term id="proxy">reverse proxy</Term> takes each visitor's connection, ends its encryption, and passes the request on. Your app now sees the proxy as the sender. The visitor's real address arrives only in a header called <Term id="xff">X-Forwarded-For</Term>, and a header is just text that the sender writes.
+- **Some things cannot be taken back.** A secret printed to a log, or a reset link in a backup, stays where it was written.
+- **Libraries change their defaults with the mode.** Better Auth reads a setting called NODE_ENV (an <Term id="env">environment variable</Term>, a named setting that the system hands to a program). Only the exact word `production` gets production defaults. Anything else, including `staging`, gets development ones.
+
+### Where the checklist comes from
+
+Everything below is checked against two sources. The OWASP cheat sheets are short guides on one topic each, published by OWASP (we use the ones on authentication, sessions, logging and forgotten passwords). The <Term id="asvs">ASVS</Term> is a numbered list of requirements that reviewers test an application against. This lesson uses version 5.0.0, from May 2025, and each requirement is marked level 1, 2 or 3, from basic to demanding.
+
+At the end of the lesson is a launch checklist of 26 lines. Each line names its source, and says what proves it: a test that runs in both stacks, or a check you do by hand. There are no lines without a proof.
+
+### Which address is the person at?
+
+The first thing production changes is the simplest, and most of the rest depends on it. Rate limits, logs and alerts all need to know who is asking. Try it. The attacker sits at `203.0.113.7`, and writes any address they like at the left end of the header.
+
+<div className="l-wide">
+  <ProxyPlay />
+</div>
+
+When the app believes the header from anyone, each forged address is a new person, and a limit of ten tries a minute never applies. When it reads the header from the right, and only when the connection came from its own proxy, the forged part is ignored. The tests in this lesson run both against the real libraries: fourteen wrong guesses with a new forged address each time all reach the password check in the first case, and five do in the second.
+
+<Check
+  question="Your proxy adds the address it saw to the right end of X-Forwarded-For. A request arrives with the header '1.2.3.4, 203.0.113.7' from your proxy. Where is the visitor?"
+  options={["1.2.3.4, because it is first", "203.0.113.7, because our proxy wrote it", "Both, it is a list"]}
+  answer={1}
+  whys={["The first entry was there before our proxy saw the request. The visitor can write anything there.", null, "Only the entry written by a machine of ours can be believed. The left entries came from outside."]}
+  hints={["Which end did your own machine write?"]}
+>
+The right end is the one our proxy added after looking at the connection. Everything to its left was already in the header when the request arrived.
+</Check>
+
+<ExplainBack
+  prompt="In your own words: name three things that change between your laptop and production, and say why the visitor's address becomes a header."
+  points={["Strangers, a proxy in front, things you cannot take back, defaults that follow the mode", "The proxy is the sender of every connection, so the real address comes only in X-Forwarded-For", "A header is text the sender writes, so only the part our own proxy wrote can be believed"]}
+>
+On a laptop you are the only visitor and nothing sits in front. In production strangers arrive, a reverse proxy ends the encryption and forwards the request, some mistakes cannot be undone (a secret in a log, a link in a backup), and library defaults depend on the mode. The app sees the proxy as the sender, so the visitor's address is in X-Forwarded-For. Each proxy adds the address it saw at the right end, so the right end can be believed when the connection came from our proxy, and the left end cannot.
+</ExplainBack>
+
+</Level>
+
+<Level id="how">
+
+### One sign-in, from the internet to the log
+
+Scroll through six moments in the life of a production sign-in. Each has a figure computed by the same functions that the tests run.
+
+<AuthprodScrolly>
+
+<ScrollyStep show="proxy">
+
+**The proxy.** TLS, the encryption behind the lock in a browser, ends at the proxy. Two consequences follow. The app must be told its public address (a setting called BASE_URL) instead of guessing it from a request that arrives over plain http inside your network. And the app sees the proxy's address as the sender, so it reads X-Forwarded-For from the right, skipping proxies of its own, and ignores the header entirely when the connection did not come from one. Better Auth 1.7.31 has an option for this, `advanced.ipAddress.trustedProxies`. Without it the library skips any header that has more than one address, and in production falls back to one shared bucket. Our listing resolves the address in front of the app, so both stacks and every layer behind see one clean value.
+
+<Predict
+  answer={1}
+  hint="The connection came from 203.0.113.99, which is not in the trusted list."
+  why="A visitor who connects straight to the app, around the proxy, can write any header. When the sender is not one of our proxies, the whole header is the visitor's own writing, so the app uses the address of the connection."
+  choices={[{ value: 0, label: "9.9.9.9, from the header" }, { value: 1, label: "203.0.113.99, from the connection" }]}
+>
+A connection from 203.0.113.99 arrives with the header &quot;9.9.9.9&quot;. Which address do we use?
+</Predict>
+
+</ScrollyStep>
+
+<ScrollyStep show="limits">
+
+**The limits.** OWASP's authentication guidance describes lockout, which stops sign-ins for a while after too many failures. It also warns that lockout can be used to shut out the real owner, so anyone who knows Alice's email can lock Alice out by failing on purpose. We <Term id="throttle">throttle</Term> instead. Five wrong tries are free. Then each try waits twice as long as the last, up to fifteen minutes. The count belongs to one address on one account, so guesses from the attacker's address slow the attacker. Alice, from her own address, signs in at once. When many addresses fail on one account, or one address fails on many, the system raises a flag instead of a lock. Credentials stolen from other sites are tried in exactly this way, one or two tries on each of many accounts, which is called <Term id="stuffing">credential stuffing</Term>.
+
+</ScrollyStep>
+
+<ScrollyStep show="log">
+
+**The log.** Each security event becomes one line with fixed fields: when, what, who, where and whether it worked. The &quot;who&quot; is a <Term id="pseudonym">pseudonym</Term>, a keyed hash of the email, so the log never holds the address. The most dangerous line is the friendly one: the example servers of the last lesson print each email link so a developer can click it. In production that line is a key to Alice's account for fifteen minutes, for everyone who can read the log.
+
+</ScrollyStep>
+
+<ScrollyStep show="alert">
+
+**The alerts.** OWASP's logging guidance asks for authentication failures to be watched for patterns such as one source failing against many accounts. Two simple rules do that job here: ten different accounts failing from one address in ten minutes, and a sign-in from a place too far away for the time that passed. The numbers are examples. Set yours from your own normal traffic.
+
+<Predict
+  answer={0}
+  hint="Count the different accounts, not the tries."
+  why="Stuffing spreads over accounts. Three typos on one account is one person who forgot something, so it stays quiet."
+  choices={[{ value: 0, label: "No alert" }, { value: 1, label: "An alert" }]}
+>
+Alice mistypes her password 30 times in ten minutes on her own account, from her own address. Does the stuffing rule fire?
+</Predict>
+
+</ScrollyStep>
+
+<ScrollyStep show="start">
+
+**The start-up check.** Before the server listens, one function reads its settings and names every unsafe one. The library only warns about a short secret and boots anyway (a 40-character secret made of one repeated letter booted in production when we tried it). We refuse instead, and we say which setting is wrong without printing its value.
+
+</ScrollyStep>
+
+<ScrollyStep show="restore">
+
+**The backup.** Deleting a row in the live database does nothing to the copies. A backup holds sessions that were later signed out and reset links that were later spent, and restoring it brings them back. The fix is a step in the restore procedure: end every session and every pending token. Everyone signs in once more, and no revoked session or link survives.
+
+</ScrollyStep>
+
+</AuthprodScrolly>
+
+### Secrets, and what rotating one does
+
+A **secret manager** is a service that stores secrets, hands them only to servers that are allowed them, and keeps a record of who asked. ASVS requirement 13.3.1 asks for one, and says secrets must not be in source code or in build artifacts, the images and packages you ship. In plain terms: the signing secret and the provider's client secret come from the environment or a secret manager when the process starts, and never from the repository.
+
+Better Auth signs its session cookie with the secret and encrypts the two-factor secrets with it. Version 1.7.31 can hold a list of versioned secrets, newest first (`secrets: [{ version: 2, ... }, { version: 1, ... }]`, or `BETTER_AUTH_SECRETS=2:new,1:old`). We ran a rotation against it:
+
+- Existing session cookies **stop working**. The cookie's signature is made with the newest secret only, so everyone signs in again.
+- Two-factor secrets **keep working**, because the old version stays in the list for decryption.
+- Dropping the old version **before re-encrypting** breaks two-factor for those users: the code check answers 500. So the order is: add the new secret, re-encrypt every stored secret under it, then remove the old one.
+
+The Python code keeps sessions as random ids in a table, so rotating its secret signs nobody out. It re-encrypts the two-factor secrets with `MultiFernet` first and deploys the new secret after.
+
+<Predict
+  answer={1}
+  hint="Which part of the cookie does the secret touch?"
+  why="The session cookie is a random token plus a signature made with the secret. After the rotation the newest secret signs and checks, so a cookie signed under the old one is refused, while the old secret stays in the list only to decrypt stored data."
+  choices={[{ value: 0, label: "200, the old secret is still in the list" }, { value: 1, label: "401, the signature no longer matches" }]}
+>
+You rotate Better Auth's secret and keep the old one in the list. What does Alice's old session cookie get?
+</Predict>
+
+### Email that arrives
+
+Reset and verification links only work if mail reaches the inbox. Use a real mail provider, and publish three DNS records for your sending domain. DNS is the internet's address book. <Term id="spf">SPF</Term> lists the servers allowed to send mail for you. <Term id="dkim">DKIM</Term> is a signature that your mail server adds to each message, with the public key in DNS. <Term id="dmarc">DMARC</Term> tells receivers what to do with mail that fails the first two, and where to send reports. Without them, many receivers put your messages in spam or refuse them, and an attacker can send mail that looks like yours.
+
+Links must expire and work once (the last lesson tested both). One more rule is easy to miss. Many mail services can rewrite links to count clicks. For these two messages, turn that off: a rewritten link sends the token through someone else's servers.
+
+### The database
+
+**Migrations.** Run them once, as a step of the deploy. At start-up only check that none are pending, so that two servers starting together do not both try to change the tables.
+
+**Session ids at rest.** Better Auth stores the random session token itself in its table, and puts a signature on the cookie. OWASP's session guidance says that storing random tokens as they are can be acceptable in a tightly controlled store, but anyone who can read the store can reuse unexpired tokens, and suggests a one-way verifier if read-only disclosure of the store is in your threat model. What that means in practice, tested on Better Auth 1.7.31:
+
+- A copy of the database alone is **not** enough: the raw token as a cookie gets 401, because the signature is missing.
+- A copy of the database **plus the secret** is enough: the thief can write the signature and gets 200.
+- The Python code stores only a SHA-256 hash of each session id, so a copy of its table gives the thief nothing to send.
+
+Your options with Better Auth are to keep the database and the secret apart (different accounts, different places), to keep sessions short, to run the after-restore step, and, if your threat model needs a one-way store, to use a design like the FastAPI one.
+
+### Tests, updates and a second pair of eyes
+
+Run the tests from the last lesson, and the ones here, in CI on every change. Audit the dependencies there too. We ran `npm audit --omit=dev` on the pinned packages and it found 0 vulnerabilities, and `pip-audit` on the pinned Python requirements found none (both in December 2026). That says nothing about next month, so let Dependabot or a similar tool open update requests, and write down how fast you will apply them (ASVS 15.1.1). Before launch, have a penetration test or an independent review, using ASVS as the test plan.
+
+Here is the whole checklist with its sources and proofs. Do not memorise it. The Recap at the end has a version you can tick.
+
+<div className="l-wide">
+  <ChecklistMap />
+</div>
+
+<Deeper title="Why not a bot check on every sign-in?">
+OWASP's authentication guidance says that a CAPTCHA can help against automated attempts, but that many implementations can be solved by programs or outsourced to people who solve them for pay. Treat it as a supplement: ask for it after a few failures, not on the first sign-in, and keep the throttle and the alerts.
+</Deeper>
+
+<Deeper title="Why is the delay per address and account, and not per account?">
+A count on the account alone lets anyone lock anyone out by failing on purpose, which is a denial of service against the owner. A count on the address alone lets one botnet with many addresses guess at leisure. Keeping a pair count (slows the attacker), an address count (slows a source that tries many accounts) and an account flag (asks for a second factor when many addresses try one account) covers each case without locking the owner.
+</Deeper>
+
+<Check
+  question="After a restore of last night's backup, which is the right first step?"
+  options={["Check that the table row counts match", "End every session and every pending token", "Rotate the signing secret"]}
+  answer={1}
+  whys={["Counts say nothing about revoked sessions or spent links.", null, "A rotation does not remove sessions in the FastAPI design, and does not remove tokens in either."]}
+  hints={["Think about what a backup contains that the live database had already removed."]}
+>
+The backup is a copy of the past. It holds sessions that were later signed out and reset links that were later used. Removing them costs each user one sign-in.
+</Check>
+
+<ExplainBack
+  prompt="Explain in your own words how the throttle slows an attacker without locking Alice out, and what a stuffing alert looks at."
+  points={["The count belongs to one address on one account, with five free tries and waits that double", "Alice on her own address is not slowed by guesses from elsewhere", "The alert counts different accounts failing from one address, not tries"]}
+>
+Each address and account pair gets five free wrong tries, then waits of 1, 2, 4 seconds and so on up to fifteen minutes. An attacker's failures slow only the attacker's address, so Alice signs in at once from her own. Many addresses on one account only raise a flag that asks for a second factor. The stuffing alert counts different accounts that fail from one address in ten minutes, because stuffing tries many accounts a little each, and one person with typos fails on one.
+</ExplainBack>
+
+</Level>
+
+<Level id="build">
+
+### Six small decisions
+
+As in the last lesson, the safety sits in a few small functions. Each is used in the listings, and each runs here in TypeScript or Python with no imports.
+
+<Exercise data={props.exercises["throttle-delay"]}>Return how many seconds the next try must wait after this many wrong sign-ins in a row.</Exercise>
+
+<Exercise data={props.exercises["client-ip"]}>Return the visitor&apos;s address from the header, the peer and the list of our proxies.</Exercise>
+
+<Exercise data={props.exercises["redact-line"]}>Replace the values of password, token and code in a log line with [redacted].</Exercise>
+
+<Exercise data={props.exercises["check-config"]}>List the unsafe settings in the fixed order, or an empty list when it is safe to start.</Exercise>
+
+<Exercise data={props.exercises["stuffing-ips"]}>Return the addresses whose failures touched at least that many different accounts.</Exercise>
+
+<Exercise data={props.exercises["travel-alert"]}>Say whether two sign-ins are too far apart for the time between them.</Exercise>
+
+### Limits behind a proxy
+
+This is the first production file. It adds to the last lesson&apos;s code and does not change it. Step through it and try the controls.
+
+<div className="l-wide">
+  <LimitsStepper listings={props.code.prodlimits} />
+</div>
+
+<Callout kind="pitfall" title="A proxy range that is too wide">
+The tests trust 10.0.0.0/8 so that the example is short. In production list your proxies&apos; own addresses, or the smallest range that holds them. Better Auth&apos;s own documentation for this option says the same: use the actual addresses of your proxies, not a broad private range that also covers clients. The rule also cannot check that the connection really came through the proxy, so the app must be reachable only through it.
+</Callout>
+
+<Callout kind="note" title="Where the counts live">
+The throttle keeps its counts in memory, so each server process counts alone. With several servers, keep the same counts in Redis or the database, as the library&apos;s own limiter does with <code>storage: &quot;database&quot;</code>. The listing marks this with a comment.
+</Callout>
+
+### Logs and alerts
+
+<div className="l-wide">
+  <AuditStepper listings={props.code.prodaudit} />
+</div>
+
+<Callout kind="security" title="The proxy writes a log too">
+Most web servers write the whole request line, including the query string, to an access log by default. Better Auth&apos;s verification link carries its token in the query and its reset link carries the token in the path. Both would be in your proxy&apos;s access log even if your app never logs them. Check what your proxy writes, and either cut the query from the log format or accept that the token is only as private as that log. Our redaction scrubs the same patterns, and both stacks test it on the reset link.
+</Callout>
+
+<Check
+  question="Why is the log line a fixed set of five fields, and not the request with some fields hidden?"
+  options={["Fixed fields are faster to write", "A field that does not exist cannot leak, while a list of hidden fields has to be right about every future field", "JSON cannot hold more than five fields"]}
+  answer={1}
+  whys={["Speed is not the reason.", null, "JSON can hold any number of fields."]}
+  hints={["What happens when someone adds a new field to the request next year?"]}
+>
+A list of things to hide must be updated each time a new secret appears. A list of things to write cannot leak a new secret.
+</Check>
+
+### Start-up checks, rotation and restore
+
+<div className="l-wide">
+  <ConfigStepper listings={props.code.prodconfig} />
+</div>
+
+### The full listings
+
+<div className="l-wide">
+  <CodeBlock listings={props.code.prodlimits} checkedLabel="Run against Better Auth 1.7.31 and FastAPI 0.168.4 with forged headers, a direct connection and Alice signing in from another address" />
+</div>
+
+<div className="l-wide">
+  <CodeBlock listings={props.code.prodaudit} checkedLabel="Run against both stacks: Alice's whole journey searched for every secret, plus a logger that fails the same search" />
+</div>
+
+<div className="l-wide">
+  <CodeBlock listings={props.code.prodconfig} checkedLabel="Run against both stacks: every unsafe setting refused alone, a rotation, a restore and a migration check" />
+</div>
+
+<Check
+  question="Your server runs with APP_ENV=staging and the start-up check from this lesson. What happens?"
+  options={["It starts, because staging is close to production", "It refuses to start and names the mode", "It starts with the rate limiter off"]}
+  answer={1}
+  whys={["The check compares with the exact word production.", null, "It never starts, so nothing runs with a limiter off."]}
+  hints={["How many values does the check accept?"]}
+>
+One. Anything else is refused, because libraries follow the same exact comparison and give everything else development defaults.
+</Check>
+
+</Level>
+
+<Level id="expert">
+
+### Put the pieces together
+
+The three files plug into the last lesson&apos;s app in a fixed order. This is the test that wires them, in both stacks:
+
+```ts
+const cfg = productionConfig(process.env)                      // refuses to start if anything is unsafe
+const options = authOptions({ baseURL: cfg.baseURL, secret: cfg.secret, db, sendMail })
+Object.assign(options, {
+  secrets: cfg.secrets,                                        // versioned, newest first
+  plugins: [...options.plugins, accountThrottle(new Throttle()), auditLog(cfg.secret, writeLine)],
+})
+const app = createApp(await createAuth(env, options), cfg.baseURL)
+export default withHsts(behindProxy(app, ["10.0.0.5"]))        // outermost: the proxy rule, then HSTS
+```
+
+```python
+cfg = production_config(os.environ)                            # exits if anything is unsafe
+app = create_app(Settings(base_url=cfg["base_url"], secret=cfg["secret"], db_path=..., send_mail=send))
+account_throttle(app, Throttle())
+audit_log(app, cfg["secret"], write_line)
+hsts(app)
+application = BehindProxy(app, ["10.0.0.5"])                   # outermost, so everything behind sees one clean address
+```
+
+uvicorn has its own proxy-header handling (`--proxy-headers` and `--forwarded-allow-ips`) that can replace a connection&apos;s address with a header value before our rule sees it. Pick one place to do that job: either let uvicorn do it, or switch it off with `--no-proxy-headers` and use `BehindProxy`. The tests call the app in process and never start uvicorn, so this flag is not covered by them.
+
+### Break it
+
+Each mistake below is common, and each opens one attack. Switch some on and read the result. They are not guesses: each has a test that runs the attack against the real library, with the mistake and without it.
+
+<div className="l-wide">
+  <BreakLab />
+</div>
+
+<Callout kind="note" title="What this found">
+Three things came out of writing the tests. First, the audit hook of the last lesson writes <code>ok = 0</code> for a successful email verification, because Better Auth answers that link with a redirect that it throws as an error. The new hook checks the status instead. Second, the last lesson&apos;s own <code>sameOrigin</code> layer refuses a cross-site post even when the library&apos;s wildcard would accept it, so the wildcard row of the lab was run against the library directly. That is a second layer doing its job, and not a reason to leave the star in. Third, the published default secret does not need a stolen database to be dangerous: it lets anyone mint a verification link for any address.
+</Callout>
+
+### When something leaks
+
+What you do depends on what leaked. The password hashes help: Argon2id at 64 MiB makes each guess cost real time, which buys your users time to change their passwords. It does not make a leak harmless: emails, account links and encrypted second-factor secrets are in the copy too, so a leaked database is always an incident. The [lesson on password hashing](/learn/computer-science/cryptography/hashing/password-hashing) explains why, and the [lesson on breached passwords](/learn/computer-science/authentication/passwords/breached-passwords) says how to find out which users had weak ones.
+
+<div className="l-wide">
+  <IncidentTable />
+</div>
+
+<Callout kind="security" title="Rotating is not deleting">
+Every step above is checked against the backups. Rotating a secret does nothing to a backup that was made under the old one, and deleting a log line does nothing to a copy already shipped to a log service. Decide in advance how long backups and logs live, and treat anything they hold as readable until they expire.
+</Callout>
+
+<Check
+  question="The signing secret leaks, and nothing else. You rotate it in Better Auth, re-encrypt, and remove the old one. What is true afterwards?"
+  options={["Everyone is still signed in", "Everyone must sign in again, and two-factor still works", "Everyone must enrol their authenticator again"]}
+  answer={1}
+  whys={["The cookie signature changed, so the old cookies are refused.", null, "The two-factor secrets were re-encrypted under the new secret, so they still open."]}
+  hints={["Which two things did the old secret protect?"]}
+>
+The cookie signature changed, so sessions end. The two-factor secrets were moved to the new secret before the old one was removed, so codes still work.
+</Check>
+
+### Interview questions
+
+<Deeper title="Why can't you trust X-Forwarded-For, and what rule do you use?">
+Any client can write the header before the first proxy sees it, so the left end is the client&apos;s own text. Each of your proxies adds the address it saw at the right end. So: believe the header only when the connection came from a proxy you run, then read from the right, skipping your own proxies, and take the first address that is not one of them. Forgetting the first condition lets a visitor who connects around the proxy choose their own address.
+</Deeper>
+
+<Deeper title="Why delay failed sign-ins instead of locking the account?">
+Lockout turns every failed attempt into a tool against the owner: anyone who knows the email can lock the account. A delay keyed on address and account slows the attacker and leaves the owner alone. Add an alert for many accounts from one address, and a request for a second factor when many addresses try one account.
+</Deeper>
+
+<Deeper title="What do you log for authentication, and what never?">
+Log successful and failed sign-ins, password resets, factor changes and sign-outs, each with when, where, who and what (ASVS 16.3.1 and 16.2.1). Never log passwords, tokens, one-time codes, links that contain them, session ids or cookies (16.2.5). Write fixed fields instead of the request, pseudonymise the email, and keep the log somewhere the application cannot edit.
+</Deeper>
+
+<Deeper title="A backup is restored after an incident. What is the risk?">
+The backup holds sessions that were later revoked and reset links that were later spent. Restoring brings them back, so after a restore end every session and every pending token. The same reasoning applies to anything you delete to protect users: check what copies still exist.
+</Deeper>
+
+<Deeper title="How do you rotate the signing secret?">
+Put the new secret in front of the old one, re-encrypt every value stored under the old one, then remove the old one. In Better Auth 1.7.31 existing session cookies stop working, because the cookie signature uses only the newest secret, and two-factor secrets keep working while the old version is in the list. Removing the old version first makes two-factor verification fail with a server error.
+</Deeper>
+
+<Deeper title="The database leaked. What do you do?">
+First find out what was in the copy and whether the secret was read as well. Password hashes in Argon2id are slow to crack, so force a reset for users with weak or breached passwords. In Better Auth the raw session tokens are not enough without the signature, but if the secret leaked too, rotate it, end every session and have everyone with two-factor enrol again. Tell the users. The later steps depend on the earlier answer, which is why the incident table starts from what leaked.
+</Deeper>
+
+<Deeper title="Better Auth stores session tokens as they are. What do you say about that?">
+It means a reader of the table holds working tokens, but the cookie also needs an HMAC signature made with the secret, so a copy of the table alone is not enough (we tested 401 and then 200 with the signature). The risk is the secret and the table leaking together. Keep them apart, keep sessions short, run an after-restore step, and use a one-way store if your threat model needs one, as the FastAPI design does. OWASP&apos;s session guidance describes both choices.
+</Deeper>
+
+<Deeper title="How do you decide that auth is ready to launch?">
+Every line of the checklist has a proof: tests in CI for the ones that can be tested, a named manual check for the rest. Dependencies are audited and have an update policy. An independent person has tried to break it, using a standard such as the ASVS as the plan, and each finding is fixed or accepted by name. A runbook exists for a leaked secret, a leaked database and a restore.
+</Deeper>
+
+<Recap title="Taking auth to production, as a launch checklist">
+
+#### Tick each line only when you can name its proof
+
+<LaunchList />
+
+#### What to remember
+
+- The visitor&apos;s address is a header that the visitor can write. Read it from the right, only from your own proxy.
+- Delay, do not lock. Count per address and account, alert on many accounts from one address.
+- Log fixed fields. Never a password, token, code, link, session id or cookie.
+- A backup is a copy of the past. After a restore, end every session and pending token.
+- Rotate in order: add the new secret, re-encrypt, remove the old one. In Better Auth a rotation signs everyone out.
+- What leaked decides what you rotate.
+
+</Recap>
+
+</Level>
+
+## What's next
+
+This was the last lesson of the Authentication topic. You started with [what authentication is](/learn/computer-science/authentication/auth-basics/what-is-authentication), then worked through [password login](/learn/computer-science/authentication/passwords/password-login), [sessions and cookies](/learn/computer-science/authentication/sessions/sessions-and-cookies), [one-time codes](/learn/computer-science/authentication/multi-factor/totp), [bearer tokens](/learn/computer-science/authentication/tokens/bearer-tokens), [signing in with another service](/learn/computer-science/authentication/delegated/oauth2), and ended with [designing](/learn/computer-science/authentication/end-to-end/auth-design), [building](/learn/computer-science/authentication/end-to-end/auth-build) and now running a real system. You can now say what each layer does, which attack it stops, and what proves it.
+
+A good next step is the cryptography lesson on [passkeys](/learn/computer-science/cryptography/protocols/passkeys), which replaces the password itself: the thing you have spent this topic protecting. Before that, one challenge. Take the launch checklist and mark each line for your own project as tested, checked by hand, or not done. Pick the first not done line in the group Abuse and write the test that would prove it.

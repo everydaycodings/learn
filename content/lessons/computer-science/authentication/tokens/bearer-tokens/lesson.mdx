@@ -1,0 +1,423 @@
+import { ThiefTimeline } from "@/components/lesson/bearer/theft"
+import { BearerScrolly } from "@/components/lesson/bearer/scrolly"
+import { BearerStepper } from "@/components/lesson/bearer/stepper"
+import { ThiefLab } from "@/components/lesson/bearer/lab"
+import { BffFig } from "@/components/lesson/bearer/figures"
+import { ScrollyStep } from "@/components/lesson/scrolly"
+import { CodeBlock } from "@/components/lesson/code-block"
+import { Callout } from "@/components/lesson/callout"
+import { Term } from "@/components/lesson/term"
+import { Check } from "@/components/lesson/check"
+import { Deeper } from "@/components/lesson/deeper"
+import { Predict } from "@/components/lesson/predict"
+import { Level } from "@/components/lesson/level"
+import { Exercise } from "@/components/lesson/exercise"
+import { ExplainBack } from "@/components/lesson/explain-back"
+import { Recap } from "@/components/lesson/recap"
+
+<Level id="idea">
+
+### A coat-check ticket
+
+Alice has an app that shows her photos. The photos live on a server at api.example.com, an <Term id="api">API</Term>, which is a server that programs call over the web. Every time the app asks for a photo, the API has to know it is Alice asking.
+
+Alice does not type her password for every photo. She signs in once, and the sign-in server hands her app a <Term id="token">token</Term>: a long string. From then on the app attaches that string to every request, and the API accepts it in place of a password.
+
+This is a <Term id="bearer">bearer token</Term>. To bear is to carry. Whoever carries the token is let in. Think of a ticket at a coat check. You hand it over and get a coat, and nobody asks whether you are the person who left it.
+
+The ticket analogy holds on one point: possession is the whole test. It fails on others. A coat-check ticket is a number the shop wrote down, and it does not run out in fifteen minutes. A token can be built to do both.
+
+The token travels in one line added to each request, the <Term id="header">Authorization header</Term>:
+
+```
+GET /photos
+Authorization: Bearer eyJhbGciOiJIUzI1NiIs...
+```
+
+The word <code>Bearer</code> names the kind of credential, and the token follows. RFC 6750 is the standard that defines this line. It also says the token must only travel over <Term id="tls">TLS</Term>, the encryption behind https, because anyone who can read the line can use the token.
+
+#### Try it: how long does a thief keep the token?
+
+Say a copy of Alice's token leaks. It might sit in a log file, or a bad browser extension might read it. The thief now holds the same ticket she does. Move the slider to choose when the copy is made, change how long the token lives, and switch Alice's sign-out on and off.
+
+<div className="l-wide">
+  <ThiefTimeline />
+</div>
+
+Two things stand out. The thief's time shrinks as the token's life shrinks: 15 minutes with the copy made at minute 5 gives 10 minutes, while a 30 day token copied on its first day gives 30 days minus the time already gone. And signing out only helps when the server looks the token up. The next section says why.
+
+#### What you give up
+
+Why not keep using a session cookie, as in the <a href="/learn/computer-science/authentication/sessions/sessions-and-cookies">sessions and cookies lesson</a>? A session is a random id in a cookie, with the real data kept on the server. It is a fine choice for a website. Tokens suit other places: an API called by a mobile app, a service calling another service, many servers behind one sign-in, or a page on one domain calling an API on another.
+
+The price is real. A browser adds a cookie to requests by itself and can hide it from scripts. A token has to be attached by your own code, so your code must hold it, and a script that reads your memory can read it too. Signing out is harder, as you just saw. And you have to build the refresh dance below.
+
+#### Two kinds of token, in a sentence each
+
+An <Term id="opaque">opaque token</Term> is a random string that means nothing alone. The server looks it up in its own table. A <Term id="selfcontained">self-contained token</Term> carries its facts and a signature, so the server can check it with only a key. The most common kind is the <Term id="jwt">JWT</Term>, which the <a href="/learn/computer-science/cryptography/protocols/tokens-and-jwt">tokens and JWT lesson</a> builds: three parts joined by dots, the middle one holding claims such as who it is for and when it expires, the last one an <Term id="hmac">HMAC</Term> or other signature over the first two. This lesson does not rebuild it. It shows how to use such a token safely.
+
+#### Two tokens, not one
+
+Alice does not get one token. She gets a pair. The <Term id="access">access token</Term> goes to the API and lives 15 minutes. The <Term id="refresh">refresh token</Term> lives 30 days and goes only to the sign-in server, to ask for a new access token. A leak of the access token costs at most 15 minutes. The refresh token is the dangerous one, so it goes to fewer places. Level 2 shows the dance and Level 4 shows how to catch a stolen refresh token.
+
+<Check
+  question="Your service logs every request header to help with debugging, including Authorization. What is the problem?"
+  options={["Nothing, logs are private", "Anyone who can read the logs can use every logged token until it expires", "The logs get too big"]}
+  answer={1}
+  whys={["Logs are read by many people and copied to many tools, and a bearer token works for whoever holds it.", null, "That is true, but it is not the risk that matters."]}
+  hints={["What does a bearer token do for whoever holds it?"]}
+>
+Logs are copied, searched and backed up, and a token in a log is a key in a drawer. Leave the Authorization header out of logs, or cut it to its first few characters.
+</Check>
+
+<ExplainBack
+  prompt="Explain to a friend what a bearer token is and why it should not live long."
+  points={["Whoever holds the token is let in; the server does not check who is sending", "It travels in the Authorization header on every request, over TLS only", "A short life limits what a thief can do with a copy", "Alice gets a pair: a short-lived access token and a long-lived refresh token"]}
+>
+A bearer token is a string that Alice's app sends with each request. The API checks the string and nothing else, so anyone holding a copy is let in. Because copies can leak, the token runs out after minutes, and a longer-lived refresh token, kept apart, fetches the next one.
+</ExplainBack>
+
+</Level>
+
+<Level id="how">
+
+### What happens on each request
+
+<BearerScrolly>
+
+<ScrollyStep show="request">
+
+**One request, five checks.** The API does the checks in a fixed order, and stops at the first failure. It reads the header for the word Bearer and a token. It looks at the algorithm named in the token's header and refuses any that it did not choose itself. It recomputes the signature with its key. Only then does it read the <Term id="claim">claims</Term>: the <Term id="exp">exp</Term> (expiry) must be in the future, and <Term id="aud">aud</Term> (audience) must name this API.
+
+Audience matters because one sign-in server often serves many APIs. A token for billing.example.com must not open api.example.com, even though both signatures are real. RFC 9700 says access tokens should be restricted to a specific service, and names the audience claim as a way to do it.
+
+On failure the client is told <code>401 invalid_token</code>, and nothing else. RFC 6750 defines the codes: 400 for a malformed request, 401 for a bad token, 403 for a good token that lacks the <Term id="scope">scope</Term> (what it may do).
+
+</ScrollyStep>
+
+<ScrollyStep show="lookup">
+
+**Look it up, or verify it.** The first four checks are for a self-contained token. An opaque token has one: the server finds the row, and the row says who, what, until when, and whether it was revoked. <Term id="revocation">Revocation</Term> means cancelling a token early.
+
+That is the main trade. The opaque token ends the moment its row says so. The self-contained token needs no table at all, so any API with the key can check it, but nothing can end it before its exp. Sign-out, a changed password and a found theft cannot reach it.
+
+An API that gets an opaque token it cannot look up itself can ask the sign-in server. That call is <Term id="introspection">introspection</Term> (RFC 7662): the API posts the token and gets back JSON with a field <code>active</code> that is true or false.
+
+</ScrollyStep>
+
+<ScrollyStep show="pair">
+
+**The pair.** When the access token runs out, the app does not ask Alice for her password. It sends the refresh token to the sign-in server. That server is the only place the refresh token ever goes, which is why it can live 30 days: it is exposed to far fewer eyes than the access token.
+
+RFC 6750 asks token servers to issue short-lived tokens, with one hour or less as the guide. This lesson uses fifteen minutes. The choice is a trade between how often the app refreshes and how long a leak lasts.
+
+</ScrollyStep>
+
+<ScrollyStep show="chain">
+
+**Rotation.** A refresh token that never changes is a 30 day password. So each time one is used, the server retires it and answers with a new one. All the tokens that come from one sign-in form a <Term id="family">family</Term>. The server stores only a hash of each token, never the token itself. A hash is a fixed-size fingerprint that cannot be turned back into what it came from.
+
+<Predict
+  answer="thief"
+  hint="Rotation retires the token alice holds. What does the thief hold?"
+  choices={[{ value: "thief", label: "The thief carries on, and alice has to sign in again" }, { value: "alice", label: "alice carries on, and the thief is stopped" }, { value: "both", label: "Both are stopped" }]}
+  why={<>Without reuse detection, the thief used the copy first and got the next token. When alice shows her old one, the server only sees a retired token and refuses it. Nothing says a thief exists. In the lab in level 4 the thief is still let in on day 10, day 29, day 45 and day 70.</>}
+>
+A thief uses the copied token first, then alice uses her original. The server rotates tokens but does not watch for retired ones coming back. Who carries on?
+</Predict>
+
+</ScrollyStep>
+
+<ScrollyStep show="reuse">
+
+**Reuse detection.** A retired token can only come back if two parties hold it. So the server treats that as an alarm. <Term id="reuse">Reuse detection</Term> revokes the whole family. RFC 9700 section 4.14 describes this and says why: the server cannot tell which of the two presented the old token, so it ends the chain that is still alive. The real client must sign in again. That is an annoyance for alice, and it is the price of ending the thief's access.
+
+Two limits are worth knowing. The alarm only rings when the second holder shows up, so a thief who never collides with alice is not seen. And access tokens already handed out keep working until their own exp.
+
+</ScrollyStep>
+
+</BearerScrolly>
+
+#### Opaque or self-contained?
+
+<div className="br-scroll">
+<table className="br-tbl">
+<thead><tr><th scope="col">Question</th><th scope="col">Opaque token</th><th scope="col">Self-contained token</th></tr></thead>
+<tbody>
+<tr><th scope="row">End it early</th><td>Mark the row revoked: effective at the next request.</td><td>Not possible until exp, unless the API also keeps a deny list, which is a lookup again.</td></tr>
+<tr><th scope="row">Work for each request</th><td>A table lookup, or an introspection call to the sign-in server.</td><td>One signature check, no network.</td></tr>
+<tr><th scope="row">Size</th><td>The one in this lesson is 35 characters.</td><td>The one in this lesson is 243 characters with five claims, and every extra claim adds more. It is sent on every request.</td></tr>
+<tr><th scope="row">What a reader of the token sees</th><td>Nothing.</td><td>The claims. They are signed, not encrypted.</td></tr>
+</tbody>
+</table>
+</div>
+
+Some systems use both: opaque tokens at the edge, where revocation matters, and short-lived self-contained ones inside, where many services need a fast check. RFC 7662 asks the introspection endpoint to require the caller to prove who it is, so that nobody can scan it for live tokens, and allows the API to cache answers but not past the token's exp.
+
+<Callout kind="security" title="Do not keep a long-lived token in localStorage">
+
+Browser storage that scripts can read, such as <code>localStorage</code>, is readable by every script on the page. One cross-site scripting bug (<Term id="xss">XSS</Term>, an attacker's script running in your page) copies the token away, and a refresh token copied like that works for weeks from anywhere. OWASP says not to store session identifiers in local storage. Level 4 shows where to keep tokens instead.
+
+</Callout>
+
+<Check
+  question="A token for billing.example.com, signed with the right key and not expired, is sent to api.example.com. What should happen?"
+  options={["Accepted: the signature is real", "Refused: the audience is not this API", "Accepted if the user is alice"]}
+  answer={1}
+  whys={["A real signature only proves where the token came from, not who it is for.", null, "The check is on the token, and a token meant for another service is the wrong key for this lock."]}
+  hints={["Which claim says who a token is for?"]}
+>
+The audience claim names the service the token was made for. A service must refuse a token whose audience is not itself, or a token stolen from a minor service would open a major one.
+</Check>
+
+<ExplainBack
+  prompt="Explain refresh token rotation and what reuse detection adds."
+  points={["Every use of a refresh token retires it and returns a new one in the same family", "A retired token coming back means two parties hold a copy", "Rotation alone only refuses the second holder; the first carries on", "Reuse detection revokes the whole family, so both must sign in again"]}
+>
+Each time the app uses its refresh token, the server swaps it for a new one and retires the old. If a retired token ever shows up again, someone else has a copy, and the server cannot tell who. With reuse detection it revokes every token in that family. Without it, it just refuses the retired token and the thief's chain stays alive.
+</ExplainBack>
+
+</Level>
+
+<Level id="build">
+
+### Step by step
+
+The kit has five parts. You write the header parser, the signer, the claim checks, the whole verifier, and the decision a refresh endpoint makes. The first takes one line.
+
+#### Read the header
+
+<Exercise data={props.exercises["bearer-token"]}>Return the token from an Authorization header, or an empty string.</Exercise>
+
+#### Sign a token
+
+The signature covers the exact characters that travel: the header and payload written as base64url (text that uses only letters, digits, <code>-</code> and <code>_</code>), joined by a dot. If you sign anything else, the server will recompute something different.
+
+<Exercise data={props.exercises["sign-token"]}>Add the signature part to the token.</Exercise>
+
+#### Check the claims
+
+<Exercise data={props.exercises["check-claims"]}>Refuse a bad exp, an expired token and a wrong audience, in that order.</Exercise>
+
+#### The whole verifier
+
+The order is the lesson. Algorithm and signature come before the claims, because until the signature matches, the payload is only what a stranger wrote.
+
+<Exercise data={props.exercises["verify-token"]}>Check a token and say why it was refused.</Exercise>
+
+#### The refresh decision
+
+<Exercise data={props.exercises["rotate-decision"]}>Decide what a refresh endpoint does with a token.</Exercise>
+
+### See it run
+
+Change the scope, move the clock, change the header, or edit the token and keep its signature. Each step shows the value that the listing computes.
+
+<div className="l-wide">
+  <BearerStepper listings={props.code.tokens} />
+</div>
+
+### The full listing
+
+<div className="l-wide">
+  <CodeBlock listings={props.code.tokens} checkedLabel="Output compared across all five languages. The token matches lib/bearer.ts, whose HMAC is tested against RFC 4231 and node:crypto, and whose header grammar is tested against RFC 6750 section 2.1." />
+</div>
+
+The demo passes the clock in, so the output never changes: 899 seconds after the token was made it is accepted, and 900 seconds after it is refused. Nothing in the verifier reads the real time.
+
+<Callout kind="pitfall" title="Where first implementations go wrong">
+
+Reading the payload before the signature. Letting the token pick its own algorithm, so <code>none</code> gets in. Using <code>now &gt; exp</code> instead of <code>now &gt;= exp</code>, which accepts one second too many. Skipping the audience. Comparing the signature with <code>==</code>, which can leak where it first differs, so use the constant-time compare in each language (one that takes the same time wherever the two values first differ), as the <a href="/learn/computer-science/cryptography/attacks/timing-attacks">timing attacks lesson</a> explains. Telling the client the reason, so an attacker learns which check to get past next.
+
+</Callout>
+
+<Callout kind="security" title="Keys and lifetimes">
+
+The key in the listing is fixed text so that the output is repeatable. A real signing key is 32 or more random bytes from a secrets manager, never in source code. With HS256 every server that can check a token can also make one, so give the key only to servers you would trust to issue tokens, or sign with a private key instead (see the JWT lesson).
+
+</Callout>
+
+<Check
+  question="The verifier decodes the claims, then checks exp and aud, then checks the signature last. All the test tokens pass. What is wrong?"
+  options={["Nothing: the final result is the same", "It parses data from an unauthenticated sender before checking it, and its error for a forged token can say expired when it should say bad signature", "It is slower"]}
+  answer={1}
+  whys={["For well-formed tokens it is. The danger is in the others.", null, "The cost is the smaller issue."]}
+  hints={["Look at the exercise mistake for verifyToken."]}
+>
+The payload of an unsigned or forged token is chosen by the attacker. Check the signature first, and treat everything inside as untrusted until it passes.
+</Check>
+
+</Level>
+
+<Level id="expert">
+
+### A refresh store
+
+The second listing is the server side of the pair: a store that keeps a hash of each refresh token and the family it belongs to, and three behaviours to compare. It uses a counter to make its tokens, so the output repeats. A real server draws each token from its secure random generator, 32 bytes of it.
+
+<div className="l-wide">
+  <CodeBlock listings={props.code.refresh} checkedLabel="Output compared across all five languages and against the scenario in lib/bearer.ts. Token values come from a counter, which is for the demo only." />
+</div>
+
+### Break it: a thief copies the refresh token
+
+alice signs in at second 0. A copy of her refresh token leaks at second 100, and the thief uses it at minute 3. alice uses hers at hour 1. Then the thief comes back on day 10, 29, 45 and 70. Choose the server and read the table.
+
+<div className="l-wide">
+  <ThiefLab />
+</div>
+
+Read the three runs.
+
+With no rotation, every use returns the same token with the same 30 days from its birth. The thief gets in until day 30 and is refused on day 45. alice never notices.
+
+With rotation only, alice is refused at hour 1, and the thief's chain is alive. Each refresh gives a fresh 30 days, so a thief who visits at least once a month never loses access. alice has to sign in again and might think nothing of it. This case is worse than it looks, which is why RFC 9700 pairs rotation with detection.
+
+With rotation and reuse detection, alice's reuse of the retired token at hour 1 revokes the family. The thief is refused on day 10 and every day after. They keep only any access token they already hold, for at most 15 minutes after it was made.
+
+<Callout kind="pitfall" title="Revoking only changes the live store">
+
+Revoking a family in the live database does nothing to backups. If you restore last night's backup after a fault, retired tokens are unused again and revoked families are alive again. After any restore, revoke every family and make users sign in. The same applies to a copy of the database that an attacker already took: it holds hashes, not tokens, which is the reason to store hashes. A token is 32 random bytes, so a hash gives an attacker nothing to search.
+
+</Callout>
+
+<Check
+  question="You add reuse detection. alice uses the app every day and the thief copied her token yesterday. Who is most likely to trigger the alarm?"
+  options={["Nobody, the alarm needs an operator", "Whoever presents the retired token second, which is usually alice since she uses the app often", "The thief, on their first use"]}
+  answer={1}
+  whys={["The server raises it without an operator.", null, "Their first use is a normal, valid use of an unretired token. Only the second presentation of a retired token is the alarm."]}
+  hints={["The alarm is a retired token coming back."]}
+>
+Both orders work. If the thief goes first, alice's next refresh is the second use. If alice goes first, the thief's next use is the second. Either way the family dies at the first collision.
+</Check>
+
+### Sender-constrained tokens
+
+A bearer token fails because a copy works. A <Term id="senderconstrained">sender-constrained</Term> token fails the copy: it is tied to something only the real client holds.
+
+With <Term id="dpop">DPoP</Term> (RFC 9449) the client makes a key pair and keeps the private key. The token is issued bound to the public key. With every request the client sends a small signed proof naming the method and address of that request, a fresh id, and a hash of the token. A thief who copied only the token cannot make the proof. RFC 9449 notes the limits: a script running inside the client can still sign, and DPoP does not replace TLS.
+
+With a <Term id="mtls">certificate-bound</Term> token (RFC 8705) the token carries a fingerprint of the client's TLS certificate. The API reads the certificate from the connection and refuses the request if it does not match. It suits service-to-service calls where certificates already exist.
+
+RFC 9700 says refresh tokens for public clients must either be sender-constrained or use rotation. Rotation with detection is the simpler route and works anywhere. Sender-constraint is stronger because it works before the second use, not after.
+
+### Where a browser app keeps tokens
+
+In August 2026 the IETF published RFC 10017, OAuth 2.0 for Browser-Based Applications, as BCP 212. It lists three shapes, from safest. A <Term id="bff">backend for frontend</Term> (BFF) keeps the tokens on your server and gives the page only a cookie. A token-mediating backend keeps the refresh token and hands the page an access token. A pure browser client holds both itself and is the most exposed to malicious scripts.
+
+<div className="l-wide">
+  <BffFig />
+</div>
+
+<div className="br-scroll">
+<table className="br-tbl">
+<caption>Where a token can live in a browser</caption>
+<thead><tr><th scope="col">Place</th><th scope="col">Can page scripts read it?</th><th scope="col">Use for</th></tr></thead>
+<tbody>
+<tr><th scope="row">The BFF server</th><td>No: the browser never has it.</td><td>Access and refresh tokens. The page holds an <Term id="httponly">HttpOnly</Term> cookie.</td></tr>
+<tr><th scope="row">A variable in memory</th><td>Yes, while the page runs. Gone on reload.</td><td>A short-lived access token, when there is no BFF.</td></tr>
+<tr><th scope="row">sessionStorage</th><td>Yes, in that tab.</td><td>Not for anything long-lived.</td></tr>
+<tr><th scope="row">localStorage</th><td>Yes, in every tab, and it stays.</td><td>Never a refresh token or a session id.</td></tr>
+</tbody>
+</table>
+</div>
+
+RFC 10017 requires a BFF's cookie to carry <code>HttpOnly</code> and <code>Secure</code> (the cookie travels only over TLS). A cookie sent by the browser by itself brings back the request-forgery risk that the <a href="/learn/computer-science/authentication/sessions/csrf">CSRF lesson</a> covers, so a BFF should also set <code>SameSite</code> (which stops the browser sending the cookie on requests that other sites start) and check the origin of requests. An injected script still cannot take the token away, but it can ask the BFF to act while the page is open. A BFF makes theft harder, not harmless.
+
+### Real libraries
+
+Do not write the parts of this lesson that a library already does well. Use a library to verify and issue tokens, and keep your own code for the policy: which audience, which lifetime, what happens on reuse. Versions below were the latest on their registries on 22 December 2026. The page cannot run them, so check their documentation and their advisory lists before you pin one.
+
+<div className="br-scroll">
+<table className="br-tbl">
+<caption>Maintained libraries for tokens</caption>
+<thead><tr><th scope="col">Language</th><th scope="col">Library and version</th><th scope="col">For</th></tr></thead>
+<tbody>
+<tr><th scope="row">Python</th><td className="num">PyJWT 2.15.1</td><td>Making and verifying JWTs. Authlib 1.10.0 covers OAuth clients and servers.</td></tr>
+<tr><th scope="row">Node and TypeScript</th><td className="num">jose 6.3.1</td><td>JWTs, keys and DPoP-style proofs. openid-client 6.9.1 is a client.</td></tr>
+<tr><th scope="row">Go</th><td className="num">golang-jwt/jwt v5.4.0</td><td>JWTs. go-jose v4.1.9 covers JOSE formats.</td></tr>
+<tr><th scope="row">Rust</th><td className="num">jsonwebtoken 12.0.0</td><td>JWTs.</td></tr>
+<tr><th scope="row">C</th><td className="num">libjwt 3.8.0</td><td>JWTs.</td></tr>
+<tr><th scope="row">Whole servers</th><td className="num">Keycloak 26.8.4, Ory Hydra v26.2.0</td><td>Ready-made sign-in servers that issue and refresh tokens. Check their refresh token settings against RFC 9700.</td></tr>
+</tbody>
+</table>
+</div>
+
+The calls look like this. Both pin the algorithm and the audience, which are the two checks that libraries that guess get wrong.
+
+```python
+import jwt  # PyJWT
+claims = jwt.decode(token, KEY, algorithms=["HS256"], audience="api.example.com")
+```
+
+```ts
+import { jwtVerify } from "jose"
+const { payload } = await jwtVerify(token, new TextEncoder().encode(KEY), { algorithms: ["HS256"], audience: "api.example.com" })
+```
+
+### Interview questions
+
+<Deeper title="What is a bearer token, and what is its weakness?">
+A token that works for whoever presents it, defined in RFC 6750. The server checks the token, not the sender, so a copy is as good as the original. The defences are TLS everywhere, short lifetimes, narrow scope and audience, and for high-risk cases sender-constrained tokens.
+</Deeper>
+
+<Deeper title="Opaque or self-contained access tokens: how do you choose?">
+Opaque tokens are revoked at once and reveal nothing, at the cost of a lookup or introspection call on each request. Self-contained tokens verify without a lookup and scale across many services, but live until exp, grow with each claim, and show their claims to a reader. A common mix is short-lived self-contained tokens inside and a revocable opaque or refresh token at the edge.
+</Deeper>
+
+<Deeper title="How do you log a user out when access tokens are JWTs?">
+Revoke the refresh token family, so no new access token can be made, and accept that the existing access token lives to its exp. Keep exp short for that reason. If it must end at once, keep a deny list of token ids, which is a lookup again, or use opaque tokens.
+</Deeper>
+
+<Deeper title="Why have a refresh token at all? Why not one long-lived access token?">
+The access token goes to many APIs and logs, so it is exposed often. The refresh token goes only to the sign-in server, so it is exposed rarely. Splitting them lets the exposed one be short-lived and the rare one be long-lived, and the sign-in server gets a moment on each refresh to check whether the user is still allowed.
+</Deeper>
+
+<Deeper title="Explain refresh token rotation and reuse detection, and the cost to users.">
+Each use retires the token and returns a new one in the same family. A retired token that comes back means two holders. The server cannot tell which, so it revokes the family. The real client must sign in again, which also happens when a network failure loses a response and the client retries with the old token. A short grace period for exactly that case is a design choice with a security cost.
+</Deeper>
+
+<Deeper title="How do DPoP and certificate-bound tokens differ from plain bearer tokens?">
+They tie the token to a key the client holds. DPoP does it in the application layer with a signed proof on each request. Certificate-bound tokens do it in TLS with the client certificate. Either way a copied token alone is refused. Neither helps if malicious code runs inside the client.
+</Deeper>
+
+<Deeper title="Where should a single-page app keep its tokens?">
+Best on a backend for frontend, with only an HttpOnly, Secure, SameSite cookie in the browser. Without one, keep a short-lived access token in memory and never put a refresh token or session id in localStorage. RFC 10017 and the OWASP HTML5 cheat sheet agree on this.
+</Deeper>
+
+<Deeper title="What must an API check on every access token?">
+That the scheme is Bearer; that the algorithm is the one it chose; the signature, in constant time; that exp has not passed, with a small allowance for clock difference if needed; that aud names this API; and that scope allows the action. It also checks the issuer when more than one is trusted. It tells the client only invalid_token and logs the reason.
+</Deeper>
+
+<Recap title="Access and refresh tokens on one page">
+
+#### Bearer tokens
+- The server checks the token, not the sender: a copy works
+- Header: <code>Authorization: Bearer token</code>, over TLS only (RFC 6750)
+- Tokens fit APIs, apps and many servers, and give up browser cookie protections and easy sign-out
+- Verify in order: scheme, algorithm, signature, exp, aud; tell the client only invalid_token
+
+#### Opaque or self-contained
+- Opaque: looked up, revoked at once, introspection (RFC 7662) for other APIs
+- Self-contained: verified with a key, no lookup, lives to exp, grows with claims
+
+#### The pair
+- Access token: short (15 minutes here, one hour or less per RFC 6750)
+- Refresh token: long (30 days here), sent only to the sign-in server, stored as a hash
+- Rotation retires each token on use; reuse of a retired one revokes the family (RFC 9700 section 4.14)
+- Access tokens already issued live to their exp; restoring a backup brings dead tokens back
+
+#### Browser and beyond
+- Prefer a backend for frontend and an HttpOnly cookie (RFC 10017); never a refresh token in localStorage
+- DPoP (RFC 9449) and certificate-bound tokens (RFC 8705) make a copy useless
+- Use a maintained library to verify; keep your own code to policy
+
+</Recap>
+
+</Level>
+
+## What's next
+
+The pair of tokens answers how an app proves who Alice is to an API. Not every caller is an app acting for a person: a script or a partner service often needs a key of its own. The next lesson, [API keys](/learn/computer-science/authentication/tokens/api-keys), covers those: how to make them, store them and rotate them.
+
+A challenge before you go: change the refresh store so that a retired token is accepted again within ten seconds of its retirement, to forgive a lost reply, then run the thief at second 205 and see what that grace gives away.
