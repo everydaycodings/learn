@@ -39,7 +39,8 @@ export function makeRequest(dev: Device, keyId: string, hdcp: string, signer: Pa
 }
 
 // The server. `claimed` is whatever the page wrote beside the request (a query string, say). It is never read.
-export function decide(req: Buffer, _claimed: string): string {
+export function decide(req: Buffer, claimed: string): string {
+  void claimed
   if (req.length !== REQUEST_LEN) return "refused: bad request length"
   const body = req.subarray(0, 130), cert = req.subarray(17, 130)
   if (!edVerify(VENDOR.pub, "cert:", cert.subarray(0, 49), cert.subarray(49))) return "refused: certificate not signed by the vendor"

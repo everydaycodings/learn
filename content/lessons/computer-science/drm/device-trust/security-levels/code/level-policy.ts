@@ -39,6 +39,7 @@ function makeRequest(dev: Device, keyId: string, hdcp: string, signer: Pair = de
 
 // @step decide
 function decide(req: Buffer, claimed: string): string { // claimed is whatever the page wrote beside the request, such as "level=L1". It is never read.
+  void claimed
   if (req.length !== 194) return "refused: bad request length"
   const body = req.subarray(0, 130), cert = req.subarray(17, 130)
   if (!verify(VENDOR.pub, "cert:", cert.subarray(0, 49), cert.subarray(49))) return "refused: certificate not signed by the vendor" // @note The chain check: did the vendor sign this certificate, level byte included?
